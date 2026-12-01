@@ -5,6 +5,7 @@ export interface GenerateOptions {
 	images?: { data: string; mime: string }[];
 	audio?: { data: string; mime: string };
 	thinking?: string;
+	temperature?: number;
 }
 export type WireRequest = (
 	path: string,

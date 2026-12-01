@@ -31,7 +31,7 @@ export const geminiCall: WireCall = async (
 		{ text: prompt },
 	];
 	const gen: Record<string, unknown> = {
-		temperature: 0.4,
+		temperature: options.temperature ?? 0.4,
 		responseMimeType: "application/json",
 		responseJsonSchema: jsonSchema,
 	};

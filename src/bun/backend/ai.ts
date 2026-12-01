@@ -4,6 +4,7 @@ import { obj, arr, redact, parseJSON, eventsJSON } from "./ai/parsing";
 import { AIError, retryDelay } from "./ai/retry";
 import { geminiCall } from "./ai/gemini";
 import { anthropicCall } from "./ai/anthropic";
+import type { GenerateOptions } from "./ai/wire";
 import { openaiCall } from "./ai/openai";
 export { providers, type Provider, type AIConfig } from "./ai/providers";
 export { obj, arr, redact, parseJSON, eventsJSON } from "./ai/parsing";
@@ -128,14 +129,7 @@ export class AIClient {
 		prompt: string,
 		schema: z.ZodType<T>,
 		purpose: string,
-		options: {
-			signal?: AbortSignal;
-			jobId?: string;
-			live?: boolean;
-			images?: { data: string; mime: string }[];
-			audio?: { data: string; mime: string };
-			thinking?: string;
-		} = {},
+		options: GenerateOptions = {},
 	): Promise<T> {
 		const c = this.config(),
 			p = providers[c.provider];

@@ -20,7 +20,7 @@ export const anthropicCall: WireCall = async (
 		{
 			model,
 			max_tokens: 8192,
-			temperature: 0.4,
+			temperature: options.temperature ?? 0.4,
 			messages: [
 				{
 					role: "user",

@@ -131,3 +131,23 @@ test("aborted generation never records a call", async () => {
 		f.close();
 	}
 });
+
+for (const provider of ["gemini", "anthropic", "custom"] as Provider[]) {
+	test(`${provider} honors the caption task temperature`, async () => {
+		const f = fixture(provider, (body) => {
+			const temperature =
+				provider === "gemini"
+					? (body.generationConfig as Record<string, unknown>).temperature
+					: body.temperature;
+			expect(temperature).toBe(0);
+			return Response.json(answer(provider, '["ok"]'));
+		});
+		try {
+			expect(
+				await f.client.generate("test", schema, "Caption fix", { temperature: 0 }),
+			).toEqual(["ok"]);
+		} finally {
+			f.close();
+		}
+	});
+}

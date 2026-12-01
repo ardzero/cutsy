@@ -28,7 +28,7 @@ export const openaiCall: WireCall = async (
 		: wrapped;
 	let response: Record<string, unknown> | undefined;
 	for (const extra of [
-		{ temperature: 0.4, response_format: { type: "json_object" } },
+		{ temperature: options.temperature ?? 0.4, response_format: { type: "json_object" } },
 		{ response_format: { type: "json_object" } },
 		{},
 	]) {
