@@ -323,6 +323,7 @@ export class AppService {
 				const updated = {
 					...clip,
 					...action.changes,
+					asked: true,
 					revision: clip.revision + 1,
 					state: "queued" as const,
 					error: null,
@@ -350,6 +351,7 @@ export class AppService {
 					hashtags: [],
 					highlight_words: [],
 					reason: "Clipped by hand",
+					asked: true,
 					words: all.filter((w) => w.s >= action.start && w.s < action.end),
 					style: job.options.style,
 					state: "queued",

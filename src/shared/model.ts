@@ -92,6 +92,9 @@ export interface Job {
 	updatedAt: number;
 }
 export interface Clip extends Pick {
+	asked?: boolean;
+	captionCache?: { key: string; words: Word[] };
+	translationCache?: { key: string; words: Word[] };
 	retainedSource?: { path: string; start: number; end: number };
 	draft?: Record<string, string | number>;
 	fixedDescription?: boolean;

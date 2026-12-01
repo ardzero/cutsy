@@ -1,3 +1,5 @@
+import { shows, speechLanguage } from "./pipeline/clip-policy";
+import { splitHook } from "./render-ass";
 import { abortableWait } from "./pipeline/wait";
 import { neededHeight } from "./render-layout";
 import { legacyLook } from "../../shared/templates";
@@ -96,23 +98,39 @@ export class Pipeline {
 		words: Word[],
 		signal: AbortSignal,
 	): Promise<boolean> {
-		if (clip.heard || !this.store.get("listen", true) || !(await this.ai.canHear()))
+		if (
+			clip.revision > 1 ||
+			clip.heard ||
+			!this.store.get("listen", true) ||
+			!(await this.ai.canHear())
+		)
 			return true;
 		const range = sourceRange(job.options, Number(job.checkpoint.duration));
-		const start = Math.max(range.start, clip.start - 8),
-			end = Math.min(range.end, clip.end + 20);
+		const offset = source === clip.retainedSource?.path ? clip.retainedSource.start : 0;
+		const start = Math.max(range.start, offset, clip.start - 8),
+			end = Math.min(
+				range.end,
+				offset ? clip.retainedSource!.end : Infinity,
+				clip.end + 20,
+			);
 		if (end - start < 3 || end - start > 240) return true;
 		const soundFolder = join(folder, `${clip.id}-listening`);
 		mkdirSync(soundFolder, { recursive: true });
 		try {
-			const sound = await this.media.clipSound(source, soundFolder, start, end, signal);
+			const sound = await this.media.clipSound(
+				source,
+				soundFolder,
+				start - offset,
+				end - offset,
+				signal,
+			);
 			let local: Word[];
 			try {
 				local = await this.speech.transcribe(
 					sound.wav,
 					soundFolder,
 					end - start,
-					job.options.language,
+					speechLanguage(job, this.tools),
 					signal,
 					() => {},
 				);
@@ -124,8 +142,11 @@ export class Pipeline {
 					.map((word) => ({ ...word, s: word.s - start, e: word.e - start }));
 			}
 			const got = await listen(this.ai, {
-				retime: (language) =>
-					this.timing.run(sound.audio, language, { signal, jobId: job.id }),
+				retime: shows(clip).captions
+					? (language) =>
+							this.timing.run(sound.audio, language, { signal, jobId: job.id })
+					: undefined,
+				near: clip.asked,
 				...sound,
 				duration: end - start,
 				start: clip.start - start,
@@ -137,7 +158,7 @@ export class Pipeline {
 				why: clip.reason,
 				hook: clip.hook,
 				spoken: String(job.checkpoint.spokenLanguage ?? job.options.language),
-				heading: clip.style.hook,
+				heading: shows(clip).heading,
 				signal,
 				jobId: job.id,
 			});
@@ -148,20 +169,20 @@ export class Pipeline {
 				s: Math.round((word.s + start) * 100) / 100,
 				e: Math.round((word.e + start) * 100) / 100,
 			}));
-			if (got.hook && clip.style.hook && !job.options.hookText) clip.hook = got.hook;
+			if (got.hook && shows(clip).heading && !job.options.hookText) clip.hook = got.hook;
 			clip.heard = {
 				start: clip.start,
 				end: clip.end,
 				lang: got.lang,
 				words: clip.words,
-				raw: clip.style.captions === false,
+				raw: !shows(clip).captions,
 			};
 			this.store.saveClip(clip);
 			return true;
 		} catch (error) {
 			signal.throwIfAborted();
 			if (error instanceof Error && error.name === "AbortError") throw error;
-			if (error instanceof NoSpeech) {
+			if (error instanceof NoSpeech && !clip.asked) {
 				clip.state = "dropped";
 				clip.error = error.message;
 				this.store.saveClip(clip);
@@ -210,6 +231,20 @@ export class Pipeline {
 				const resolved = await new JobSources(this.store, this.tools, this.media).resolve(
 					parent,
 					current,
+					bounded,
+				);
+				bounded.throwIfAborted();
+				const audio =
+					typeof parent.checkpoint.audio === "string" &&
+					existsSync(parent.checkpoint.audio)
+						? parent.checkpoint.audio
+						: resolved.source;
+				await this.prepare(
+					parent,
+					current,
+					audio,
+					folder,
+					this.store.get<Word[]>(`internal.transcript.${parent.id}`, []),
 					bounded,
 				);
 				bounded.throwIfAborted();
@@ -554,11 +589,42 @@ export class Pipeline {
 			signal.throwIfAborted();
 			video = resolved.source;
 		}
+		if (!(await this.prepare(job, clip, source, folder, words, signal))) return;
+
+		await this.renderClip(video, clip, folder, signal, (p) =>
+			this.update(job, `Rendering clip ${clip.title}`, 65 + p * 0.34),
+		);
+	}
+
+	private async prepare(
+		job: Job,
+		clip: Clip,
+		source: string,
+		folder: string,
+		words: Word[],
+		signal: AbortSignal,
+	): Promise<boolean> {
 		await this.transcripts.exactYoutubeClip(job, clip, source, folder, signal);
-		if (!(await this.hearClip(job, clip, source, folder, words, signal))) return;
-		if (clip.style.captions !== false) {
+		if (!(await this.hearClip(job, clip, source, folder, words, signal))) return false;
+
+		const span = JSON.stringify([clip.start, clip.end, "en2"]);
+		if (shows(clip).captions) {
+			if (
+				clip.heard &&
+				clip.heard.start - 0.5 <= clip.start &&
+				clip.end <= clip.heard.end + 0.5
+			)
+				clip.words = clip.heard.words.filter(
+					(word) => clip.start - 0.3 <= word.s && word.s < clip.end,
+				);
+			else if (clip.captionCache?.key === span) clip.words = clip.captionCache.words;
+			else if (clip.revision > 1 || !clip.words.length)
+				clip.words = words.filter(
+					(word) => clip.start - 1 <= word.s && word.s <= clip.end + 1,
+				);
+
 			const context = { signal, jobId: job.id };
-			if (!clip.heard)
+			if (!clip.heard && clip.captionCache?.key !== span)
 				clip.words = await englishCaptions(
 					this.ai,
 					clip.words,
@@ -572,7 +638,7 @@ export class Pipeline {
 					.filter((word) => clip.start - 150 <= word.s && word.s < clip.start)
 					.map((word) => word.w)
 					.join(" ");
-				if (!clip.heard?.proofread)
+				if (!clip.heard?.proofread && clip.captionCache?.key !== span)
 					clip.words = await fixHeard(this.ai, clip.words, talk, job.title, context);
 				if (clip.heard) {
 					clip.heard.words = clip.words;
@@ -583,13 +649,27 @@ export class Pipeline {
 				signal.throwIfAborted();
 				if (error instanceof Error && error.name === "AbortError") throw error;
 			}
+			clip.captionCache = { key: span, words: clip.words };
 			const language = job.options.captionLanguage;
-			clip.script = ["ur", "hi"].includes(language) ? language : "";
+			clip.script = "";
+			const translationKey = JSON.stringify([span, language]);
 			if (language && language !== "auto") {
 				try {
-					clip.words = (
-						await translateCaptions(this.ai, clip.words, language, job.title, "", context)
-					).words;
+					clip.words =
+						clip.translationCache?.key === translationKey
+							? clip.translationCache.words
+							: (
+									await translateCaptions(
+										this.ai,
+										clip.words,
+										language,
+										job.title,
+										"",
+										context,
+									)
+								).words;
+					clip.translationCache = { key: translationKey, words: clip.words };
+					clip.script = ["ur", "hi"].includes(language) ? language : "";
 				} catch (error) {
 					signal.throwIfAborted();
 					if (error instanceof Error && error.name === "AbortError") throw error;
@@ -597,9 +677,21 @@ export class Pipeline {
 			}
 		}
 
-		await this.renderClip(video, clip, folder, signal, (p) =>
-			this.update(job, `Rendering clip ${clip.title}`, 65 + p * 0.34),
-		);
+		if (clip.revision === 1 && !job.options.hookText && splitHook(clip.hook)[1].length) {
+			const others = this.store
+				.clips(job.id)
+				.filter((other) => other.id !== clip.id && other.state !== "dropped");
+			const allowed = Math.max(1, Math.ceil((others.length + 1) / 3));
+			if (
+				others.filter(
+					(other) => splitHook(other.hook)[1].length && other.score >= clip.score,
+				).length >= allowed
+			)
+				clip.hook = splitHook(clip.hook)[0];
+		}
+		signal.throwIfAborted();
+		this.store.saveClip(clip);
+		return true;
 	}
 
 	private async renderClip(

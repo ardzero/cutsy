@@ -107,6 +107,7 @@ export class Jobs {
 			...fields,
 			start,
 			end,
+			asked: true,
 			revision: clip.revision + 1,
 			state: "queued",
 			error: null,

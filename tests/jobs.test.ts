@@ -431,3 +431,75 @@ test("late render completion cannot resurrect a cancelled dropped clip", () => {
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+import { shows, speechLanguage } from "../src/bun/backend/pipeline/clip-policy";
+test("caption and heading visibility and detected installed speech language follow the clip look", () => {
+	const options = optionsSchema.parse({});
+	const clip = { style: options.style } as Clip;
+	expect(shows(clip)).toEqual({ captions: true, heading: true });
+	const tools = {
+		path: (id: string) => {
+			if (id === "speech-ar") return "/model";
+			throw new Error("missing");
+		},
+	} as Tools;
+	const job = { options, checkpoint: { spokenLanguage: "ar-SA" } } as never;
+	expect(speechLanguage(job, tools)).toBe("ar");
+});
+test("unchanged remake reuses corrected captions without a second provider call", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-remake-");
+	const store = new Store(root);
+	const source = `${root}/source.mp4`;
+	writeFileSync(source, "fixture");
+	let calls = 0;
+	const ai = {
+		canHear: async () => false,
+		generate: async (
+			_prompt: string,
+			schema: { parse: (value: unknown) => unknown },
+			purpose: string,
+		) => {
+			calls++;
+			if (purpose === "Video: finding clips")
+				return schema.parse([
+					{ start: 0, end: 20, score: 80, title: "Moment", hook: "Moment" },
+				]);
+			throw new Error("mock unavailable");
+		},
+	} as unknown as AIClient;
+	const pipeline = new Pipeline(store, new Tools(store, []), ai);
+	pipeline.media.probe = async () => ({ duration: 30, width: 640, height: 360 });
+	pipeline.media.thumbnail = async () => {};
+	pipeline.media.loudness = async () => Array(30).fill(-20);
+	pipeline.speech.transcribe = async () =>
+		Array.from({ length: 30 }, (_, i) => ({
+			w: i % 5 === 4 ? "end." : "word",
+			s: i,
+			e: i + 0.8,
+		}));
+	pipeline.renderer.render = async (_source, clip, folder) => {
+		const file = `${folder}/${clip.id}.mp4`;
+		writeFileSync(file, "done");
+		return file;
+	};
+	const job = store.createJob(
+		source,
+		"file",
+		optionsSchema.parse({ maxClips: 1 }),
+		"Fixture",
+	);
+	try {
+		await pipeline.execute(job, AbortSignal.timeout(5000));
+		const clip = store.clips(job.id)[0]!;
+		expect(clip.captionCache).toBeDefined();
+		const before = calls;
+		store.saveClip({ ...clip, revision: 2, state: "queued" });
+		const remake = store.createJob(source, "render", job.options, "Remake");
+		store.patchJob(remake.id, { checkpoint: { clipId: clip.id } });
+		await pipeline.execute(store.job(remake.id)!, AbortSignal.timeout(5000));
+		expect(calls).toBe(before);
+		expect(store.clip(clip.id)!.renderedRevision).toBe(2);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

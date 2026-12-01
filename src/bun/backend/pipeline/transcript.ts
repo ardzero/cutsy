@@ -151,7 +151,9 @@ export class TranscriptSource {
 		if (
 			job.checkpoint.transcriptFrom !== "youtube" ||
 			clip.heard ||
-			clip.style.captions === false
+			clip.style.captions === false ||
+			clip.style.look?.cap.show === false ||
+			clip.revision > 1
 		)
 			return;
 		const language = String(job.checkpoint.spokenLanguage ?? job.options.language)
@@ -164,13 +166,18 @@ export class TranscriptSource {
 			return;
 		}
 		const range = sourceRange(job.options, Number(job.checkpoint.duration));
-		const start = Math.max(range.start, clip.start - 1.5),
-			end = Math.min(range.end, clip.end + 1.5);
+		const offset = source === clip.retainedSource?.path ? clip.retainedSource.start : 0;
+		const start = Math.max(range.start, offset, clip.start - 1.5),
+			end = Math.min(
+				range.end,
+				offset ? clip.retainedSource!.end : Infinity,
+				clip.end + 1.5,
+			);
 		const part = join(folder, `${clip.id}-exact`);
 		mkdirSync(part, { recursive: true });
 		try {
 			const wav = join(part, "source.wav");
-			await this.media.audio(source, wav, signal, start, end - start);
+			await this.media.audio(source, wav, signal, start - offset, end - start);
 			const local = await this.speech.transcribe(
 				wav,
 				part,
