@@ -9,6 +9,10 @@ import {
 	type Clip,
 } from "../../shared/model";
 import { Renderer } from "./render";
+import { analysisRequestSchema, type AnalysisResult } from "../../shared/analysis";
+import { planSplit } from "./split-plan";
+import { findLocal } from "./facecam";
+import { motionMap, staticRanges, rejectStatic } from "./quality";
 import { StyleSample } from "./style-sample";
 import { Templates } from "./templates";
 import { AIClient } from "./ai";
@@ -40,6 +44,36 @@ export class AppService {
 			native.pickFiles.bind(native),
 			media.metadata.bind(media),
 		);
+	}
+	async videoAnalysis(raw: unknown): Promise<AnalysisResult> {
+		const input = analysisRequestSchema.parse(raw);
+		const job = this.store.job(input.jobId);
+		const source = job?.checkpoint.source;
+		if (typeof source !== "string" || !existsSync(source))
+			throw new Error("Source video unavailable");
+		const signal = AbortSignal.timeout(900000);
+		const media = new Media(this.tools);
+		const info = await media.probe(source, signal);
+		if (input.end > info.duration) throw new Error("Range exceeds source duration");
+		if (input.mode === "camera")
+			return { camera: await findLocal(this.tools, [source], signal) };
+		if (input.mode === "speakers")
+			return {
+				speakers: await planSplit(
+					this.tools,
+					source,
+					input.start,
+					input.end,
+					info.width,
+					info.height,
+					signal,
+				),
+			};
+		const ranges = staticRanges(await motionMap(this.tools, source, signal));
+		return {
+			staticRanges: ranges,
+			rejected: rejectStatic(input.start, input.end, ranges),
+		};
 	}
 	async snapshot(): Promise<Snapshot> {
 		return {
@@ -327,6 +361,7 @@ export class AppService {
 					"setupDone",
 					"notifications",
 					"reduceTransparency",
+					"skipStatic",
 					"sidebarCollapsed",
 					"paused",
 					"publicUrl",
@@ -340,6 +375,8 @@ export class AppService {
 				]);
 				for (const [key, value] of Object.entries(action.settings)) {
 					if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
+					if (key === "skipStatic" && typeof value !== "boolean")
+						throw new Error("skipStatic must be a boolean");
 					this.store.set(key, value);
 				}
 				return;

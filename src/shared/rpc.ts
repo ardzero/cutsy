@@ -5,6 +5,10 @@ export type AppRPC = {
 	bun: RPCSchema<{
 		requests: {
 			snapshot: { params: undefined; response: Snapshot };
+			videoAnalysis: {
+				params: import("./analysis").AnalysisRequest;
+				response: import("./analysis").AnalysisResult;
+			};
 			templateCatalog: { params: undefined; response: TemplateCatalog };
 			templateMutation: {
 				params: Extract<

@@ -73,6 +73,7 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 	handlers: {
 		requests: {
 			snapshot: () => service.snapshot(),
+			videoAnalysis: (params) => service.videoAnalysis(params),
 			templateCatalog: () => ({
 				...service.templates.all(),
 				sample_cam: service.styleSample.sampleCam(),
