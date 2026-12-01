@@ -116,7 +116,13 @@ try {
 	const job = store.createJob(
 		join(root, "synthetic-speech.mp4"),
 		"file",
-		optionsSchema.parse({ minLength: 5, maxLength: 10, maxClips: 1 }),
+		optionsSchema.parse({
+			minLength: 5,
+			maxLength: 10,
+			maxClips: 1,
+			hookText: "Visit @creator example.com",
+			descriptionText: "https://example.com\n@creator #campaign",
+		}),
 		"Packaged Gemini-protocol fixture",
 	);
 	console.log(
@@ -138,6 +144,8 @@ try {
 					state: clip.state,
 					heard: Boolean(clip.heard),
 					words: clip.words.length,
+					hook: clip.hook,
+					description: clip.description,
 					file: clip.file,
 				})),
 				service: "loopback Gemini-protocol fixture, not live verified: Gemini",
@@ -152,6 +160,8 @@ try {
 				audioCalls !== 1 ||
 				(timingEnabled && timingCalls !== 1) ||
 				!clips[0]?.heard ||
+				clips[0]?.hook !== "Visit @creator example.com" ||
+				clips[0]?.description !== "https://example.com\n@creator #campaign" ||
 				!clips[0].file
 			)
 				throw new Error("Packaged audio fixture failed");

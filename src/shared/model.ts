@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cleanHook, cleanDescription } from "./clip-text";
 
 export const wordSchema = z
 	.object({
@@ -52,11 +53,13 @@ export const optionsSchema = z
 			.enum(["auto", "rom", "en", "ur", "hi", "es", "pt", "fr", "de", "it", "id", "tr"])
 			.default("auto"),
 		captions: z.boolean().default(true),
+		hookText: z.string().max(10000).transform(cleanHook).optional(),
+		descriptionText: z.string().max(10000).transform(cleanDescription).optional(),
 		rangeStart: z.number().nonnegative().nullable().default(null),
 		rangeEnd: z.number().nonnegative().nullable().default(null),
-		minLength: z.number().min(5).max(180).default(15),
-		maxLength: z.number().min(5).max(180).default(60),
-		maxClips: z.number().int().min(1).max(30).default(6),
+		minLength: z.number().min(5).max(120).default(15),
+		maxLength: z.number().min(10).max(180).default(60),
+		maxClips: z.number().int().min(1).max(20).default(6),
 		force: z.boolean().default(false),
 		game: z.string().max(120).default(""),
 		focus: z.string().max(2000).default(""),
@@ -86,6 +89,7 @@ export interface Job {
 	updatedAt: number;
 }
 export interface Clip extends Pick {
+	fixedDescription?: boolean;
 	id: string;
 	jobId: string;
 	words: Word[];
@@ -177,7 +181,7 @@ export const actionSchema = z.discriminatedUnion("type", [
 			end: z.number().positive(),
 			hook: z.string().max(120),
 			title: z.string().max(200),
-			description: z.string().max(1000),
+			description: z.string().max(2000),
 			hashtags: z.array(z.string().max(60)).max(12),
 			words: z.array(wordSchema).max(20000),
 			style: styleSchema,

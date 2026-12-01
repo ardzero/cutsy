@@ -136,7 +136,7 @@ export class Pipeline {
 				s: Math.round((word.s + start) * 100) / 100,
 				e: Math.round((word.e + start) * 100) / 100,
 			}));
-			if (got.hook && clip.style.hook) clip.hook = got.hook;
+			if (got.hook && clip.style.hook && !job.options.hookText) clip.hook = got.hook;
 			clip.heard = {
 				start: clip.start,
 				end: clip.end,
@@ -222,6 +222,10 @@ export class Pipeline {
 				for (const pick of picks) {
 					const clip: Clip = {
 						...pick,
+						...(job.options.hookText ? { hook: job.options.hookText } : {}),
+						...(job.options.descriptionText
+							? { description: job.options.descriptionText, fixedDescription: true }
+							: {}),
 						id: crypto.randomUUID(),
 						jobId: job.id,
 						words: wordsInRange(words, pick.start, pick.end),

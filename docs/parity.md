@@ -423,8 +423,8 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | Frozen function (source line) | Status | Target / evidence / remaining work |
 | --- | --- | --- |
 | `_root` (14) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
-| `clean_hook` (43) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
-| `clean_description` (49) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `clean_hook` (43) | Ported | shared/clip-text.ts: Python differential fixtures; manual hook options preserve links/mentions. Creator inheritance still pending. |
+| `clean_description` (49) | Ported | shared/clip-text.ts: preserves line breaks, links/mentions, Unicode-aware limits; Python differential fixtures. Creator inheritance still pending. |
 | `platform_key` (58) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
 | `channel_link` (70) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
 | `_fix` (95) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
