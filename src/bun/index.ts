@@ -78,6 +78,8 @@ const service = new AppService(store, tools, {
 	},
 });
 const media = startAssetServer(store, (id) => service.imports.path(id));
+let uiReady = false;
+let confirmNativeBoot: (() => Promise<void>) | undefined;
 const rpc = BrowserView.defineRPC<AppRPC>({
 	maxRequestTime: 600000,
 	handlers: {
@@ -115,6 +117,8 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 		},
 		messages: {
 			ready: () => {
+				uiReady = true;
+				void confirmNativeBoot?.().catch(() => {});
 				window.show();
 				if (process.env.CUTSY_SMOKE_REPORT)
 					void Bun.write(
@@ -236,14 +240,19 @@ if (configuredReleaseURL) {
 		join(resources, "worker/update-watchdog.js"),
 	);
 	try {
-		await nativeUpdater.bootReady();
+		await nativeUpdater.started();
 		service.maintenance.updates.native = new NativeUpdates(
 			store,
 			nativeUpdater,
 			configuredReleaseURL,
 			() => !store.jobs().some((j) => j.state === "running" || j.state === "queued"),
 		);
-		service.maintenance.updates.native.start();
+		confirmNativeBoot = async () => {
+			if (worker.exitCode !== null) throw Error("The worker did not start");
+			await nativeUpdater.bootReady();
+			service.maintenance.updates.native?.start();
+		};
+		if (uiReady) await confirmNativeBoot();
 	} catch {
 		store.event(
 			"Updates unavailable",

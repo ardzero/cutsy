@@ -102,19 +102,45 @@ export class NativeUpdates {
 	}
 	start() {
 		if (this.timer || this.stopped) return;
-		this.timer = setInterval(() => void this.act(), 60000);
-		void this.act();
+		this.timer = setInterval(() => void this.tick(), 60000);
+		void this.tick();
 	}
 	stop() {
 		this.stopped = true;
 		if (this.timer) clearInterval(this.timer);
 		this.timer = undefined;
 	}
-	async checkOnly() {
-		if (this.operation || this.stopped || !this.canInstall()[0] || !this.idle()) return;
-		const release = await this.updater!.check();
-		this.write({ release, phase: release ? "waiting" : "idle" });
+	private tick() {
+		return this.autoOn() ||
+			this.read().manual ||
+			["installing", "restarting", "awaitingLaunch", "rollingBack"].includes(
+				this.read().phase,
+			)
+			? this.act()
+			: this.checkOnly();
 	}
+	checkOnly(): Promise<void> {
+		if (this.operation) return this.operation;
+		if (
+			this.stopped ||
+			!this.canInstall()[0] ||
+			!this.idle() ||
+			!["idle", "waiting", "failed"].includes(this.read().phase)
+		)
+			return Promise.resolve();
+		this.operation = (async () => {
+			try {
+				const release = await this.updater!.check();
+				if (!this.stopped) this.write({ release, phase: release ? "waiting" : "idle" });
+			} catch {
+				this.write({ error: "Could not check for updates." });
+			}
+		})().finally(() => {
+			this.operation = null;
+		});
+		return this.operation;
+	}
+
 	installSoon() {
 		if (!this.canInstall()[0]) return Promise.resolve();
 		this.write({ manual: true, error: "" });
@@ -243,7 +269,8 @@ export class NativeUpdates {
 					failed: state.release?.hash ?? "",
 					manual: false,
 				});
-			this.store.set("internal.updateApplying", false);
+			if (this.read().phase !== "rollingBack")
+				this.store.set("internal.updateApplying", false);
 		}
 	}
 }

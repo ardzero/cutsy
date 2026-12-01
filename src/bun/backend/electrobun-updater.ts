@@ -52,6 +52,10 @@ export class ElectrobunUpdater implements NativeUpdater {
 			);
 		return local;
 	}
+	async started() {
+		const local = await this.local();
+		receiptStarted(this.folder, local.hash);
+	}
 	async bootReady() {
 		const local = await this.local();
 		this.bootHash = local.hash;

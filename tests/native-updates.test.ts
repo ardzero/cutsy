@@ -333,3 +333,20 @@ test("Electrobun adapter validates release origin and verified prepared hash wit
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("refreshing availability cannot erase an awaiting-launch recovery state", async () => {
+	const { dir, store } = fixture(),
+		f = fake();
+	f.setBoot(false);
+	try {
+		const u = new NativeUpdates(store, f.updater, "https://fixture.invalid", () => true);
+		await u.installSoon();
+		const before = f.calls.length;
+		await u.checkOnly();
+		expect(u.state().phase).toBe("awaitingLaunch");
+		expect(f.calls.length).toBe(before);
+	} finally {
+		store.close();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
