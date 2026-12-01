@@ -168,17 +168,18 @@ const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")],
 });
 const changes = setInterval(() => rpc.send.changed(undefined), 1000);
 let shuttingDown = false;
-Electrobun.events.on("before-quit", (event) => {
+async function shutdown(): Promise<void> {
 	if (shuttingDown) return;
-	event.response = { allow: false };
 	shuttingDown = true;
 	clearInterval(changes);
 	stopVerification();
 	worker.kill("SIGTERM");
-	void Promise.race([worker.exited, Bun.sleep(5000)]).then(() => Utils.quit());
+	await Promise.race([worker.exited, Bun.sleep(5000)]);
+	Utils.quit();
+}
+Electrobun.events.on("before-quit", (event) => {
+	if (shuttingDown) return;
+	event.response = { allow: false };
+	void shutdown();
 });
-
-process.on("SIGTERM", () => {
-	worker.kill("SIGTERM");
-	void worker.exited.finally(() => process.exit(0));
-});
+process.on("SIGTERM", () => void shutdown());

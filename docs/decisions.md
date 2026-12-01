@@ -76,3 +76,15 @@ select with keyboard events including their physical code, assert nonzero popup
 bounds, then verify that the title/footer and container scroll position stay
 fixed across resizing. Earlier zero-size hidden popup measurements are not valid
 evidence and have been replaced by the open-popup assertions.
+
+### 2026-12-01: native shutdown and test launchers
+
+SIGTERM now shares the explicit Quit path: stop the worker, stop UI timers and
+verification, wait up to five seconds, then call Electrobun's native quit API.
+Exiting only the Bun backend left native hosts behind. A LaunchServices launch
+with isolated fixture data then SIGTERM through this shared path exited both
+owned native processes; /private/tmp/cutsy-ui-review/quit-report.json records it.
+This does not verify the physical Command-Q accelerator. Direct self-extractor
+launches from test scripts can retain an outer launcher; the test driver must
+terminate and reap its own child after shutdown. Old unused test launchers were
+closed, with no unrelated process or user data touched.

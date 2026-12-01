@@ -697,3 +697,32 @@ native-backdrop or hover/pressed contrast guarantee. Native PNGs and report:
 cutsy-import-default.png, cutsy-import-large.png and shell-report.json.
 76 backend tests/764 assertions and 10 UI tests pass; typecheck, format and stable
 packaged build pass. The test app is closed afterward.
+
+### Import visual correction evidence
+
+The shared import controls now have single stepper icons, sized +/- buttons,
+rounded/padded selects and focus rings, visible secondary/primary footer buttons,
+and vertically stacked range pills with normal padding. Spoken language uses the
+upstream segmented control. Labels remain 15 px, with 14 px secondary status text.
+reference's empty cell beside Caption language and mostly empty Captions card are
+confirmed in the reference and retained. The narrow native helper dialog stacks
+ranges; its wide inline composer uses the same controls.
+
+New native captures include both halves in both themes:
+/private/tmp/cutsy-ui-review/cutsy-import-after-minimum-light-top.png,
+cutsy-import-after-minimum-light-bottom.png (also default/large and dark).
+Before captures: cutsy-import-before-minimum.png and cutsy-import-before-default.png.
+Matching light-theme inline references (one synthetic source/clip, tour dismissed):
+reference-options-light-top-1320x880.png, reference-options-light-bottom-1320x880.png,
+cutsy-composer-options-light-top-1320x880.png,
+cutsy-composer-options-light-bottom-1320x880.png (also 1000x680).
+reference has only a light content theme; no fake dark reference was created.
+
+Packaged checks now inspect painted descendant text and input value/placeholder
+widths, reject a deliberately overflowing control, verify nonzero open-popup
+bounds and pinned chrome, and exercise enabled primary foreground contrast in
+both themes. Hidden radio/checkbox backing inputs are excluded because they do
+not paint text. Current shell-report.json has zero overflow failures at all three
+sizes. This supplements visual inspection, not a claim of pixel identity.
+Legacy stylesheet: 1,215 -> 601 lines; 118 lines of shared dialog styling moved to
+reference-dialogs.css, and unused shell/library selectors were deleted.
