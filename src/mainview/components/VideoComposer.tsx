@@ -114,7 +114,7 @@ export function VideoComposer({
 					</Button>
 				</div>
 				<CollapsiblePanel>
-					<ImportOptions form={form} />
+					<ImportOptions form={form} arabicReady={data.tools["speech-ar"]} />
 				</CollapsiblePanel>
 			</Collapsible>
 			{error && (

@@ -392,6 +392,7 @@ export function App() {
 					act={act}
 					templates={data.templates}
 					creators={data.creators}
+					tools={data.tools}
 				/>
 			)}
 		</div>

@@ -496,34 +496,87 @@ main#main,
 
 .composer-options .ot,
 .composer-options [data-slot="field-label"],
-.composer-options .range {
-	font-size: 15px;
-}
-.composer-options .nst [data-slot="number-input-control"] {
-	min-width: 0;
-	width: 100%;
-	text-align: center;
-}
-.composer-options .nst {
-	display: flex;
-	align-items: center;
-}
-.composer-options .range input {
-	min-width: 0;
-	width: 62px;
-}
 .composer-options .range label {
 	font-size: 15px;
-	padding-inline: 2px;
-	gap: 2px;
+}
+.composer-options .range {
+	flex-direction: column;
+	align-items: stretch;
+}
+.composer-options .range > svg {
+	display: none;
+}
+.composer-options .range label {
+	flex: auto;
+	padding: 0 10px;
+	gap: 6px;
 }
 .composer-options .range input[data-slot="input"] {
-	min-width: 4ch;
-	width: 4ch;
+	min-width: 7ch;
+	width: 100%;
 	padding: 0;
 	background: transparent;
 	box-shadow: none;
 }
-.composer-options .range {
-	gap: 2px;
+.composer-options .ctl button {
+	--ui-icon-size: 14px;
+}
+.field-select {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	min-height: 40px;
+	padding: 0 12px;
+	border: 1px solid var(--line-2);
+	border-radius: var(--r-sm);
+	background: var(--panel);
+	color: var(--text);
+}
+.composer-pick .field-select {
+	height: 34px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+}
+.field-select:focus-visible,
+.dialog-footer button:focus-visible,
+.import-options [data-slot="collapsible-trigger"]:focus-visible {
+	outline: 2px solid var(--fg-base);
+	outline-offset: 3px;
+}
+.import-options [data-slot="collapsible-trigger"] {
+	border-radius: var(--r-sm);
+	padding: 8px 10px;
+}
+.composer-options .seg button {
+	font-size: 15px;
+}
+.composer-options .seg button small {
+	font-size: 14px;
+}
+.composer-options .seg button[data-checked] {
+	background: var(--brand-soft);
+	color: var(--brand-ink);
+}
+.composer-options .seg [data-slot="segmented-control-indicator"] {
+	display: none;
+}
+
+.composer-options .ctl button:is(:hover, :focus-visible) {
+	background: var(--brand);
+	color: var(--bg-base);
+}
+.composer-options .ctl .unit {
+	font-size: 14px;
+	color: var(--dim);
+	flex: none;
+}
+.composer-options .seg button {
+	height: auto;
+	min-height: 64px;
+	min-width: 0;
+	white-space: normal;
 }

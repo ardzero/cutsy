@@ -17,12 +17,14 @@ export function ImportDialog({
 	act,
 	templates,
 	creators,
+	tools,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	act: (action: Action) => Promise<unknown>;
 	templates: Entity[];
 	creators: Entity[];
+	tools?: Record<string, boolean>;
 }) {
 	const [url, setUrl] = useState("");
 	const form = useImportOptions();
@@ -106,7 +108,7 @@ export function ImportDialog({
 								]}
 							/>
 						</div>
-						<ImportOptions form={form} />
+						<ImportOptions form={form} arabicReady={tools?.["speech-ar"]} />
 					</CollapsiblePanel>
 				</Collapsible>
 				{error && (

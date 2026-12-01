@@ -1,6 +1,8 @@
 /* Adapted from reference web/index.html at 9bfd8818. Copyright (c) 2026 reference contributors. MIT. */
 /* ---------- buttons */
-.btn {
+.btn,
+[data-slot="button"].primary,
+.dialog-footer button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -19,12 +21,15 @@
 .btn:active {
 	background: var(--muted);
 }
-.btn.primary {
+.btn.primary,
+[data-slot="button"].primary,
+.dialog-footer button.primary {
 	background: var(--brand);
 	border-color: var(--brand);
-	color: var(--brand-ink);
+	color: var(--bg-base);
 }
-.btn.primary:active {
+.btn.primary:active,
+.dialog-footer button.primary:active {
 	background: var(--brand-press);
 	border-color: var(--brand-press);
 }
@@ -65,7 +70,8 @@
 	padding: 0 20px;
 	font-size: 15px;
 }
-.btn:disabled {
+.btn:disabled,
+.dialog-footer button:disabled {
 	opacity: 0.45;
 	cursor: default;
 	pointer-events: none;

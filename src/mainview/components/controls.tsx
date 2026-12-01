@@ -62,7 +62,7 @@ export function Choice({
 					if (next !== null) onChange(String(next));
 				}}
 			>
-				<SelectTrigger>
+				<SelectTrigger className="field-select">
 					{leading}
 					<SelectValue />
 				</SelectTrigger>

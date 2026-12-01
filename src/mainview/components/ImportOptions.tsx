@@ -1,3 +1,8 @@
+import {
+	SegmentedControl,
+	SegmentedControlIndicator,
+	SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { LibraryIcon } from "./LibraryIcon";
 import { useState } from "react";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
@@ -55,6 +60,7 @@ function Stepper({
 	min,
 	max,
 	step = 1,
+	unit,
 }: {
 	label: string;
 	value: number | null;
@@ -62,34 +68,51 @@ function Stepper({
 	min: number;
 	max: number;
 	step?: number;
+	unit?: string;
 }) {
 	return (
-		<Field>
+		<Field className="nstep">
 			<FieldLabel>{label}</FieldLabel>
 			<NumberInput value={value} onValueChange={onChange} min={min} max={max} step={step}>
-				<NumberInputGroup className="nst">
-					<NumberInputDecrement aria-label={`Decrease ${label}`}>−</NumberInputDecrement>
+				<NumberInputGroup className="ctl">
+					<NumberInputDecrement aria-label={`Decrease ${label}`} />
 					<NumberInputControl />
-					<NumberInputIncrement aria-label={`Increase ${label}`}>+</NumberInputIncrement>
+					{unit && <span className="unit">{unit}</span>}
+					<NumberInputIncrement aria-label={`Increase ${label}`} />
 				</NumberInputGroup>
 			</NumberInput>
 		</Field>
 	);
 }
-export function ImportOptions({ form }: { form: ReturnType<typeof useImportOptions> }) {
+export function ImportOptions({
+	form,
+	arabicReady = false,
+}: {
+	form: ReturnType<typeof useImportOptions>;
+	arabicReady?: boolean;
+}) {
 	const { values, set } = form;
 	return (
 		<div className="og composer-options">
 			<div className="ob">
-				<Choice
-					label="Spoken language"
-					value={values.language}
-					onChange={(value) => set("language", value)}
-					items={[
-						["en", "English"],
-						["ar", "Arabic · العربية"],
-					]}
-				/>
+				<Field>
+					<FieldLabel>Spoken language</FieldLabel>
+					<SegmentedControl
+						className="seg"
+						value={values.language}
+						onValueChange={(value) => {
+							if (value) set("language", String(value));
+						}}
+					>
+						<SegmentedControlIndicator />
+						<SegmentedControlItem value="en">
+							English<small>Default</small>
+						</SegmentedControlItem>
+						<SegmentedControlItem value="ar">
+							Arabic · العربية<small>{arabicReady ? "Ready" : "Adds 107 MB once"}</small>
+						</SegmentedControlItem>
+					</SegmentedControl>
+				</Field>
 			</div>
 			<div className="ob wide">
 				<div className="ot">Clips</div>
@@ -102,7 +125,8 @@ export function ImportOptions({ form }: { form: ReturnType<typeof useImportOptio
 						max={20}
 					/>
 					<Stepper
-						label="Shortest (s)"
+						label="Shortest"
+						unit="s"
 						value={values.minimum}
 						onChange={(value) => set("minimum", value)}
 						min={5}
@@ -110,7 +134,8 @@ export function ImportOptions({ form }: { form: ReturnType<typeof useImportOptio
 						step={5}
 					/>
 					<Stepper
-						label="Longest (s)"
+						label="Longest"
+						unit="s"
 						value={values.maximum}
 						onChange={(value) => set("maximum", value)}
 						min={10}

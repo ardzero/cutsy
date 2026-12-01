@@ -168,3 +168,20 @@ test("composer submits ranges, manual text and caption controls without losing l
 		),
 	);
 });
+
+test("spoken-language segments support arrow-key selection", async () => {
+	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
+	render(
+		<VideoComposer data={data} act={vi.fn(async () => undefined)} variant="compact" />,
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Options" }));
+	screen.getByRole("radio", { name: /English/ }).focus();
+	await userEvent.keyboard("{ArrowRight}");
+	expect(screen.getByRole("radio", { name: /Arabic/ }).getAttribute("aria-checked")).toBe(
+		"true",
+	);
+	await userEvent.keyboard("{ArrowLeft}");
+	expect(
+		screen.getByRole("radio", { name: /English/ }).getAttribute("aria-checked"),
+	).toBe("true");
+});
