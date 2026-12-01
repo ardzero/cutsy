@@ -199,3 +199,40 @@ test("spoken-language segments support arrow-key selection", async () => {
 		screen.getByRole("radio", { name: /English/ }).getAttribute("aria-checked"),
 	).toBe("true");
 });
+
+test("saved style edits preserve identity and reach persistence", async () => {
+	const { Styles } = await import("../../src/mainview/components/Styles");
+	const { styleSchema } = await import("../../src/shared/model");
+	const action = vi.fn(async () => undefined);
+	render(
+		<Styles
+			templates={[
+				{
+					id: "fixture-style",
+					kind: "template",
+					name: "My style",
+					data: styleSchema.parse({ fontSize: 70 }),
+					updatedAt: 0,
+				},
+			]}
+			act={action}
+		/>,
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Edit style" }));
+	const name = screen.getByRole("textbox", { name: "Style name" });
+	await userEvent.clear(name);
+	await userEvent.type(name, "Updated style");
+	await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+	await waitFor(() =>
+		expect(action).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "saveEntity",
+				entity: expect.objectContaining({
+					id: "fixture-style",
+					name: "Updated style",
+					data: expect.objectContaining({ fontSize: 70 }),
+				}),
+			}),
+		),
+	);
+});

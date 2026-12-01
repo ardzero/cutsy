@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Button, Choice, TextField, Textarea, formatDuration } from "./controls";
 import { api } from "../lib/api";
@@ -16,18 +16,28 @@ export function ClipEditor({
 	const [url, setUrl] = useState("");
 	const [source, setSource] = useState(false);
 	const [error, setError] = useState("");
-	useEffect(() => {
-		setDraft(clip);
-	}, [clip.id]);
-	useEffect(() => {
-		void api
-			.mediaUrl(source ? clip.jobId : clip.id, source)
-			.then(setUrl)
-			.catch((e) => setError(String(e)));
-	}, [clip.id, clip.file, source]);
+	const previewId = source ? clip.jobId : clip.id;
+	const handlePreviewMount = useCallback(
+		(node: HTMLVideoElement | null) => {
+			if (!node) return;
+			let active = true;
+			void api
+				.mediaUrl(previewId, source)
+				.then((value) => {
+					if (active) setUrl(value);
+				})
+				.catch((cause) => {
+					if (active) setError(String(cause));
+				});
+			return () => {
+				active = false;
+			};
+		},
+		[previewId, clip.file, source],
+	);
 	const update = <K extends keyof Clip>(key: K, value: Clip[K]) =>
 		setDraft((current) => ({ ...current, [key]: value }));
-	async function save(render: boolean) {
+	const handleSave = async (render: boolean) => {
 		try {
 			setError("");
 			await act({
@@ -48,26 +58,29 @@ export function ClipEditor({
 		} catch (e) {
 			setError(String(e));
 		}
-	}
+	};
 	return (
-		<section className="editor">
-			<div className="editor-top">
+		<section className="min-w-0">
+			<div className="mb-6 flex items-center justify-between gap-4">
 				<Button onClick={onClose}>← Back to library</Button>
 				<span className="muted">
 					{formatDuration(draft.end - draft.start)} · {clip.state}
 				</span>
-				<Button className="primary" onClick={() => save(true)}>
+				<Button className="primary" onClick={() => handleSave(true)}>
 					Save and render
 				</Button>
 			</div>
-			<div className="editor-grid">
-				<div className="video-stage">
-					<div className="video-frame">
-						{url ? (
-							<video key={url} src={url} controls playsInline aria-label="Clip preview" />
-						) : (
-							<p>Loading preview…</p>
-						)}
+			<div className="grid gap-8 lg:grid-cols-[minmax(300px,1fr)_minmax(300px,0.9fr)]">
+				<div className="flex flex-col items-center gap-5">
+					<div className="grid h-[min(580px,66vh)] max-w-full aspect-[9/16] place-items-center overflow-hidden rounded-[14px] border border-white/15 bg-[#080808] shadow-xl">
+						<video
+							ref={handlePreviewMount}
+							src={url || undefined}
+							controls
+							playsInline
+							aria-label="Clip preview"
+							className="h-full w-full object-contain"
+						/>
 					</div>
 					<div className="button-row">
 						<Button onClick={() => setSource(!source)}>
@@ -91,7 +104,7 @@ export function ClipEditor({
 						</p>
 					)}
 				</div>
-				<div className="editor-controls">
+				<div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 [&_h2]:mb-6">
 					<h2>Make it yours</h2>
 					<div className="form-grid">
 						<TextField
@@ -177,7 +190,7 @@ export function ClipEditor({
 							onChange={(v) => update("style", { ...draft.style, captionY: Number(v) })}
 						/>
 					</div>
-					<Button onClick={() => save(false)}>Save edits without rendering</Button>
+					<Button onClick={() => handleSave(false)}>Save edits without rendering</Button>
 					{error && (
 						<p role="alert" className="error-banner">
 							{error}
@@ -185,12 +198,12 @@ export function ClipEditor({
 					)}
 				</div>
 			</div>
-			<section className="caption-editor">
+			<section className="mt-8 border-t border-[var(--border)] pt-6 [&>p]:mt-2.5 [&>p]:mb-5">
 				<h2>Transcript and timing</h2>
 				<p className="muted">
 					Words keep their original source timestamps. Change the text to fix a caption.
 				</p>
-				<div className="word-grid">
+				<div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-4">
 					{draft.words.map((word, index) => (
 						<TextField
 							key={`${index}-${word.s}`}

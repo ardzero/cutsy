@@ -342,62 +342,6 @@ nav {
 	background: #cf9a1615;
 	border-color: #aa8b3b66;
 }
-.editor-top {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	margin-bottom: 24px;
-}
-.editor-grid {
-	display: grid;
-	grid-template-columns: minmax(300px, 1fr) minmax(300px, 0.9fr);
-	gap: 30px;
-}
-.video-stage {
-	display: flex;
-	align-items: center;
-	flex-direction: column;
-	gap: 20px;
-}
-.video-frame {
-	aspect-ratio: 9/16;
-	height: min(580px, 66vh);
-	max-width: 100%;
-	background: #080808;
-	border: 1px solid #ffffff28;
-	border-radius: 14px;
-	overflow: hidden;
-	box-shadow: 0 20px 65px #0004;
-	display: grid;
-	place-items: center;
-}
-.video-frame video {
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
-}
-.editor-controls {
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 15px;
-	padding: 24px;
-}
-.editor-controls h2 {
-	margin-bottom: 24px;
-}
-.caption-editor {
-	margin-top: 32px;
-	border-top: 1px solid var(--border);
-	padding-top: 25px;
-}
-.caption-editor > p {
-	margin: 10px 0 22px;
-}
-.word-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-	gap: 0 15px;
-}
 .creator-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));

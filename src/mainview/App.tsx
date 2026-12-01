@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useState, useRef } from "react";
 
 import { createAgent } from "@ui-sdk/react/agent";
 import { api } from "./lib/api";
 import { Button, Empty } from "./components/controls";
 import { ImportDialog } from "./components/ImportDialog";
 import { ClipEditor } from "./components/ClipEditor";
+import { Styles } from "./components/Styles";
 import { Settings } from "./components/Settings";
 import { CommandPalette, type ShellCommand } from "./components/CommandPalette";
 import { useShellShortcuts } from "./lib/shortcuts";
@@ -15,26 +16,30 @@ import { VideoLibrary } from "./components/VideoLibrary";
 import { Creators } from "./components/Creators";
 import type { Snapshot, Action } from "../shared/model";
 
-type Page = "workspace" | "library" | "creators" | "settings";
+type Page = "workspace" | "library" | "creators" | "settings" | "styles";
 export const agent = createAgent();
 function useTheme(settings: Record<string, unknown> | undefined) {
-	useEffect(() => {
-		const media = window.matchMedia("(prefers-color-scheme: dark)");
-		const apply = () => {
-			document.documentElement.dataset.theme =
-				settings?.theme === "system" || !settings?.theme
-					? media.matches
-						? "dark"
-						: "light"
-					: String(settings.theme);
-			document.documentElement.dataset.solid = settings?.reduceTransparency
-				? "true"
-				: "false";
-		};
-		apply();
-		media.addEventListener("change", apply);
-		return () => media.removeEventListener("change", apply);
-	}, [settings?.theme, settings?.reduceTransparency]);
+	return useCallback(
+		(node: HTMLDivElement | null) => {
+			if (!node) return;
+			const media = window.matchMedia("(prefers-color-scheme: dark)");
+			const apply = () => {
+				document.documentElement.dataset.theme =
+					settings?.theme === "system" || !settings?.theme
+						? media.matches
+							? "dark"
+							: "light"
+						: String(settings.theme);
+				document.documentElement.dataset.solid = settings?.reduceTransparency
+					? "true"
+					: "false";
+			};
+			apply();
+			media.addEventListener("change", apply);
+			return () => media.removeEventListener("change", apply);
+		},
+		[settings?.theme, settings?.reduceTransparency],
+	);
 }
 export function App() {
 	const [data, setData] = useState<Snapshot | null>(null);
@@ -45,11 +50,9 @@ export function App() {
 
 	const [notice, setNotice] = useState("");
 	const [paletteOpen, setPaletteOpen] = useState(false);
-	const [collapsed, setCollapsed] = useState(false);
+	const [collapsedOverride, setCollapsed] = useState<boolean | null>(null);
+	const collapsed = collapsedOverride ?? Boolean(data?.settings.sidebarCollapsed);
 	const sidebarToggle = useRef<HTMLButtonElement>(null);
-	useEffect(() => {
-		if (data) setCollapsed(Boolean(data.settings.sidebarCollapsed));
-	}, [data?.settings.sidebarCollapsed]);
 	const refresh = useCallback(async () => {
 		try {
 			setData(await api.snapshot());
@@ -57,15 +60,19 @@ export function App() {
 			setError(e instanceof Error ? e.message : String(e));
 		}
 	}, []);
-	useEffect(() => {
-		void refresh();
-		const unsubscribe = api.onChanged(() => {
+	const handleConnectionMount = useCallback(
+		(node: HTMLDivElement | null) => {
+			if (!node) return;
 			void refresh();
-		});
-		void api.ready();
-		return unsubscribe;
-	}, [refresh]);
-	useTheme(data?.settings);
+			const unsubscribe = api.onChanged(() => {
+				void refresh();
+			});
+			void api.ready();
+			return unsubscribe;
+		},
+		[refresh],
+	);
+	const handleThemeMount = useTheme(data?.settings);
 
 	const act = useCallback(
 		async (action: Action) => {
@@ -88,7 +95,7 @@ export function App() {
 	}
 	function toggleSidebar() {
 		sidebarToggle.current?.focus();
-		setCollapsed((current) => !current);
+		setCollapsed(!collapsed);
 		void act({ type: "saveSettings", settings: { sidebarCollapsed: !collapsed } });
 	}
 	const commands: ShellCommand[] = [
@@ -136,14 +143,15 @@ export function App() {
 		},
 	];
 	useShellShortcuts(commands);
-	useEffect(() => {
+	const handleShellMount = (node: HTMLDivElement | null) => {
+		if (!node) return;
 		const listener = (event: Event) =>
 			commands
 				.find((command) => command.id === (event as CustomEvent<string>).detail)
 				?.run();
 		window.addEventListener("cutsy-shell", listener);
 		return () => window.removeEventListener("cutsy-shell", listener);
-	}, [commands]);
+	};
 	const clip = data?.clips.find((c) => c.id === selected);
 	const jobs = data?.jobs.filter((j) => j.kind !== "render") ?? [];
 	const title = {
@@ -151,15 +159,20 @@ export function App() {
 		library: "All videos",
 		creators: "Streamers",
 		settings: "Settings",
+		styles: "Styles",
 	}[page];
 	const subtitle = {
-		workspace: `Good morning. ${data?.creators.length ?? 0} streamers.`,
+		workspace: `${new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening"}. ${data?.creators.length ?? 0} streamer${data?.creators.length === 1 ? "" : "s"}.`,
 		library: "Every video and recording.",
 		creators: "Clipped live, 24/7.",
 		settings: "Your AI key, apps and storage.",
+		styles: "Make every clip look like you.",
 	}[page];
 	return (
 		<div className={`app workspace-shell ${collapsed ? "collapsed" : ""}`}>
+			<div ref={handleConnectionMount} className="hidden" />
+			<div ref={handleThemeMount} className="hidden" />
+			<div ref={handleShellMount} className="hidden" />
 			<div className="native-drag electrobun-webkit-app-region-drag" />
 			<aside className="side" aria-label="Sidebar">
 				<div className="side-head">
@@ -234,11 +247,7 @@ export function App() {
 					</Button>
 				</nav>
 				<div className="side-foot">
-					<Button
-						className="nav-item"
-						disabled
-						title="Style editor parity implementation pending"
-					>
+					<Button className="nav-item" onClick={() => navigate("styles")} title="Styles">
 						<LibraryIcon name="sliders" />
 						<span className="label">Styles</span>
 					</Button>
@@ -370,6 +379,8 @@ export function App() {
 							act={act}
 							onClose={() => setSelected(null)}
 						/>
+					) : page === "styles" ? (
+						<Styles templates={data.templates} act={act} />
 					) : page === "settings" ? (
 						<Settings data={data} act={act} />
 					) : page === "creators" ? (
