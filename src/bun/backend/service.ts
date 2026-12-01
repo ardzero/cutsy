@@ -1,3 +1,4 @@
+import { Artwork } from "./artwork";
 import { ProfileMetadata } from "./profile-metadata";
 import { Campaigns } from "./campaigns";
 import { Creators } from "./creators";
@@ -62,7 +63,8 @@ export class AppService {
 			Date.now,
 			(url) => metadata.read(url, true),
 		);
-		this.discover = new Discover(this.profiles);
+		const artwork = new Artwork(tools);
+		this.discover = new Discover(this.profiles, artwork.shrink.bind(artwork));
 		this.campaigns = new Campaigns(this.discover);
 		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);

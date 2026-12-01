@@ -13,6 +13,7 @@ export type DiscoveryRow = {
 	name: string;
 	channels: Record<string, string>;
 	followers: number | null;
+	followers_text?: string;
 	pic: string;
 	group?: string;
 	cover?: string;

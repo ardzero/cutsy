@@ -83,3 +83,60 @@ test("picture addresses reject foreign hosts", () => {
 	expect(picture("https://evil.com/avatar.png")).toBe("");
 	expect(picture(user.profileImageURL)).toContain("/api/discover/img?u=");
 });
+test("image sizes have separate cache entries and use content transformer", async () => {
+	const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+	let calls = 0;
+	const widths: number[] = [];
+	const profiles = new Profiles(
+		new ProviderHTTP(
+			(() => {
+				calls++;
+				return Promise.resolve(new Response(png));
+			}) as typeof fetch,
+			async () => ["8.8.8.8"],
+		),
+	);
+	const discover = new Discover(profiles, async (source, width) => {
+		widths.push(width);
+		expect(source.data).toBe(png.toString("base64"));
+		return { type: "image/webp", data: String(width) };
+	});
+	expect((await discover.image(user.profileImageURL, 160))?.data).toBe("160");
+	expect((await discover.image(user.profileImageURL, 640))?.data).toBe("640");
+	await discover.image(user.profileImageURL, 160);
+	expect(widths).toEqual([160, 640]);
+	expect(calls).toBe(2);
+});
+test("channel link search uses channel handle rather than URL punctuation", async () => {
+	let query = "";
+	const discover = create((q, v) => {
+		if (q.includes("searchFor")) {
+			query = String(v.s);
+			return { searchFor: { users: { items: [user] } } };
+		}
+		return {};
+	});
+	const rows = await discover.search("https://www.twitch.tv/example/videos");
+	expect(query).toBe("example");
+	expect(rows[0]?.channels.twitch).toBe("https://www.twitch.tv/example");
+});
+test("YouTube lookup preserves textual subscriber counts", async () => {
+	const discover = create(() => ({}));
+	discover.profiles.fetch = async () => ({
+		platform: "YouTube",
+		name: "Channel",
+		followers: "1.2M subscribers",
+		pic: null,
+	});
+	discover.profiles.liveShared = async () => ({
+		live: false,
+		viewers: null,
+		title: "",
+		started: null,
+		embed: "",
+	});
+	expect((await discover.youtube("@example")).followers_text).toBe("1.2M subscribers");
+	expect(
+		(await discover.search("https://www.youtube.com/@example"))[0]?.followers_text,
+	).toBe("1.2M subscribers");
+});

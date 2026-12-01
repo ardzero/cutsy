@@ -1,5 +1,20 @@
+const bounded = async <T>(task: Promise<T>, ms: number): Promise<T> => {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		return await Promise.race([
+			task,
+			new Promise<never>((_resolve, reject) => {
+				timer = setTimeout(() => reject(Error("Lookup timed out")), ms);
+				timer.unref();
+			}),
+		]);
+	} finally {
+		if (timer) clearTimeout(timer);
+	}
+};
 import data from "./discovery-data.json";
-import { Profiles } from "./profiles";
+import type { Picture } from "../../shared/profiles";
+import { channelLink, platformOf, Profiles } from "./profiles";
 import { ProviderCache } from "./provider-cache";
 import { pictureHosts, providerUrl } from "./provider-http";
 import {
@@ -38,6 +53,7 @@ const liveRow = (stream: Record<string, any>, platform = "twitch"): DiscoveryLiv
 	gated: !!stream.contentClassificationLabels?.length,
 });
 type ChannelInfo = {
+	followers_text?: string;
 	followers: number | null;
 	pic: string;
 	cover: string;
@@ -47,7 +63,13 @@ export class Discover {
 	readonly cache: ProviderCache;
 	readonly images: ProviderCache;
 	private raw = new Map<string, { type: string; data: string }>();
-	constructor(readonly profiles = new Profiles()) {
+	private timer: ReturnType<typeof setInterval> | undefined;
+	private stopped = false;
+	private warming = false;
+	constructor(
+		readonly profiles = new Profiles(),
+		readonly resize?: (source: Picture, width: number) => Promise<Picture>,
+	) {
 		this.cache = new ProviderCache(profiles.now);
 		this.images = new ProviderCache(profiles.now, 600);
 	}
@@ -66,14 +88,71 @@ export class Discover {
 				return this.image(input.url, input.width);
 		}
 	}
-	async image(url: string, _width = 160) {
-		if (url.startsWith("yt:")) return this.raw.get(url) || null;
+	async image(url: string, width = 160) {
+		width = [160, 640].includes(width) ? width : 160;
 		return this.images.shared(
-			url,
+			`${url}:${width}`,
 			url.includes("previews-ttv") ? 300_000 : 3600_000,
-			() => this.profiles.http.image(url),
+			async () => {
+				const source = url.startsWith("yt:")
+					? this.raw.get(url) || null
+					: await this.profiles.http
+							.get(url, { headers: { Accept: "image/*" } }, 4_000_000, pictureHosts)
+							.then(({ bytes }) => ({
+								type: "",
+								data: Buffer.from(bytes).toString("base64"),
+							}));
+				if (!source) return null;
+				if (this.resize)
+					try {
+						return await this.resize(source, width);
+					} catch {}
+				const { artworkType } = await import("./artwork");
+				const bytes = Buffer.from(source.data, "base64"),
+					type = artworkType(bytes);
+				return bytes.length <= 600000 && type.startsWith("image/")
+					? { ...source, type }
+					: null;
+			},
 		);
 	}
+	async warm(addresses: string[]) {
+		if (this.warming || this.stopped) return;
+		this.warming = true;
+		let index = 0;
+		try {
+			await Promise.all(
+				Array.from({ length: 6 }, async () => {
+					while (index < addresses.length && !this.stopped) {
+						const address = addresses[index++];
+						if (!address) continue;
+						try {
+							const url = new URL(address, "https://local.invalid");
+							const source = url.searchParams.get("u");
+							if (source)
+								await this.image(source, Number(url.searchParams.get("w")) || 160);
+						} catch {}
+					}
+				}),
+			);
+		} finally {
+			this.warming = false;
+		}
+	}
+	start(every = 120_000) {
+		if (this.timer) return;
+		this.stopped = false;
+		const tick = () => void this.warmUp();
+		this.timer = setInterval(tick, every);
+		this.timer.unref();
+		tick();
+	}
+	stop() {
+		this.stopped = true;
+		if (this.timer) clearInterval(this.timer);
+		this.timer = undefined;
+	}
+
 	streamRow(node: Record<string, any>): DiscoveryRow {
 		const user = node.broadcaster || {},
 			login = (user.login || "").toLowerCase();
@@ -183,8 +262,10 @@ export class Discover {
 		const url = urlFor("youtube", handle);
 		try {
 			const profile = await this.profiles.fetch(url);
+			result.followers_text = profile.followers || "";
 			if (profile.pic) {
 				this.raw.set(`yt:${handle}`, profile.pic);
+				if (this.raw.size > 600) this.raw.delete(this.raw.keys().next().value!);
 				result.pic = `yt:${handle}`;
 			}
 		} catch {}
@@ -208,17 +289,15 @@ export class Discover {
 			{ l: logins },
 		);
 		return Object.fromEntries(
-			(result.users || [])
-				.filter(Boolean)
-				.map((user: any) => [
-					user.login.toLowerCase(),
-					{
-						followers: user.followers?.totalCount ?? null,
-						pic: user.profileImageURL || "",
-						cover: user.bannerImageURL || user.offlineImageURL || "",
-						live: user.stream ? liveRow(user.stream) : null,
-					},
-				]),
+			(result.users || []).filter(Boolean).map((user: any) => [
+				user.login.toLowerCase(),
+				{
+					followers: user.followers?.totalCount ?? null,
+					pic: user.profileImageURL || "",
+					cover: user.bannerImageURL || user.offlineImageURL || "",
+					live: user.stream ? liveRow(user.stream) : null,
+				},
+			]),
 		);
 	}
 	async famous(): Promise<DiscoveryRow[]> {
@@ -246,7 +325,10 @@ export class Discover {
 						try {
 							info.set(
 								`${platform}:${handle}`,
-								await (platform === "kick" ? this.kick(handle) : this.youtube(handle)),
+								await bounded(
+									platform === "kick" ? this.kick(handle) : this.youtube(handle),
+									25_000,
+								),
 							);
 						} catch {}
 					}),
@@ -270,6 +352,7 @@ export class Discover {
 								Object.entries(channels).map(([p, h]) => [p, urlFor(p, h)]),
 							),
 							followers: Math.max(0, ...found.map((i) => i.followers || 0)) || null,
+							followers_text: found.find((i) => i.followers_text)?.followers_text || "",
 							pic: picture(found.find((i) => i.pic)?.pic || ""),
 							cover: picture(found.find((i) => i.cover)?.cover || "", 640),
 							live,
@@ -286,10 +369,16 @@ export class Discover {
 		);
 	}
 	async search(query: string): Promise<DiscoveryRow[]> {
-		const q = query.trim().slice(0, 60),
-			sq = squash(q);
+		let q = query.trim().slice(0, 300);
+		const linked = platformOf(q) ? channelLink(q) : "";
+		if (linked) {
+			const url = new URL(linked.includes("://") ? linked : `https://${linked}`);
+			q = url.pathname.split("/").filter(Boolean).at(-1) || "";
+		}
+		q = q.slice(0, 60);
+		const sq = squash(q);
 		if (sq.length < 2) return [];
-		return this.cache.shared(`s:${q.toLowerCase()}`, 300_000, async () => {
+		return this.cache.shared(`s:${(linked || q).toLowerCase()}`, 300_000, async () => {
 			const output: DiscoveryRow[] = [];
 			const urls = new Set<string>();
 			const add = (row: DiscoveryRow) => {
@@ -307,6 +396,9 @@ export class Discover {
 					)
 						add(row);
 			} catch {}
+			const kickTask = /^[a-z0-9_]{3,25}$/.test(sq)
+				? this.kick(sq).catch(() => null)
+				: Promise.resolve(null);
 			let items: any[] = [];
 			try {
 				const result = await this.profiles.http.gql(
@@ -339,8 +431,8 @@ export class Discover {
 				.forEach(add);
 			if (/^[a-z0-9_]{3,25}$/.test(sq))
 				try {
-					const k = await this.kick(sq);
-					if ((k.followers || 0) >= 1000 || k.live)
+					const k = await bounded(kickTask, 3000);
+					if (k && ((k.followers || 0) >= 1000 || k.live))
 						add({
 							key: `kick:${sq}`,
 							name: sq,
@@ -352,10 +444,45 @@ export class Discover {
 							live: k.live ? { ...k.live, thumb: picture(k.live.thumb, 640) } : null,
 						});
 				} catch {}
+			if (linked && platformOf(linked) === "YouTube")
+				try {
+					const p = await this.profiles.fetch(linked),
+						watch = await this.profiles.liveShared(linked);
+					add({
+						key: `youtube:${q}`,
+						name: p.name,
+						channels: { youtube: linked },
+						followers: null,
+						followers_text: p.followers,
+						pic: p.pic ? `data:${p.pic.type};base64,${p.pic.data}` : "",
+						live: watch.live
+							? {
+									platform: "youtube",
+									viewers: watch.viewers || 0,
+									title: watch.title,
+									game: "",
+									thumb: "",
+									embed: watch.embed,
+								}
+							: null,
+					});
+				} catch {}
+
 			return output.slice(0, 9);
 		});
 	}
 	async warmUp() {
-		await Promise.allSettled([this.famous(), this.topLive()]);
+		const results = await Promise.allSettled([this.famous(), this.topLive()]);
+		const addresses = results.flatMap((r) =>
+			r.status === "fulfilled"
+				? r.value.flatMap((row) => [
+						row.pic,
+						row.cover || "",
+						row.thumb || "",
+						row.live?.thumb || "",
+					])
+				: [],
+		);
+		await this.warm(addresses);
 	}
 }
