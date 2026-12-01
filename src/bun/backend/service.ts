@@ -365,6 +365,7 @@ export class AppService {
 					"theme",
 					"setupDone",
 					"notifications",
+					"keepAwake",
 					"reduceTransparency",
 					"skipStatic",
 					"sidebarCollapsed",
@@ -380,7 +381,7 @@ export class AppService {
 				]);
 				for (const [key, value] of Object.entries(action.settings)) {
 					if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
-					if (key === "skipStatic" && typeof value !== "boolean")
+					if (["skipStatic", "keepAwake"].includes(key) && typeof value !== "boolean")
 						throw new Error("skipStatic must be a boolean");
 					this.store.set(key, value);
 				}

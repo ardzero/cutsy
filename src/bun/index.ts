@@ -19,7 +19,12 @@ import { startVerificationBridge } from "./verification";
 import { applyVibrancy, setHasShadow, setContentMinSize } from "./window-effects";
 
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
-const defaultRoot = join(homedir(), "Library", "Application Support", "com.ardzero.cutsy");
+const defaultRoot = join(
+	homedir(),
+	"Library",
+	"Application Support",
+	"com.ardzero.cutsy",
+);
 const choiceFile = join(dirname(defaultRoot), "cutsy-storage.json");
 process.env.CUTSY_STORAGE_FILE = choiceFile;
 const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
@@ -212,12 +217,14 @@ const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")],
 	stdout: "inherit",
 	stderr: "inherit",
 });
+service.maintenance.alertRuntime.start();
 const changes = setInterval(() => rpc.send.changed(undefined), 1000);
 let shuttingDown = false;
 async function shutdown(): Promise<void> {
 	if (shuttingDown) return;
 	shuttingDown = true;
 	clearInterval(changes);
+	service.maintenance.alertRuntime.stop();
 	stopVerification();
 	worker.kill("SIGTERM");
 	await Promise.race([worker.exited, Bun.sleep(5000)]);
@@ -229,3 +236,5 @@ Electrobun.events.on("before-quit", (event) => {
 	void shutdown();
 });
 process.on("SIGTERM", () => void shutdown());
+
+process.on("exit", () => service.maintenance.alertRuntime.stop());

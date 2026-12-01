@@ -11,6 +11,7 @@ export class Alerts {
 		readonly config: () => AlertConfig,
 		readonly notices: Notices,
 		readonly fetcher: typeof fetch = fetch,
+		readonly signal?: AbortSignal,
 	) {}
 	configured() {
 		const c = this.config();
@@ -25,7 +26,10 @@ export class Alerts {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify(body),
-					signal: AbortSignal.timeout(15000),
+					signal: AbortSignal.any([
+						AbortSignal.timeout(15000),
+						...(this.signal ? [this.signal] : []),
+					]),
 					redirect: "error",
 				});
 				if (!r.ok) problems.push(name + " said " + r.status);
@@ -35,8 +39,12 @@ export class Alerts {
 			}
 		};
 		if (c.discordWebhook) {
-			const u = new URL(c.discordWebhook);
+			let u: URL | undefined;
+			try {
+				u = new URL(c.discordWebhook);
+			} catch {}
 			if (
+				!u ||
 				u.protocol !== "https:" ||
 				!["discord.com", "discordapp.com"].includes(u.hostname) ||
 				!u.pathname.startsWith("/api/webhooks/")

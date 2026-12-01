@@ -1,3 +1,4 @@
+import { AlertOutbox } from "./alert-runtime";
 import { Notices } from "./notices";
 import { Database } from "bun:sqlite";
 import { mkdirSync, statfsSync } from "node:fs";
@@ -58,12 +59,34 @@ export class Store {
 		return r ? (JSON.parse(r.data) as Job) : undefined;
 	}
 	saveJob(j: Job) {
+		const before = this.job(j.id);
 		j.updatedAt = Date.now();
 		this.db
 			.query(
 				"INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
 			)
 			.run(j.id, j.state, j.createdAt, JSON.stringify(j));
+		if (
+			before &&
+			before.state !== j.state &&
+			["running", "succeeded", "failed", "cancelled"].includes(j.state)
+		) {
+			const kind = j.kind === "live" ? "Recording" : "Video";
+			this.event(
+				kind +
+					" " +
+					(
+						{
+							running: "started",
+							succeeded: "finished",
+							failed: "failed",
+							cancelled: "cancelled",
+						} as Record<string, string>
+					)[j.state],
+				j.title + (j.error ? ": " + j.error : ""),
+				"job:" + j.id + ":" + j.state,
+			);
+		}
 	}
 	patchJob(id: string, patch: Partial<Job>) {
 		const j = this.job(id);
@@ -142,12 +165,18 @@ export class Store {
 			)
 			.run(e.id, e.kind, JSON.stringify(e));
 	}
-	event(title: string, detail = "") {
-		new Notices(this).add("activity", title, detail);
-		this.db
-			.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)")
-			.run(Date.now(), title, detail);
+	event(title: string, detail = "", ref?: string) {
+		try {
+			new Notices(this).add("activity", title, detail, "", ref);
+			new AlertOutbox(this).enqueue(title, detail, ref);
+			this.db
+				.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)")
+				.run(Date.now(), title, detail);
+		} catch {
+			/* Activity delivery must never fail a job. */
+		}
 	}
+
 	events(): Event[] {
 		return this.db
 			.query<Event, []>("SELECT * FROM events ORDER BY id DESC LIMIT 100")

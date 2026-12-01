@@ -1,3 +1,4 @@
+import { AlertRuntime } from "./alert-runtime";
 import { join, dirname } from "node:path";
 import {
 	maintenanceSchema,
@@ -13,6 +14,7 @@ import { Updates, currentVersion } from "./updates";
 import { Alerts } from "./alerts";
 
 export class Maintenance {
+	readonly alertRuntime: AlertRuntime;
 	readonly usage: UsageLedger;
 	readonly notices: Notices;
 	readonly storage: Storage;
@@ -22,6 +24,7 @@ export class Maintenance {
 		readonly native: NativeServices,
 		readonly fetcher: typeof fetch = fetch,
 	) {
+		this.alertRuntime = new AlertRuntime(store, () => this.alertConfig(), fetcher);
 		this.usage = new UsageLedger(store);
 		this.notices = new Notices(store);
 		this.storage = new Storage(

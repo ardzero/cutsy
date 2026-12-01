@@ -4,7 +4,10 @@ import type { Action, ActionResult, Snapshot } from "./model";
 export type AppRPC = {
 	bun: RPCSchema<{
 		requests: {
-			maintenance: { params: import("./maintenance").MaintenanceRequest; response: import("./maintenance").MaintenanceResult };
+			maintenance: {
+				params: import("./maintenance").MaintenanceRequest;
+				response: import("./maintenance").MaintenanceResult;
+			};
 			snapshot: { params: undefined; response: Snapshot };
 			videoAnalysis: {
 				params: import("./analysis").AnalysisRequest;
