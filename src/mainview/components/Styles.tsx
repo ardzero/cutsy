@@ -93,11 +93,15 @@ export const Styles = ({
 			setDraft(null);
 	};
 	const renderCard = (template: TemplateRecord) => (
-		<article
-			key={template.id}
-			className="min-w-0 space-y-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"
-		>
-			<StylePreview look={template.look} />
+		<article key={template.id} className="flex min-w-0 flex-col gap-2">
+			<button
+				type="button"
+				aria-label={`${template.builtin ? "Copy and edit" : "Edit"} ${template.name}`}
+				onClick={() => handleOpen(template)}
+				className="overflow-hidden rounded-xl border border-[var(--border)] p-0 hover:border-[var(--fg)]"
+			>
+				<StylePreview look={template.look} />
+			</button>
 			<div className="flex justify-between gap-2">
 				<b className="truncate">{template.name}</b>
 				{catalog?.default === template.id && <span>Default</span>}
@@ -216,13 +220,13 @@ export const Styles = ({
 						{catalog.own.length > 0 && (
 							<>
 								<h2>Yours</h2>
-								<div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+								<div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3.5">
 									{catalog.own.map(renderCard)}
 								</div>
 							</>
 						)}
 						<h2>Ready-made</h2>
-						<div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+						<div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-3.5">
 							{catalog.builtin.map(renderCard)}
 						</div>
 					</>
