@@ -1,3 +1,4 @@
+import { Campaigns } from "./campaigns";
 import { Creators } from "./creators";
 import { Discover } from "./discover";
 import { Profiles } from "./profiles";
@@ -34,6 +35,7 @@ export class AppService {
 	readonly creators: Creators;
 	readonly profiles = new Profiles();
 	readonly discover = new Discover(this.profiles);
+	readonly campaigns = new Campaigns(this.discover);
 	async profile(raw: unknown): Promise<ProfileResult> {
 		const request = profileRequestSchema.parse(raw);
 		return request.action === "refresh"

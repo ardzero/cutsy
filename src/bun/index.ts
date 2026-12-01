@@ -86,6 +86,7 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 	handlers: {
 		requests: {
 			snapshot: () => service.snapshot(),
+			campaign: (params) => service.campaigns.handle(params),
 			creator: (params) => service.creators.handle(params),
 			discovery: (params) => service.discover.handle(params),
 			profile: (params) => service.profile(params),
