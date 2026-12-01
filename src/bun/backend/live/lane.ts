@@ -1,3 +1,4 @@
+import { submitLiveClip } from "./manual";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import type { Job } from "../../../shared/model";
@@ -47,6 +48,7 @@ export const runLive = async (
 			};
 		},
 		tick: async () => {
+			await submitLiveClip(store, tools, job, recorder, signal);
 			const command = store.db
 				.query<{ id: string }, [string]>(
 					"SELECT id FROM live_commands WHERE job_id=? AND kind='stop' AND state='queued' LIMIT 1",
