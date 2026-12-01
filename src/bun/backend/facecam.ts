@@ -4,11 +4,6 @@ import type { Tools } from "./tools";
 import type { Box } from "../../shared/templates";
 const FW = 1280,
 	FH = 720;
-const median = (values: number[]) => {
-	values.sort((a, b) => a - b);
-	const n = values.length;
-	return n % 2 ? values[Math.floor(n / 2)]! : (values[n / 2 - 1]! + values[n / 2]!) / 2;
-};
 export const clean = (box: Box): Box => {
 	const clamp = (v: number) => Math.max(0, Math.min(1, v));
 	const x = clamp(box.x),
@@ -93,12 +88,38 @@ export const faceBox = (group: FaceGroup): Box => {
 		h: Math.min(FH - top, Math.trunc(bh)) / FH,
 	});
 };
+
+export const byBorders = async (
+	tools: Tools,
+	paths: string[],
+	signal: AbortSignal,
+): Promise<Box | null> => {
+	for (const path of paths) {
+		const box = await (
+			await import("./camera-borders")
+		).detectCamera(tools, path, signal);
+		if (box?.conf !== "high") continue;
+		const info = await new Media(tools).probe(path, signal);
+		return clean({
+			x: box.x / info.width,
+			y: box.y / info.height,
+			w: box.w / info.width,
+			h: box.h / info.height,
+		});
+	}
+	return null;
+};
 export const findLocal = async (
 	tools: Tools,
 	paths: string[],
 	signal: AbortSignal,
 	n = 10,
 ): Promise<Box | null> => {
+	try {
+		tools.path("face-detector");
+	} catch {
+		return byBorders(tools, paths, signal);
+	}
 	const media = new Media(tools),
 		frames: Uint8Array[] = [],
 		faces: [number, number, number, number][][] = [];
@@ -131,7 +152,7 @@ export const findLocal = async (
 	}
 	if (frames.length < 3) return null;
 	let groups = groupFaces(faces);
-	if (!groups?.length) return null;
+	if (!groups?.length) return byBorders(tools, paths, signal);
 	for (const g of groups) {
 		const r = Math.max(4, Math.trunc(g.w * 0.5)),
 			x0 = Math.trunc(Math.max(0, g.cx - r)),
@@ -159,7 +180,69 @@ export const findLocal = async (
 		.filter((g) => g.n >= most * 0.6)
 		.sort((a, b) => b.n - a.n || b.w - a.w)
 		.slice(0, 4);
-	return faceBox(groups[0]!);
+	const edges = new Float32Array(FW * FH);
+	for (const frame of frames) {
+		for (let y = 1; y < FH - 1; y++)
+			for (let x = 1; x < FW - 1; x++) {
+				const at = (y * FW + x) * 3;
+				const gray = (i: number) =>
+					Math.round(frame[i]! * 0.114 + frame[i + 1]! * 0.587 + frame[i + 2]! * 0.299);
+				const gradient =
+					Math.abs(gray(at + 3) - gray(at - 3)) +
+					Math.abs(gray(at + FW * 3) - gray(at - FW * 3));
+				if (gradient > 100) edges[y * FW + x]! += 1 / frames.length;
+			}
+	}
+	const col = (c: number, a: number, b: number) => {
+		if (c <= 1 || c >= FW - 2) return 0.8;
+		let sum = 0,
+			count = 0;
+		for (let y = Math.max(0, a); y < Math.min(FH, b); y++) {
+			sum += Math.max(edges[y * FW + c]!, edges[y * FW + c - 1]!, edges[y * FW + c + 1]!);
+			count++;
+		}
+		return count ? sum / count : 0;
+	};
+	const row = (r: number, a: number, b: number) => {
+		if (r <= 1 || r >= FH - 2) return 0.8;
+		let sum = 0,
+			count = 0;
+		for (let x = Math.max(0, a); x < Math.min(FW, b); x++) {
+			sum += Math.max(
+				edges[r * FW + x]!,
+				edges[(r - 1) * FW + x]!,
+				edges[(r + 1) * FW + x]!,
+			);
+			count++;
+		}
+		return count ? sum / count : 0;
+	};
+	const picks = (lo: number, hi: number, score: (i: number) => number, edge: number) => {
+		lo = Math.trunc(Math.max(0, lo));
+		hi = Math.trunc(Math.min(edge - 1, hi));
+		const values = Array.from(
+				{ length: Math.max(0, hi - lo + 1) },
+				(_, i) => [score(lo + i), lo + i] as [number, number],
+			).sort((a, b) => b[0] - a[0] || b[1] - a[1]),
+			out: number[] = [];
+		for (const [v, i] of values) {
+			if (v < 0.3 || out.length >= 8) break;
+			if (out.every((j) => Math.abs(i - j) > 6)) out.push(i);
+		}
+		if (lo <= 1) out.push(0);
+		if (hi >= edge - 2) out.push(edge - 1);
+		return out.length ? out : [Math.trunc((lo + hi) / 2)];
+	};
+	const choices = groups
+		.map((g) => ({ g, result: bestBox(g.cx, g.cy, g.w, col, row, picks) }))
+		.sort((a, b) => b.result[0] - a.result[0]);
+	const choice = choices[0]!,
+		[score, box, strength] = choice.result;
+	if (box && score >= 0.4 && strength >= 0.62) {
+		const [x, y, w, h] = box;
+		return clean({ x: x / FW, y: y / FH, w: w / FW, h: h / FH });
+	}
+	return faceBox(choice.g);
 };
 export const bestBox = (
 	cx: number,
