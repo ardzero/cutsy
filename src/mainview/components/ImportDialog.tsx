@@ -1,3 +1,4 @@
+import { useImportDraft } from "../lib/import-drafts";
 import { ImportOptions, useImportOptions } from "./ImportOptions";
 import { useState } from "react";
 import { Dialog, DialogBackdrop, DialogClose } from "@ui-sdk/react/dialog";
@@ -26,7 +27,15 @@ export function ImportDialog({
 	creators: Entity[];
 	tools?: Record<string, boolean>;
 }) {
-	const [url, setUrl] = useState("");
+	const {
+		draft,
+		setInput,
+		chooseFiles,
+		removeFile,
+		removeLink,
+		submit: submitDraft,
+		canSubmit,
+	} = useImportDraft("dialog", act);
 	const form = useImportOptions();
 	const [creator, setCreator] = useState("none");
 	const [template, setTemplate] = useState("default");
@@ -39,20 +48,15 @@ export function ImportDialog({
 			...(style ? { style } : {}),
 		});
 	}
-	async function submit(files: boolean) {
+	const handleSubmit = async () => {
 		setError("");
 		try {
-			await act(
-				files
-					? { type: "importFiles", options: options() }
-					: { type: "importUrl", url, options: options() },
-			);
+			await submitDraft(options());
 			onOpenChange(false);
-			setUrl("");
 		} catch (error) {
 			setError(error instanceof Error ? error.message : String(error));
 		}
-	}
+	};
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange} closeOnOutsidePress={false}>
 			<DialogBackdrop className="dialog-backdrop" />
@@ -64,8 +68,8 @@ export function ImportDialog({
 						<DialogClose>Cancel</DialogClose>
 						<Button
 							className="primary"
-							onClick={() => submit(false)}
-							disabled={!url.trim()}
+							onClick={() => void handleSubmit()}
+							disabled={!canSubmit}
 						>
 							Find clips
 						</Button>
@@ -74,13 +78,53 @@ export function ImportDialog({
 			>
 				<TextField
 					label="Video link"
-					value={url}
-					onChange={setUrl}
+					value={draft.input}
+					onChange={setInput}
 					placeholder="https://youtube.com/watch?v=…"
 				/>
-				<Button className="file-picker-button" onClick={() => submit(true)}>
+				<Button
+					className="file-picker-button"
+					disabled={draft.busy}
+					onClick={() => void chooseFiles().catch((error) => setError(String(error)))}
+				>
 					<Icon name="video" /> Choose video files
 				</Button>
+				<div className="flex flex-col gap-2 py-2" aria-label="Video attachments">
+					{draft.files.map((file) => (
+						<div key={file.id} className="flex items-center justify-between gap-2">
+							<span>{file.name}</span>
+							<Button
+								disabled={draft.busy}
+								aria-label={`Remove ${file.name}`}
+								onClick={() =>
+									void removeFile(file.id).catch((error) => setError(String(error)))
+								}
+							>
+								×
+							</Button>
+						</div>
+					))}
+					{draft.links.map((link) => (
+						<div key={link.id} className="flex items-center justify-between gap-2">
+							<span className="truncate">
+								{link.info?.title ?? link.url} ·{" "}
+								{link.state === "wait"
+									? "Checking…"
+									: link.state === "bad"
+										? link.error
+										: "Ready"}
+							</span>
+							<Button
+								disabled={draft.busy}
+								aria-label={`Remove ${link.url}`}
+								onClick={() => removeLink(link.id)}
+							>
+								×
+							</Button>
+						</div>
+					))}
+				</div>
+				{draft.note && <p role="status">{draft.note}</p>}
 				<Collapsible className="import-options" aria-label="Import options">
 					<CollapsibleTrigger>
 						Options · {form.values.language === "en" ? "English" : "Arabic"} ·{" "}

@@ -580,3 +580,15 @@ main#main,
 	min-width: 0;
 	white-space: normal;
 }
+.composer-options {
+	container-type: inline-size;
+	container-name: import-options;
+}
+@container import-options (min-width:900px) {
+	.composer-options .range {
+		flex-direction: row;
+	}
+	.composer-options .range > svg {
+		display: block;
+	}
+}

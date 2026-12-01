@@ -1,4 +1,5 @@
-import { test, expect, vi } from "vitest";
+import { resetImportDrafts } from "../../src/mainview/lib/import-drafts";
+import { test, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { optionsSchema, type Snapshot } from "../../src/shared/model";
@@ -6,6 +7,17 @@ import { ImportDialog } from "../../src/mainview/components/ImportDialog";
 import { Creators } from "../../src/mainview/components/Creators";
 import { createAgent } from "@ui-sdk/react/agent";
 import { Settings } from "../../src/mainview/components/Settings";
+beforeEach(() => resetImportDrafts());
+const importAction = async (action: { type: string; url?: string }) =>
+	action.type === "previewImportUrl"
+		? {
+				url: action.url,
+				title: "Fixture video",
+				uploader: "Fixture",
+				duration: 60,
+				thumbnail: "",
+			}
+		: [];
 const data: Snapshot = {
 	jobs: [],
 	clips: [],
@@ -28,7 +40,7 @@ const data: Snapshot = {
 };
 test("import dialog has named agent controls and imports with validated options", async () => {
 	const bridge = createAgent();
-	const action = vi.fn(async () => []);
+	const action = vi.fn(importAction);
 	render(
 		<ImportDialog
 			open
@@ -52,13 +64,14 @@ test("import dialog has named agent controls and imports with validated options"
 	expect(entries.some((e) => e.label === "Video link")).toBe(true);
 	await userEvent.type(
 		screen.getByRole("textbox", { name: "Video link" }),
-		"https://youtu.be/fixture",
+		"https://youtu.be/abcdefghijk",
 	);
 	await userEvent.click(screen.getByRole("button", { name: "Find clips" }));
 	await waitFor(() =>
 		expect(action).toHaveBeenCalledWith({
-			type: "importUrl",
-			url: "https://youtu.be/fixture",
+			type: "importBatch",
+			fileIds: [],
+			urls: ["https://youtu.be/abcdefghijk"],
 			options: optionsSchema.parse({ hookText: "", descriptionText: "" }),
 		}),
 	);
@@ -103,11 +116,11 @@ test("AI key field is secret and cleared after saving", async () => {
 test("reference composer validates options and exposes named agent controls", async () => {
 	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
 	const bridge = createAgent();
-	const action = vi.fn(async () => undefined);
+	const action = vi.fn(importAction);
 	render(<VideoComposer data={data} act={action} variant="compact" />);
 	await userEvent.type(
 		screen.getByRole("textbox", { name: "Video link" }),
-		"https://youtu.be/fixture",
+		"https://youtu.be/abcdefghijk",
 	);
 	await userEvent.click(screen.getByRole("button", { name: "Options" }));
 	await userEvent.clear(screen.getByRole("textbox", { name: "How many" }));
@@ -119,8 +132,9 @@ test("reference composer validates options and exposes named agent controls", as
 	await userEvent.click(screen.getByRole("button", { name: "Make clips" }));
 	await waitFor(() =>
 		expect(action).toHaveBeenCalledWith({
-			type: "importUrl",
-			url: "https://youtu.be/fixture",
+			type: "importBatch",
+			fileIds: [],
+			urls: ["https://youtu.be/abcdefghijk"],
 			options: optionsSchema.parse({ maxClips: 3, hookText: "", descriptionText: "" }),
 		}),
 	);
@@ -131,11 +145,11 @@ test("reference composer validates options and exposes named agent controls", as
 
 test("composer submits ranges, manual text and caption controls without losing links", async () => {
 	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
-	const action = vi.fn(async () => undefined);
+	const action = vi.fn(importAction);
 	render(<VideoComposer data={data} act={action} variant="compact" />);
 	await userEvent.type(
 		screen.getByRole("textbox", { name: "Video link" }),
-		"https://youtu.be/fixture",
+		"https://youtu.be/abcdefghijk",
 	);
 	await userEvent.click(screen.getByRole("button", { name: "Options" }));
 	await userEvent.type(
