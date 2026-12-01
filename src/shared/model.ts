@@ -52,6 +52,8 @@ export const optionsSchema = z
 			.enum(["auto", "rom", "en", "ur", "hi", "es", "pt", "fr", "de", "it", "id", "tr"])
 			.default("auto"),
 		captions: z.boolean().default(true),
+		rangeStart: z.number().nonnegative().nullable().default(null),
+		rangeEnd: z.number().nonnegative().nullable().default(null),
 		minLength: z.number().min(5).max(180).default(15),
 		maxLength: z.number().min(5).max(180).default(60),
 		maxClips: z.number().int().min(1).max(30).default(6),
@@ -62,7 +64,11 @@ export const optionsSchema = z
 		templateId: z.string().nullable().default(null),
 		style: styleSchema.default(() => styleSchema.parse({})),
 	})
-	.refine((o) => o.maxLength >= o.minLength, "Maximum clip length must exceed minimum");
+	.refine((o) => o.maxLength >= o.minLength, "Maximum clip length must exceed minimum")
+	.refine(
+		(o) => o.rangeEnd === null || o.rangeEnd > (o.rangeStart ?? 0),
+		"The end of the chosen part must be after its start",
+	);
 export type Options = z.infer<typeof optionsSchema>;
 export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export interface Job {

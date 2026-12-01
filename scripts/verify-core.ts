@@ -65,7 +65,12 @@ store.set("setupDone", true);
 const job = store.createJob(
 	source,
 	"file",
-	optionsSchema.parse({ minLength: 5, maxLength: 10, maxClips: 1 }),
+	optionsSchema.parse({
+		minLength: 5,
+		maxLength: 10,
+		maxClips: 1,
+		...(process.env.CUTSY_VERIFY_RANGE ? { rangeStart: 10, rangeEnd: 30 } : {}),
+	}),
 	"Packaged fixture core flow",
 );
 console.log(`Seeded fixture job ${job.id}; waiting for packaged worker`);
@@ -88,6 +93,8 @@ const interval = setInterval(async () => {
 			id: clip.id,
 			file: clip.file,
 			words: clip.words.length,
+			start: clip.start,
+			end: clip.end,
 			state: clip.state,
 		})),
 		calls,
@@ -96,7 +103,11 @@ const interval = setInterval(async () => {
 	console.log(JSON.stringify(report));
 	server.stop(true);
 	store.close();
+	const rangePass =
+		!process.env.CUTSY_VERIFY_RANGE || clips.every((c) => c.start >= 10 && c.end <= 30);
 	process.exit(
-		current.state === "succeeded" && clips.length === 1 && clips[0]?.file ? 0 : 1,
+		current.state === "succeeded" && clips.length === 1 && clips[0]?.file && rangePass
+			? 0
+			: 1,
 	);
 }, 1000);

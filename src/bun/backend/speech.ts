@@ -62,15 +62,24 @@ export class Speech {
 		onChunk: (words: Word[], progress: number) => void,
 		existing: Word[] = [],
 		resumeAt = 0,
+		startAt = 0,
+		endAt = duration,
 	): Promise<Word[]> {
 		const modelDir = dirname(this.tools.path(`speech-${language}`));
 		const words = [...existing];
-		const analysis = await this.media.speechFrames(source, signal);
+		const analysis = await this.media.speechFrames(
+			source,
+			signal,
+			startAt,
+			endAt - startAt,
+		);
 		for (const [a, b] of quietChunks(analysis.frames, analysis.samples)) {
-			if (b / 16000 <= resumeAt) continue;
-			const offset = Math.max(a / 16000, resumeAt);
+			if (startAt + b / 16000 <= resumeAt) continue;
+			const offset = Math.max(startAt + a / 16000, resumeAt);
 			signal.throwIfAborted();
-			const length = b / 16000 - offset;
+			const boundary = Math.min(endAt, startAt + b / 16000);
+			const length = boundary - offset;
+			if (length <= 0) continue;
 			const wav = join(folder, "speech-chunk.wav");
 			await this.media.audio(source, wav, signal, offset, length);
 			const args = [
@@ -90,7 +99,7 @@ export class Speech {
 			words.push(
 				...timedWords(result.tokens, result.timestamps, offset, offset + length),
 			);
-			onChunk(words, Math.min(duration, b / 16000));
+			onChunk(words, Math.min(duration, boundary));
 		}
 		return words;
 	}

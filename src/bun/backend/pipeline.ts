@@ -7,6 +7,7 @@ import { Media } from "./media";
 import { Speech } from "./speech";
 import { Renderer, wordsInRange } from "./render";
 import { englishCaptions, translateCaptions } from "./brain/translation";
+import { sourceRange, relativeWords, absolutePick } from "./pipeline/range";
 import { WordTiming } from "./ai/timing";
 import { TranscriptSource } from "./pipeline/transcript";
 import { listen, NoSpeech } from "./brain/listen";
@@ -85,8 +86,9 @@ export class Pipeline {
 	): Promise<boolean> {
 		if (clip.heard || !this.store.get("listen", true) || !(await this.ai.canHear()))
 			return true;
-		const start = Math.max(0, clip.start - 8),
-			end = Math.min(Number(job.checkpoint.duration), clip.end + 20);
+		const range = sourceRange(job.options, Number(job.checkpoint.duration));
+		const start = Math.max(range.start, clip.start - 8),
+			end = Math.min(range.end, clip.end + 20);
 		if (end - start < 3 || end - start > 240) return true;
 		const soundFolder = join(folder, `${clip.id}-listening`);
 		mkdirSync(soundFolder, { recursive: true });
@@ -179,6 +181,7 @@ export class Pipeline {
 		}
 		const source = await this.source(job, folder, signal);
 		const info = await this.media.probe(source, signal);
+		const range = sourceRange(job.options, info.duration);
 		this.update(job, "Preparing transcript", 20, {
 			source,
 			duration: info.duration,
@@ -193,11 +196,16 @@ export class Pipeline {
 		const words = await this.transcripts.load(job, source, folder, info.duration, signal);
 		if (!job.checkpoint.picked) {
 			this.update(job, "Measuring audio reactions", 55);
-			const loudness = await this.media.loudness(source, signal);
-			const picks = await findClips(
+			const loudness = await this.media.loudness(
+				source,
+				signal,
+				range.start,
+				range.duration,
+			);
+			const relativePicks = await findClips(
 				this.ai,
-				words,
-				info.duration,
+				relativeWords(words, range.start, range.end),
+				range.duration,
 				job.title,
 				job.options,
 				signal,
@@ -209,6 +217,7 @@ export class Pipeline {
 					log: (message) => this.store.event("AI window skipped", message),
 				},
 			);
+			const picks = relativePicks.map((pick) => absolutePick(pick, range.start));
 			this.store.db.transaction(() => {
 				for (const pick of picks) {
 					const clip: Clip = {

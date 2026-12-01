@@ -233,15 +233,17 @@ export class Media {
 		return { audio: { data: Buffer.from(bytes).toString("base64"), mime }, pcm, wav };
 	}
 
-	async speechFrames(source: string, signal: AbortSignal) {
+	async speechFrames(source: string, signal: AbortSignal, start = 0, length?: number) {
 		const levels = new SpeechFrames();
 		await run(
 			[
 				this.tools.path("ffmpeg"),
 				"-v",
 				"error",
+				...(start ? ["-ss", String(start)] : []),
 				"-i",
 				source,
+				...(length !== undefined ? ["-t", String(length)] : []),
 				"-vn",
 				"-ar",
 				"16000",
@@ -260,15 +262,22 @@ export class Media {
 		return levels.result();
 	}
 
-	async loudness(source: string, signal: AbortSignal): Promise<number[]> {
+	async loudness(
+		source: string,
+		signal: AbortSignal,
+		start = 0,
+		length?: number,
+	): Promise<number[]> {
 		const levels = new PCMLevels();
 		await run(
 			[
 				this.tools.path("ffmpeg"),
 				"-v",
 				"error",
+				...(start ? ["-ss", String(start)] : []),
 				"-i",
 				source,
+				...(length !== undefined ? ["-t", String(length)] : []),
 				"-vn",
 				"-ar",
 				"16000",

@@ -667,3 +667,13 @@ Transcript borrowing/checkpoints now live in pipeline/transcript.ts; a regressio
 proves restart uses the committed chunk/offset, and the packaged real-ASR core
 fixture still renders successfully (b9140754-cb65-4bab-973c-11ccf01c67ac, three
 fixture generation calls). 72 backend tests/743 assertions pass.
+
+### Selected source ranges
+
+Typed rangeStart/rangeEnd options now constrain native speech/loudness analysis,
+YouTube transcript coverage/borrowing, scout inputs and listening context. Scout
+prompts receive relative times; persisted clip/caption/render times remain source
+absolute. Empty/out-of-source portions fail clearly. Packaged local-file fixture
+c1405759-70dc-4747-912c-57dd6e2c91bf selected 10–30 seconds and rendered one clip at
+10.09–19.79 with three fixture AI calls. This does not complete progressive
+multi-block processing or the remaining import UI controls.

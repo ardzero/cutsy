@@ -6,6 +6,7 @@ import type { Store } from "../store";
 import type { Media } from "../media";
 import type { Speech } from "../speech";
 import type { Tools } from "../tools";
+import { sourceRange } from "./range";
 import { covers, isYoutube } from "../media/captions";
 
 type Progress = (
@@ -30,6 +31,7 @@ export class TranscriptSource {
 		duration: number,
 		signal: AbortSignal,
 	): Promise<Word[]> {
+		const range = sourceRange(job.options, duration);
 		const transcriptPath = join(folder, "words.json");
 		let words: Word[] = [];
 		if (existsSync(transcriptPath))
@@ -43,8 +45,10 @@ export class TranscriptSource {
 		) {
 			try {
 				const borrowed = await this.media.youtubeWords(job.source, signal);
-				if (borrowed && covers(borrowed.words, 0, duration)) {
-					words = borrowed.words;
+				if (borrowed && covers(borrowed.words, range.start, range.end)) {
+					words = borrowed.words.filter(
+						(word) => range.start <= word.s && word.s < range.end,
+					);
 					this.store.set(`internal.transcript.${job.id}`, words);
 					await Bun.write(transcriptPath, JSON.stringify(words));
 					this.update(job, "Finding moments", 55, {
@@ -71,13 +75,20 @@ export class TranscriptSource {
 					// A chunk checkpoint and its transcript commit together before recovery can skip it.
 					this.store.db.transaction(() => {
 						this.store.set(`internal.transcript.${job.id}`, chunk);
-						this.update(job, "Transcribing locally", 20 + (offset / duration) * 35, {
-							speechOffset: offset,
-						});
+						this.update(
+							job,
+							"Transcribing locally",
+							20 + ((offset - range.start) / range.duration) * 35,
+							{
+								speechOffset: offset,
+							},
+						);
 					})();
 				},
 				this.store.get(`internal.transcript.${job.id}`, words),
 				resume,
+				range.start,
+				range.end,
 			);
 			await Bun.write(transcriptPath, JSON.stringify(words));
 			this.update(job, "Finding moments", 55, {
@@ -137,8 +148,9 @@ export class TranscriptSource {
 		} catch {
 			return;
 		}
-		const start = Math.max(0, clip.start - 1.5),
-			end = Math.min(Number(job.checkpoint.duration), clip.end + 1.5);
+		const range = sourceRange(job.options, Number(job.checkpoint.duration));
+		const start = Math.max(range.start, clip.start - 1.5),
+			end = Math.min(range.end, clip.end + 1.5);
 		const part = join(folder, `${clip.id}-exact`);
 		mkdirSync(part, { recursive: true });
 		try {
