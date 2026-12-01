@@ -1,9 +1,11 @@
 import { useCallback, useState } from "react";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Button, Choice, TextField, Textarea, formatDuration } from "./controls";
+import { Button, TextField, Textarea, formatDuration } from "./controls";
+import { LookControls } from "./LookControls";
+import { cleanLook } from "../../shared/templates";
 import { api } from "../lib/api";
 import type { Clip, Action } from "../../shared/model";
-export function ClipEditor({
+export const ClipEditor = ({
 	clip,
 	act,
 	onClose,
@@ -11,11 +13,14 @@ export function ClipEditor({
 	clip: Clip;
 	act: (action: Action) => Promise<unknown>;
 	onClose: () => void;
-}) {
+}) => {
 	const [draft, setDraft] = useState(clip);
 	const [url, setUrl] = useState("");
 	const [source, setSource] = useState(false);
 	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [saved, setSaved] = useState(JSON.stringify(clip));
+	const dirty = JSON.stringify(draft) !== saved;
 	const previewId = source ? clip.jobId : clip.id;
 	const handlePreviewMount = useCallback(
 		(node: HTMLVideoElement | null) => {
@@ -38,6 +43,7 @@ export function ClipEditor({
 	const update = <K extends keyof Clip>(key: K, value: Clip[K]) =>
 		setDraft((current) => ({ ...current, [key]: value }));
 	const handleSave = async (render: boolean) => {
+		setBusy(true);
 		try {
 			setError("");
 			await act({
@@ -55,19 +61,33 @@ export function ClipEditor({
 				},
 				render,
 			});
+			setSaved(JSON.stringify(draft));
 		} catch (e) {
 			setError(String(e));
+		} finally {
+			setBusy(false);
 		}
 	};
 	return (
 		<section className="min-w-0">
 			<div className="mb-6 flex items-center justify-between gap-4">
-				<Button onClick={onClose}>← Back to library</Button>
+				<Button
+					disabled={busy}
+					onClick={() => {
+						if (dirty) {
+							setError("Save your edits or discard them before closing.");
+							return;
+						}
+						onClose();
+					}}
+				>
+					← Back to library
+				</Button>
 				<span className="muted">
 					{formatDuration(draft.end - draft.start)} · {clip.state}
 				</span>
-				<Button className="primary" onClick={() => handleSave(true)}>
-					Save and render
+				<Button disabled={busy} className="primary" onClick={() => handleSave(true)}>
+					{busy ? "Saving…" : "Save and render"}
 				</Button>
 			</div>
 			<div className="grid gap-8 lg:grid-cols-[minmax(300px,1fr)_minmax(300px,0.9fr)]">
@@ -150,47 +170,29 @@ export function ClipEditor({
 							)
 						}
 					/>
-					<Choice
-						label="Layout"
-						value={draft.style.layout}
-						onChange={(v) =>
-							update("style", { ...draft.style, layout: v as Clip["style"]["layout"] })
-						}
-						items={[
-							["blur", "Full frame · blurred fill"],
-							["crop", "Fill the vertical frame"],
-							["gameplay", "Gaming"],
-							["facecam", "Facecam"],
-							["podcast", "Podcast split screen"],
-						]}
+					<LookControls
+						look={draft.style.look || cleanLook({})}
+						onChange={(look) => update("style", { ...draft.style, look })}
 					/>
-					<Choice
-						label="Caption style"
-						value={draft.style.preset}
-						onChange={(v) =>
-							update("style", { ...draft.style, preset: v as Clip["style"]["preset"] })
-						}
-						items={[
-							["bounce", "Bounce"],
-							["clean", "Clean"],
-							["hype", "Hype"],
-						]}
-					/>
-					<div className="form-grid">
-						<TextField
-							label="Caption size"
-							type="number"
-							value={String(draft.style.fontSize)}
-							onChange={(v) => update("style", { ...draft.style, fontSize: Number(v) })}
-						/>
-						<TextField
-							label="Caption height percent"
-							type="number"
-							value={String(draft.style.captionY)}
-							onChange={(v) => update("style", { ...draft.style, captionY: Number(v) })}
-						/>
-					</div>
-					<Button onClick={() => handleSave(false)}>Save edits without rendering</Button>
+					<p role="status">
+						{busy ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
+					</p>
+					<Button
+						disabled={busy || !dirty}
+						onClick={() => {
+							setDraft(clip);
+							setSaved(JSON.stringify(clip));
+							setError("");
+						}}
+					>
+						Discard changes
+					</Button>
+					<Button disabled title="Posting is deferred">
+						Post now
+					</Button>
+					<Button disabled={busy} onClick={() => handleSave(false)}>
+						Save edits without rendering
+					</Button>
 					{error && (
 						<p role="alert" className="error-banner">
 							{error}
@@ -205,20 +207,42 @@ export function ClipEditor({
 				</p>
 				<div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-x-4">
 					{draft.words.map((word, index) => (
-						<TextField
-							key={`${index}-${word.s}`}
-							label={`${formatDuration(word.s)} · word ${index + 1}`}
-							value={word.w}
-							onChange={(value) =>
-								update(
-									"words",
-									draft.words.map((w, i) => (i === index ? { ...w, w: value } : w)),
-								)
-							}
-						/>
+						<div
+							key={index}
+							className="space-y-2 rounded-lg border border-[var(--border)] p-3"
+						>
+							<TextField
+								label={`Word ${index + 1}`}
+								value={word.w}
+								onChange={(value) =>
+									update(
+										"words",
+										draft.words.map((item, i) =>
+											i === index ? { ...item, w: value } : item,
+										),
+									)
+								}
+							/>
+							{(["s", "e"] as const).map((key) => (
+								<TextField
+									key={key}
+									label={key === "s" ? "Start (seconds)" : "End (seconds)"}
+									type="number"
+									value={String(word[key])}
+									onChange={(value) =>
+										update(
+											"words",
+											draft.words.map((item, i) =>
+												i === index ? { ...item, [key]: Number(value) } : item,
+											),
+										)
+									}
+								/>
+							))}
+						</div>
 					))}
 				</div>
 			</section>
 		</section>
 	);
-}
+};
