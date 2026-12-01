@@ -41,3 +41,8 @@
 - Existing offline tests already cover interrupted downloads, checksum rejection, resumed ranges and replacement rollback.
 - Unchecked: cross-process installer locking and actual disk-full writes. A failed promotion retains the previous installation through the existing rollback path.
 - Missing: model removal RPC and active-recognizer removal guard. No removal action exists, so the reviewed application cannot remove a model while in use.
+
+## Real media findings
+- Approved video downloaded once through Media: 993.021 seconds, 1920x1080, formats 399+251, 62,468,650 bytes in 21.32 seconds. Preview returned title/uploader but no thumbnail; 3,612 English caption words fetched.
+- Local transcription of seconds 0-150 returned 588 words in 13.92 seconds, spanning 0-149.92. Semantic/timing comparison pending.
+- Real renders exposed bundled FFmpeg lacking AV1 decoding on this machine. Downloader now prefers AVC when available; AV1 fallback remains possible and is a limitation. Preserving the original download and preparing a local H.264 copy for remaining checks, without another download.

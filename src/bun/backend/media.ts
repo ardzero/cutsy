@@ -381,7 +381,7 @@ export class Media {
 				"--merge-output-format",
 				"mp4",
 				"-f",
-				"bv*[height<=1080]+ba/b[height<=1080]",
+				"bv*[height<=1080][vcodec^=avc1]+ba/b[height<=1080][vcodec^=avc1]/bv*[height<=1080]+ba/b[height<=1080]",
 				"-o",
 				join(folder, "source.%(ext)s"),
 				validateSourceUrl(url),
