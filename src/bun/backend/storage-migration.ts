@@ -255,12 +255,30 @@ export const resolveStorage = (
 				throw new Error("The destination changed during migration");
 			rmdirSync(target);
 			renameSync(staging, target);
+			const parent = openSync(dirname(target), "r");
+			try {
+				fsyncSync(parent);
+			} finally {
+				closeSync(parent);
+			}
 			mark("switched", entries);
 		}
 	}
 	// Only a verified, committed destination can authorize retirement of the source.
 	if (readFileSync(join(target, ".cutsy-migration-owner"), "utf8") !== id)
 		throw new Error("Migration ownership mismatch");
+	if (stage !== "cleaning" && existsSync(source)) {
+		for (const entry of choice.migration?.entries ?? []) {
+			if (/^cutsy\.sqlite(?:-wal|-shm)?$/.test(entry.path)) continue;
+			const path = join(target, entry.path);
+			if (
+				!existsSync(path) ||
+				lstatSync(path).size !== entry.size ||
+				hashFile(path) !== entry.hash
+			)
+				throw Error("Published storage verification failed");
+		}
+	}
 	if (stage !== "cleaning") {
 		if (existsSync(source)) renameSync(source, tombstone);
 		mark("cleaning");
@@ -279,6 +297,14 @@ export const startStorage = (fallback: string, choiceFile: string) => {
 		try {
 			const choice = JSON.parse(readFileSync(choiceFile, "utf8")) as Choice;
 			const stage = choice.migration?.stage;
+			if (
+				stage === "switched" &&
+				choice.migration?.source &&
+				existsSync(choice.migration.source)
+			) {
+				atomicJSON(choiceFile, { path: choice.migration.source });
+				return choice.migration.source;
+			}
 			if (stage === "switched" || stage === "cleaning" || stage === "complete")
 				return choice.path;
 			if (choice.migration?.source && existsSync(choice.migration.source))

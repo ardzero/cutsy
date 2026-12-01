@@ -181,3 +181,27 @@ test("cleanup preserves media leases posted assets active jobs and recent files"
 		rmSync(f.dir, { recursive: true, force: true });
 	}
 });
+
+test("corruption of a published destination rolls startup back to the intact source", () => {
+	const f = fixture();
+	try {
+		expect(() =>
+			resolveStorage(f.old, f.choice, {
+				minFreeBytes: 0,
+				step: (s) => {
+					if (s === "switched") {
+						writeFileSync(join(f.target, "jobs", "video", "video.mp4"), "corrupt");
+						throw Error("injected stop");
+					}
+				},
+			}),
+		).toThrow("injected stop");
+		expect(startStorage(f.old, f.choice)).toBe(f.old);
+		expect(readFileSync(join(f.old, "jobs", "video", "video.mp4"), "utf8")).toBe(
+			"fixture-media",
+		);
+		expect(JSON.parse(readFileSync(f.choice, "utf8")).path).toBe(f.old);
+	} finally {
+		rmSync(f.dir, { recursive: true, force: true });
+	}
+});
