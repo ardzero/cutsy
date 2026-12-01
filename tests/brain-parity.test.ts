@@ -33,3 +33,11 @@ test("sentence snapping matches frozen upstream for punctuated and unpunctuated 
 			),
 		).toEqual(item.output);
 });
+
+test("post cleanup and caption guards match frozen upstream", async () => {
+	const { tidy, sameWord } = await import("../src/bun/backend/brain/text");
+	for (const item of fixtures.sameWord)
+		expect(sameWord(item.old, item.new)).toBe(item.output);
+	for (const item of fixtures.tidy)
+		expect(tidy(item.input, 1.2, 15.7, item.game ?? "")).toEqual(item.output);
+});
