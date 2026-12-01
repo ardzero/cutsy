@@ -1,3 +1,4 @@
+import { friendly } from "./safe";
 import { ProviderRequests } from "./provider-requests";
 import { creatorRequestSchema, type CreatorResult } from "../../shared/creators";
 import { discoverRequestSchema, type DiscoverResult } from "../../shared/discover";
@@ -229,7 +230,7 @@ export class AppService {
 				parsed.options = this.jobs.options((input as { options: unknown }).options);
 			return { ok: true, data: publicResult(await this.perform(parsed)) };
 		} catch (error) {
-			return { ok: false, error: error instanceof Error ? error.message : String(error) };
+			return { ok: false, error: friendly(error) };
 		}
 	}
 	private async perform(action: Action): Promise<unknown> {

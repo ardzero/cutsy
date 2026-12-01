@@ -1,3 +1,4 @@
+import { friendly } from "./safe";
 import type { Job, Clip } from "../../shared/model";
 export const publicClip = (clip: Clip): Clip => {
 	const {
@@ -7,7 +8,11 @@ export const publicClip = (clip: Clip): Clip => {
 		translationCache: _translations,
 		...out
 	} = clip;
-	return { ...out, file: clip.file ? clip.id : null };
+	return {
+		...out,
+		error: out.error ? friendly(out.error) : null,
+		file: clip.file ? clip.id : null,
+	};
 };
 export const publicJob = (job: Job, ahead?: number, held = false): Job => {
 	const checkpoint: Record<string, unknown> = {};
@@ -28,7 +33,13 @@ export const publicJob = (job: Job, ahead?: number, held = false): Job => {
 			stage = `${held ? "High demand right now" : "Waiting in line"}: ${ahead} video${ahead === 1 ? "" : "s"} ahead of yours`;
 		else if (held) stage = "High demand right now: yours is next";
 	}
-	return { ...job, source: job.kind === "url" ? job.source : "", checkpoint, stage };
+	return {
+		...job,
+		error: job.error ? friendly(job.error) : null,
+		source: job.kind === "url" ? job.source : "",
+		checkpoint,
+		stage,
+	};
 };
 export const publicResult = (value: unknown): unknown => {
 	if (Array.isArray(value)) return value.map(publicResult);
