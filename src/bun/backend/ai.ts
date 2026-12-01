@@ -1,5 +1,7 @@
 import { busyAI, explainAI, pythonStringList } from "./ai/problems";
 import { purposeModels, fixThinking } from "./ai/model-policy";
+import { Notices } from "./notices";
+import { AlertOutbox } from "./alert-runtime";
 import { UsageLedger } from "./usage";
 import { modelPolicy, ModelProbes } from "./ai/discovery";
 import { z } from "zod";
@@ -57,6 +59,41 @@ export class AIClient {
 		const problem = this.store.get("internal.aiProblem", { text: "", at: 0 });
 		return problem.text && this.now() - problem.at < 6 * 3600000 ? problem.text : "";
 	}
+	async requireReady() {
+		if (!(await this.ready()))
+			throw new Error("Add an AI key and model in Settings before finding clips.");
+		if (!this.problem()) return;
+		try {
+			await this.test();
+		} catch (error) {
+			throw new Error(
+				`The AI isn't working, so nothing was started. ${explainAI(error, this.config()) || this.problem()}`,
+			);
+		}
+	}
+	private providerTrouble(error: unknown) {
+		const text = error instanceof Error ? error.message : String(error ?? "");
+		const refused =
+			/^HTTP (401|403)\b/.test(text) ||
+			/billing|spending? cap/i.test(text) ||
+			(/^HTTP 429\b/.test(text) &&
+				((error instanceof AIError && error.daily) || /per ?day|daily/i.test(text)));
+		if (!refused) return;
+		try {
+			this.store.db
+				.transaction(() => {
+					const last = this.store.get<number>("internal.aiAlertAt", 0);
+					if (last && this.now() - last < 1800000) return;
+					const title = "The AI stopped working: no clips can be picked";
+					const detail = explainAI(error, this.config()).slice(0, 300);
+					new Notices(this.store).add("ai-provider", title, detail);
+					new AlertOutbox(this.store).enqueue(title, detail, `ai-provider:${this.now()}`);
+					this.store.set("internal.aiAlertAt", this.now());
+				})
+				.immediate();
+		} catch {}
+	}
+
 	async canHear(): Promise<boolean> {
 		return this.config().provider === "gemini" && Boolean(await this.key());
 	}
@@ -245,6 +282,7 @@ export class AIClient {
 				}
 			}
 		this.noteProblem(last);
+		this.providerTrouble(last);
 		throw new Error(last instanceof Error ? last.message : "No AI model answered");
 	}
 	async test() {

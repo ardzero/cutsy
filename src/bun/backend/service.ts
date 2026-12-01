@@ -356,15 +356,18 @@ export class AppService {
 			case "previewImportUrl":
 				return this.imports.preview(action.url);
 			case "importBatch":
+				await this.ai.requireReady();
 				return this.imports.queue(action.fileIds, action.urls, action.options);
 
 			case "importFiles": {
+				await this.ai.requireReady();
 				const paths = await this.native.pickFiles();
 				return paths.map((path) =>
 					this.store.createJob(path, "file", action.options, basename(path)),
 				);
 			}
 			case "importUrl":
+				await this.ai.requireReady();
 				return this.store.createJob(
 					validateSourceUrl(action.url),
 					"url",
