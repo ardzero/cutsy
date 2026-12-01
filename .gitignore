@@ -5,3 +5,5 @@ dist/
 artifacts/
 *.tsbuildinfo
 .cottontail-tmp/
+native/out/
+assets/tools/

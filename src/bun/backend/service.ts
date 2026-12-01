@@ -1,0 +1,279 @@
+import { basename, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import {
+	actionSchema,
+	optionsSchema,
+	type Action,
+	type ActionResult,
+	type Snapshot,
+	type Clip,
+} from "../../shared/model";
+import { AIClient } from "./ai";
+import { validateSourceUrl } from "./media";
+import type { Store } from "./store";
+import type { Tools } from "./tools";
+export interface NativeServices {
+	pickFiles(): Promise<string[]>;
+	pickFolder(): Promise<string | null>;
+	openPath(path: string): void;
+}
+export class AppService {
+	readonly ai: AIClient;
+	constructor(
+		readonly store: Store,
+		readonly tools: Tools,
+		readonly native: NativeServices,
+	) {
+		this.ai = new AIClient(store);
+	}
+	async snapshot(): Promise<Snapshot> {
+		return {
+			jobs: this.store.jobs(),
+			clips: this.store.clips(),
+			creators: this.store.entities("creator"),
+			templates: this.store.entities("template"),
+			campaigns: this.store.entities("campaign"),
+			accounts: this.store.entities("account"),
+			posts: this.store.posts(),
+			events: this.store.events(),
+			usage: this.store.usages(),
+			settings: this.store.settings(),
+			tools: this.tools.status(),
+			storage: this.store.storage(),
+			ai: await this.ai.public(),
+		};
+	}
+	private requireJob(id: string) {
+		const job = this.store.job(id);
+		if (!job) throw new Error("Video not found");
+		return job;
+	}
+	private requireClip(id: string) {
+		const clip = this.store.clip(id);
+		if (!clip) throw new Error("Clip not found");
+		return clip;
+	}
+	private enqueueRender(clip: Clip) {
+		const parent = this.requireJob(clip.jobId);
+		const job = this.store.createJob(
+			parent.source,
+			"render",
+			parent.options,
+			`Render: ${clip.title}`,
+		);
+		this.store.patchJob(job.id, { checkpoint: { clipId: clip.id } });
+	}
+	async action(input: Action): Promise<ActionResult> {
+		try {
+			return { ok: true, data: await this.perform(actionSchema.parse(input)) };
+		} catch (error) {
+			return { ok: false, error: error instanceof Error ? error.message : String(error) };
+		}
+	}
+	private async perform(action: Action): Promise<unknown> {
+		switch (action.type) {
+			case "importFiles": {
+				const paths = await this.native.pickFiles();
+				return paths.map((path) =>
+					this.store.createJob(path, "file", action.options, basename(path)),
+				);
+			}
+			case "importUrl":
+				return this.store.createJob(
+					validateSourceUrl(action.url),
+					"url",
+					action.options,
+					action.url,
+				);
+			case "cancelJob":
+				this.requireJob(action.id);
+				this.store.patchJob(action.id, { state: "cancelled", stage: "Cancelled" });
+				return;
+			case "retryJob": {
+				const job = this.requireJob(action.id);
+				if (job.state === "running") throw new Error("This job is already running");
+				this.store.patchJob(job.id, {
+					state: "queued",
+					error: null,
+					stage: "Waiting to retry",
+				});
+				return;
+			}
+			case "deleteJob": {
+				const job = this.requireJob(action.id);
+				if (job.state === "running" || job.state === "queued")
+					throw new Error("Cancel the job before removing it");
+				const posted = new Set(
+					this.store
+						.posts()
+						.filter((p) => p.state !== "cancelled")
+						.map((p) => p.clipId),
+				);
+				if (this.store.clips(job.id).some((c) => posted.has(c.id)))
+					throw new Error(
+						"This video has queued or posted clips. Keep it to preserve posting history.",
+					);
+				this.store.db.transaction(() => {
+					this.store.db.query("DELETE FROM clips WHERE job_id=?").run(job.id);
+					this.store.db.query("DELETE FROM jobs WHERE id=?").run(job.id);
+				})();
+				return;
+			}
+			case "saveClip": {
+				const clip = this.requireClip(action.id);
+				if (action.changes.end <= action.changes.start)
+					throw new Error("Clip end must follow its start");
+				const parent = this.requireJob(clip.jobId);
+				const duration = Number(parent.checkpoint.duration);
+				if (action.changes.end > duration + 0.01)
+					throw new Error("Clip extends past the source video");
+				const updated = {
+					...clip,
+					...action.changes,
+					revision: clip.revision + 1,
+					state: "queued" as const,
+					error: null,
+				};
+				this.store.saveClip(updated);
+				if (action.render) this.enqueueRender(updated);
+				return updated;
+			}
+			case "manualClip": {
+				const job = this.requireJob(action.jobId);
+				const duration = Number(job.checkpoint.duration);
+				if (!(action.end > action.start) || action.end > duration)
+					throw new Error("Choose a range inside the video");
+				const all = this.store.get<Clip["words"]>(`internal.transcript.${job.id}`, []);
+				const clip: Clip = {
+					id: crypto.randomUUID(),
+					jobId: job.id,
+					start: action.start,
+					end: action.end,
+					score: 0,
+					category: "other",
+					hook: "",
+					title: `Clip from ${job.title}`,
+					description: "",
+					hashtags: [],
+					highlight_words: [],
+					reason: "Clipped by hand",
+					words: all.filter((w) => w.s >= action.start && w.s < action.end),
+					style: job.options.style,
+					state: "queued",
+					error: null,
+					revision: 1,
+					renderedRevision: 0,
+					file: null,
+				};
+				this.store.saveClip(clip);
+				this.enqueueRender(clip);
+				return clip;
+			}
+			case "saveEntity": {
+				const entity = {
+					id: action.entity.id ?? crypto.randomUUID(),
+					kind: action.entity.kind,
+					name: action.entity.name,
+					data: action.entity.data,
+					updatedAt: Date.now(),
+				};
+				if (entity.kind === "template") optionsSchema.parse({ style: entity.data });
+				this.store.saveEntity(entity);
+				return entity;
+			}
+			case "deleteEntity":
+				this.store.db.query("DELETE FROM entities WHERE id=?").run(action.id);
+				return;
+			case "saveSettings": {
+				const allowed = new Set([
+					"theme",
+					"setupDone",
+					"notifications",
+					"reduceTransparency",
+					"paused",
+					"publicUrl",
+					"googleClientId",
+					"instagramClientId",
+					"tiktokClientId",
+					"dayLimit",
+					"gapMinutes",
+					"autoUpdate",
+					"language",
+				]);
+				for (const [key, value] of Object.entries(action.settings)) {
+					if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
+					this.store.set(key, value);
+				}
+				return;
+			}
+			case "saveAI":
+				return this.ai.save(
+					{
+						provider: action.provider as Parameters<AIClient["save"]>[0]["provider"],
+						models: action.models,
+						baseUrl: action.baseUrl,
+					},
+					action.key,
+				);
+			case "listModels":
+				return this.ai.models();
+			case "testAI":
+				return this.ai.test();
+			case "readEvents":
+				this.store.db.exec("UPDATE events SET read=1");
+				return;
+			case "openStorage":
+				this.native.openPath(this.store.root);
+				return;
+			case "pickStorage": {
+				const path = await this.native.pickFolder();
+				if (path) this.store.set("internal.nextStorage", path);
+				return path;
+			}
+			case "openClip": {
+				const clip = this.requireClip(action.id);
+				if (!clip.file || !existsSync(clip.file))
+					throw new Error("Render this clip first");
+				this.native.openPath(clip.file);
+				return;
+			}
+			case "exportClip": {
+				const clip = this.requireClip(action.id);
+				if (!clip.file || !existsSync(clip.file))
+					throw new Error("Render this clip first");
+				const folder = await this.native.pickFolder();
+				if (!folder) return;
+				const safeName =
+					clip.title.replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 100) || "Cutsy clip";
+				const target = join(folder, `${safeName}-${clip.id.slice(0, 8)}.mp4`);
+				if (existsSync(target))
+					throw new Error("That export already exists. Choose another folder.");
+				copyFileSync(clip.file, target);
+				return target;
+			}
+			case "setupTools": {
+				for (const artifact of this.tools.artifacts) {
+					if (artifact.id === "speech-ar" || this.tools.status()[artifact.id]) continue;
+					this.store.event("Installing tool", artifact.id);
+					await this.tools.install(artifact.id);
+				}
+				const fonts = join(this.store.root, "fonts");
+				mkdirSync(fonts, { recursive: true });
+				return;
+			}
+			case "saveSecret": {
+				if (action.value)
+					await Bun.secrets.set({
+						service: "com.ardzero.cutsy",
+						name: action.name,
+						value: action.value,
+					});
+				else
+					await Bun.secrets.delete({ service: "com.ardzero.cutsy", name: action.name });
+				return;
+			}
+			default:
+				throw new Error(`This operation is not yet connected: ${action.type}`);
+		}
+	}
+}
