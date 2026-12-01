@@ -67,6 +67,7 @@ export const optionsSchema = z
 		game: z.string().max(120).default(""),
 		focus: z.string().max(2000).default(""),
 		creatorId: z.string().nullable().default(null),
+		campaignId: z.string().nullable().default(null),
 		templateId: z.string().nullable().default(null),
 		style: styleSchema.default(() => styleSchema.parse({})),
 	})

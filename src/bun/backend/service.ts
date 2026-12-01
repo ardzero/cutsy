@@ -136,10 +136,13 @@ export class AppService {
 	}
 	async action(input: Action): Promise<ActionResult> {
 		try {
-			return {
-				ok: true,
-				data: publicResult(await this.perform(actionSchema.parse(input))),
-			};
+			const parsed = actionSchema.parse(input);
+			if (
+				"options" in parsed &&
+				["importBatch", "importFiles", "importUrl"].includes(parsed.type)
+			)
+				parsed.options = this.jobs.options((input as { options: unknown }).options);
+			return { ok: true, data: publicResult(await this.perform(parsed)) };
 		} catch (error) {
 			return { ok: false, error: error instanceof Error ? error.message : String(error) };
 		}
@@ -336,6 +339,8 @@ export class AppService {
 
 			case "saveClip": {
 				const clip = this.requireClip(action.id);
+				if (this.store.clipInUse(clip.id))
+					throw new Error("Wait for this clip to finish rendering");
 				if (action.changes.end <= action.changes.start)
 					throw new Error("Clip end must follow its start");
 				const parent = this.requireJob(clip.jobId);

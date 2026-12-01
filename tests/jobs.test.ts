@@ -385,6 +385,10 @@ test("job deletion refuses symlinks and in-use assets and removes only the owned
 		expect(existsSync(`${root}/keep`)).toBe(true);
 		rmSync(`${folder}/link`);
 		expect(() => deleteJobFiles(store, "../../outside")).toThrow();
+		store.saveClip({ id: "in-use", jobId: job.id, state: "succeeded" } as Clip);
+		store.acquireClip("in-use", "test", Date.now() + 10000);
+		expect(() => deleteJobFiles(store, job.id)).toThrow("in use");
+		store.releaseClip("in-use", "test");
 		deleteJobFiles(store, job.id);
 		expect(existsSync(folder)).toBe(false);
 		expect(existsSync(`${root}/keep`)).toBe(true);
@@ -626,6 +630,223 @@ test("public jobs and clips strip private paths and caches, queue epoch changes 
 		expect(output.heard).toBeUndefined();
 		expect(output.retainedSource).toBeUndefined();
 		expect(JSON.stringify(output)).not.toContain("/private");
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+test("section retry schedule is 0, 20 and 60 seconds and abort stops later attempts", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-retries-");
+	const store = new Store(root);
+	const waits: number[] = [];
+	try {
+		const sources = new JobSources(
+			store,
+			{} as Tools,
+			undefined,
+			async (milliseconds, signal) => {
+				signal.throwIfAborted();
+				waits.push(milliseconds);
+			},
+		);
+		let attempts = 0;
+		sources.resolve = async () => {
+			attempts++;
+			if (attempts < 3) throw new Error("refused");
+			return { source: "/section.mp4", offset: 0 };
+		};
+		expect(
+			await sources.fetch({} as never, {} as Clip, AbortSignal.timeout(1000)),
+		).toEqual({ source: "/section.mp4", offset: 0 });
+		expect(waits).toEqual([20000, 60000]);
+		expect(attempts).toBe(3);
+		const controller = new AbortController();
+		sources.resolve = async () => {
+			controller.abort();
+			throw new Error("cancel");
+		};
+		await expect(
+			sources.fetch({} as never, {} as Clip, controller.signal),
+		).rejects.toThrow();
+		expect(waits).toHaveLength(2);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+test("audio-first URL work falls back from two whole-download failures to a section", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-url-fallback-");
+	const store = new Store(root),
+		source = `${root}/source.mp4`;
+	const tools = {
+		path: (id: string) => {
+			const path = Bun.which(id);
+			if (!path) throw new Error("missing");
+			return path;
+		},
+	} as Tools;
+	let whole = 0,
+		sections = 0;
+	const order: string[] = [];
+	const ai = {
+		canHear: async () => false,
+		generate: async (_prompt: string, schema: { parse: (v: unknown) => unknown }) =>
+			schema.parse([{ start: 0, end: 10, score: 80, title: "Moment", hook: "Moment" }]),
+	} as unknown as AIClient;
+	const pipeline = new Pipeline(store, tools, ai);
+	try {
+		const make = Bun.spawn([
+			Bun.which("ffmpeg")!,
+			"-v",
+			"error",
+			"-y",
+			"-f",
+			"lavfi",
+			"-i",
+			"testsrc2=s=160x90:r=10:d=12",
+			"-f",
+			"lavfi",
+			"-i",
+			"anoisesrc=d=12:seed=42",
+			"-c:v",
+			"libx264",
+			"-c:a",
+			"aac",
+			source,
+		]);
+		expect(await make.exited).toBe(0);
+		pipeline.media.metadata = async () => ({
+			title: "Fixture",
+			uploader: "",
+			duration: 12,
+			live: false,
+			url: "",
+			thumbnail: "",
+		});
+		pipeline.media.saveThumb = async () => false;
+		pipeline.media.downloadAudio = async () => {
+			order.push("audio");
+			return source;
+		};
+		pipeline.media.download = async () => {
+			whole++;
+			order.push("whole");
+			throw new Error("refused");
+		};
+		pipeline.media.downloadSection = async () => {
+			sections++;
+			return source;
+		};
+		pipeline.media.loudness = async () => Array(12).fill(-20);
+		pipeline.speech.transcribe = async () => {
+			order.push("transcribe");
+			return Array.from({ length: 12 }, (_, i) => ({
+				w: i % 4 === 3 ? "end." : "word",
+				s: i,
+				e: i + 0.8,
+			}));
+		};
+		pipeline.renderer.render = async (_source, clip, folder) => {
+			const file = `${folder}/${clip.id}.mp4`;
+			writeFileSync(file, "done");
+			return file;
+		};
+		const job = store.createJob(
+			"https://youtu.be/fixture",
+			"url",
+			optionsSchema.parse({ captions: false, maxClips: 1, minLength: 5, maxLength: 15 }),
+			"Fixture",
+		);
+		await pipeline.execute(job, AbortSignal.timeout(10000));
+		expect(order[0]).toBe("audio");
+		expect(whole).toBe(2);
+		expect(sections).toBe(1);
+		expect(store.clips(job.id)[0]!.state).toBe("succeeded");
+		expect(store.job(job.id)!.checkpoint.metadataReady).toBe(true);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+import { abortable } from "../src/bun/backend/pipeline/wait";
+test("per-clip timeout aborts encoding, marks failure and releases its lease", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-timeout-");
+	const store = new Store(root),
+		source = `${root}/source.mp4`;
+	writeFileSync(source, "fixture");
+	try {
+		const parent = store.createJob(
+			source,
+			"file",
+			optionsSchema.parse({ captions: false }),
+			"Source",
+		);
+		store.patchJob(parent.id, {
+			state: "succeeded",
+			checkpoint: { source, duration: 30 },
+		});
+		store.saveClip({
+			id: "timeout",
+			jobId: parent.id,
+			start: 0,
+			end: 10,
+			hook: "",
+			title: "",
+			description: "",
+			hashtags: [],
+			highlight_words: [],
+			score: 0,
+			category: "other",
+			reason: "",
+			words: [],
+			style: { ...parent.options.style, captions: false },
+			state: "queued",
+			error: null,
+			revision: 2,
+			renderedRevision: 1,
+			file: null,
+		});
+		const job = store.createJob(source, "render", parent.options, "Timeout");
+		store.patchJob(job.id, { checkpoint: { clipId: "timeout" } });
+		const pipeline = new Pipeline(store, new Tools(store, []));
+		pipeline.clipTimeoutMs = 10;
+		pipeline.renderer.render = async (_source, _clip, _folder, signal) =>
+			abortable(new Promise<string>(() => {}), signal);
+		await expect(
+			pipeline.execute(store.job(job.id)!, AbortSignal.timeout(1000)),
+		).rejects.toThrow();
+		expect(store.clip("timeout")!.state).toBe("failed");
+		expect(store.clipInUse("timeout")).toBe(false);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+test("job options inherit creator and ready campaign rules while explicit empty text clears defaults", () => {
+	const root = mkdtempSync("/private/tmp/cutsy-inherit-");
+	const store = new Store(root);
+	try {
+		store.saveEntity({
+			id: "creator",
+			kind: "creator",
+			name: "Creator",
+			updatedAt: 0,
+			data: { max_clips: 3, hook_text: "Creator hook", campaign_use: "campaign" },
+		});
+		store.saveEntity({
+			id: "campaign",
+			kind: "campaign",
+			name: "Campaign",
+			updatedAt: 0,
+			data: { ready: true, rules: { max_clips: 4, min_len: 10, max_len: 30 } },
+		});
+		const jobs = new Jobs(store, new Templates(store));
+		const options = jobs.options({ creatorId: "creator", hookText: "" });
+		expect(options.maxClips).toBe(4);
+		expect(options.minLength).toBe(10);
+		expect(options.campaignId).toBe("campaign");
+		expect(options.hookText).toBe("");
+		expect(jobs.options({ creatorId: "creator", maxClips: 2 }).maxClips).toBe(2);
 	} finally {
 		store.close();
 		rmSync(root, { recursive: true, force: true });

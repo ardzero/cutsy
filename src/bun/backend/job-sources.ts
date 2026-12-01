@@ -11,6 +11,7 @@ import {
 	statSync,
 	realpathSync,
 	renameSync,
+	lstatSync,
 } from "node:fs";
 import { join, dirname } from "node:path";
 import { run } from "./process";
@@ -26,6 +27,7 @@ export class JobSources {
 		readonly store: Store,
 		readonly tools: Tools,
 		media?: Media,
+		readonly wait = abortableWait,
 	) {
 		this.media = media ?? new Media(tools);
 	}
@@ -98,7 +100,7 @@ export class JobSources {
 		let failure: unknown;
 		for (const wait of [0, 20000, 60000]) {
 			if (wait) {
-				await abortableWait(wait, signal);
+				await this.wait(wait, signal);
 				youtubeRoutes.reset();
 			}
 			signal.throwIfAborted();
@@ -191,6 +193,17 @@ export class JobSources {
 			rmSync(file);
 			freed += bytes;
 		}
+		const folder = join(this.store.root, "jobs", job.id);
+		for (const name of readdirSync(folder).filter((name) =>
+			/\.(part|ytdl)$/.test(name),
+		)) {
+			const path = join(folder, name);
+			if (this.owned(job, path) && !lstatSync(path).isSymbolicLink()) {
+				const bytes = statSync(path).size;
+				rmSync(path);
+				freed += bytes;
+			}
+		}
 		return freed;
 	}
 	async match(full: string, part: string, expected: number, signal: AbortSignal) {
@@ -278,7 +291,7 @@ export class JobSources {
 	}
 
 	async housekeep(signal: AbortSignal) {
-		const out = { videos: 0, bytes: 0 };
+		const out = { videos: 0, recordings: 0, bytes: 0 };
 		if (process.env.CUTSY_TIDY !== "1") return out;
 		for (const job of this.store.jobs()) {
 			signal.throwIfAborted();
@@ -293,6 +306,42 @@ export class JobSources {
 					)
 			)
 				continue;
+			if (
+				job.checkpoint.recover ||
+				job.checkpoint.resume ||
+				job.checkpoint.remake ||
+				["queued", "running"].includes(job.state) ||
+				this.store
+					.clips(job.id)
+					.some(
+						(clip) =>
+							["queued", "running"].includes(clip.state) || this.store.clipInUse(clip.id),
+					)
+			)
+				continue;
+			if (job.kind === "live") {
+				const folder = join(this.store.root, "jobs", job.id, "buffer");
+				if (existsSync(folder) && !lstatSync(folder).isSymbolicLink()) {
+					const used = new Set([
+						...this.store.clips().map((clip) => clip.retainedSource?.path),
+						...this.store.jobs().map((job) => job.checkpoint.source),
+					]);
+					let bytes = 0;
+					for (const name of readdirSync(folder)) {
+						const path = join(folder, name),
+							info = lstatSync(path);
+						if (used.has(path) || !info.isFile() || info.isSymbolicLink()) continue;
+						signal.throwIfAborted();
+						rmSync(path);
+						bytes += info.size;
+					}
+					if (bytes) {
+						out.recordings++;
+						out.bytes += bytes;
+					}
+				}
+			}
+
 			try {
 				out.bytes += await this.shrinkStretches(job, signal);
 				const bytes = await this.slim(job, signal);

@@ -45,7 +45,17 @@ export class TranscriptSource {
 			this.store.get("youtubeTranscript", true)
 		) {
 			try {
-				const borrowed = await this.media.youtubeWords(job.source, signal);
+				const cached = join(folder, "youtube-words.json");
+				const borrowed = existsSync(cached)
+					? z
+							.object({ words: z.array(wordSchema), language: z.string() })
+							.parse(await Bun.file(cached).json())
+					: await this.media.youtubeWords(job.source, signal);
+				signal.throwIfAborted();
+				if (borrowed && !existsSync(cached)) {
+					await Bun.write(cached, JSON.stringify(borrowed));
+					signal.throwIfAborted();
+				}
 				if (borrowed && covers(borrowed.words, range.start, range.end)) {
 					words = [
 						...this.store
@@ -104,7 +114,7 @@ export class TranscriptSource {
 				spokenLanguage: job.options.language,
 			});
 		}
-		if (!words.length)
+		if (!words.length && duration <= 1200)
 			throw new Error("No speech was found. Try another video or make a manual clip.");
 		return words;
 	}
@@ -120,22 +130,27 @@ export class TranscriptSource {
 		if (existsSync(path))
 			english = z.array(wordSchema).parse(await Bun.file(path).json());
 		else {
-			try {
-				let pending = this.english.get(job.id);
-				if (!pending) {
-					pending = this.media
-						.youtubeWords(job.source, signal, true)
-						.then((value) => value?.words ?? []);
-					this.english.set(job.id, pending);
-				}
-				english = await pending;
-				signal.throwIfAborted();
-			} catch (error) {
-				signal.throwIfAborted();
-				if (error instanceof Error && error.name === "AbortError") throw error;
-				english = [];
+			let pending = this.english.get(job.id);
+			if (!pending) {
+				pending = (async () => {
+					let result: Word[];
+					try {
+						result =
+							(await this.media.youtubeWords(job.source, signal, true))?.words ?? [];
+						signal.throwIfAborted();
+					} catch (error) {
+						signal.throwIfAborted();
+						if (error instanceof Error && error.name === "AbortError") throw error;
+						result = [];
+					}
+					await Bun.write(path, JSON.stringify(result));
+					signal.throwIfAborted();
+					return result;
+				})();
+				this.english.set(job.id, pending);
 			}
-			await Bun.write(path, JSON.stringify(english));
+			english = await pending;
+			signal.throwIfAborted();
 		}
 		return english.filter(
 			(word) => clip.start - 0.5 <= word.s && word.s <= clip.end + 0.5,

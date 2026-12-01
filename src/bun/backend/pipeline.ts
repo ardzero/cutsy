@@ -1,6 +1,8 @@
+import { writeClipMetadata } from "./clip-metadata";
+import { cpus } from "node:os";
 import { shows, speechLanguage } from "./pipeline/clip-policy";
 import { splitHook } from "./render-ass";
-import { abortableWait } from "./pipeline/wait";
+import { abortable, abortableWait } from "./pipeline/wait";
 import { neededHeight } from "./render-layout";
 import { legacyLook } from "../../shared/templates";
 import { JobSources } from "./job-sources";
@@ -26,6 +28,8 @@ import { motionMap, staticRanges, rejectStatic } from "./quality";
 
 export class Pipeline {
 	clipTimeoutMs = 900000;
+	private activeClips = 0;
+	private clipWorkers = Math.max(2, Math.min(6, Math.floor(cpus().length / 3)));
 	readonly ai: AIClient;
 	readonly media: Media;
 	readonly speech: Speech;
@@ -60,7 +64,7 @@ export class Pipeline {
 			throw new DOMException("Job cancelled", "AbortError");
 		job.stage = stage;
 		job.progress = progress;
-		job.checkpoint = { ...job.checkpoint, ...checkpoint };
+		job.checkpoint = { ...this.store.job(job.id)?.checkpoint, ...checkpoint };
 		this.store.patchJob(job.id, { stage, progress, checkpoint: job.checkpoint });
 	}
 	private async source(job: Job, folder: string, signal: AbortSignal): Promise<string> {
@@ -261,19 +265,29 @@ export class Pipeline {
 		let source: string;
 		let duration: number;
 		let wholePromise: Promise<string | null> = Promise.resolve(null);
+		const wholeLifetime = new AbortController();
+		const wholeSignal = AbortSignal.any([signal, wholeLifetime.signal]);
 		const height = neededHeight(
 			job.options.style.look ??
 				legacyLook(job.options.style.preset, job.options.style.layout),
 		);
 		if (job.kind === "url") {
-			const metadata = await this.media.metadata(job.source, signal);
+			const metadata = job.checkpoint.metadataReady
+				? {
+						title: job.title,
+						uploader: String(job.checkpoint.uploader ?? ""),
+						duration: Number(job.checkpoint.duration),
+						live: false,
+					}
+				: await this.media.metadata(job.source, signal);
 			signal.throwIfAborted();
 			if (metadata.live)
 				throw new Error("This link is live. Record it from the creator instead.");
 			job.title = metadata.title;
 			duration = metadata.duration;
 			this.store.patchJob(job.id, { title: job.title });
-			await this.media.saveThumb(folder, signal, job.source);
+			if (!existsSync(join(folder, "thumbnail.jpg")))
+				await this.media.saveThumb(folder, signal, job.source);
 			signal.throwIfAborted();
 			this.update(job, "Downloading audio", 1, { duration, uploader: metadata.uploader });
 			const cached = job.checkpoint.audio;
@@ -285,7 +299,11 @@ export class Pipeline {
 						);
 			signal.throwIfAborted();
 			if (!duration) duration = await this.media.audioDuration(source, signal);
-			this.update(job, "Preparing transcript", 14, { audio: source, duration });
+			this.update(job, "Preparing transcript", 14, {
+				audio: source,
+				duration,
+				metadataReady: true,
+			});
 			const span = sourceRange(job.options, duration).duration;
 			if (span <= 2400 && height <= 1080) {
 				wholePromise = (async () => {
@@ -296,12 +314,12 @@ export class Pipeline {
 							const video = await this.media.download(
 								job.source,
 								folder,
-								signal,
+								wholeSignal,
 								() => {},
 							);
-							signal.throwIfAborted();
-							const info = await this.media.probe(video, signal);
-							signal.throwIfAborted();
+							wholeSignal.throwIfAborted();
+							const info = await this.media.probe(video, wholeSignal);
+							wholeSignal.throwIfAborted();
 							this.update(job, job.stage, job.progress, {
 								source: video,
 								width: info.width,
@@ -309,7 +327,7 @@ export class Pipeline {
 							});
 							return video;
 						} catch (error) {
-							signal.throwIfAborted();
+							wholeSignal.throwIfAborted();
 							this.store.event("Whole video retry", String(error));
 						}
 					}
@@ -365,7 +383,7 @@ export class Pipeline {
 				return;
 			scheduled.add(clip.id);
 			const task = this.make(
-				job,
+				structuredClone(job),
 				clip,
 				source,
 				folder,
@@ -417,7 +435,8 @@ export class Pipeline {
 						range.duration,
 					);
 					const relativePicks =
-						this.store.clips(job.id).length >= job.options.maxClips
+						this.store.clips(job.id).length >= job.options.maxClips ||
+						relativeWords(words, range.start, range.end).length < 8
 							? []
 							: await findClips(
 									this.ai,
@@ -506,6 +525,7 @@ export class Pipeline {
 			lifetime.abort(error);
 			throw error;
 		} finally {
+			wholeLifetime.abort();
 			await Promise.allSettled([wholePromise, ...pending]);
 		}
 		const clips = this.store.clips(job.id);
@@ -528,12 +548,20 @@ export class Pipeline {
 		signal: AbortSignal,
 		work: (signal: AbortSignal) => Promise<void>,
 	) {
+		while (this.activeClips >= this.clipWorkers) await abortableWait(100, signal);
+		signal.throwIfAborted();
+		this.activeClips++;
 		const owner = crypto.randomUUID();
 		const timeout = AbortSignal.any([signal, AbortSignal.timeout(this.clipTimeoutMs)]);
-		while (
-			!this.store.acquireClip(clip.id, owner, Date.now() + this.clipTimeoutMs + 1000)
-		)
-			await abortableWait(100, timeout);
+		try {
+			while (
+				!this.store.acquireClip(clip.id, owner, Date.now() + this.clipTimeoutMs + 1000)
+			)
+				await abortableWait(100, timeout);
+		} catch (error) {
+			this.activeClips--;
+			throw error;
+		}
 		const began = Date.now();
 		this.store.set(`internal.clipBegan.${clip.id}`, began);
 		try {
@@ -541,6 +569,7 @@ export class Pipeline {
 			await work(timeout);
 			timeout.throwIfAborted();
 		} finally {
+			this.activeClips--;
 			this.store.releaseClip(clip.id, owner);
 			this.store.set(`internal.clipBegan.${clip.id}`, 0);
 			this.store.set(`internal.clipSeconds.${clip.id}`, (Date.now() - began) / 1000);
@@ -579,7 +608,7 @@ export class Pipeline {
 		signal: AbortSignal,
 		whole: () => Promise<string | null>,
 	) {
-		const cached = await whole();
+		const cached = await abortable(whole(), signal);
 		signal.throwIfAborted();
 		let video = cached;
 		if (!video) {
@@ -692,6 +721,13 @@ export class Pipeline {
 				clip.hook = splitHook(clip.hook)[0];
 		}
 		signal.throwIfAborted();
+		const latest = this.store.clip(clip.id);
+		if (latest) {
+			clip.title = latest.title;
+			clip.description = latest.description;
+			clip.hashtags = latest.hashtags;
+			clip.draft = latest.draft;
+		}
 		this.store.saveClip(clip);
 		return true;
 	}
@@ -730,7 +766,7 @@ export class Pipeline {
 				: clip;
 			const file = await this.renderer.render(source, local, folder, signal, onProgress);
 			const current = this.store.clip(clip.id);
-			if (current && current.revision === revision)
+			if (current && current.revision === revision) {
 				this.store.saveClip({
 					...current,
 					state: "succeeded",
@@ -738,6 +774,15 @@ export class Pipeline {
 					file,
 					error: null,
 				});
+				try {
+					writeClipMetadata(this.store.root, this.store.clip(clip.id)!);
+				} catch {
+					this.store.event(
+						"Metadata sidecar unavailable",
+						"The clip is saved in the library.",
+					);
+				}
+			}
 		} catch (error) {
 			const current = this.store.clip(clip.id);
 			if (current)

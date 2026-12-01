@@ -1,3 +1,4 @@
+import { cpus } from "node:os";
 import { JobSources } from "../bun/backend/job-sources";
 import { AIClient } from "../bun/backend/ai";
 import { verificationFetch } from "../bun/backend/ai/verification";
@@ -14,6 +15,11 @@ if (!root || !manifest)
 const store = new Store(root),
 	tools = new Tools(store, await loadManifest(manifest));
 const load = new LoadMonitor(root);
+const configuredWorkers = Number(process.env.CUTSY_JOB_WORKERS);
+const maxWorkers =
+	Number.isInteger(configuredWorkers) && configuredWorkers > 0
+		? configuredWorkers
+		: Math.max(2, cpus().length);
 const active = new Map<
 	string,
 	{ controller: AbortController; task: Promise<void>; kind: Job["kind"] }
@@ -36,6 +42,7 @@ const launch = (job: Job) => {
 		new AIClient(store, verificationFetch(root) ?? fetch),
 	);
 	const task = (async () => {
+		await Promise.resolve();
 		try {
 			if (job.kind === "live")
 				throw new Error("Live recording worker is not connected yet");
@@ -62,7 +69,11 @@ const launch = (job: Job) => {
 	active.set(job.id, { controller, task, kind: job.kind });
 };
 while (!quitting) {
-	store.set("internal.loadBusy", load.busy());
+	const busy = load.busy();
+	if (store.get("internal.loadBusy", false) !== busy) {
+		store.set("internal.loadBusy", busy);
+		store.bumpQueue();
+	}
 	if (process.env.CUTSY_TIDY === "1" && Date.now() >= nextHousekeep) {
 		if (
 			!store
@@ -87,7 +98,7 @@ while (!quitting) {
 			if (job) launch(job);
 		}
 		const heavy = [...active.values()].filter((item) => item.kind !== "render").length;
-		if (canAdmit(heavy, lastStart, load.busy())) {
+		if (canAdmit(heavy, lastStart, load.busy(), Date.now(), maxWorkers)) {
 			const waiting = store
 				.jobs()
 				.filter((job) => job.state === "queued" && job.kind !== "render")

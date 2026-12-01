@@ -1,6 +1,7 @@
+import { writeClipMetadata } from "./clip-metadata";
 import { optionsSchema } from "../../shared/model";
-import { existsSync, writeFileSync, renameSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import {
 	jobRequestSchema,
 	type JobResponse,
@@ -50,6 +51,100 @@ export class Jobs {
 		readonly store: Store,
 		readonly templates: Templates,
 	) {}
+	options(raw: unknown) {
+		const overrides =
+			raw && typeof raw === "object" && !Array.isArray(raw)
+				? (raw as Record<string, unknown>)
+				: {};
+		const creator =
+			typeof overrides.creatorId === "string"
+				? this.store.entity(overrides.creatorId)
+				: undefined;
+		const requested =
+			typeof overrides.campaignId === "string"
+				? this.store.entity(overrides.campaignId)
+				: undefined;
+		const inheritedId =
+			typeof creator?.data.campaign_use === "string" ? creator.data.campaign_use : null;
+		const campaign =
+			requested?.kind === "campaign" && requested.data.ready !== false
+				? requested
+				: inheritedId
+					? this.store.entity(inheritedId)
+					: undefined;
+		const fields = {
+			...creator?.data,
+			...((campaign?.data.rules as Record<string, unknown>) ?? {}),
+		};
+		const base: Record<string, unknown> = {};
+		const names: Record<string, string> = {
+			max_clips: "maxClips",
+			min_len: "minLength",
+			max_len: "maxLength",
+			lang: "language",
+			cap_lang: "captionLanguage",
+			hook_text: "hookText",
+			description_text: "descriptionText",
+		};
+		for (const key of [
+			"maxClips",
+			"minLength",
+			"maxLength",
+			"language",
+			"captionLanguage",
+			"captions",
+			"hookText",
+			"descriptionText",
+			"focus",
+		])
+			if (key in fields) base[key] = fields[key];
+		for (const [old, key] of Object.entries(names))
+			if (old in fields) base[key] = fields[old];
+		const selected = this.templates.pick(
+			typeof overrides.templateId === "string" ? overrides.templateId : undefined,
+			creator?.data,
+		);
+		const combined = { ...optionsSchema.parse({}), ...base, ...overrides };
+		if (Number(combined.minLength) >= Number(combined.maxLength))
+			combined.minLength = Math.max(5, Number(combined.maxLength) - 5);
+		return optionsSchema.parse({
+			...combined,
+			campaignId: campaign?.id ?? null,
+			style: {
+				...((overrides.style as Record<string, unknown>) ?? {}),
+				look: selected.look,
+			},
+		});
+	}
+	sourceFiles(creatorId: string, limit = 8) {
+		const out: string[] = [];
+		for (const job of this.store
+			.jobs()
+			.filter((job) => job.options.creatorId === creatorId)) {
+			const candidates = [
+				job.checkpoint.source,
+				...this.store
+					.clips(job.id)
+					.reverse()
+					.map((clip) => clip.retainedSource?.path),
+			];
+			const folder = join(this.store.root, "jobs", job.id, "buffer");
+			if (existsSync(folder))
+				candidates.push(
+					...readdirSync(folder)
+						.filter((name) => name.endsWith(".ts"))
+						.sort()
+						.slice(-limit)
+						.map((name) => join(folder, name)),
+				);
+			for (const path of candidates)
+				if (typeof path === "string" && existsSync(path) && !out.includes(path))
+					out.push(path);
+			if (out.length >= limit) break;
+		}
+		return out.slice(0, limit);
+	}
+
 	private clip(id: string) {
 		const clip = this.store.clip(id);
 		if (!clip) throw new Error("Clip not found");
@@ -242,32 +337,13 @@ export class Jobs {
 			}
 			if (changes.draft !== undefined) clip.draft = cleanDraft(changes.draft);
 			this.store.saveClip(clip);
-			if (clip.file && !relative(this.store.root, clip.file).startsWith("..")) {
-				const side = join(dirname(clip.file), `${clip.id}.json`);
-				try {
-					writeFileSync(
-						`${side}.tmp`,
-						JSON.stringify(
-							{
-								title: clip.title,
-								description: clip.description,
-								hashtags: clip.hashtags,
-								hook: clip.hook,
-								start: clip.start,
-								end: clip.end,
-								score: clip.score,
-							},
-							null,
-							1,
-						),
-					);
-					renameSync(`${side}.tmp`, side);
-				} catch (error) {
-					this.store.event(
-						"Metadata sidecar unavailable",
-						error instanceof Error ? error.message : String(error),
-					);
-				}
+			try {
+				writeClipMetadata(this.store.root, clip);
+			} catch {
+				this.store.event(
+					"Metadata sidecar unavailable",
+					"The clip text is saved in the library.",
+				);
 			}
 			return { clip };
 		}
