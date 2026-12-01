@@ -1,3 +1,5 @@
+import { AIClient } from "../bun/backend/ai";
+import { verificationFetch } from "../bun/backend/ai/verification";
 import { Store } from "../bun/backend/store";
 import { Tools, loadManifest } from "../bun/backend/tools";
 import { Pipeline } from "../bun/backend/pipeline";
@@ -9,7 +11,11 @@ if (!root || !manifest)
 const store = new Store(root);
 const artifacts = await loadManifest(manifest);
 const tools = new Tools(store, artifacts);
-const pipeline = new Pipeline(store, tools);
+const pipeline = new Pipeline(
+	store,
+	tools,
+	new AIClient(store, verificationFetch(root) ?? fetch),
+);
 let quitting = false;
 let active: AbortController | undefined;
 const stop = () => {

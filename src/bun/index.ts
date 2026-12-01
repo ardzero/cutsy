@@ -67,7 +67,7 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 				if (process.env.CUTSY_SMOKE_REPORT)
 					void Bun.write(
 						process.env.CUTSY_SMOKE_REPORT,
-						JSON.stringify({ ready: true, root, time: Date.now() }),
+						JSON.stringify({ ready: true, root, time: Date.now(), pid: process.pid }),
 					);
 			},
 		},

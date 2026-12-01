@@ -32,3 +32,20 @@ models after each chunk; persistent Python recognizer pools are intentionally
 replaced by process isolation. Loudness and quiet-boundary analysis currently
 perform separate streamed decodes, a performance tradeoff to revisit without
 changing observable results. Checkpoint boundaries are actual completed chunks.
+
+### 2026-12-01: live Gemini structured-output serving limits
+
+User confirmed the throwaway project has free-tier access without a billing card.
+Gemini 2.5 Flash Lite was listed but generation returned 404; 3.1 Flash Lite
+answered. Packaged live picking and audio listening succeeded after 503/400
+fallbacks. A separate synthetic schema diagnostic isolated the 400: large
+`maxItems`/`maxLength` bounds exceed Gemini's grammar state budget. Strip serving
+constraints from Gemini's schema guidance only; retain the original Zod schema
+and enforce every bound locally. Mocked-fetch regression checks reject output
+that violates those original constraints. Other protocols retain their schemas.
+
+Live smoke runs opt in explicitly, use isolated temporary data, permit only
+Google's HTTPS origin, disable redirects, allow at most six requests and latch
+closed after any quota/billing response. The runner restores configuration,
+removes its exact temporary Keychain value and closes its own packaged app.
+No real user media is sent. Dedicated AI word timing remains unimplemented.
