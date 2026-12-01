@@ -47,8 +47,8 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - live.Session._scan_segments: not ported.
 - live.Session._place: SegmentClock.place, fixture tested only; recorder not connected.
 - live.Session._keep_from: keepFrom, tested only; buffer not connected.
-- live.Session._chat: not ported.
-- live.Session._kick_chat: not ported.
+- live.Session._chat: followChat injected IRC transport, split-frame/PING/reconnect tests; session not connected.
+- live.Session._kick_chat: followChat injected recent-page transport, reconnect/backlog tests; session not connected.
 - live.Session._chat_spike: ChatSignals.spike; network orchestration missing.
 - live.Session.chat_people: ChatSignals.people; network orchestration missing.
 - live.Session._transcribe_step: not ported.
@@ -145,3 +145,8 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - Stop during an in-flight resolution cannot spawn a recorder; finish persists across reconstruction (focused race test).
 - Audio part transitions preserve sample positions. Native session execution, durable transcript consumer, worker and typed RPC are still not connected.
 - Full validation: 242 backend tests, 12 UI tests and typecheck pass. Logs /tmp/cutsy-b3-continuation-{tests,ui}.log.
+
+## Chat continuation
+
+- Twitch IRC and Kick/YouTube recent-page orchestration over injected transports. Reconnect, cancellation, bounded frames, deduplication and backlog suppression tested without networks.
+- YouTube is an explicit extension: reference supplies no YouTube chat signal. No native provider transport or session integration is claimed.

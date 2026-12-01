@@ -84,6 +84,7 @@ export class LiveSession {
 		const audio = new LiveAudio(this.recorder.directory, Math.max(1, this.state.part));
 		try {
 			let attached = await this.recorder.recover();
+			await audio.follow(this.dependencies.consume);
 			while (!signal.aborted) {
 				let relay: Awaited<ReturnType<SessionDependencies["prepare"]>> | null = null;
 				try {
