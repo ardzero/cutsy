@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { optionsSchema } from "../src/shared/model";
 import { Store } from "../src/bun/backend/store";
 import {
 	atomicJSON,
@@ -171,7 +172,7 @@ test("cleanup preserves media leases posted assets active jobs and recent files"
 		expect(existsSync(join(f.old, "tmp", "discard"))).toBe(false);
 		for (const name of ["leased", "recent", "posted"])
 			expect(existsSync(join(f.old, "tmp", name))).toBe(true);
-		const job = s.createJob("source", "url");
+		const job = s.createJob("source", "url", optionsSchema.parse({}), "fixture");
 		writeFileSync(join(f.old, "tmp", "active"), "data");
 		age(join(f.old, "tmp", "active"));
 		expect(cleanupStorage(s, Number.MAX_SAFE_INTEGER, now).removed).toBe(0);

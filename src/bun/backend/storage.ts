@@ -168,7 +168,12 @@ export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.n
 	const candidates: { path: string; time: number; bytes: number }[] = [];
 	for (const folder of ["tmp", "jobs", "clips"]) {
 		const base = join(store.root, folder);
-		if (!existsSync(base)) continue;
+		if (
+			!existsSync(base) ||
+			lstatSync(base).isSymbolicLink() ||
+			!lstatSync(base).isDirectory()
+		)
+			continue;
 		for (const name of readdirSync(base)) {
 			const path = join(base, name),
 				stat = lstatSync(path);
