@@ -26,7 +26,7 @@ export const maintenanceSchema = z.discriminatedUnion("type", [
 ]);
 export type MaintenanceRequest = z.input<typeof maintenanceSchema>;
 export type MaintenanceResult =
-	| ReturnType<import("../bun/backend/usage").UsageLedger["summary"]>
+	| ReturnType<import("../bun/backend/usage").UsageLedger["overview"]>
 	| ReturnType<import("../bun/backend/notices").Notices["mine"]>
 	| ReturnType<import("../bun/backend/storage").Storage["info"]>
 	| {

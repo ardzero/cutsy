@@ -1,3 +1,4 @@
+import { AIClient } from "./ai";
 import { AlertRuntime } from "./alert-runtime";
 import { join, dirname } from "node:path";
 import {
@@ -58,7 +59,8 @@ export class Maintenance {
 		const r = maintenanceSchema.parse(raw);
 		switch (r.type) {
 			case "usage":
-				return this.usage.summary(
+				return this.usage.overview(
+					await new AIClient(this.store, this.fetcher).status(),
 					Object.fromEntries(this.store.entities("creator").map((c) => [c.id, c.name])),
 				);
 			case "notices":

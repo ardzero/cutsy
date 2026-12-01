@@ -72,6 +72,15 @@ export class AIClient {
 	fixThinking() {
 		return fixThinking(this.config());
 	}
+	async status() {
+		const c = this.config();
+		return {
+			ready: await this.ready(),
+			provider: providers[c.provider].label,
+			model: c.models[0] ?? "",
+			problem: this.problem(),
+		};
+	}
 	async public() {
 		const c = this.config();
 		return { ...c, hasKey: Boolean(await this.key()) };

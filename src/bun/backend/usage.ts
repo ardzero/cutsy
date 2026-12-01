@@ -1,3 +1,4 @@
+import type { UsageStatus, UsageBrief } from "../../shared/usage";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Store } from "./store";
 import type { Usage } from "../../shared/model";
@@ -36,6 +37,23 @@ export class UsageLedger {
 				.query("INSERT INTO usage_context VALUES(last_insert_rowid(),?,?)")
 				.run(context?.creator ?? null, (context?.where ?? "").slice(0, 200));
 		})();
+	}
+	brief(status: UsageStatus, now = Date.now()): UsageBrief {
+		const midnight = new Date(now);
+		midnight.setHours(0, 0, 0, 0);
+		const row = this.store.db
+			.query<{ calls: number; tokens: number }, [number]>(
+				"SELECT count(*) AS calls,coalesce(sum(input+output),0) AS tokens FROM usage WHERE time>=?",
+			)
+			.get(midnight.getTime())!;
+		return { ...status, today_calls: row.calls, today_tokens: row.tokens };
+	}
+	overview(
+		status: UsageStatus,
+		creatorNames: Record<string, string> = {},
+		now = Date.now(),
+	) {
+		return { ...this.summary(creatorNames, now), ...this.brief(status, now) };
 	}
 	summary(creatorNames: Record<string, string> = {}, now = Date.now()) {
 		const rows = this.store.db
