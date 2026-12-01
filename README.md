@@ -56,3 +56,15 @@ When you run `hutch run dev` (without HMR):
 - **Vite settings**: Edit `vite.config.ts`
 - **Window settings**: Edit `src/bun/index.ts`
 - **App metadata**: Edit `electrobun.config.ts`
+
+## Socials
+
+- Website: [ardastroid.com](https://ardastroid.com)
+- Email: [hello@ardastroid.com](mailto:hello@ardastroid.com)
+- GitHub: [@ardzero](https://github.com/ardzero)
+
+## License
+
+[GPL-3.0](LICENSE)
+
+Copyright (C) 2026 Ard Astroid / Farhan Ashhab Nur
