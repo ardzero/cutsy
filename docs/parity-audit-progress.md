@@ -23,5 +23,6 @@ This is an incomplete audit, not a claim of full parity.
   for those modules must be read against the frozen source before certifying them.
 - Verification logs: /tmp/cutsy-parity-{tests,ui,typecheck,build,package}.log.
 - Current checks: 280 backend tests, 12 UI tests, typecheck, build and package pass.
-- Packaged import-to-clip is running in an isolated temporary workspace with a
-  mocked loopback AI service; result will be recorded before check-in.
+- Packaged import-to-clip passed: one captioned clip, 23 words, 0.33 to 7.79 seconds,
+  three mocked AI calls. /private/tmp/cutsy-parity-core-FvlxKg/core-report.json.
+  Owned packaged processes shut down; no real accounts or Keychain writes.
