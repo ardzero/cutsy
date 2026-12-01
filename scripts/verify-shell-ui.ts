@@ -1,3 +1,4 @@
+import { popupProbe } from "./ui-popups";
 import { contrastProbe } from "./ui-contrast";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -44,7 +45,10 @@ async function evaluate(js: string, width?: number, height?: number): Promise<un
 	);
 	const { renameSync } = await import("node:fs");
 	renameSync(join(directory, "command.json.tmp"), join(directory, "command.json"));
-	return promise;
+	const result = await promise;
+	if (result && typeof result === "object" && "error" in result)
+		throw new Error(String(result.error));
+	return result;
 }
 async function capture(name: string) {
 	const output = await run(["swift", "/private/tmp/cutsy-windows.swift"]);
@@ -108,6 +112,9 @@ try {
 	await evaluate(
 		"window.dispatchEvent(new KeyboardEvent('keydown',{key:'i',metaKey:true}));await new Promise(r=>setTimeout(r,300));return true;",
 	);
+	await evaluate(
+		"document.querySelector('.import-options [data-slot=collapsible-trigger]').click();await new Promise(r=>setTimeout(r,300));return true;",
+	);
 	const measure = `const content=document.querySelector('[data-slot="dialog-content"]');const nodes=[content,content.querySelector('.dialog-header'),content.querySelector('.dialog-footer')];return {viewport:[innerWidth,innerHeight],bounds:nodes.map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom}})};`;
 	for (const [name, width, height] of [
 		["minimum", 1000, 680],
@@ -135,6 +142,28 @@ try {
 			) > 2
 		)
 			throw new Error("Dialog is not horizontally centered at " + name);
+
+		reports[`${name}Popups`] = await evaluate(popupProbe);
+		if (name === "default") {
+			for (const theme of ["dark", "light"]) {
+				await evaluate(
+					`document.documentElement.dataset.theme=${JSON.stringify(theme)};return true;`,
+				);
+				const contrast = (await evaluate(contrastProbe)) as {
+					disabled: boolean;
+					ratio: number;
+					label: string;
+				}[];
+				reports[`${theme}OptionsContrast`] = contrast;
+				if (contrast.some((item) => !item.disabled && item.ratio < 4.5))
+					throw new Error("Options contrast fails in " + theme);
+			}
+			await evaluate("document.documentElement.dataset.theme='dark';return true;");
+		}
+
+		reports[`${name}AfterScroll`] = await evaluate(
+			`const content=document.querySelector('[data-slot="dialog-content"]');const panel=content.getBoundingClientRect();const header=content.querySelector('.dialog-header').getBoundingClientRect();const footer=content.querySelector('.dialog-footer').getBoundingClientRect();if(content.scrollTop!==0||header.top<panel.top||footer.bottom>panel.bottom)throw new Error('Dialog chrome scrolled with its body');return {scrollTop:content.scrollTop,headerTop:header.top,footerBottom:footer.bottom};`,
+		);
 
 		await capture("cutsy-import-" + name);
 	}

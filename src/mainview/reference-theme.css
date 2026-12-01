@@ -341,7 +341,7 @@ button:disabled {
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr) auto;
 	gap: 0;
-	overflow: hidden;
+	overflow: clip;
 }
 .dialog-header {
 	display: flex;

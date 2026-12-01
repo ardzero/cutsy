@@ -6,7 +6,7 @@ const rgba=color=>{context.clearRect(0,0,1,1);context.fillStyle=color;context.fi
 const over=(a,b)=>a.slice(0,3).map((v,i)=>v*a[3]+b[i]*(1-a[3])).concat(1);
 const luminance=c=>c.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const results=[];
-for(const button of document.querySelectorAll('button,input,[data-slot="select-trigger"],.sub,.du,.badge,.veil span')){
+for(const button of document.querySelectorAll('button,input,textarea,[data-slot="select-trigger"],[data-slot="field-label"],.ot,.range label,.sub,.du,.badge,.veil span')){
  if(!button.getClientRects().length)continue;
  const chain=[];for(let node=button;node;node=node.parentElement)chain.unshift(node);
  let background=rgba(getComputedStyle(document.documentElement).getPropertyValue('--bg-base'));
