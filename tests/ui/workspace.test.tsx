@@ -99,3 +99,32 @@ test("AI key field is secret and cleared after saving", async () => {
 	);
 	expect(JSON.stringify(bridge.snapshot())).not.toContain("synthetic-only-secret");
 });
+
+test("reference composer validates options and exposes named agent controls", async () => {
+	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
+	const bridge = createAgent();
+	const action = vi.fn(async () => undefined);
+	render(<VideoComposer data={data} act={action} variant="compact" />);
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Video link" }),
+		"https://youtu.be/fixture",
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Options" }));
+	await userEvent.clear(screen.getByRole("spinbutton", { name: "How many" }));
+	await userEvent.type(screen.getByRole("spinbutton", { name: "How many" }), "3");
+	const entries = bridge
+		.snapshot()
+		.filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component));
+	for (const entry of entries) expect(entry.label).toBeTruthy();
+	await userEvent.click(screen.getByRole("button", { name: "Make clips" }));
+	await waitFor(() =>
+		expect(action).toHaveBeenCalledWith({
+			type: "importUrl",
+			url: "https://youtu.be/fixture",
+			options: optionsSchema.parse({ maxClips: 3 }),
+		}),
+	);
+	expect(
+		(screen.getByRole("textbox", { name: "Video link" }) as HTMLInputElement).value,
+	).toBe("");
+});

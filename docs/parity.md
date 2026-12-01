@@ -53,3 +53,20 @@ Frozen source: `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`. All rows in scope. St
 | P47 | About, licenses, source and third-party supply chain | studio/LICENSE, fonts/, emoji/, models/ | Pending | Bundle inspection and artifact manifest |
 
 Excluded: multi-user/auth/admin, email/feedback/support/marketing, Docker/Postgres, remote ASR and server recorder deployment. Native Windows/Linux builds and signing/notarization need external environments/credentials; platform adapters remain isolated. Real OAuth/posting/alerts/updates are fixture-tested until user configuration at handoff.
+
+## Screen parity against frozen web/index.html
+
+Native title-bar clearance, Sora and minimum readable text sizes intentionally differ. Monochrome Glassrune tokens replace reference's palette. Screens remain partial until their interactions and all states match.
+
+| Screen | Status | Remaining | Verification |
+| --- | --- | --- | --- |
+| Shell/sidebar | In progress | Discover suggestions, More menu, connect-apps dialog | Unit collapse/shortcuts; first packaged screenshots in /private/tmp/cutsy-ui-review |
+| All videos | In progress | Full options, clip actions, selection and filters | Real fixture source/clip thumbnails and inline imports; packaged dialog bounds |
+| Home | In progress | Live feeds, campaigns and activity tiles | Hero/composer ported, packaged capture |
+| Streamers | Pending | Upstream layout, discover and details | Existing creator form tests only |
+| Campaigns | Pending | Full port and data integration | Not verified |
+| Schedule | Pending | Full port and queue integration | Not verified |
+| Styles | Pending | Full port and renderer parity | Not verified |
+| Clip editor | Pending | Upstream layout and full editing behavior | Existing implementation retained |
+| Settings/AI/storage/About | Pending | Upstream layout and remaining backend features | Existing key secrecy test only |
+| First run/updates/notifications | Pending | Full port and native checks | Not verified |

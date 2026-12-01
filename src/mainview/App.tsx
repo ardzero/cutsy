@@ -9,6 +9,8 @@ import { Settings } from "./components/Settings";
 import { CommandPalette, type ShellCommand } from "./components/CommandPalette";
 import { useShellShortcuts } from "./lib/shortcuts";
 import { Icon } from "./components/Icon";
+import { VideoComposer } from "./components/VideoComposer";
+import { LibraryIcon } from "./components/LibraryIcon";
 import { ClipCard, Thumbnail } from "./components/ClipCard";
 import { Creators } from "./components/Creators";
 import type { Snapshot, Action, Job } from "../shared/model";
@@ -40,7 +42,7 @@ export function App() {
 	const [page, setPage] = useState<Page>("workspace");
 	const [importing, setImporting] = useState(false);
 	const [selected, setSelected] = useState<string | null>(null);
-	const [search, setSearch] = useState("");
+
 	const [notice, setNotice] = useState("");
 	const [paletteOpen, setPaletteOpen] = useState(false);
 	const [collapsed, setCollapsed] = useState(false);
@@ -83,7 +85,6 @@ export function App() {
 	function navigate(next: Page) {
 		setPage(next);
 		setSelected(null);
-		setSearch("");
 	}
 	function toggleSidebar() {
 		sidebarToggle.current?.focus();
@@ -117,19 +118,19 @@ export function App() {
 		},
 		{
 			id: "workspace",
-			label: "Open workspace",
+			label: "Open Home",
 			shortcut: "⌘1",
 			run: () => navigate("workspace"),
 		},
 		{
 			id: "library",
-			label: "Open clip library",
+			label: "Open All videos",
 			shortcut: "⌘2",
 			run: () => navigate("library"),
 		},
 		{
 			id: "creators",
-			label: "Open creators",
+			label: "Open Streamers",
 			shortcut: "⌘3",
 			run: () => navigate("creators"),
 		},
@@ -145,121 +146,198 @@ export function App() {
 	}, [commands]);
 	const clip = data?.clips.find((c) => c.id === selected);
 	const jobs = data?.jobs.filter((j) => j.kind !== "render") ?? [];
-	const active =
-		data?.jobs.filter((j) => j.state === "running" || j.state === "queued") ?? [];
-	const ready = data?.clips.filter((c) => c.file && c.state === "succeeded") ?? [];
+	const title = {
+		workspace: "Home",
+		library: "All videos",
+		creators: "Streamers",
+		settings: "Settings",
+	}[page];
+	const subtitle = {
+		workspace: `Good morning. ${data?.creators.length ?? 0} streamers.`,
+		library: "Every video and recording.",
+		creators: "Clipped live, 24/7.",
+		settings: "Your AI key, apps and storage.",
+	}[page];
 	return (
-		<div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
-			<Button
-				ref={sidebarToggle}
-				className="sidebar-toggle electrobun-webkit-app-region-no-drag"
-				aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-				title="Toggle sidebar (⌘B or ⌘\\)"
-				onClick={toggleSidebar}
-			>
-				<Icon name="sidebar" />
-			</Button>
-			<aside className="sidebar" inert={collapsed}>
-				<div className="window-drag electrobun-webkit-app-region-drag" />
-				<div className="brand">
-					<span className="brand-mark" aria-hidden="true">
-						<Icon name="cut" size={26} />
-					</span>
-					<strong>Cutsy</strong>
+		<div className={`app workspace-shell ${collapsed ? "collapsed" : ""}`}>
+			<div className="native-drag electrobun-webkit-app-region-drag" />
+			<aside className="side" aria-label="Sidebar">
+				<div className="side-head">
+					<strong className="cutsy-wordmark">
+						<Icon name="cut" size={28} />
+						<span>Cutsy</span>
+					</strong>
+					<Button
+						ref={sidebarToggle}
+						className="icon-btn sidebar-control"
+						aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+						title="Toggle sidebar (⌘B or ⌘\)"
+						onClick={toggleSidebar}
+					>
+						<LibraryIcon name="sidebar" />
+					</Button>
 				</div>
-
-				<nav aria-label="Workspace navigation">
+				<nav className="nav" aria-label="Main">
 					{(
 						[
-							["workspace", "Workspace"],
-							["library", "Clip library"],
-							["creators", "Creators"],
-							["settings", "Settings"],
+							["workspace", "home", "Home"],
+							["library", "film", "All videos"],
+							["creators", "radio", "Streamers"],
 						] as const
-					).map(([id, label]) => (
+					).map(([id, icon, label]) => (
 						<Button
 							key={id}
-							className={`nav-item ${page === id ? "active" : ""}`}
+							className={`nav-item ${page === id ? "on" : ""}`}
 							onClick={() => navigate(id)}
+							title={label}
 						>
-							<Icon name={id} />
-							{label}
-							{id === "library" && ready.length > 0 && (
-								<span className="nav-count">{ready.length}</span>
+							<LibraryIcon name={icon} />
+							<span className="label">{label}</span>
+							{id === "library" && jobs.length > 0 && (
+								<span className="count">{jobs.length}</span>
 							)}
 						</Button>
 					))}
+					<Button
+						className="nav-item"
+						disabled
+						title="Campaign parity implementation pending"
+					>
+						<LibraryIcon name="money" />
+						<span className="label">Campaigns</span>
+					</Button>
+					<Button className="nav-item" disabled title="Scheduling implementation pending">
+						<LibraryIcon name="cal" />
+						<span className="label">Schedule</span>
+					</Button>
+					<h4>
+						<span>Your streamers</span>
+					</h4>
+					{data?.creators.map((creator) => (
+						<Button
+							key={creator.id}
+							className="nav-item"
+							title={creator.name}
+							onClick={() => navigate("creators")}
+						>
+							<span className="avatar">{creator.name.slice(0, 1)}</span>
+							<span className="label">{creator.name}</span>
+						</Button>
+					))}
+					<Button
+						className="nav-item"
+						title="New streamer"
+						onClick={() => navigate("creators")}
+					>
+						<LibraryIcon name="plusc" />
+						<span className="label">New streamer</span>
+					</Button>
 				</nav>
-				<div className="sidebar-bottom">
-					<div className="local-status">
-						<span className="status-dot" />
-						Everything starts on your Mac
-					</div>
-					<Button className="provider-summary" onClick={() => navigate("settings")}>
-						<span className="provider-symbol" aria-hidden="true">
-							<Icon name="ai" size={23} />
+				<div className="side-foot">
+					<Button
+						className="nav-item"
+						disabled
+						title="Style editor parity implementation pending"
+					>
+						<LibraryIcon name="sliders" />
+						<span className="label">Styles</span>
+					</Button>
+					<Button
+						className={`nav-item ${page === "settings" ? "on" : ""}`}
+						onClick={() => navigate("settings")}
+						title="Settings (⌘,)"
+					>
+						<LibraryIcon name="cog" />
+						<span className="label">Settings</span>
+					</Button>
+					<Button
+						className="ai-card"
+						onClick={() => navigate("settings")}
+						title="AI service and key"
+					>
+						<span className="ai-ic">
+							<LibraryIcon name="bolt" />
 						</span>
-						<span>
-							{data?.ai.provider ?? "Your AI"}
-							<span className="muted block">
+						<span className="ai-tx">
+							<small>AI</small>
+							<b>
 								{data?.ai.hasKey ||
-								["ollama", "lmstudio", "custom"].includes(data?.ai.provider ?? "")
-									? "Provider configured"
-									: "Connect your AI"}
-							</span>
+								["custom", "ollama", "lmstudio"].includes(data?.ai.provider ?? "")
+									? data?.ai.provider
+									: "Not set up"}
+							</b>
 						</span>
 					</Button>
-				</div>
-			</aside>
-			<main className="main-shell">
-				<header className="topbar electrobun-webkit-app-region-drag">
-					<span className="window-page-title">
-						{clip
-							? "Clip editor"
-							: page === "workspace"
-								? "Workspace"
-								: page === "library"
-									? "Clip library"
-									: page === "creators"
-										? "Creators"
-										: "Settings"}
-					</span>
-					<div className="topbar-actions electrobun-webkit-app-region-no-drag">
-						<Button onClick={() => setPaletteOpen(true)} title="Command palette (⌘P)">
-							Search commands <kbd>⌘P</kbd>
-						</Button>
-						<span className="muted">
-							{active.length
-								? `${active.length} jobs in progress`
-								: data?.events.some((e) => !e.read)
-									? "New activity"
-									: "No active jobs"}
-						</span>
+					<div className="me">
 						<Button
+							className="me-btn"
+							onClick={() => setPaletteOpen(true)}
+							title="Commands (⌘P)"
+						>
+							<LibraryIcon name="menu" />
+							<span className="who">
+								<b>More</b>
+								<span>AI, tour, updates</span>
+							</span>
+						</Button>
+						<Button
+							className="icon-btn bell"
+							aria-label="Notifications"
 							onClick={() => {
 								setNotice(data?.events[0]?.title ?? "No notifications yet");
 								void act({ type: "readEvents" });
 							}}
 						>
-							Activity{data?.events.some((e) => !e.read) ? " ●" : ""}
+							<LibraryIcon name="bell" />
+							{data?.events.some((e) => !e.read) && <span className="dotn">●</span>}
 						</Button>
 					</div>
+				</div>
+			</aside>
+			<main id="main">
+				<header className="topbar">
+					<div className="titles">
+						<h1 id="title">{clip ? "Clip editor" : title}</h1>
+						<p id="subtitle">{subtitle}</p>
+					</div>
+					<div className="row" id="actions">
+						<a
+							className="icon-btn"
+							href="https://github.com/ardzero/cutsy"
+							target="_blank"
+							rel="noreferrer"
+							aria-label="Cutsy source"
+						>
+							<LibraryIcon name="github" />
+						</a>
+					</div>
 				</header>
+				{page === "workspace" && !clip && (
+					<section className="hero">
+						<h2>What do you want to clip today?</h2>
+						<p>Paste a link or drop in videos. You get captioned shorts back.</p>
+						{data && <VideoComposer data={data} act={act} variant="big" />}
+					</section>
+				)}
 				<div className="content">
 					{error && (
-						<div role="alert" className="error-banner">
-							<span>{error}</span>
-							<Button onClick={() => setError("")}>Dismiss error</Button>
+						<div role="alert" className="err">
+							{error}
+							<Button className="btn sm" onClick={() => setError("")}>
+								Dismiss error
+							</Button>
 						</div>
 					)}
 					{notice && (
-						<div role="status" className="notice">
-							<span>{notice}</span>
-							<Button onClick={() => setNotice("")}>Dismiss notice</Button>
+						<div role="status" className="card">
+							{notice}
+							<Button className="btn sm" onClick={() => setNotice("")}>
+								Dismiss notice
+							</Button>
 						</div>
 					)}
 					{!data ? (
-						<Empty title="Opening your workspace">Loading local data…</Empty>
+						<Empty title="Loading">Opening your local workspace…</Empty>
 					) : clip ? (
 						<ClipEditor
 							key={clip.id}
@@ -273,111 +351,40 @@ export function App() {
 						<Creators creators={data.creators} act={act} />
 					) : (
 						<>
-							{!data.settings.setupDone && (
-								<section className="setup-banner">
-									<div>
-										<span className="eyebrow">Welcome to your editing desk</span>
-										<h2>A little setup. Then your first clip.</h2>
-										<p>
-											Install the verified video tools and a local speech model, then
-											choose your AI provider.
-										</p>
-									</div>
-									<div className="button-row">
-										<Button className="primary" onClick={() => navigate("settings")}>
-											Set up Cutsy
-										</Button>
-										<Button
-											onClick={() =>
-												act({ type: "saveSettings", settings: { setupDone: true } })
-											}
-										>
-											I’ve configured this
-										</Button>
+							{page === "library" && (
+								<VideoComposer data={data} act={act} variant="compact" />
+							)}
+							{!jobs.length && (
+								<div className="empty">
+									<LibraryIcon name="film" />
+									<b>No videos yet</b>
+									<p>Paste a link or upload a video above to make your first clips.</p>
+								</div>
+							)}
+							{jobs.map((job) => (
+								<section className="job" key={job.id}>
+									<JobRow
+										job={job}
+										count={data.clips.filter((c) => c.jobId === job.id).length}
+										act={act}
+										onOpen={() => {
+											const first = data.clips.find((c) => c.jobId === job.id);
+											if (first) setSelected(first.id);
+										}}
+									/>
+									<div className="grid">
+										{data.clips
+											.filter((c) => c.jobId === job.id)
+											.map((item) => (
+												<ClipCard
+													key={item.id}
+													clip={item}
+													onOpen={() => setSelected(item.id)}
+												/>
+											))}
 									</div>
 								</section>
-							)}
-							<section className="section-heading workspace-heading">
-								<div>
-									<h1>{page === "workspace" ? "Videos" : "Clip library"}</h1>
-									<p className="muted">
-										{page === "workspace"
-											? "Your source videos and the moments inside them."
-											: "Preview, refine and export your clips."}
-									</p>
-								</div>
-								<Button className="subtle-import" onClick={() => setImporting(true)}>
-									<Icon name="add" /> Import video <kbd>⌘I</kbd>
-								</Button>
-							</section>
-							{page === "workspace" && (
-								<>
-									{jobs.length ? (
-										<div className="source-list">
-											{jobs
-												.filter((j) =>
-													j.title.toLowerCase().includes(search.toLowerCase()),
-												)
-												.map((job) => (
-													<JobRow
-														key={job.id}
-														job={job}
-														count={data.clips.filter((c) => c.jobId === job.id).length}
-														act={act}
-														onOpen={() => {
-															const first = data.clips.find((c) => c.jobId === job.id);
-															if (first) setSelected(first.id);
-															else setNotice(job.error ?? job.stage);
-														}}
-													/>
-												))}
-										</div>
-									) : (
-										<Empty
-											title="Your next clip starts here"
-											action={
-												<Button className="primary" onClick={() => setImporting(true)}>
-													Import your first video
-												</Button>
-											}
-										>
-											Drop into a new workflow with a YouTube, Twitch or Kick link, or
-											choose a video from your Mac.
-										</Empty>
-									)}
-								</>
-							)}
-							<div className="section-heading">
-								<h2>{page === "workspace" ? "Recent clips" : "All clips"}</h2>
-								<span className="muted">{ready.length} ready to export</span>
-							</div>
-							{data.clips.length ? (
-								<div className="clip-grid">
-									{data.clips
-										.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()))
-										.map((item) => (
-											<ClipCard
-												key={item.id}
-												clip={item}
-												onOpen={() => setSelected(item.id)}
-											/>
-										))}
-								</div>
-							) : page === "library" ? (
-								<Empty
-									title="Your clip library is waiting"
-									action={
-										<Button className="primary" onClick={() => setImporting(true)}>
-											Import a video
-										</Button>
-									}
-								>
-									Finished clips appear here with their captions, styles and posting
-									details.
-								</Empty>
-							) : (
-								<p className="muted">Your finished clips will appear here.</p>
-							)}
+							))}
 						</>
 					)}
 				</div>
@@ -395,6 +402,7 @@ export function App() {
 		</div>
 	);
 }
+
 function JobRow({
 	job,
 	count,
@@ -433,7 +441,9 @@ function JobRow({
 			) : job.state === "failed" || job.state === "cancelled" ? (
 				<Button onClick={() => act({ type: "retryJob", id: job.id })}>Retry job</Button>
 			) : (
-				<Button onClick={onOpen}>View clips</Button>
+				<Button className="btn sm" onClick={onOpen}>
+					View clips
+				</Button>
 			)}
 		</article>
 	);

@@ -1,0 +1,302 @@
+/* Glassrune theme derivation. Copyright (C) 2026 ardzero. GPL-3.0-only. */
+:root {
+	color-scheme: dark;
+	--bg-base: #000;
+	--fg-base: #fcfcfc;
+	--bg-opacity: 0.525;
+	--contrast: 0.2;
+	--text: var(--fg-base);
+	--dim: color-mix(in srgb, var(--fg-base) 78%, transparent);
+	--faint: var(--dim);
+	--bg: color-mix(in srgb, var(--bg-base) calc(var(--bg-opacity) * 100%), transparent);
+	--muted: color-mix(in srgb, var(--fg-base) 6%, transparent);
+	--line: color-mix(in srgb, var(--fg-base) 12%, transparent);
+	--line-2: color-mix(in srgb, var(--fg-base) 20%, transparent);
+	--frame: transparent;
+	--frame-2: var(--muted);
+	--frame-text: var(--text);
+	--frame-dim: var(--dim);
+	--frame-line: var(--line);
+	--brand: var(--fg-base);
+	--brand-press: color-mix(in srgb, var(--fg-base) 85%, transparent);
+	--brand-ink: var(--text);
+	--brand-soft: var(--muted);
+	--brand-line: var(--line-2);
+	--brand-deep: var(--text);
+	--accent: var(--fg-base);
+	--text-primary: var(--text);
+	--text-secondary: var(--dim);
+	--text-muted: var(--dim);
+	--border: var(--line);
+	--panel: #202020;
+	--input: var(--muted);
+	--ui-primary: var(--fg-base);
+	--ui-primary-foreground: var(--bg-base);
+	--ui-ring: var(--fg-base);
+}
+:root[data-theme="light"] {
+	color-scheme: light;
+	--bg-base: #fff;
+	--fg-base: #0d0d0d;
+	--bg-opacity: 0.677;
+	--contrast: 0.424;
+	--panel: #f4f4f4;
+}
+:root[data-solid="true"] {
+	--bg-opacity: 1;
+}
+html,
+body,
+#root {
+	height: 100%;
+	background: transparent;
+}
+body {
+	font-family: Sora, system-ui, sans-serif;
+	font-size: 15px;
+}
+.workspace-shell {
+	background: var(--bg);
+}
+.native-drag {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 48px;
+	z-index: 10;
+	pointer-events: none;
+}
+.side {
+	padding-top: 54px;
+}
+main#main {
+	margin-top: 48px;
+	height: calc(100vh - 56px);
+	background: transparent;
+}
+.topbar {
+	background: transparent;
+}
+.side-head {
+	min-height: 62px;
+}
+.cutsy-wordmark {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 24px;
+}
+.cutsy-wordmark svg {
+	width: 28px;
+	height: 28px;
+}
+.app {
+	transition: grid-template-columns 0.2s ease;
+}
+.app.collapsed {
+	grid-template-columns: 64px minmax(0, 1fr);
+}
+.app.collapsed .side-head {
+	justify-content: center;
+	padding: 4px 0 22px;
+}
+.app.collapsed .cutsy-wordmark,
+.app.collapsed .label,
+.app.collapsed .count,
+.app.collapsed .nav h4,
+.app.collapsed .ai-tx,
+.app.collapsed .who,
+.app.collapsed .bell {
+	display: none;
+}
+.app.collapsed .nav-item {
+	justify-content: center;
+	padding: 0;
+}
+.app.collapsed .ai-card {
+	padding: 10px 0;
+	justify-content: center;
+}
+.app.collapsed .me-btn {
+	justify-content: center;
+	padding: 0;
+}
+.nav-item.on {
+	background: var(--muted);
+	color: var(--text);
+}
+.nav-item.on svg {
+	color: var(--text);
+}
+.btn.primary {
+	background: var(--fg-base);
+	color: var(--bg-base);
+	border-color: transparent;
+}
+.btn.primary:hover {
+	background: var(--brand-press);
+}
+.composer .btn.primary:disabled {
+	background: var(--muted);
+	color: var(--dim);
+	border-color: var(--line);
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+.composer,
+.composer.compact,
+.clip,
+.card {
+	background: var(--muted);
+}
+.composer.compact .chip,
+.composer-pick [data-slot="select-trigger"] {
+	background: transparent;
+}
+.composer-pick [data-slot="field-label"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+	overflow: hidden;
+}
+.composer-pick [data-slot="select-trigger"] {
+	border: 0;
+	min-height: 34px;
+	box-shadow: none;
+}
+.composer-options {
+	padding: 12px;
+}
+.composer-input input {
+	width: 100%;
+}
+.composer-input:focus-within {
+	outline: 1px solid var(--line-2);
+	border-radius: 16px;
+}
+.composer :focus-visible,
+:focus-visible {
+	outline: 2px solid var(--fg-base);
+	outline-offset: 2px;
+}
+button:focus-visible,
+a:focus-visible,
+.btn:focus-visible {
+	outline: 2px solid var(--fg-base);
+}
+button:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+.source-row {
+	background: transparent;
+	padding: 0;
+	border: 0;
+	margin-bottom: 14px;
+	gap: 14px;
+}
+.source-thumbnail {
+	width: 128px;
+	height: 72px;
+	border-radius: 10px;
+}
+.clip-card {
+	background: var(--muted);
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	text-align: left;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	height: auto;
+	overflow: hidden;
+}
+.clip-poster {
+	width: 100%;
+	aspect-ratio: 9/16;
+	position: relative;
+}
+.clip-poster video,
+.clip-poster img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.clip-meta {
+	width: 100%;
+	padding: 12px;
+}
+.clip-meta strong {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.clip-meta > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+}
+.hero h2 {
+	color: var(--text);
+}
+.hero {
+	padding-top: 32px;
+}
+.dialog-backdrop {
+	background: #0003;
+	backdrop-filter: blur(4px);
+}
+[data-slot="dialog-content"] {
+	background: var(--panel);
+	color: var(--text);
+}
+.workspace-shell
+	:is(
+		small,
+		.sub,
+		.count,
+		.nav-item,
+		.btn,
+		.chip,
+		.ai-card,
+		h4,
+		.who span,
+		#subtitle,
+		.clip-meta,
+		[data-slot="field-label"]
+	) {
+	font-size: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+@media (prefers-reduced-transparency: reduce) {
+	:root {
+		--bg-opacity: 1;
+	}
+}
+.side-head .sidebar-control {
+	display: grid;
+	visibility: visible;
+}
+.ai-card .ai-ic {
+	background: var(--muted);
+}
+.text-button {
+	border: 0;
+	background: transparent;
+	padding: 0;
+	font-weight: 600;
+	cursor: pointer;
+	text-align: left;
+}
+::-webkit-scrollbar-thumb {
+	background: var(--line-2);
+	border-color: transparent;
+}

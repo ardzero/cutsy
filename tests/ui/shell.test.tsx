@@ -60,7 +60,7 @@ test("sidebar button and Glassrune shortcuts collapse and restore with focus", a
 });
 test("palette and settings use Glassrune chords; plain keys do nothing", async () => {
 	setup();
-	await screen.findByRole("heading", { name: "Videos" });
+	await screen.findByRole("heading", { name: "Home" });
 	fireEvent.keyDown(window, { key: "p" });
 	expect(screen.queryByRole("dialog")).toBeNull();
 	fireEvent.keyDown(window, { key: "p", metaKey: true });
@@ -72,15 +72,20 @@ test("palette and settings use Glassrune chords; plain keys do nothing", async (
 });
 test("Escape closes import without clearing its typed link", async () => {
 	setup();
-	await screen.findByRole("heading", { name: "Videos" });
-	await userEvent.click(screen.getByRole("button", { name: /Import video/ }));
-	const input = await screen.findByRole("textbox", { name: "Video link" });
+	await screen.findByRole("heading", { name: "Home" });
+	fireEvent.keyDown(window, { key: "i", metaKey: true });
+	const input = await screen
+		.findByRole("dialog", { name: "Import video" })
+		.then((dialog) => dialog.querySelector("input")!);
 	await userEvent.type(input, "https://youtu.be/fixture");
 	await userEvent.keyboard("{Escape}");
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	await userEvent.click(screen.getByRole("button", { name: /Import video/ }));
+	fireEvent.keyDown(window, { key: "i", metaKey: true });
 	expect(
-		((await screen.findByRole("textbox", { name: "Video link" })) as HTMLInputElement)
-			.value,
+		(
+			(await screen
+				.findByRole("dialog", { name: "Import video" })
+				.then((dialog) => dialog.querySelector("input")!)) as HTMLInputElement
+		).value,
 	).toBe("https://youtu.be/fixture");
 });
