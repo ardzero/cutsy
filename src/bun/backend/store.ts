@@ -1,3 +1,4 @@
+import { Notices } from "./notices";
 import { Database } from "bun:sqlite";
 import { mkdirSync, statfsSync } from "node:fs";
 import { join } from "node:path";
@@ -142,6 +143,7 @@ export class Store {
 			.run(e.id, e.kind, JSON.stringify(e));
 	}
 	event(title: string, detail = "") {
+		new Notices(this).add("activity", title, detail);
 		this.db
 			.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)")
 			.run(Date.now(), title, detail);
@@ -169,8 +171,8 @@ export class Store {
 				provider,
 				model,
 				purpose,
-				Math.max(0, input),
-				Math.max(0, output),
+				Math.max(0, Math.trunc(input)),
+				Math.max(0, Math.trunc(output)),
 				jobId,
 			);
 	}

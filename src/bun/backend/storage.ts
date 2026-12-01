@@ -32,7 +32,7 @@ export class Storage {
 		readonly root: string,
 		readonly choiceFile: string,
 		readonly fixed = false,
-		readonly minFreeGB = 2,
+		readonly minFreeGB = 3,
 	) {}
 	usedBytes() {
 		if (Date.now() - this.used.at > 60000)

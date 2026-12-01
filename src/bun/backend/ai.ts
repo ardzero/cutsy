@@ -1,3 +1,4 @@
+import { purposeModels, fixThinking } from "./ai/model-policy";
 import { UsageLedger } from "./usage";
 import { modelPolicy, ModelProbes } from "./ai/discovery";
 import { z } from "zod";
@@ -37,6 +38,17 @@ export class AIClient {
 		return this.config().provider === "gemini" && Boolean(await this.key());
 	}
 
+	audioModels() {
+		return this.canHear().then((ready) =>
+			ready ? purposeModels(this.config(), "audio") : [],
+		);
+	}
+	fixModels() {
+		return purposeModels(this.config(), "fix");
+	}
+	fixThinking() {
+		return fixThinking(this.config());
+	}
 	async public() {
 		const c = this.config();
 		return { ...c, hasKey: Boolean(await this.key()) };
@@ -105,7 +117,8 @@ export class AIClient {
 			);
 		}
 		try {
-			return obj(JSON.parse(text));
+			const parsed: unknown = JSON.parse(text);
+			return Array.isArray(parsed) ? { data: parsed } : obj(parsed);
 		} catch {
 			return eventsJSON(text);
 		}
@@ -114,7 +127,11 @@ export class AIClient {
 		const c = this.config();
 		const gem = providers[c.provider].wire === "gemini";
 		const d = await this.request(
-			gem ? "?pageSize=200" : "/models",
+			gem
+				? "?pageSize=200"
+				: providers[c.provider].wire === "anthropic"
+					? "/models?limit=200"
+					: "/models",
 			undefined,
 			signal,
 			"GET",
@@ -152,7 +169,7 @@ export class AIClient {
 			'\nAnswer JSON only, as {"items": value}, where value follows this JSON Schema:\n' +
 			JSON.stringify(jsonSchema);
 		let last: unknown;
-		for (const model of c.models)
+		for (const model of options.audio ? await this.audioModels() : c.models)
 			for (let attempt = 0; attempt < 3; attempt++) {
 				options.signal?.throwIfAborted();
 				try {

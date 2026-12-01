@@ -64,7 +64,10 @@ export const modelPolicy = (ids: string[]) =>
 export class ModelProbes {
 	private cache = new Map<string, { at: number; models: string[] }>();
 	constructor(
-		readonly fetcher: typeof fetch = fetch,
+		readonly fetcher: (
+			input: RequestInfo | URL,
+			init?: RequestInit,
+		) => Promise<Response> = fetch,
 		readonly now = Date.now,
 	) {}
 	async usable(found: string[], base: string, key: string, signal?: AbortSignal) {

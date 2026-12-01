@@ -27,7 +27,11 @@ export class UsageLedger {
 	) {
 		this.store.db.transaction(() => {
 			this.store.usage(input, output, provider, model, purpose.slice(0, 60), jobId);
-			const context = usageContext.getStore();
+			const job = jobId ? this.store.job(jobId) : undefined;
+			const context = usageContext.getStore() ?? {
+				creator: job?.options.creatorId,
+				where: job?.title,
+			};
 			this.store.db
 				.query("INSERT INTO usage_context VALUES(last_insert_rowid(),?,?)")
 				.run(context?.creator ?? null, (context?.where ?? "").slice(0, 200));
@@ -80,15 +84,13 @@ export class UsageLedger {
 			daily,
 			by_purpose: [...purposes.values()].sort((a, b) => b[1] - a[1]),
 			by_creator: [...creators.values()].sort((a, b) => b[1] - a[1]),
-			recent: rows
-				.slice(0, 60)
-				.map((r) => ({
-					t: r.time / 1000,
-					tokens: r.input + r.output,
-					purpose: r.purpose,
-					where: r.place ?? "",
-					creator_name: creatorNames[r.creator ?? ""] ?? "",
-				})),
+			recent: rows.slice(0, 60).map((r) => ({
+				t: r.time / 1000,
+				tokens: r.input + r.output,
+				purpose: r.purpose,
+				where: r.place ?? "",
+				creator_name: creatorNames[r.creator ?? ""] ?? "",
+			})),
 		};
 	}
 }

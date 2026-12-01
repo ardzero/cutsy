@@ -1,3 +1,4 @@
+import { Maintenance } from "./maintenance";
 import { basename, join } from "node:path";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import {
@@ -26,6 +27,7 @@ export interface NativeServices {
 	openPath(path: string): void;
 }
 export class AppService {
+	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
 	readonly templates: Templates;
 	readonly styleSample: StyleSample;
@@ -35,6 +37,7 @@ export class AppService {
 		readonly tools: Tools,
 		readonly native: NativeServices,
 	) {
+		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);
 		this.styleSample = new StyleSample(tools);
