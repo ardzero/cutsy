@@ -7,7 +7,9 @@ import { AIClient } from "./ai";
 import { Media } from "./media";
 import { Speech } from "./speech";
 import { Renderer, wordsInRange } from "./render";
-import { findClips, cleanCaptions } from "./brain";
+import { englishCaptions, translateCaptions } from "./brain/translation";
+import { fixHeard } from "./brain/proofread";
+import { findClips } from "./brain";
 import type { Tools } from "./tools";
 
 export class Pipeline {
@@ -142,7 +144,11 @@ export class Pipeline {
 						id: crypto.randomUUID(),
 						jobId: job.id,
 						words: wordsInRange(words, pick.start, pick.end),
-						style: job.options.style,
+						style: {
+							...job.options.style,
+							captions:
+								job.options.captions !== false && job.options.style.captions !== false,
+						},
 						state: "queued",
 						error: null,
 						revision: 1,
@@ -169,14 +175,45 @@ export class Pipeline {
 				`Rendering clip ${index + 1} of ${clips.length}`,
 				65 + (index / clips.length) * 34,
 			);
-			clip.words = await cleanCaptions(
-				this.ai,
-				clip.words,
-				job.title,
-				signal,
-				job.id,
-				job.options.language,
-			);
+			if (clip.style.captions !== false) {
+				const context = { signal, jobId: job.id };
+				clip.words = await englishCaptions(
+					this.ai,
+					clip.words,
+					job.options.language,
+					job.title,
+					context,
+				);
+				try {
+					const talk = words
+						.filter((word) => clip.start - 150 <= word.s && word.s < clip.start)
+						.map((word) => word.w)
+						.join(" ");
+					clip.words = await fixHeard(this.ai, clip.words, talk, job.title, context);
+				} catch (error) {
+					signal.throwIfAborted();
+					if (error instanceof Error && error.name === "AbortError") throw error;
+				}
+				const language = job.options.captionLanguage;
+				if (language && language !== "auto") {
+					try {
+						clip.words = (
+							await translateCaptions(
+								this.ai,
+								clip.words,
+								language,
+								job.title,
+								"",
+								context,
+							)
+						).words;
+					} catch (error) {
+						signal.throwIfAborted();
+						if (error instanceof Error && error.name === "AbortError") throw error;
+					}
+				}
+			}
+
 			await this.renderClip(source, clip, folder, signal, (p) =>
 				this.update(
 					job,

@@ -39,6 +39,7 @@ export const styleSchema = z.object({
 		.regex(/^#[0-9a-f]{6}$/i)
 		.default("#ffcc00"),
 	hook: z.boolean().default(true),
+	captions: z.boolean().default(true),
 	emoji: z.boolean().default(true),
 	captionY: z.number().min(10).max(90).default(68),
 	cam: z.tuple([z.number(), z.number(), z.number(), z.number()]).nullable().default(null),
@@ -47,7 +48,10 @@ export type Style = z.infer<typeof styleSchema>;
 export const optionsSchema = z
 	.object({
 		language: z.enum(["en", "ar"]).default("en"),
-		captionLanguage: z.string().max(12).default("auto"),
+		captionLanguage: z
+			.enum(["auto", "rom", "en", "ur", "hi", "es", "pt", "fr", "de", "it", "id", "tr"])
+			.default("auto"),
+		captions: z.boolean().default(true),
 		minLength: z.number().min(5).max(180).default(15),
 		maxLength: z.number().min(5).max(180).default(60),
 		maxClips: z.number().int().min(1).max(30).default(6),

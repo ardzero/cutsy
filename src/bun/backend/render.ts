@@ -30,7 +30,7 @@ export function captionsASS(clip: Clip): string {
 	];
 	if (style.hook && clip.hook)
 		lines.push(event(0, clip.end - clip.start, "Hook", assText(clip.hook)));
-	const words = clip.words.filter(
+	const words = (style.captions === false ? [] : clip.words).filter(
 		(word) => word.s >= clip.start - 0.05 && word.s < clip.end,
 	);
 	for (let index = 0; index < words.length; index += 3) {
