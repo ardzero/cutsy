@@ -80,3 +80,15 @@ test("campaign sanitation and log bound", () =>
 		c.log(creator.id, "entry");
 		expect(c.readLog(creator.id, 1)[0]?.msg).toBe("entry");
 	}));
+test("logo content validation and removal stay in fixture workspace", () =>
+	fixture((c) => {
+		const { campaign } = c.addCampaign({ name: "Logo" });
+		expect(() =>
+			c.setLogo(campaign.key, Buffer.from("<svg/>").toString("base64")),
+		).toThrow("content");
+		const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+		c.setLogo(campaign.key, bytes.toString("base64"));
+		expect(c.logoPath(campaign.key)).toBeTruthy();
+		c.setLogo(campaign.key, null);
+		expect(c.logoPath(campaign.key)).toBeNull();
+	}));

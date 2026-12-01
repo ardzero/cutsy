@@ -28,6 +28,11 @@ export const creatorRequestSchema = z.discriminatedUnion("action", [
 		count: z.number().int().min(1).max(500).default(40),
 	}),
 	z.object({ action: z.literal("library") }),
+	z.object({
+		action: z.literal("logo"),
+		key: id,
+		data: z.string().max(800000).nullable(),
+	}),
 	z.object({ action: z.literal("addCampaign"), id: id.optional(), data }),
 	z.object({ action: z.literal("editCampaign"), key: id, data }),
 	z.object({ action: z.literal("dropCampaign"), id: id.optional(), key: id }),

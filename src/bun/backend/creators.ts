@@ -1,7 +1,7 @@
 import { cleanBox } from "../../shared/templates";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, renameSync, unlinkSync } from "node:fs";
 import defaults from "./creator-defaults.json";
 import { channelLink, platformOf } from "./profiles";
 import { Templates } from "./templates";
@@ -66,9 +66,29 @@ export const campaignRules = (
 		: ["bounce", "clean", "hype"].includes(base.style)
 			? base.style
 			: "bounce";
-	out.layout = ["blur", "zoom", "crop", "podcast", "cam"].includes(r.layout)
+	out.layout = [
+		"blur",
+		"zoom",
+		"crop",
+		"left",
+		"right",
+		"fit",
+		"split",
+		"gameplay",
+		"podcast",
+	].includes(r.layout)
 		? r.layout
-		: ["blur", "zoom", "crop", "podcast", "cam"].includes(base.layout)
+		: [
+					"blur",
+					"zoom",
+					"crop",
+					"left",
+					"right",
+					"fit",
+					"split",
+					"gameplay",
+					"podcast",
+			  ].includes(base.layout)
 			? base.layout
 			: "blur";
 	out.focus = String(r.focus || "")
@@ -549,9 +569,47 @@ export class Creators {
 			);
 		return e;
 	}
+	setLogo(key: string, data: string | null) {
+		const e = this.campaign(key);
+		if (!e) throw Error("Campaign not found");
+		let filename = "";
+		if (data !== null) {
+			if (data.length > 800000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data))
+				throw Error("Invalid logo data");
+			const bytes = Buffer.from(data, "base64");
+			if (bytes.length > 600000) throw Error("Logo too large");
+			const ext =
+				bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
+					? "jpg"
+					: bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+						? "png"
+						: bytes.subarray(0, 4).toString() === "RIFF" &&
+							  bytes.subarray(8, 12).toString() === "WEBP"
+							? "webp"
+							: "";
+			if (!ext) throw Error("Invalid logo content");
+			const directory = join(this.store.root, "campaigns");
+			mkdirSync(directory, { recursive: true });
+			filename = `logo-${randomBytes(8).toString("hex")}.${ext}`;
+			const path = join(directory, filename);
+			writeFileSync(`${path}.tmp`, bytes);
+			renameSync(`${path}.tmp`, path);
+		}
+		const old = String(e.logo || "");
+		e.logo = filename;
+		this.saveCampaign(e);
+		if (old && !this.library().some((c) => c.logo === old)) {
+			const path = join(this.store.root, "campaigns", old);
+			if (existsSync(path)) unlinkSync(path);
+		}
+		return e;
+	}
+
 	handle(raw: unknown): CreatorResult {
 		const input = creatorRequestSchema.parse(raw);
 		switch (input.action) {
+			case "logo":
+				return this.setLogo(input.key, input.data);
 			case "list":
 				return this.all();
 			case "get":
