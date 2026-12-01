@@ -25,8 +25,8 @@ test("sentence snapping matches frozen upstream for punctuated and unpunctuated 
 		expect(
 			snapTimes(
 				item.clip,
-				makeLines(item.words),
-				item.words,
+				makeLines(fixtures.signals[item.signalsIndex]!.words),
+				fixtures.signals[item.signalsIndex]!.words,
 				item.min,
 				item.max,
 				item.duration,
