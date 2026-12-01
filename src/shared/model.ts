@@ -147,7 +147,10 @@ export const actionSchema = z.discriminatedUnion("type", [
 		options: optionsSchema,
 	}),
 	z.object({ type: z.literal("importFiles"), options: optionsSchema }),
-	z.object({ type: z.enum(["cancelJob", "retryJob", "deleteJob"]), id: z.string() }),
+	z.object({
+		type: z.enum(["cancelJob", "retryJob", "deleteJob", "deleteClip"]),
+		id: z.string(),
+	}),
 	z.object({
 		type: z.literal("saveClip"),
 		id: z.string(),

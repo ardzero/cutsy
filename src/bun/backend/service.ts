@@ -119,6 +119,34 @@ export class AppService {
 				})();
 				return;
 			}
+			case "deleteClip": {
+				const clip = this.requireClip(action.id);
+				const busy = this.store
+					.jobs()
+					.some(
+						(job) =>
+							job.kind === "render" &&
+							job.checkpoint.clipId === clip.id &&
+							["queued", "running"].includes(job.state),
+					);
+				if (
+					busy ||
+					clip.state === "running" ||
+					["queued", "running"].includes(this.requireJob(clip.jobId).state)
+				)
+					throw new Error("Cancel the render before removing this clip");
+				if (
+					this.store
+						.posts()
+						.some((post) => post.clipId === clip.id && post.state !== "cancelled")
+				)
+					throw new Error(
+						"This clip has queued or posted history. Keep it to preserve that history.",
+					);
+				this.store.db.query("DELETE FROM clips WHERE id=?").run(clip.id);
+				return;
+			}
+
 			case "saveClip": {
 				const clip = this.requireClip(action.id);
 				if (action.changes.end <= action.changes.start)

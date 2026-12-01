@@ -95,3 +95,53 @@ test("local media serving honors valid ranges and rejects out of bounds", async 
 		f.close();
 	}
 });
+
+test("clip removal rejects active rendering and keeps posting history", async () => {
+	const f = fixture();
+	try {
+		const { pickSchema, styleSchema } = await import("../src/shared/model");
+		const job = f.store.createJob(
+			"/fixture.mp4",
+			"file",
+			optionsSchema.parse({}),
+			"Fixture",
+		);
+		const clip = {
+			...pickSchema.parse({
+				start: 0,
+				end: 7,
+				score: 80,
+				title: "Fixture",
+				hook: "Watch",
+			}),
+			id: "fixture-clip",
+			jobId: job.id,
+			words: [],
+			style: styleSchema.parse({}),
+			state: "succeeded" as const,
+			error: null,
+			revision: 1,
+			renderedRevision: 1,
+			file: null,
+		};
+		f.store.saveClip(clip);
+		expect((await f.service.action({ type: "deleteClip", id: clip.id })).ok).toBe(false);
+		f.store.patchJob(job.id, { state: "succeeded" });
+		expect((await f.service.action({ type: "deleteClip", id: clip.id })).ok).toBe(true);
+		expect(f.store.clip(clip.id)).toBeUndefined();
+		f.store.saveClip(clip);
+		f.store.savePost({
+			id: "post",
+			clipId: clip.id,
+			accountId: "account",
+			at: Date.now(),
+			state: "queued",
+			data: {},
+			error: null,
+		});
+		expect((await f.service.action({ type: "deleteClip", id: clip.id })).ok).toBe(false);
+		expect(f.store.clip(clip.id)).toBeDefined();
+	} finally {
+		f.close();
+	}
+});
