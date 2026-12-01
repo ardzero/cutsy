@@ -60,6 +60,7 @@ export const probeSchema = z.object({
 	streams: z.array(
 		z.object({
 			codec_type: z.string().optional(),
+			color_transfer: z.string().optional(),
 			width: z.number().optional(),
 			height: z.number().optional(),
 			side_data_list: z
@@ -296,6 +297,9 @@ export class Media {
 		const rotated = Math.abs(rotation % 180) === 90;
 		return {
 			duration: result.format.duration,
+			...(["smpte2084", "arib-std-b67"].includes(video.color_transfer ?? "")
+				? { hdr: true }
+				: {}),
 			width: rotated ? video.height : video.width,
 			height: rotated ? video.width : video.height,
 		};

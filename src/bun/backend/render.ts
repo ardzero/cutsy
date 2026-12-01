@@ -195,6 +195,11 @@ export class Renderer {
 					: videoFilter(geo.layout, geo.fg, face).replace("[0:v]", "[0:v]" + crop)
 			).replace("[v0];", "[layout]") +
 			`;[layout]ass=filename='${filterPath(ass)}':fontsdir='${filterPath(join(this.tools.store.root, "fonts"))}'[out]`;
+		if (sourceInfo.hdr)
+			filter = filter.replaceAll(
+				"[0:v]",
+				"[0:v]zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,",
+			);
 		let last = "out";
 		if (extras.logo && existsSync(extras.logo.path)) {
 			const logo = logoFilter(extras.logo, inputIndex++);
@@ -233,6 +238,12 @@ export class Renderer {
 			`[${last}]`,
 			"-map",
 			"0:a?",
+			"-color_primaries",
+			"bt709",
+			"-color_trc",
+			"bt709",
+			"-colorspace",
+			"bt709",
 			"-c:a",
 			"aac",
 			"-b:a",
