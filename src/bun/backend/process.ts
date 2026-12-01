@@ -1,11 +1,76 @@
 import { mkdirSync, openSync, closeSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
-export async function run(command:string[],options:{signal?:AbortSignal;cwd?:string;timeout?:number;log?:string;onLine?:(line:string)=>void}={}){
- options.signal?.throwIfAborted();
- const proc=Bun.spawn(command,{cwd:options.cwd,stdout:"pipe",stderr:"pipe",detached:true,env:{...process.env,LC_ALL:"en_US.UTF-8"}});
- let fd:number|undefined;if(options.log){mkdirSync(dirname(options.log),{recursive:true});fd=openSync(options.log,"a");}
- let killed=false;const kill=()=>{killed=true;try{process.kill(-proc.pid,"SIGTERM");}catch{proc.kill();}const hard=setTimeout(()=>{try{process.kill(-proc.pid,"SIGKILL");}catch{}},2000);hard.unref();};
- options.signal?.addEventListener("abort",kill,{once:true});const timer=setTimeout(kill,options.timeout??3600000);
- const read=async(stream:ReadableStream<Uint8Array>)=>{let out="";let pending="";const decoder=new TextDecoder();for await(const b of stream){const text=decoder.decode(b,{stream:true});if(fd!==undefined)writeSync(fd,text);out=(out+text).slice(-2000000);pending+=text;const lines=pending.split(/[\r\n]/);pending=lines.pop()??"";for(const line of lines)options.onLine?.(line);}return out;};
- try{const [stdout,stderr,code]=await Promise.all([read(proc.stdout),read(proc.stderr),proc.exited]);if(killed){options.signal?.throwIfAborted();throw new Error("Process timed out");}if(code!==0)throw new Error(stderr.slice(-4000)||`${command[0]} exited ${code}`);return {stdout,stderr};}finally{clearTimeout(timer);options.signal?.removeEventListener("abort",kill);if(fd!==undefined)closeSync(fd);}
+export async function run(
+	command: string[],
+	options: {
+		signal?: AbortSignal;
+		cwd?: string;
+		timeout?: number;
+		log?: string;
+		onLine?: (line: string) => void;
+	} = {},
+) {
+	options.signal?.throwIfAborted();
+	const proc = Bun.spawn(command, {
+		cwd: options.cwd,
+		stdout: "pipe",
+		stderr: "pipe",
+		detached: true,
+		env: { ...process.env, LC_ALL: "en_US.UTF-8" },
+	});
+	let fd: number | undefined;
+	if (options.log) {
+		mkdirSync(dirname(options.log), { recursive: true });
+		fd = openSync(options.log, "a");
+	}
+	let killed = false;
+	const kill = () => {
+		killed = true;
+		try {
+			process.kill(-proc.pid, "SIGTERM");
+		} catch {
+			proc.kill();
+		}
+		const hard = setTimeout(() => {
+			try {
+				process.kill(-proc.pid, "SIGKILL");
+			} catch {}
+		}, 2000);
+		hard.unref();
+	};
+	options.signal?.addEventListener("abort", kill, { once: true });
+	const timer = setTimeout(kill, options.timeout ?? 3600000);
+	const read = async (stream: ReadableStream<Uint8Array>) => {
+		let out = "";
+		let pending = "";
+		const decoder = new TextDecoder();
+		for await (const b of stream) {
+			const text = decoder.decode(b, { stream: true });
+			if (fd !== undefined) writeSync(fd, text);
+			out = (out + text).slice(-2000000);
+			pending += text;
+			const lines = pending.split(/[\r\n]/);
+			pending = lines.pop() ?? "";
+			for (const line of lines) options.onLine?.(line);
+		}
+		return out;
+	};
+	try {
+		const [stdout, stderr, code] = await Promise.all([
+			read(proc.stdout),
+			read(proc.stderr),
+			proc.exited,
+		]);
+		if (killed) {
+			options.signal?.throwIfAborted();
+			throw new Error("Process timed out");
+		}
+		if (code !== 0)
+			throw new Error(stderr.slice(-4000) || `${command[0]} exited ${code}`);
+		return { stdout, stderr };
+	} finally {
+		clearTimeout(timer);
+		options.signal?.removeEventListener("abort", kill);
+		if (fd !== undefined) closeSync(fd);
+	}
 }

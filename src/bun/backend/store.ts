@@ -4,11 +4,14 @@ import { join } from "node:path";
 import type { Job, Clip, Entity, Usage, Event, Post, Options } from "../../shared/model";
 
 export class Store {
- readonly db:Database;
- constructor(readonly root:string){
-  mkdirSync(root,{recursive:true});for(const d of ["jobs","clips","tools","models","tmp","fonts"])mkdirSync(join(root,d),{recursive:true});
-  this.db=new Database(join(root,"cutsy.sqlite"));
-  this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;
+	readonly db: Database;
+	constructor(readonly root: string) {
+		mkdirSync(root, { recursive: true });
+		for (const d of ["jobs", "clips", "tools", "models", "tmp", "fonts"])
+			mkdirSync(join(root, d), { recursive: true });
+		this.db = new Database(join(root, "cutsy.sqlite"));
+		this.db
+			.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;
   CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,state TEXT NOT NULL,created INTEGER NOT NULL,data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS clips(id TEXT PRIMARY KEY,job_id TEXT NOT NULL REFERENCES jobs(id),data TEXT NOT NULL);
@@ -18,29 +21,196 @@ export class Store {
   CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY,at INTEGER,state TEXT,data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS leases(key TEXT PRIMARY KEY,owner TEXT,expires INTEGER);
   PRAGMA user_version=1;`);
- }
- get<T>(key:string,fallback:T):T {const r=this.db.query<{value:string},[string]>("SELECT value FROM settings WHERE key=?").get(key);return r?JSON.parse(r.value) as T:fallback;}
- set(key:string,value:unknown){this.db.query("INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(key,JSON.stringify(value));}
- settings():Record<string,unknown>{return Object.fromEntries(this.db.query<{key:string;value:string},[]>("SELECT * FROM settings").all().filter(r=>!r.key.startsWith("internal.")).map(r=>[r.key,JSON.parse(r.value)]));}
- jobs():Job[]{return this.db.query<{data:string},[]>("SELECT data FROM jobs ORDER BY created DESC").all().map(r=>JSON.parse(r.data) as Job);}
- job(id:string):Job|undefined {const r=this.db.query<{data:string},[string]>("SELECT data FROM jobs WHERE id=?").get(id);return r?JSON.parse(r.data) as Job:undefined;}
- saveJob(j:Job){j.updatedAt=Date.now();this.db.query("INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data").run(j.id,j.state,j.createdAt,JSON.stringify(j));}
- patchJob(id:string,patch:Partial<Job>){const j=this.job(id);if(!j)return;this.saveJob({...j,...patch});}
- createJob(source:string,kind:Job["kind"],options:Options,title:string):Job{const j:Job={id:crypto.randomUUID(),title,source,kind,options,state:"queued",stage:"Waiting",progress:0,checkpoint:{},error:null,createdAt:Date.now(),updatedAt:Date.now()};this.saveJob(j);return j;}
- claim():Job|undefined{return this.db.transaction(()=>{const r=this.db.query<{data:string},[]>("SELECT data FROM jobs WHERE state='queued' ORDER BY created LIMIT 1").get();if(!r)return;const j=JSON.parse(r.data) as Job;j.state="running";this.saveJob(j);return j;})();}
- clips(jobId?:string):Clip[]{const rows=jobId?this.db.query<{data:string},[string]>("SELECT data FROM clips WHERE job_id=?").all(jobId):this.db.query<{data:string},[]>("SELECT data FROM clips").all();return rows.map(r=>JSON.parse(r.data) as Clip);}
- clip(id:string):Clip|undefined {const r=this.db.query<{data:string},[string]>("SELECT data FROM clips WHERE id=?").get(id);return r?JSON.parse(r.data) as Clip:undefined;}
- saveClip(c:Clip){this.db.query("INSERT INTO clips VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data").run(c.id,c.jobId,JSON.stringify(c));}
- entities(kind:string):Entity[]{return this.db.query<{data:string},[string]>("SELECT data FROM entities WHERE kind=?").all(kind).map(r=>JSON.parse(r.data) as Entity);}
- entity(id:string):Entity|undefined{const r=this.db.query<{data:string},[string]>("SELECT data FROM entities WHERE id=?").get(id);return r?JSON.parse(r.data) as Entity:undefined;}
- saveEntity(e:Entity){this.db.query("INSERT INTO entities VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data").run(e.id,e.kind,JSON.stringify(e));}
- event(title:string,detail=""){this.db.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)").run(Date.now(),title,detail);}
- events():Event[]{return this.db.query<Event,[]>("SELECT * FROM events ORDER BY id DESC LIMIT 100").all().map(e=>({...e,read:Boolean(e.read)}));}
- usage(input:number,output:number,provider:string,model:string,purpose:string,jobId:string|null){this.db.query("INSERT INTO usage(time,provider,model,purpose,input,output,jobId) VALUES(?,?,?,?,?,?,?)").run(Date.now(),provider,model,purpose,Math.max(0,input),Math.max(0,output),jobId);}
- usages():Usage[]{return this.db.query<Usage,[]>("SELECT * FROM usage ORDER BY id DESC LIMIT 2000").all();}
- posts():Post[]{return this.db.query<{data:string},[]>("SELECT data FROM posts ORDER BY at").all().map(r=>JSON.parse(r.data) as Post);}
- savePost(p:Post){this.db.query("INSERT INTO posts VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at,state=excluded.state,data=excluded.data").run(p.id,p.at,p.state,JSON.stringify(p));}
- storage(){const s=statfsSync(this.root);return {path:this.root,free:s.bavail*s.bsize,total:s.blocks*s.bsize};}
- recover(){for(const j of this.jobs())if(j.state==="running"){this.patchJob(j.id,{state:"queued",stage:"Recovering after restart"});}for(const p of this.posts())if(p.state==="uploading")this.savePost({...p,state:"blocked",error:"Upload interrupted. Check the platform before retrying to avoid a duplicate."});}
- close(){this.db.close();}
+	}
+	get<T>(key: string, fallback: T): T {
+		const r = this.db
+			.query<{ value: string }, [string]>("SELECT value FROM settings WHERE key=?")
+			.get(key);
+		return r ? (JSON.parse(r.value) as T) : fallback;
+	}
+	set(key: string, value: unknown) {
+		this.db
+			.query(
+				"INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+			)
+			.run(key, JSON.stringify(value));
+	}
+	settings(): Record<string, unknown> {
+		return Object.fromEntries(
+			this.db
+				.query<{ key: string; value: string }, []>("SELECT * FROM settings")
+				.all()
+				.filter((r) => !r.key.startsWith("internal."))
+				.map((r) => [r.key, JSON.parse(r.value)]),
+		);
+	}
+	jobs(): Job[] {
+		return this.db
+			.query<{ data: string }, []>("SELECT data FROM jobs ORDER BY created DESC")
+			.all()
+			.map((r) => JSON.parse(r.data) as Job);
+	}
+	job(id: string): Job | undefined {
+		const r = this.db
+			.query<{ data: string }, [string]>("SELECT data FROM jobs WHERE id=?")
+			.get(id);
+		return r ? (JSON.parse(r.data) as Job) : undefined;
+	}
+	saveJob(j: Job) {
+		j.updatedAt = Date.now();
+		this.db
+			.query(
+				"INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
+			)
+			.run(j.id, j.state, j.createdAt, JSON.stringify(j));
+	}
+	patchJob(id: string, patch: Partial<Job>) {
+		const j = this.job(id);
+		if (!j) return;
+		this.saveJob({ ...j, ...patch });
+	}
+	createJob(source: string, kind: Job["kind"], options: Options, title: string): Job {
+		const j: Job = {
+			id: crypto.randomUUID(),
+			title,
+			source,
+			kind,
+			options,
+			state: "queued",
+			stage: "Waiting",
+			progress: 0,
+			checkpoint: {},
+			error: null,
+			createdAt: Date.now(),
+			updatedAt: Date.now(),
+		};
+		this.saveJob(j);
+		return j;
+	}
+	claim(): Job | undefined {
+		return this.db.transaction(() => {
+			const r = this.db
+				.query<{ data: string }, []>(
+					"SELECT data FROM jobs WHERE state='queued' ORDER BY created LIMIT 1",
+				)
+				.get();
+			if (!r) return;
+			const j = JSON.parse(r.data) as Job;
+			j.state = "running";
+			this.saveJob(j);
+			return j;
+		})();
+	}
+	clips(jobId?: string): Clip[] {
+		const rows = jobId
+			? this.db
+					.query<{ data: string }, [string]>("SELECT data FROM clips WHERE job_id=?")
+					.all(jobId)
+			: this.db.query<{ data: string }, []>("SELECT data FROM clips").all();
+		return rows.map((r) => JSON.parse(r.data) as Clip);
+	}
+	clip(id: string): Clip | undefined {
+		const r = this.db
+			.query<{ data: string }, [string]>("SELECT data FROM clips WHERE id=?")
+			.get(id);
+		return r ? (JSON.parse(r.data) as Clip) : undefined;
+	}
+	saveClip(c: Clip) {
+		this.db
+			.query(
+				"INSERT INTO clips VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+			)
+			.run(c.id, c.jobId, JSON.stringify(c));
+	}
+	entities(kind: string): Entity[] {
+		return this.db
+			.query<{ data: string }, [string]>("SELECT data FROM entities WHERE kind=?")
+			.all(kind)
+			.map((r) => JSON.parse(r.data) as Entity);
+	}
+	entity(id: string): Entity | undefined {
+		const r = this.db
+			.query<{ data: string }, [string]>("SELECT data FROM entities WHERE id=?")
+			.get(id);
+		return r ? (JSON.parse(r.data) as Entity) : undefined;
+	}
+	saveEntity(e: Entity) {
+		this.db
+			.query(
+				"INSERT INTO entities VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+			)
+			.run(e.id, e.kind, JSON.stringify(e));
+	}
+	event(title: string, detail = "") {
+		this.db
+			.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)")
+			.run(Date.now(), title, detail);
+	}
+	events(): Event[] {
+		return this.db
+			.query<Event, []>("SELECT * FROM events ORDER BY id DESC LIMIT 100")
+			.all()
+			.map((e) => ({ ...e, read: Boolean(e.read) }));
+	}
+	usage(
+		input: number,
+		output: number,
+		provider: string,
+		model: string,
+		purpose: string,
+		jobId: string | null,
+	) {
+		this.db
+			.query(
+				"INSERT INTO usage(time,provider,model,purpose,input,output,jobId) VALUES(?,?,?,?,?,?,?)",
+			)
+			.run(
+				Date.now(),
+				provider,
+				model,
+				purpose,
+				Math.max(0, input),
+				Math.max(0, output),
+				jobId,
+			);
+	}
+	usages(): Usage[] {
+		return this.db
+			.query<Usage, []>("SELECT * FROM usage ORDER BY id DESC LIMIT 2000")
+			.all();
+	}
+	posts(): Post[] {
+		return this.db
+			.query<{ data: string }, []>("SELECT data FROM posts ORDER BY at")
+			.all()
+			.map((r) => JSON.parse(r.data) as Post);
+	}
+	savePost(p: Post) {
+		this.db
+			.query(
+				"INSERT INTO posts VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at,state=excluded.state,data=excluded.data",
+			)
+			.run(p.id, p.at, p.state, JSON.stringify(p));
+	}
+	storage() {
+		const s = statfsSync(this.root);
+		return { path: this.root, free: s.bavail * s.bsize, total: s.blocks * s.bsize };
+	}
+	recover() {
+		for (const j of this.jobs())
+			if (j.state === "running") {
+				this.patchJob(j.id, { state: "queued", stage: "Recovering after restart" });
+			}
+		for (const p of this.posts())
+			if (p.state === "uploading")
+				this.savePost({
+					...p,
+					state: "blocked",
+					error:
+						"Upload interrupted. Check the platform before retrying to avoid a duplicate.",
+				});
+	}
+	close() {
+		this.db.close();
+	}
 }

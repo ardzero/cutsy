@@ -18,9 +18,8 @@ function App() {
 						Interactive Counter
 					</h2>
 					<p className="mb-4 text-gray-600">
-						Click the button below to test React state. With HMR enabled, you
-						can edit this component and see changes instantly without losing
-						state.
+						Click the button below to test React state. With HMR enabled, you can edit
+						this component and see changes instantly without losing state.
 					</p>
 					<div className="flex items-center gap-4">
 						<button
@@ -39,9 +38,7 @@ function App() {
 				</div>
 
 				<div className="bg-white rounded-xl shadow-xl p-8 mb-8">
-					<h2 className="text-2xl font-semibold text-indigo-600 mb-4">
-						Getting Started
-					</h2>
+					<h2 className="text-2xl font-semibold text-indigo-600 mb-4">Getting Started</h2>
 					<ul className="space-y-3 text-gray-700">
 						<li className="flex items-start gap-2">
 							<span className="text-indigo-500 font-bold">1.</span>
