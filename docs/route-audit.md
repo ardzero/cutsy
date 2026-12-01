@@ -60,8 +60,8 @@ One line per server route. HTTP transport is replaced by typed native RPC.
 - `POST /api/jobs/{jid}/clips/{cid}/copy`: replaced: typed Jobs RPC, AppService clip actions and local export.
 - `DELETE /api/jobs/{jid}`: replaced: typed Jobs RPC, AppService clip actions and local export.
 - `DELETE /api/jobs/{jid}/clips/{cid}`: replaced: typed Jobs RPC, AppService clip actions and local export.
-- `POST /api/bulk/delete`: replaced: typed Jobs RPC, AppService clip actions and local export.
-- `GET /api/clips.zip`: replaced: typed Jobs RPC, AppService clip actions and local export.
+- `POST /api/bulk/delete`: replaced: batchDelete action delegates guarded per-ID deletion and returns per-item errors.
+- `GET /api/clips.zip`: replaced: exportClips action copies selected rendered clips to one native folder; HTTP ZIP transport is unnecessary.
 - `DELETE /api/creators/{cid}`: ported: CreatorRoutes and Profiles RPC, creator camera and avatar assets.
 - `POST /api/account/delete`: out of scope: auth, accounts, admin, feedback or mail.
 - `GET /media/{jid}/{name}`: replaced: capability asset server with stored IDs.

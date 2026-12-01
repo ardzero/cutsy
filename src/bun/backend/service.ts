@@ -253,6 +253,33 @@ export class AppService {
 			action.options.style = { ...action.options.style, look: selected.look };
 		}
 		switch (action.type) {
+			case "batchDelete": {
+				const results: { id: string; error?: string }[] = [];
+				for (const [type, ids] of [
+					["deleteClip", action.clipIds],
+					["deleteJob", action.jobIds],
+				] as const) {
+					for (const id of new Set(ids)) {
+						const result = await this.action({ type, id });
+						results.push({ id, ...(!result.ok ? { error: result.error } : {}) });
+					}
+				}
+				return results;
+			}
+			case "exportClips": {
+				const clips = [...new Set(action.ids)].map((id) => this.requireClip(id));
+				if (clips.some((clip) => !clip.file || !existsSync(clip.file)))
+					throw Error("Render all selected clips first");
+				const folder = await this.native.pickFolder();
+				if (!folder) return;
+				const targets = clips.map((clip) =>
+					join(folder, `Cutsy-${clip.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.mp4`),
+				);
+				if (targets.some(existsSync))
+					throw Error("An export already exists. Choose another folder.");
+				clips.forEach((clip, index) => copyFileSync(clip.file!, targets[index]!));
+				return targets;
+			}
 			case "templatePreview": {
 				const sample = await this.styleSample.sample();
 				const folder = join(this.store.root, "style-previews");
