@@ -175,3 +175,34 @@ test("tar traversal is rejected before extraction", async () => {
 		f.cleanup();
 	}
 });
+
+test("concurrent installer instances cannot share staging or partial files", async () => {
+	const f = await fixture("slow");
+	try {
+		const first = new Tools(f.store, [f.artifact]);
+		const second = new Tools(f.store, [f.artifact]);
+		const pending = first.install("fixture");
+		await expect(second.install("fixture")).rejects.toThrow("already installing");
+		await pending;
+		expect(await Bun.file(first.path("fixture")).text()).toBe(payload);
+	} finally {
+		f.cleanup();
+	}
+});
+
+test("speech model readiness requires all three nonempty model parts", async () => {
+	const f = await fixture("resume");
+	try {
+		const artifact = { ...f.artifact, id: "speech-ar", entry: "model/tokens.txt" };
+		const tools = new Tools(f.store, [artifact]);
+		const folder = join(f.store.root, "tools", "speech-ar", "model");
+		mkdirSync(folder, { recursive: true });
+		await Bun.write(join(folder, "tokens.txt"), "tokens");
+		expect(() => tools.path("speech-ar")).toThrow("Install");
+		for (const name of ["encoder", "decoder", "joiner"])
+			await Bun.write(join(folder, `${name}.int8.onnx`), "fixture");
+		expect(tools.path("speech-ar")).toBe(join(folder, "tokens.txt"));
+	} finally {
+		f.cleanup();
+	}
+});

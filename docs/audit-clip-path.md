@@ -34,3 +34,10 @@
 - Invalid/nonfinite/empty clip ranges fail before probing or writing captions.
 - Mocked subprocess regression covers 0.1-second odd-sized video without audio, hardware failure followed by software success, cover failure and cancellation.
 - Unchecked: native FFmpeg rendering of these inputs; HDR tone mapping is not implemented or verified; display rotation now affects geometry through media probe. Two-file promotion is not a filesystem transaction.
+
+## Model/tool installation findings
+- Fixed concurrent Tools instances racing over the same staging/partial files within one process. Installation ownership is shared by resolved destination. Local-server regression in tools.test.ts.
+- Fixed speech readiness accepting tokens.txt without encoder/decoder/joiner: all three nonempty int8 model files are now required both before promotion and during readiness checks.
+- Existing offline tests already cover interrupted downloads, checksum rejection, resumed ranges and replacement rollback.
+- Unchecked: cross-process installer locking and actual disk-full writes. A failed promotion retains the previous installation through the existing rollback path.
+- Missing: model removal RPC and active-recognizer removal guard. No removal action exists, so the reviewed application cannot remove a model while in use.

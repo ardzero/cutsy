@@ -51,8 +51,8 @@ export async function sha256(path: string): Promise<string> {
 	for await (const bytes of createReadStream(path)) hash.update(bytes);
 	return hash.digest("hex");
 }
+const installingArtifacts = new Set<string>();
 export class Tools {
-	private installing = new Set<string>();
 	constructor(
 		readonly store: Store,
 		readonly artifacts: Artifact[],
@@ -70,10 +70,19 @@ export class Tools {
 		const siblings = this.artifacts.filter((item) => item.sha256 === artifact.sha256);
 		const path = siblings
 			.map((item) => join(this.store.root, "tools", item.id, artifact.entry))
-			.find(existsSync);
+			.find((candidate) => this.complete(artifact, candidate));
 		if (!path) throw new Error(`Install ${id} in first-run setup`);
 		return path;
 	}
+	private complete(artifact: Artifact, entry: string): boolean {
+		if (!existsSync(entry) || !statSync(entry).isFile()) return false;
+		if (!artifact.id.startsWith("speech-")) return true;
+		return ["encoder", "decoder", "joiner"].every((name) => {
+			const path = join(dirname(entry), `${name}.int8.onnx`);
+			return existsSync(path) && statSync(path).isFile() && statSync(path).size > 0;
+		});
+	}
+
 	status(): Record<string, boolean> {
 		return Object.fromEntries(
 			this.artifacts.map((artifact) => {
@@ -206,12 +215,14 @@ export class Tools {
 		signal?: AbortSignal,
 		onProgress?: (bytes: number, total: number) => void,
 	): Promise<void> {
-		if (this.installing.has(id)) throw new Error(`${id} is already installing`);
+		const installKey = resolve(this.store.root, "tools", id);
+		if (installingArtifacts.has(installKey))
+			throw new Error(`${id} is already installing`);
 		const artifact = this.artifact(id);
 		const destination = join(this.store.root, "tools", id);
 		const stage = destination + ".installing";
 		const part = join(this.store.root, "tmp", `${id}.part`);
-		this.installing.add(id);
+		installingArtifacts.add(installKey);
 		try {
 			signal?.throwIfAborted();
 			if (!existsSync(destination) && existsSync(destination + ".previous"))
@@ -220,7 +231,10 @@ export class Tools {
 			rmSync(stage, { recursive: true, force: true });
 			await this.extract(artifact, part, stage, signal);
 			const executable = resolve(stage, artifact.entry);
-			if (!executable.startsWith(resolve(stage) + sep) || !existsSync(executable))
+			if (
+				!executable.startsWith(resolve(stage) + sep) ||
+				!this.complete(artifact, executable)
+			)
 				throw new Error(`Expected ${id} entry missing`);
 			await run(["/bin/chmod", "+x", executable], { signal });
 			await Bun.write(join(stage, "artifact.json"), JSON.stringify(artifact, null, 2));
@@ -229,7 +243,7 @@ export class Tools {
 			rmSync(part, { force: true });
 			rmSync(part + ".json", { force: true });
 		} finally {
-			this.installing.delete(id);
+			installingArtifacts.delete(installKey);
 			rmSync(stage, { recursive: true, force: true });
 		}
 	}
