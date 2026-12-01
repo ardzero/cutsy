@@ -1,8 +1,8 @@
 [
   {
-    "version": "8.0.1-cutsy-1",
+    "version": "8.0.1-cutsy-2",
     "url": "bundle:ffmpeg-8.0.1-macos-arm64.tar.gz",
-    "sha256": "af7e525c54977ae95204d43626653ecec67386bea53eb43d9ac9205bbe8f3d57",
+    "sha256": "cf86f173bd2d8020dc9a8bc39bd380d6e342428fd05a251163e892b4e08ba2f4",
     "archive": "tar.gz",
     "license": "GPL-3.0-or-later; dependency licenses included",
     "source": "bundled source/ directory",
@@ -10,9 +10,9 @@
     "entry": "bin/ffprobe"
   },
   {
-    "version": "8.0.1-cutsy-1",
+    "version": "8.0.1-cutsy-2",
     "url": "bundle:ffmpeg-8.0.1-macos-arm64.tar.gz",
-    "sha256": "af7e525c54977ae95204d43626653ecec67386bea53eb43d9ac9205bbe8f3d57",
+    "sha256": "cf86f173bd2d8020dc9a8bc39bd380d6e342428fd05a251163e892b4e08ba2f4",
     "archive": "tar.gz",
     "license": "GPL-3.0-or-later; dependency licenses included",
     "source": "bundled source/ directory",
