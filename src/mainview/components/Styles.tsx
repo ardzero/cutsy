@@ -1,4 +1,6 @@
 import { useCallback, useState } from "react";
+import { Dialog, DialogBackdrop } from "@ui-sdk/react/dialog";
+import { DialogFrame } from "./DialogFrame";
 import { Button, TextField } from "./controls";
 import { api } from "../lib/api";
 import { LookControls } from "./LookControls";
@@ -18,7 +20,30 @@ export const Styles = ({
 	act: (action: Action) => Promise<unknown>;
 }) => {
 	const [catalog, setCatalog] = useState<TemplateCatalog | null>(null);
-	const [draft, setDraft] = useState<Draft | null>(null);
+	const [draft, updateDraft] = useState<Draft | null>(() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem("cutsy:style-draft") || "null");
+			if (saved && Date.now() - saved.t < 7 * 864e5)
+				return { ...saved.draft, look: cleanLook(saved.draft.look) };
+		} catch {}
+		return null;
+	});
+	const setDraft = (next: Draft | null) => {
+		updateDraft(next);
+		try {
+			if (next)
+				localStorage.setItem(
+					"cutsy:style-draft",
+					JSON.stringify({ draft: next, t: Date.now() }),
+				);
+			else localStorage.removeItem("cutsy:style-draft");
+		} catch {}
+	};
+	const [confirmation, setConfirmation] = useState<{
+		title: string;
+		description: string;
+		accept: () => void;
+	} | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [videos, setVideos] = useState<
@@ -136,7 +161,13 @@ export const Styles = ({
 							className="btn sm"
 							disabled={busy}
 							onClick={() =>
-								void handleAction({ type: "templateDelete", id: template.id })
+								setConfirmation({
+									title: `Delete ${template.name}?`,
+									description: "Videos and clips keep the look they were made with.",
+									accept: () => {
+										void handleAction({ type: "templateDelete", id: template.id });
+									},
+								})
 							}
 						>
 							Delete
@@ -148,11 +179,52 @@ export const Styles = ({
 	);
 	return (
 		<section ref={handleLoad} aria-label="Styles" className="space-y-5">
+			<Dialog
+				open={!!confirmation}
+				onOpenChange={(open) => {
+					if (!open) setConfirmation(null);
+				}}
+			>
+				<DialogBackdrop className="dialog-backdrop" />
+				{confirmation && (
+					<DialogFrame
+						children={null}
+						title={confirmation.title}
+						description={confirmation.description}
+						footer={
+							<>
+								<Button className="btn" onClick={() => setConfirmation(null)}>
+									Cancel
+								</Button>
+								<Button
+									className="btn primary"
+									onClick={() => {
+										confirmation.accept();
+										setConfirmation(null);
+									}}
+								>
+									Confirm
+								</Button>
+							</>
+						}
+					/>
+				)}
+			</Dialog>
 			{error && <p role="alert">{error}</p>}
 			<div className="flex flex-wrap items-center justify-end gap-3">
 				{draft && (
 					<>
-						<Button className="btn" disabled={busy} onClick={() => setDraft(null)}>
+						<Button
+							className="btn"
+							disabled={busy}
+							onClick={() =>
+								setConfirmation({
+									title: "Leave without saving?",
+									description: "Your changes to this style are lost.",
+									accept: () => setDraft(null),
+								})
+							}
+						>
 							Styles
 						</Button>
 						<div className="min-w-40 flex-1">
@@ -207,8 +279,16 @@ export const Styles = ({
 			)}
 			{!catalog && !error && <p role="status">Loading styles…</p>}
 			{draft ? (
-				<div className="grid items-start gap-8 md:grid-cols-[minmax(180px,.75fr)_minmax(300px,1fr)]">
-					<StylePreview look={draft.look} />
+				<div className="grid items-start gap-8 md:grid-cols-[minmax(180px,300px)_minmax(300px,1fr)]">
+					<div className="sticky top-4 overflow-hidden rounded-xl">
+						<StylePreview
+							look={draft.look}
+							onChange={(look) => setDraft({ ...draft, look })}
+						/>
+						<p className="pt-3 text-sm text-[var(--dim)]">
+							Drag the captions or the heading to move them.
+						</p>
+					</div>
 					<LookControls
 						look={draft.look}
 						onChange={(look) => setDraft({ ...draft, look })}

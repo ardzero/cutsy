@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { useCallback, useState, useSyncExternalStore } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import { api } from "../lib/api";
 import { Button } from "./controls";
 import type { Box, Look } from "../../shared/templates";
@@ -67,7 +67,40 @@ const mixHex = (a: string, b: string, x: number) =>
 				.padStart(2, "0"),
 		)
 		.join("");
-export const StylePreview = ({ look }: { look: Look }) => {
+export const StylePreview = ({
+	look,
+	onChange,
+}: {
+	look: Look;
+	onChange?: (look: Look) => void;
+}) => {
+	const handleDrag = (event: PointerEvent<HTMLElement>, part: "cap" | "hook") => {
+		if (!onChange) return;
+		event.preventDefault();
+		const node = event.currentTarget;
+		const frame = node.parentElement!.getBoundingClientRect();
+		node.setPointerCapture(event.pointerId);
+		let y = look[part].y;
+		const move = (pointer: globalThis.PointerEvent) => {
+			let next = Math.max(
+				5,
+				Math.min(95, ((pointer.clientY - frame.top) / frame.height) * 100),
+			);
+			const snap = [15, 50, 80].find((value) => Math.abs(value - next) < 2.2);
+			if (snap !== undefined) next = snap;
+			y = Math.round(next * 10) / 10;
+			node.style.top = `${y}%`;
+		};
+		const finish = () => {
+			node.removeEventListener("pointermove", move);
+			node.removeEventListener("pointerup", finish);
+			node.removeEventListener("pointercancel", finish);
+			onChange({ ...look, [part]: { ...look[part], y } });
+		};
+		node.addEventListener("pointermove", move);
+		node.addEventListener("pointerup", finish);
+		node.addEventListener("pointercancel", finish);
+	};
 	const [url, setUrl] = useState("");
 	const [blur, setBlur] = useState("");
 	const [picture, setPicture] = useState("");
@@ -198,7 +231,8 @@ export const StylePreview = ({ look }: { look: Look }) => {
 			)}
 			{h.show && (
 				<div
-					className="absolute left-1/2 min-w-[30cqw] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2.4cqw] px-[3.4cqw] py-[1.8cqw] leading-[1.15] font-extrabold [paint-order:stroke_fill]"
+					onPointerDown={(event) => handleDrag(event, "hook")}
+					className="touch-none absolute left-1/2 min-w-[30cqw] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-[2.4cqw] px-[3.4cqw] py-[1.8cqw] leading-[1.15] font-extrabold [paint-order:stroke_fill]"
 					style={{
 						top: `${h.y ?? g.hook / 19.2}%`,
 						fontFamily: `'pcf ${h.font}',sans-serif`,
@@ -215,7 +249,8 @@ export const StylePreview = ({ look }: { look: Look }) => {
 			)}
 			{c.show && (
 				<div
-					className="absolute inset-x-[3%] -translate-y-1/2 text-center leading-[1.1] whitespace-nowrap [paint-order:stroke_fill]"
+					onPointerDown={(event) => handleDrag(event, "cap")}
+					className="touch-none absolute inset-x-[3%] -translate-y-1/2 text-center leading-[1.1] whitespace-nowrap [paint-order:stroke_fill]"
 					style={{
 						top: `${c.y ?? g.cap / 19.2}%`,
 						fontFamily: `'pcf ${c.font}',sans-serif`,
