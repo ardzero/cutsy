@@ -12,6 +12,8 @@ export const maintenanceSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("storageCancel") }),
 	z.object({ type: z.literal("storageOpen") }),
 	z.object({ type: z.literal("updates"), force: z.boolean().default(false) }),
+	z.object({ type: z.literal("updateAuto"), on: z.boolean() }),
+	z.object({ type: z.literal("updateInstall") }),
 	z.object({ type: z.literal("alertSettings") }),
 	z.object({
 		type: z.literal("alertSave"),

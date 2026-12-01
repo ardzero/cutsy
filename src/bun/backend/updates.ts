@@ -1,3 +1,4 @@
+import type { NativeUpdates } from "./native-updates";
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Store } from "./store";
@@ -42,6 +43,7 @@ export interface UpdateResult {
 	restart: boolean;
 }
 export class Updates {
+	native?: NativeUpdates;
 	private checked = 0;
 	private result: UpdateResult | null = null;
 	private pending: Promise<UpdateResult | null> | null = null;
@@ -156,6 +158,7 @@ export class Updates {
 			: null;
 	}
 	state() {
+		if (this.native) return this.native.state();
 		return {
 			can: false,
 			why: "Install signed Cutsy releases manually. Source checkout replacement is unavailable in the native app.",

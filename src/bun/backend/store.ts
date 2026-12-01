@@ -113,6 +113,7 @@ export class Store {
 	}
 	claim(): Job | undefined {
 		return this.db.transaction(() => {
+			if (this.get("internal.updateApplying", false)) return;
 			const r = this.db
 				.query<{ data: string }, []>(
 					"SELECT data FROM jobs WHERE state='queued' ORDER BY created LIMIT 1",

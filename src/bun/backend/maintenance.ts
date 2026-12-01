@@ -80,9 +80,19 @@ export class Maintenance {
 			case "storageCancel":
 				this.storage.cancelChange();
 				return null;
+			case "updateAuto":
+				this.updates.native?.setAuto(r.on);
+				return null;
+			case "updateInstall": {
+				if (!this.updates.native?.canInstall()[0])
+					throw Error("Configure the native release URL first");
+				await this.updates.native.installSoon();
+				return null;
+			}
 			case "updates":
+				if (this.updates.native) await this.updates.native.checkOnly();
 				return {
-					update: await this.updates.check(r.force),
+					update: this.updates.native ? null : await this.updates.check(r.force),
 					state: this.updates.state(),
 					updated: this.updates.updated(),
 				};
