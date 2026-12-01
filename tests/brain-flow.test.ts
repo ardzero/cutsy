@@ -195,3 +195,12 @@ test("RMS stream handles byte boundaries and discards the partial final second",
 	for (const db of levels.result()) expect(db).toBeCloseTo(-6.0205999, 5);
 	expect(new PCMLevels().result()).toEqual([0]);
 });
+
+test("snap and prompt times retain reference decimal tie rounding", async () => {
+	const { snapTimes } = await import("../src/bun/backend/brain/signals");
+	const { roundDecimal } = await import("../src/bun/backend/brain/round");
+	expect(roundDecimal(2.675)).toBe(2.67);
+	expect(roundDecimal(1.125)).toBe(1.12);
+	expect(roundDecimal(1.25, 1)).toBe(1.2);
+	expect(snapTimes({ start: 1.275, end: 10 }, [], [], 5, 15, 30)).toEqual([1.12, 10.35]);
+});

@@ -11,7 +11,7 @@
 - brain: english_captions and listen preserve local fallback and propagate cancellation; existing translation/listen tests cover their fixtures.
 
 ## Unchecked
-- Exact decimal rounding ties in find_clips formatting and _snap.
+- Decimal rounding outside find_clips formatting and _snap remains unchecked.
 - Remaining unfixtured _snap, caption correction and listening edges.
 - media download/routes/probe/preview; transcribe orchestration; render orchestration; fetch_model/tools install failures and concurrency.
 - Pre-start probe for automated creator jobs and live recording is outside the import RPC wiring reviewed here.
@@ -46,3 +46,13 @@
 - Approved video downloaded once through Media: 993.021 seconds, 1920x1080, formats 399+251, 62,468,650 bytes in 21.32 seconds. Preview returned title/uploader but no thumbnail; 3,612 English caption words fetched.
 - Local transcription of seconds 0-150 returned 588 words in 13.92 seconds, spanning 0-149.92. Semantic/timing comparison pending.
 - Real renders exposed bundled FFmpeg lacking AV1 decoding on this machine. Downloader now prefers AVC when available; AV1 fallback remains possible and is a limitation. Preserving the original download and preparing a local H.264 copy for remaining checks, without another download.
+
+## Additional brain findings
+- Fixed a concrete decimal tie discrepancy in _snap and picker timestamp formatting: 1.125 now rounds to 1.12 and 1.25 to 1.2, matching the reference. IEEE-754 rational rounding avoids treating 2.675 as an exact decimal tie. Regression in brain-flow.test.ts.
+- The existing native-import test fixture now explicitly mocks AI readiness. Its queue expectations are unchanged; a new test proves missing setup queues nothing.
+
+## Local real-media checks
+- All five layouts render after local H.264 conversion. Original AV1 download retained outside the repository.
+- 575 matched ASR words: median start difference 50 ms, p95 150 ms against YouTube captions. Normalized text similarity 97.6%; local ASR misidentifies a person's name as an acronym and merges one amount with the preceding word.
+- Cover frames inspected: crop/gameplay lose screen context; facecam/podcast fall back to full-frame blur for this segment. Perceptual A/V sync remains unverified.
+- Dev build succeeds with the existing missing-icon warning. Stable build not used.
