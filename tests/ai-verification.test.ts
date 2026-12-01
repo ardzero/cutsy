@@ -105,3 +105,42 @@ test("verification shares its network budget and blocks camera requests", async 
 		else process.env.CUTSY_VERIFY_LIVE_AI = old;
 	}
 });
+
+test("transport rejects image parts for default and injected clients before network", async () => {
+	const old = process.env.CUTSY_VERIFY_LIVE_AI;
+	const original = globalThis.fetch;
+	let calls = 0;
+	try {
+		process.env.CUTSY_VERIFY_LIVE_AI = "gemini";
+		const network = (async () => {
+			calls++;
+			return new Response("{}");
+		}) as typeof fetch;
+		globalThis.fetch = network;
+		const { AIClient } = await import("../src/bun/backend/ai");
+		for (const injected of [false, true]) {
+			const store = { root: `/private/tmp/cutsy-image-transport-${injected}` } as never;
+			const client = injected ? new AIClient(store, network) : new AIClient(store);
+			for (const part of [
+				{ inlineData: { mimeType: "image/jpeg", data: "fixture" } },
+				{ fileData: { mimeType: "image/png", fileUri: "fixture" } },
+				{ type: "input_image", image_url: "fixture" },
+			]) {
+				await expect(
+					client.fetcher(
+						"https://generativelanguage.googleapis.com/v1beta/models/test:generateContent",
+						{
+							method: "POST",
+							body: JSON.stringify({ contents: [{ parts: [part] }] }),
+						},
+					),
+				).rejects.toThrow("transcript and audio only");
+			}
+		}
+		expect(calls).toBe(0);
+	} finally {
+		globalThis.fetch = original;
+		if (old === undefined) delete process.env.CUTSY_VERIFY_LIVE_AI;
+		else process.env.CUTSY_VERIFY_LIVE_AI = old;
+	}
+});

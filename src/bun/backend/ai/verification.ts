@@ -15,17 +15,37 @@ export function verificationFetch(root: string): typeof fetch | undefined {
 	if (cached) return cached;
 	let attempts = 0;
 	let stopped = false;
-	const calls: { status: number; path: string; time: string }[] = [];
+	const calls: { status: number; path: string; purpose: string; time: string }[] = [];
 	const guarded = (async (input: RequestInfo | URL, init?: RequestInit) => {
-		const url = new URL(String(input));
+		const request = new Request(input, init);
+		if (request.method !== "GET" && request.method !== "HEAD") {
+			const body = await request.clone().json();
+			const inspect = (value: unknown): void => {
+				if (!value || typeof value !== "object") return;
+				for (const [key, child] of Object.entries(value)) {
+					if (
+						/image/i.test(key) ||
+						(typeof child === "string" &&
+							(/^image\//i.test(child) || /^(image|input_image)$/i.test(child)))
+					)
+						throw new Error("Live verification permits transcript and audio only");
+					inspect(child);
+				}
+			};
+			inspect(body);
+		}
+		const url = new URL(request.url);
 		if (stopped || attempts >= cap)
 			throw new Error("Live verification network budget stopped");
 		if (url.origin !== "https://generativelanguage.googleapis.com")
 			throw new Error("Live verification only permits Google Gemini");
 		attempts++;
-		const response = await fetch(input, { ...init, redirect: "error" });
+		const purpose = request.headers.get("x-cutsy-purpose") ?? "availability";
+		request.headers.delete("x-cutsy-purpose");
+		const response = await fetch(request, { redirect: "error" });
 		calls.push({
 			status: response.status,
+			purpose,
 			path: url.pathname,
 			time: new Date().toISOString(),
 		});

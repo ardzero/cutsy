@@ -22,10 +22,13 @@ export class AIClient {
 	private probes = new ModelProbes((...args) => this.fetcher(...args));
 	constructor(
 		readonly store: Store,
-		readonly fetcher: typeof fetch = verificationFetch(store.root) ?? fetch,
+		fetcher: typeof fetch = fetch,
 		readonly pause: (milliseconds: number) => Promise<void> = abortableDelay,
 		readonly now = Date.now,
-	) {}
+	) {
+		this.fetcher = verificationFetch(store.root) ?? fetcher;
+	}
+	readonly fetcher: typeof fetch;
 	config(): AIConfig {
 		return configSchema.parse(
 			this.store.get("ai", {
@@ -151,6 +154,7 @@ export class AIClient {
 		signal?: AbortSignal,
 		method = "POST",
 		endpoint: "models" | "interactions" = "models",
+		purpose = "availability",
 	) {
 		const c = this.config(),
 			p = providers[c.provider],
@@ -161,6 +165,8 @@ export class AIClient {
 				? base.replace(/\/models$/, "") + "/interactions" + path
 				: base + path;
 		const headers: Record<string, string> = { "Content-Type": "application/json" };
+		if (process.env.CUTSY_VERIFY_LIVE_AI === "gemini")
+			headers["x-cutsy-purpose"] = purpose;
 		if (key) {
 			if (p.wire === "gemini") headers["x-goog-api-key"] = key;
 			else if (p.wire === "anthropic") headers["x-api-key"] = key;
@@ -255,7 +261,8 @@ export class AIClient {
 								? anthropicCall
 								: openaiCall;
 					const { text, input, output } = await client(
-						this.request.bind(this),
+						(path, body, signal, method) =>
+							this.request(path, body, signal, method, "models", purpose),
 						model,
 						prompt,
 						wrapped,
@@ -310,7 +317,8 @@ export class AIClient {
 		for (let attempt = 0; attempt < 2; attempt++) {
 			try {
 				const { text, input, output } = await call(
-					this.request.bind(this),
+					(path, body, signal, method) =>
+						this.request(path, body, signal, method, "models", purpose),
 					model,
 					prompt,
 					wrapped,
