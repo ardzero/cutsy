@@ -123,6 +123,8 @@ export const findAI = async (
 				time,
 				1 / 30,
 				30,
+				"",
+				true,
 			)) {
 				frames.push(frame);
 				try {
@@ -163,10 +165,11 @@ export const findCamera = async (
 	paths: string[],
 	signal: AbortSignal,
 	ai?: AIClient,
+	n = 10,
 ): Promise<Box | null> => {
 	if (ai || tools.store.get("ai", null)) {
 		const result = await findAI(tools, paths, signal, ai);
 		if (result.looked) return result.box;
 	}
-	return findLocal(tools, paths, signal);
+	return findLocal(tools, paths, signal, n);
 };

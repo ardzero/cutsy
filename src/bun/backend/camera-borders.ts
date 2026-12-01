@@ -1,3 +1,4 @@
+import { roundEven } from "../../shared/templates";
 import { grayFrame } from "./vision";
 import type { Tools } from "./tools";
 import { Media } from "./media";
@@ -120,7 +121,7 @@ export const localBoxes = (
 						y,
 						x1,
 						y1,
-						score: Math.round(strength * 100) / 100,
+						score: roundEven(strength * 100) / 100,
 						moving,
 						key: [strength, (x1 - x) * (y1 - y)],
 					});
@@ -153,6 +154,8 @@ export const detectCamera = async (
 		0,
 		info.duration,
 		Number(rate.toFixed(4)),
+		"",
+		true,
 	)) {
 		const gray = grayFrame(frame, W, H);
 		frames.push(gray);
@@ -163,17 +166,22 @@ export const detectCamera = async (
 		light: number[] = [];
 	for (let i = 0; i < W * H; i++) {
 		const values = frames.map((f) => f[i]!),
-			mean = values.reduce((a, b) => a + b, 0) / values.length;
+			mean = Math.fround(
+				values.reduce((sum, v) => Math.fround(sum + v), 0) / values.length,
+			);
 		light.push(mean);
-		still.push(
-			Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length),
-		);
+		const variance = values.reduce((sum, v) => {
+			const delta = Math.fround(v - mean);
+			return Math.fround(sum + Math.fround(delta * delta));
+		}, 0);
+		still.push(Math.fround(Math.sqrt(Math.fround(variance / values.length))));
 	}
 	const [vx, hy] = profiles(frames),
 		v = peaks(vx, 40),
 		h = peaks(hy, 40),
 		found = v.length && h.length ? localBoxes(v, h, still, light) : [];
 	let selected = found[0];
+	let hinted: Box | null = null;
 	if (ask) {
 		const answer = await ask(path);
 		if (answer.looked && !answer.box) return null;
@@ -182,9 +190,10 @@ export const detectCamera = async (
 				(a, b) => overlap(b, answer.box!) - overlap(a, answer.box!),
 			);
 			if (ranked[0] && overlap(ranked[0], answer.box) >= 0.35) selected = ranked[0];
+			else hinted = answer.box;
 		}
 	}
-	if (!selected) return null;
+	if (!selected && !hinted) return null;
 	let full: Uint8Array | null = null;
 	for await (const frame of readFrames(
 		tools,
@@ -195,6 +204,8 @@ export const detectCamera = async (
 		Math.max(0, info.duration / 2),
 		1 / 30,
 		30,
+		"",
+		true,
 	)) {
 		full = frame;
 		break;
@@ -211,7 +222,7 @@ export const detectCamera = async (
 			if (xx < info.width - 1) columns[xx]! += Math.abs(value - gray(i + 3));
 			if (yy < info.height - 1) rows[yy]! += Math.abs(value - gray(i + info.width * 3));
 		}
-	const spread = Math.max(4, 1.5 * Math.max(info.width / W, info.height / H));
+	let spread = Math.max(4, 1.5 * Math.max(info.width / W, info.height / H));
 	const line = (profile: Float64Array, approx: number, edge: number, extent: number) => {
 		if (Math.abs(approx - edge) <= 0.02 * extent) return edge;
 		const lo = Math.max(0, Math.trunc(approx - spread)),
@@ -220,15 +231,42 @@ export const detectCamera = async (
 		for (let i = lo + 1; i < hi; i++) if (profile[i]! > profile[best]!) best = i;
 		return hi > lo ? best : approx;
 	};
+	if (hinted) {
+		spread = Math.max(spread, 0.12 * Math.max(info.width, info.height));
+		const l = line(columns, hinted.x * info.width, 0, info.width),
+			t = line(rows, hinted.y * info.height, 0, info.height),
+			r = line(columns, (hinted.x + hinted.w) * info.width, info.width, info.width),
+			b = line(rows, (hinted.y + hinted.h) * info.height, info.height, info.height);
+		const small = {
+			x: (l * W) / info.width,
+			y: (t * H) / info.height,
+			x1: (r * W) / info.width,
+			y1: (b * H) / info.height,
+		};
+		const moving = plausible(
+			small.x,
+			small.y,
+			small.x1,
+			small.y1,
+			still,
+			light,
+			median([...still]),
+			1,
+		);
+		if (r - l >= info.width * 0.12 && b - t >= info.height * 0.12 && moving !== null)
+			selected = { ...small, key: [0, 0], score: 0, moving };
+		spread = Math.max(4, 1.5 * Math.max(info.width / W, info.height / H));
+	}
+	if (!selected) return null;
 	const left = line(columns, (selected.x * info.width) / W, 0, info.width),
 		top = line(rows, (selected.y * info.height) / H, 0, info.height),
 		right = line(columns, (selected.x1 * info.width) / W, info.width, info.width),
 		bottom = line(rows, (selected.y1 * info.height) / H, info.height, info.height);
 	if (right - left < info.width * 0.12 || bottom - top < info.height * 0.12) return null;
-	const x = Math.round(left),
-		y = Math.round(top),
-		w = Math.round(right - left),
-		hh = Math.round(bottom - top);
+	const x = roundEven(left),
+		y = roundEven(top),
+		w = roundEven(right - left),
+		hh = roundEven(bottom - top);
 	const conf = selected.moving <= Math.max(3, 0.25 * median([...still])) ? "high" : "low";
 	return {
 		x,

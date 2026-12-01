@@ -2,14 +2,14 @@ import { Media } from "./media";
 import { grayFrame, persistentEdges } from "./vision";
 import { readFrames, detectFaces } from "./face-detector";
 import type { Tools } from "./tools";
-import type { Box } from "../../shared/templates";
+import { roundEven, type Box } from "../../shared/templates";
 const FW = 1280,
 	FH = 720;
 export const clean = (box: Box): Box => {
 	const clamp = (v: number) => Math.max(0, Math.min(1, v));
 	const x = clamp(box.x),
 		y = clamp(box.y);
-	const round = (v: number) => Math.round(v * 10000) / 10000;
+	const round = (v: number) => roundEven(v * 10000) / 10000;
 	return {
 		x: round(x),
 		y: round(y),
@@ -138,6 +138,8 @@ export const findLocal = async (
 				time,
 				1 / 30,
 				30,
+				"",
+				true,
 			)) {
 				frames.push(frame);
 				faces.push(

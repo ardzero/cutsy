@@ -107,7 +107,16 @@ export class StyleSample {
 		}
 		return null;
 	}
-	sampleCam() {
+	async sampleCam() {
+		const video = join(this.tools.store.root, "style-sample.mp4"),
+			marker = join(this.tools.store.root, "style-sample.txt");
+		if (
+			existsSync(video) &&
+			this.tools.store.get<number>("styleSampleCamVersion", 0) !== 2
+		) {
+			const source = existsSync(marker) ? readFileSync(marker, "utf8") : "";
+			await this.detectCamera(video, source === "synthetic-v2", source);
+		}
 		return this.tools.store.get<import("../../shared/templates").Box | null>(
 			"styleSampleCam",
 			null,
@@ -134,6 +143,26 @@ export class StyleSample {
 		});
 		return this.pending;
 	}
+	private async detectCamera(video: string, synthetic: boolean, source = "") {
+		try {
+			this.tools.store.set(
+				"styleSampleCam",
+				synthetic
+					? null
+					: await findCamera(
+							this.tools,
+							[source && existsSync(source) ? source : video],
+							AbortSignal.timeout(120000),
+							undefined,
+							12,
+						),
+			);
+			this.tools.store.set("styleSampleCamVersion", 2);
+		} catch (error) {
+			this.tools.store.set("styleSampleCam", null);
+			this.tools.store.event("Camera detection unavailable", String(error));
+		}
+	}
 	private async make() {
 		const root = this.tools.store.root,
 			video = join(root, "style-sample.mp4"),
@@ -150,8 +179,11 @@ export class StyleSample {
 			if (
 				(was === "synthetic-v2" && !candidates.length) ||
 				(was !== "synthetic-v2" && existsSync(was))
-			)
+			) {
+				if (this.tools.store.get<number>("styleSampleCamVersion", 0) !== 2)
+					await this.detectCamera(video, was === "synthetic-v2", was);
 				return { video, picture, blur, version: this.version() };
+			}
 		}
 		this.tools.path("ffmpeg");
 		let failure = "";
@@ -219,17 +251,7 @@ export class StyleSample {
 				`Couldn't make the style preview video: ${failure || "ffmpeg produced no usable output"}`,
 			);
 		renameSync(tmp, video);
-		try {
-			this.tools.store.set(
-				"styleSampleCam",
-				key === "synthetic-v2"
-					? null
-					: await findCamera(this.tools, [video], AbortSignal.timeout(120000)),
-			);
-		} catch (error) {
-			this.tools.store.set("styleSampleCam", null);
-			this.tools.store.event("Camera detection unavailable", String(error));
-		}
+		await this.detectCamera(video, key === "synthetic-v2", key);
 		await run(
 			[
 				this.tools.path("ffmpeg"),

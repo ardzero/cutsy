@@ -26,6 +26,7 @@ export const readFrames = async function* (
 	duration: number,
 	fps: number,
 	prefilter = "",
+	grayscale = false,
 ): AsyncGenerator<Uint8Array> {
 	signal.throwIfAborted();
 	const process = Bun.spawn(
@@ -41,7 +42,7 @@ export const readFrames = async function* (
 			source,
 			"-an",
 			"-vf",
-			`${prefilter}fps=${fps},scale=${width}:${height}:flags=fast_bilinear`,
+			`${prefilter}fps=${fps},scale=${width}:${height}${grayscale ? ",format=gray,format=bgr24" : ":flags=fast_bilinear"}`,
 			"-f",
 			"rawvideo",
 			"-pix_fmt",

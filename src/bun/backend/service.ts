@@ -182,7 +182,7 @@ export class AppService {
 			case "templateList":
 				return {
 					...this.templates.all(),
-					sample_cam: this.styleSample.sampleCam(),
+					sample_cam: await this.styleSample.sampleCam(),
 					sample_v: this.styleSample.version(),
 				};
 			case "templateAdd":

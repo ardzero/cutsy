@@ -1,3 +1,4 @@
+import { roundEven } from "../../shared/templates";
 import { grayFrame, resizeGray } from "./vision";
 export type Face = [number, number, number, number];
 export type CropBox = { x: number; y: number; w: number; h: number };
@@ -100,7 +101,7 @@ export const graph = (plan: SplitPlan, prefilter = ""): string => {
 				`[ta${i}][ua${i}]vstack,drawbox=x=0:y=957:w=1080:h=6:color=black:t=fill[p${i}]`,
 			);
 		else {
-			const fg = Math.min(1920, even(Math.round((1080 * plan.h) / plan.w)));
+			const fg = Math.min(1920, even(roundEven((1080 * plan.h) / plan.w)));
 			out.push(
 				`${cut},split=2[a${i}][b${i}]`,
 				`[a${i}]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg${i}]`,

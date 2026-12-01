@@ -1,3 +1,4 @@
+import { roundEven } from "../../shared/templates";
 import type { Tools } from "./tools";
 import { readFrames, detectFaces } from "./face-detector";
 import { build, grayPatch, even, type Look, type SplitPlan, type Face } from "./split";
@@ -14,7 +15,7 @@ export const planSplit = async (
 	if (width / Math.max(1, height) < 1.2) return null;
 	tools.path("face-detector");
 	const aw = Math.min(480, even(width)),
-		ah = even(Math.round((aw * height) / width)),
+		ah = even(roundEven((aw * height) / width)),
 		fps = 30;
 	const diffs: number[] = [],
 		looks: Look[] = [];
