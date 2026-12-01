@@ -147,8 +147,8 @@ export class StyleSample {
 		) {
 			const was = readFileSync(marker, "utf8");
 			if (
-				(was === "colours" && !candidates.length) ||
-				(was !== "colours" && existsSync(was))
+				(was === "synthetic-v2" && !candidates.length) ||
+				(was !== "synthetic-v2" && existsSync(was))
 			)
 				return { video, picture, blur, version: this.version() };
 		}
@@ -184,7 +184,7 @@ export class StyleSample {
 				return false;
 			}
 		};
-		let key = "colours",
+		let key = "synthetic-v2",
 			ok = false;
 		for (const src of candidates) {
 			let duration: number;
@@ -208,7 +208,7 @@ export class StyleSample {
 				"-f",
 				"lavfi",
 				"-i",
-				"gradients=s=640x360:c0=0x5B3B2C:c1=0xC26A3A:c2=0x3A5A6B:c3=0xFF8B33:speed=0.03:d=10",
+				"testsrc2=s=1280x720:r=24:d=10,drawbox=x=80:y=55:w=240:h=180:color=0x36465D:t=fill,drawbox=x=145:y=85:w=90:h=95:color=0xD9AA82:t=fill,drawbox=x=115:y=180:w=150:h=55:color=0x496991:t=fill,drawbox=x=920:y=490:w=220:h=140:color=white:t=6",
 			]))
 		)
 			throw new Error("Couldn't make the style preview video");
