@@ -183,6 +183,10 @@ for (const [id, path, layout] of [
 }
 await Bun.write(
 	join(folder, "report.json"),
-	JSON.stringify({ boxes, reference, difference, ranges, staticRejected: true }, null, 2),
+	JSON.stringify(
+		{ boxes, reference, difference, ranges, staticRejected: true, speakerPlan, aiCamera },
+		null,
+		2,
+	),
 );
 store.close();

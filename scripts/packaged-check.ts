@@ -22,6 +22,25 @@ store.createJob(fixtureFile, "file", optionsSchema.parse({}), "Lifecycle fixture
 	);
 	await tools.install("ffmpeg");
 }
+
+if (process.env.CUTSY_LAYOUT_FIXTURES === "1") {
+	const tools = new Tools(
+		store,
+		await loadManifest(resolve("assets/tool-manifest.json")),
+	);
+	await tools.install("face-detector");
+	for (const name of ["camera", "speakers"]) {
+		const source = `/private/tmp/cutsy-layout-analysis/${name}.mp4`;
+		if (!existsSync(source)) throw new Error("Run verify-layout-analysis.ts first");
+		const job = store.createJob(
+			source,
+			"file",
+			optionsSchema.parse({}),
+			`Analysis ${name}`,
+		);
+		store.saveJob({ ...job, id: `analysis-${name}`, checkpoint: { source } });
+	}
+}
 store.close();
 const reports: Record<string, unknown> = {};
 const waiting = new Map<string, (value: { error?: string }) => void>();
