@@ -138,3 +138,10 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - Incremental PCM follower retains odd bytes until paired, resumes durable offsets and deletes only saved closed audio.
 - Resolver uses owned, cancellable, bounded yt-dlp runner and reference-generated metadata fixtures.
 - Focused tests: 9 pass. Session, worker, RPC, chat, signals, watch and packaged HLS remain outstanding.
+
+## Session continuation
+
+- LiveSession foundation persists part/status/retry state and orchestrates injected resolution, relay lifetime, recorder recovery, PCM following and stop/finish.
+- Stop during an in-flight resolution cannot spawn a recorder; finish persists across reconstruction (focused race test).
+- Audio part transitions preserve sample positions. Native session execution, durable transcript consumer, worker and typed RPC are still not connected.
+- Full validation: 242 backend tests, 12 UI tests and typecheck pass. Logs /tmp/cutsy-b3-continuation-{tests,ui}.log.

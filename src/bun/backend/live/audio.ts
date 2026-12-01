@@ -36,6 +36,17 @@ export class LiveAudio {
 	get samples() {
 		return this.state.samples;
 	}
+	beginPart(part: number) {
+		if (!Number.isSafeInteger(part) || part <= this.state.part)
+			throw Error("Invalid next audio part");
+		this.state.part = part;
+		this.state.index = 0;
+		this.state.offset = 0;
+		atomicJson(join(this.directory, "audio.json"), this.state);
+	}
+	get part() {
+		return this.state.part;
+	}
 	private name(index: number) {
 		return `p${String(this.state.part).padStart(2, "0")}_a${String(index).padStart(5, "0")}.pcm`;
 	}
