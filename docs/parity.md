@@ -80,3 +80,506 @@ The full parity scope remains unfinished. This evidence verifies the core slice 
 - Shared dialog measurements assert horizontal center and window containment for content, title and footer at minimum/default/large window sizes. The OS caps the requested large height to the available display.
 - Contrast probe composites computed ancestor backgrounds against the declared theme base, checks normal/focus text, icons and input colors, and reports disabled controls separately. Native backdrop, hover/pressed and arbitrary video pixel contrast remain unverified.
 - Glass/vibrancy remains unverified. Source-default tokens and native code match Glassrune; the user should judge the native result by eye. No reference theme preferences were changed.
+
+<!-- BEGIN BACKEND AUDIT -->
+## Frozen backend function audit
+
+Inventory generated from the frozen source AST, including nested functions and methods, on 2026-12-01. Ported means a direct behavioral port with current synthetic differential coverage, not complete feature/service verification. Missing includes existing approximations that do not yet satisfy the function. Intentional differences retain the reason below. P07/P08/P10/P11 stay pending until their complete function groups and packaged checks pass.
+
+Source root: the reference app . TS targets below are relative to `src/bun/backend/`.
+
+### ai.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_file` (61) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_from_dashboard` (65) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `current` (81) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `provider` (91) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `models` (95) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `key` (99) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `label` (103) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `base_url` (107) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `ready` (112) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `public` (117) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `save` (128) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `remove_key` (163) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `list_models` (177) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_usable` (218) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_usable.ask` (229) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_writes_text` (257) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_rank` (262) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `recommended` (274) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `test` (279) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `AIError.__init__` (305) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `Unreadable.__init__` (313) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `is_busy` (321) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `explain` (326) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `note_problem` (352) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `clear_problem` (359) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `asked_wait` (363) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_fail` (375) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_json_schema` (383) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_wrapped` (392) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_json_chunks` (397) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_parse` (425) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `call` (457) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_env_list` (475) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_env_is_current` (479) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `can_hear` (486) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `audio_models` (491) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `fix_models` (498) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `fix_thinking` (503) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `timing_model` (508) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `hear` (513) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `word_times` (521) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `see` (548) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_gem` (597) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_media_parts` (602) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_gemini` (610) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_openai_body` (639) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_from_events` (662) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_openai` (690) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `_anthropic` (711) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+
+### brain.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_rules` (106) | Ported | brain.ts:rules; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_focus` (120) | Ported | brain/text.ts:focusNote; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_safe` (141) | Ported | brain/text.ts:safeText; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_text` (146) | Ported | brain/text.ts:postText; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `hook_text` (156) | Ported | brain/text.ts:hookText; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_num` (170) | Ported | brain/signals.ts:number; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_fmt` (178) | Ported | brain.ts:formattedLines; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_tidy` (183) | Ported | brain/text.ts:tidy; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_same_word` (205) | Ported | brain/text.ts:sameWord; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_overlaps` (211) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `make_lines` (215) | Ported | brain/signals.ts:makeLines; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `make_lines.flush` (219) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `loud_zscore` (239) | Ported | brain/signals.ts:loudZscore; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `retry_wait` (252) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `ask_ai` (269) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_provider_trouble` (310) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `sentence_ends` (331) | Ported | brain/signals.ts:sentenceEnds; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_snap` (343) | Ported | brain/signals.ts:snapTimes; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `require_ai` (383) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_game_rules` (395) | Ported | brain/text.ts:gameRules; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `find_clips` (411) | Ported | brain.ts:findClips; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `find_live_clips` (464) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_items` (483) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_first` (488) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_one_prompt` (495) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `describe` (503) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `post_text` (531) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `look_for_facecam` (579) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `judge_transcript` (621) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `judge_signals` (641) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_quiet` (725) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_phrase_words` (737) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_place` (757) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `fix_heard` (837) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `word_times` (907) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `looks_hinglish` (941) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `can_listen` (952) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `listen` (957) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `needs_translation` (1033) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_spread` (1039) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_spread_by_length` (1079) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `translate_captions` (1093) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `translate_caption_words` (1116) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `english_captions` (1140) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `fix_caption_words` (1160) | Ported | brain.ts:cleanCaptions; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_fix_caption_words` (1167) | Ported | brain.ts:cleanCaptions; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+
+### usage.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `set_context` (17) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+| `record` (22) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+| `forget` (35) | Intentionally different | Multi-user account deletion is excluded. |
+| `forget_all` (39) | Intentionally different | Multi-user account deletion is excluded. |
+| `_day` (44) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+| `_tokens` (48) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+| `brief` (52) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+| `summary` (70) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+
+### media.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_routes` (28) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `_yt` (38) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `is_youtube` (84) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `youtube_paused` (90) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `check_youtube` (94) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `note_refusal` (100) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `site_allowed` (105) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `run` (116) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `_Quiet.debug` (128) | Intentionally different | Standalone yt-dlp subprocess replaces the Python yt_dlp logger; no Python runtime ships. |
+| `_Quiet.info` (129) | Intentionally different | Standalone yt-dlp subprocess replaces the Python yt_dlp logger; no Python runtime ships. |
+| `_Quiet.warning` (130) | Intentionally different | Standalone yt-dlp subprocess replaces the Python yt_dlp logger; no Python runtime ships. |
+| `_Quiet.error` (131) | Intentionally different | Standalone yt-dlp subprocess replaces the Python yt_dlp logger; no Python runtime ships. |
+| `_ydl` (134) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `_video_format` (142) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `_biggest` (146) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `info` (154) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `info.work` (156) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `youtube_words` (165) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `youtube_words.work` (171) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `youtube_english_words` (193) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `youtube_english_words.work` (199) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `_caption_words` (215) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `_oembed` (241) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `preview` (258) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `save_thumb` (294) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `download_audio` (316) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `download_audio.hook` (318) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `download_audio.work` (323) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `download` (331) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `download.work` (333) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `download_section` (341) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `download_section.work` (351) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `find_offset` (358) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `probe` (371) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `extract_audio` (388) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `load_audio` (395) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `loudness_per_second` (404) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+
+### render.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_Font.__init__` (37) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_Font.get` (53) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_Font.em` (58) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_Font.width` (61) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_Font.cap_shift` (71) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `emoji_font` (83) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_emoji_file` (89) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `split_hook` (97) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `emoji_png` (103) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_split_lines` (140) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_split_lines.go` (144) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `install_fonts` (158) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_ts` (174) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_clean` (180) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_key` (184) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_groups` (188) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `geometry` (201) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `hook_scale` (221) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_hook_events` (227) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_hook_events.widths` (249) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_bgr` (294) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_cap_style` (298) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_round_box` (310) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_in_script` (321) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_placed` (327) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_placed.at` (330) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `build_ass` (352) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `build_ass.line` (416) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_filter` (511) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_hook_y` (542) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_even` (550) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `cam_plan` (554) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `needed_height` (576) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `needed_height.want` (584) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `cam_frame` (603) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `cam_filter` (630) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_logo` (656) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `render_clip` (673) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+| `_render_in` (733) | Missing | render.ts: basic ASS and vertical layouts exist, but full templates/layouts/emoji behavior is missing |
+
+### transcribe.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_Pool.__init__` (36) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_pool` (45) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `unload` (59) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `model_ready` (81) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_model_files` (85) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_sherpa` (99) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_load_sherpa` (108) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_load_sherpa.forget` (127) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_load_sherpa.load_from` (132) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_new` (170) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_take` (188) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_take_now` (210) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_give_back` (215) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_recognizer` (219) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_chunks` (226) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_words` (253) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `decode_pieces` (279) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_remote_ok` (298) | Intentionally different | Remote ASR is explicitly excluded. |
+| `_decode_remote` (302) | Intentionally different | Remote ASR is explicitly excluded. |
+| `transcribe` (323) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `transcribe.decode` (340) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+
+### fetch_model.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `known` (42) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `label` (46) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `folder` (50) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `ready` (54) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `status` (62) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `ensure` (67) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `_save` (85) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `_fetch` (99) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `start` (140) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `start.run` (146) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `remove` (158) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+| `main` (178) | Missing | tools.ts: generic pinned installer exists; Arabic and full model management behavior are incomplete |
+
+### tools.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_places` (21) | Missing | tools.ts: pinned native installer replaces ad hoc tool acquisition; complete platform tool discovery is missing |
+| `setup` (48) | Missing | tools.ts: pinned native installer replaces ad hoc tool acquisition; complete platform tool discovery is missing |
+| `missing` (68) | Missing | tools.ts: pinned native installer replaces ad hoc tool acquisition; complete platform tool discovery is missing |
+| `explain` (76) | Missing | tools.ts: pinned native installer replaces ad hoc tool acquisition; complete platform tool discovery is missing |
+
+### jobs.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_FairQueue.__init__` (21) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_FairQueue._room` (32) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_FairQueue.done` (39) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_FairQueue.put` (44) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_FairQueue.get` (56) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_FairQueue.ahead` (84) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `clean_options` (120) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `job_dir` (157) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `public` (164) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `save` (182) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_put_in_place` (199) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_set` (223) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `cancel` (235) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_remap` (247) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_load_file` (256) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `load_user` (303) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `load_all` (309) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `all_jobs` (315) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `list_jobs` (321) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `get` (327) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `busy_count` (333) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `waiting_total` (338) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `queue_epoch` (342) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `running_now` (346) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `create` (350) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `enqueue` (397) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `submit` (402) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `submit_live` (407) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_live_worker` (413) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `delete` (422) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_tags` (433) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `update_text` (443) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `copy_clip` (477) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `restyle` (497) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `request_render` (526) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `clean_hashtags` (568) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `save_post_text` (578) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `spoken_in` (601) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_f` (611) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_clip_sound` (623) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `shows` (638) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_listen` (647) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `can_listen` (683) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_speech` (692) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_cam_box` (702) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `sources_of` (722) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `render_one` (738) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_wait_for_clips` (865) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_english_part` (890) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_source_files` (907) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `tidies_sources` (917) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `slim` (924) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `shrink_stretches` (992) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `housekeep` (1021) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_housekeeping_loop` (1064) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_piece_again` (1082) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_fetch_piece` (1106) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_fetch_piece_once` (1123) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_covers` (1161) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_facecam` (1169) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_run_job` (1189) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_run_job.got` (1253) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_run_job.whole_video` (1282) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_run_job.make` (1305) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_run_job.hear` (1378) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_run_job.hear.tp` (1383) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_worker` (1506) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_pick_up_after_restart` (1560) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `start` (1572) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+
+### creators.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_root` (14) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `clean_hook` (43) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `clean_description` (49) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `platform_key` (58) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `channel_link` (70) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_fix` (95) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `brief_tags` (158) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_rules` (167) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `settings_for` (185) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_campaign` (194) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_autopost` (227) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_autopost.num` (232) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_lib_dir` (249) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `lib_all` (253) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_lib_write` (266) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_lib_import` (281) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `campaign` (300) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `lib_add` (305) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `lib_edit` (326) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `lib_drop` (358) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `lib_logo_dir` (377) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `lib_set_logo` (383) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `add_campaign` (397) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `edit_campaign` (414) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `drop_campaign` (419) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `root` (436) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_clean` (442) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_mine` (507) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `forget` (523) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `all_creators` (529) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `get` (533) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `_write` (540) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `create` (552) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `update` (566) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `tag_list` (583) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `with_tags` (593) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `logo_path` (600) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `clip_extras` (608) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `set_logo` (620) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `set_profiles` (625) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `log` (645) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+| `read_log` (664) | Missing | service.ts: generic entity CRUD exists; creator rules/live configuration behavior is incomplete |
+
+### templates.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_look` (32) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_hex` (68) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_num` (73) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_pct` (80) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `clean_look` (90) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_cam` (123) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `legacy` (135) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_name` (140) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_file` (144) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_read` (148) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_write` (165) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `all_templates` (176) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_sample_cam_quiet` (189) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `default_id` (197) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `get` (203) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `pick` (212) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `add` (224) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `edit` (237) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `drop` (250) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `set_default` (260) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `for_legacy` (268) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_job_sources` (290) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `sample_videos` (301) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `video_thumb` (319) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `_picked` (337) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `pick_sample` (342) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `sample_v` (356) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `sample` (362) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `sample.make` (388) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `sample_cam` (419) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+| `label` (440) | Missing | service.ts/render.ts: generic entity persistence/basic style exists; full template semantics are missing |
+
+### storage.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_size` (20) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `used_bytes` (31) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `drive_of` (38) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `full_message` (43) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `shutil_free` (54) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `pending` (59) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `info` (69) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `open_folder` (83) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `pick_folder` (98) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `change` (109) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+| `cancel_change` (145) | Missing | store.ts/service.ts: disk stats and folder selection exist; migration/retention/cleanup missing |
+
+### notices.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `add` (15) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
+| `add.run` (20) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
+| `mine` (39) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
+| `unread` (49) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
+| `read_all` (62) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
+
+### config.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_load_dotenv` (11) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `_keep` (29) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `_secret` (38) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `_read_secret` (43) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `_move_folder` (60) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `_data_folder` (97) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `user_dir` (160) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `_limit` (187) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `ai_key` (233) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `ai_ready` (237) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `smtp_password` (254) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `google_client` (259) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+| `_read_google_client` (264) | Missing | service.ts/settings: initial configuration exists; complete upstream setting behavior is missing |
+
+### load.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_mach_numbers` (25) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+| `_cpu_times` (45) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+| `_ram_free_gb` (65) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+| `_watch` (89) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+| `start` (118) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+| `busy` (126) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+| `disk_full` (134) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+| `state` (139) | Missing | store.ts: restart reconciliation exists; scheduling/load and process behavior need full audit/port |
+
+### roman.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `has_hindi` (33) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `needs_roman` (37) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `drawable` (44) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_letters` (66) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_korean` (81) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_word` (89) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `_urdu_word` (171) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `to_roman` (245) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `unicodedata_nfc` (261) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `words` (266) | Ported | brain/roman.ts; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+
+### games.py
+
+| Frozen function (source line) | Status | Target / evidence / remaining work |
+| --- | --- | --- |
+| `_norm` (61) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `detect` (65) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `name_of` (78) | Ported | brain/text.ts:gameName; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+| `tags_of` (89) | Ported | brain/text.ts:gameTags; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
+
+<!-- END BACKEND AUDIT -->
