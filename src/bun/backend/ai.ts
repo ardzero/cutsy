@@ -1,3 +1,4 @@
+import { UsageLedger } from "./usage";
 import { modelPolicy, ModelProbes } from "./ai/discovery";
 import { z } from "zod";
 import { providers, configSchema, type AIConfig } from "./ai/providers";
@@ -169,7 +170,7 @@ export class AIClient {
 						jsonSchema,
 						options,
 					);
-					this.store.usage(
+					new UsageLedger(this.store).record(
 						input,
 						output,
 						c.provider,
