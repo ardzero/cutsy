@@ -1,0 +1,21 @@
+# Group 0 handoff
+
+- Branch remains `pc`; main was not changed. User's AGENTS.md edit remains uncommitted.
+- Installed official project-only Vercel React best practices skill, separate commit a7fe648.
+- 5960354 adds staged native imports, metadata previews, capability media and batch validation.
+- 1003660 connects persistent drafts to composer and import dialog with removable attachments.
+- 660fdbf adds worker cancellation acknowledgement, guarded retry/delete and restart reconciliation.
+- 4b7746c prevents editing or selecting files while an import is being submitted.
+- React draft hook has no useEffect. Complete URL previews start in input handlers; other links validate on submit.
+- Tests: 82 backend tests passed before adding one passing cancellation-recovery test; 11 UI tests passed.
+- Typecheck passed. Stable packaged build passed (missing optional icon source warning).
+- Packaged UI verification attempted twice with direct launcher, once with LaunchServices; bridge timed out.
+- No new PNG: do not treat earlier screenshots as evidence for these changes.
+- Probe: /private/tmp/cutsy-group0-check.ts; logs: /private/tmp/cutsy-ui-review/group0/.
+- Existing native Cutsy process was left alone; test launchers were stopped.
+- Group 0 still needs packaged attachment/cancellation visual and process verification.
+- Existing composer/dialog CSS remains; full Tailwind migration is outstanding.
+- Group 1 not started. Inspected only render layout implementation and editor entry.
+- Group 1 gaps: styles screen, faithful editor, facecam detection, shot-aware podcast split, quality and ad skip.
+- Current podcast is only static half-frame stacking; gameplay only crops. Do not claim parity.
+- Posting remains deferred. No real accounts, AI credentials, push, publish or user data deletion.

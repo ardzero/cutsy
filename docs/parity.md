@@ -726,3 +726,10 @@ not paint text. Current shell-report.json has zero overflow failures at all thre
 sizes. This supplements visual inspection, not a claim of pixel identity.
 Legacy stylesheet: 1,215 -> 601 lines; 118 lines of shared dialog styling moved to
 reference-dialogs.css, and unused shell/library selectors were deleted.
+
+### Group 0: attachment drafts and durable job controls
+
+| Feature | State | Evidence / remaining gaps |
+| --- | --- | --- |
+| Attachment drafts and batch import | Fixture-tested only | Native selections stay staged until confirmation; composer and dialog expose removable attachments, URL previews, validation, deduplication and five-video limits. Six backend fixtures and updated ui-sdk interaction tests pass. No real provider calls. Packaged UI bridge timed out, so visual parity is unverified. |
+| Job cancellation, retry and restart | Fixture-tested only | Persist cancellation before abort; block retry/delete until worker acknowledgement; reconcile interrupted cancellation on restart; check cancellation before success. Store restart fixture passes. Full packaged process cancellation/restart regression remains needed. |
