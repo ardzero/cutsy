@@ -1,3 +1,4 @@
+import { Creators } from "./creators";
 import { Discover } from "./discover";
 import { Profiles } from "./profiles";
 import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
@@ -30,6 +31,7 @@ export interface NativeServices {
 	openPath(path: string): void;
 }
 export class AppService {
+	readonly creators: Creators;
 	readonly profiles = new Profiles();
 	readonly discover = new Discover(this.profiles);
 	async profile(raw: unknown): Promise<ProfileResult> {
@@ -51,6 +53,7 @@ export class AppService {
 		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);
+		this.creators = new Creators(store);
 		this.styleSample = new StyleSample(tools);
 		const media = new Media(tools);
 		this.imports = new ImportDrafts(

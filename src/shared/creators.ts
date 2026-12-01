@@ -1,0 +1,42 @@
+import { z } from "zod";
+export type CreatorRecord = Record<string, unknown> & {
+	id: string;
+	name: string;
+	channels: Record<string, string>;
+	channel: string;
+	campaign_keys: string[];
+	campaign_use: string;
+};
+export type CampaignRecord = Record<string, unknown> & {
+	key: string;
+	name: string;
+	hashtags: string[];
+	ready: boolean;
+	rules: Record<string, unknown>;
+};
+const id = z.string().min(1).max(100),
+	data = z.record(z.string(), z.unknown());
+export const creatorRequestSchema = z.discriminatedUnion("action", [
+	z.object({ action: z.literal("list") }),
+	z.object({ action: z.literal("get"), id }),
+	z.object({ action: z.literal("create"), data }),
+	z.object({ action: z.literal("update"), id, data }),
+	z.object({ action: z.literal("settings"), id, key: z.string().max(8).default("") }),
+	z.object({
+		action: z.literal("log"),
+		id,
+		count: z.number().int().min(1).max(500).default(40),
+	}),
+	z.object({ action: z.literal("library") }),
+	z.object({ action: z.literal("addCampaign"), id: id.optional(), data }),
+	z.object({ action: z.literal("editCampaign"), key: id, data }),
+	z.object({ action: z.literal("dropCampaign"), id: id.optional(), key: id }),
+]);
+export type CreatorRequest = z.input<typeof creatorRequestSchema>;
+export type CreatorResult =
+	| CreatorRecord
+	| CreatorRecord[]
+	| CampaignRecord[]
+	| CampaignRecord
+	| null
+	| Record<string, unknown>;
