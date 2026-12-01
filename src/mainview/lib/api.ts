@@ -35,6 +35,9 @@ export const api = {
 	async mediaUrl(id: string, source = false): Promise<string> {
 		return (await rpc()).request.mediaUrl({ id, source });
 	},
+	async draftUrl(id: string): Promise<string> {
+		return (await rpc()).request.mediaUrl({ id, draft: true });
+	},
 	async thumbnailUrl(id: string): Promise<string> {
 		return (await rpc()).request.mediaUrl({ id, thumbnail: true });
 	},

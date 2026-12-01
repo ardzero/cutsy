@@ -33,7 +33,8 @@ const tools = new Tools(store, await loadManifest(manifest));
 const service = new AppService(store, tools, {
 	async pickFiles() {
 		return Utils.openFileDialog({
-			allowedFileTypes: "mp4,mov,mkv,webm,m4v,avi,ts",
+			allowedFileTypes:
+				"public.movie,mp4,mov,mkv,webm,m4v,avi,ts,flv,mpeg,mpg,wmv,m2ts,mts,3gp",
 			canChooseFiles: true,
 			canChooseDirectory: false,
 			allowsMultipleSelection: true,
@@ -51,15 +52,18 @@ const service = new AppService(store, tools, {
 		Utils.openPath(path);
 	},
 });
-const media = startAssetServer(store);
+const media = startAssetServer(store, (id) => service.imports.path(id));
 const rpc = BrowserView.defineRPC<AppRPC>({
 	maxRequestTime: 600000,
 	handlers: {
 		requests: {
 			snapshot: () => service.snapshot(),
 			action: (params) => service.action(params),
-			mediaUrl: ({ id, source, thumbnail }) =>
-				media.url(thumbnail ? "thumbnail" : source ? "source" : "clip", id),
+			mediaUrl: ({ id, source, thumbnail, draft }) =>
+				media.url(
+					draft ? "draft" : thumbnail ? "thumbnail" : source ? "source" : "clip",
+					id,
+				),
 		},
 		messages: {
 			ready: () => {

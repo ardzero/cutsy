@@ -3,11 +3,9 @@ import { Store } from "./store";
 export function rangeResponse(path: string, request: Request): Response {
 	if (!existsSync(path)) return new Response("Media unavailable", { status: 404 });
 	const size = statSync(path).size;
-	const type = path.endsWith(".mp4")
+	const type = /\.(mp4|m4v)$/i.test(path)
 		? "video/mp4"
-		: path.endsWith(".jpg")
-			? "image/jpeg"
-			: "application/octet-stream";
+		: Bun.file(path).type || "application/octet-stream";
 	const headers = {
 		"Content-Type": type,
 		"Accept-Ranges": "bytes",
@@ -45,7 +43,10 @@ export function rangeResponse(path: string, request: Request): Response {
 		},
 	});
 }
-export function startAssetServer(store: Store) {
+export function startAssetServer(
+	store: Store,
+	draftPath: (id: string) => string | undefined = () => undefined,
+) {
 	const capability = crypto.randomUUID() + crypto.randomUUID();
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
@@ -57,12 +58,15 @@ export function startAssetServer(store: Store) {
 				!["GET", "HEAD"].includes(request.method)
 			)
 				return new Response("Not found", { status: 404 });
-			const match = url.pathname.match(/^\/(clip|source|thumbnail)\/([a-z0-9-]+)$/i);
+			const match = url.pathname.match(
+				/^\/(clip|source|thumbnail|draft)\/([a-z0-9-]+)$/i,
+			);
 			if (!match) return new Response("Not found", { status: 404 });
 			const [, kind, id] = match;
 			const clip = kind === "clip" ? store.clip(id!) : undefined;
-			const job = kind === "clip" ? undefined : store.job(id!);
+			const job = kind === "source" || kind === "thumbnail" ? store.job(id!) : undefined;
 			const path =
+				(kind === "draft" ? draftPath(id!) : undefined) ??
 				clip?.file ??
 				(kind === "source"
 					? job?.checkpoint.source
@@ -75,7 +79,7 @@ export function startAssetServer(store: Store) {
 	});
 	return {
 		server,
-		url(kind: "clip" | "source" | "thumbnail", id: string) {
+		url(kind: "clip" | "source" | "thumbnail" | "draft", id: string) {
 			return `http://127.0.0.1:${server.port}/${kind}/${encodeURIComponent(id)}?cap=${capability}`;
 		},
 	};

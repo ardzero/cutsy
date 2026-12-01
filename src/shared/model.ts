@@ -162,7 +162,39 @@ export const entityInput = z.object({
 	name: z.string().trim().min(1).max(200),
 	data: z.record(z.string(), z.unknown()),
 });
+export const stagedFileSchema = z.object({
+	id: z.uuid(),
+	name: z.string().min(1).max(500),
+	size: z.number().int().nonnegative(),
+});
+export type StagedFile = z.infer<typeof stagedFileSchema>;
+export const stagedSelectionSchema = z.object({
+	files: z.array(stagedFileSchema).max(5),
+	skipped: z.number().int().nonnegative(),
+});
+export const importPreviewSchema = z.object({
+	url: z.url(),
+	title: z.string().max(200),
+	uploader: z.string().max(200),
+	duration: z.number().finite().nonnegative(),
+	thumbnail: z.string().max(4000),
+});
+export type ImportPreview = z.infer<typeof importPreviewSchema>;
 export const actionSchema = z.discriminatedUnion("type", [
+	z.object({
+		type: z.literal("pickImportFiles"),
+		existing: z.array(z.uuid()).max(5).default([]),
+		linkCount: z.number().int().min(0).max(5).default(0),
+	}),
+	z.object({ type: z.literal("discardImportFile"), id: z.uuid() }),
+	z.object({ type: z.literal("previewImportUrl"), url: z.string().min(1).max(2000) }),
+	z.object({
+		type: z.literal("importBatch"),
+		fileIds: z.array(z.uuid()).max(5),
+		urls: z.array(z.string().min(1).max(2000)).max(5),
+		options: optionsSchema,
+	}),
+
 	z.object({
 		type: z.literal("importUrl"),
 		url: z.url().max(2000),

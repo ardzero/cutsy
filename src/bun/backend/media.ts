@@ -93,7 +93,9 @@ export class Media {
 			title: String(data.title ?? "Imported video").slice(0, 200),
 			uploader: String(data.uploader ?? "").slice(0, 200),
 			duration: Number(data.duration ?? 0),
-			live: Boolean(data.is_live),
+			live: Boolean(
+				data.is_live || data.is_upcoming || data.live_status === "is_upcoming",
+			),
 			url: String(data.url ?? ""),
 			thumbnail: String(data.thumbnail ?? ""),
 		};

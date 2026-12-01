@@ -6,7 +6,7 @@ export type AppRPC = {
 			snapshot: { params: undefined; response: Snapshot };
 			action: { params: Action; response: ActionResult };
 			mediaUrl: {
-				params: { id: string; source?: boolean; thumbnail?: boolean };
+				params: { id: string; source?: boolean; thumbnail?: boolean; draft?: boolean };
 				response: string;
 			};
 		};
