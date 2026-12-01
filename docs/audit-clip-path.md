@@ -22,3 +22,9 @@
 - Fixed preview accepting channel/playlist metadata and ignoring cancellation on a cached result. Mocked regression.
 - Route ladder compared to reference: refusal retry, alternate clients/proxies, remembered route and cooldown already covered in jobs.test.ts. No new fixture.
 - Unchecked: real provider/download behavior and rotation/HDR render output with native tools.
+
+## Transcription findings
+- Fixed model lookup before silence detection: empty/silent audio now returns no words even without installed models, as the reference does.
+- Fixed cancellation swallowed when frame analysis returned empty audio. Checks run before/after analysis and before returning.
+- Verified Arabic selection and unknown-language English fallback with audible input and missing-model tests. Chunk/token offsets already have exact speech-reference fixtures.
+- Unchecked: native recognizer outputs across multiple real audio pieces; remote ASR remains excluded.

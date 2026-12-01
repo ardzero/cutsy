@@ -52,6 +52,7 @@ export class Speech {
 	constructor(
 		readonly tools: Tools,
 		readonly media: Media,
+		readonly runner: typeof run = run,
 	) {}
 	async transcribe(
 		source: string,
@@ -66,7 +67,7 @@ export class Speech {
 		endAt = duration,
 	): Promise<Word[]> {
 		const spoken = ["en", "ar"].includes(language) ? language : "en";
-		const modelDir = dirname(this.tools.path(`speech-${spoken}`));
+		signal.throwIfAborted();
 		const words = [...existing];
 		const analysis = await this.media.speechFrames(
 			source,
@@ -74,6 +75,7 @@ export class Speech {
 			startAt,
 			endAt - startAt,
 		);
+		signal.throwIfAborted();
 		for (const [a, b] of quietChunks(analysis.frames, analysis.samples)) {
 			if (startAt + b / 16000 <= resumeAt) continue;
 			const offset = Math.max(startAt + a / 16000, resumeAt);
@@ -95,6 +97,7 @@ export class Speech {
 				onChunk(words, Math.min(duration, boundary));
 				continue;
 			}
+			const modelDir = dirname(this.tools.path(`speech-${spoken}`));
 			const wav = join(folder, "speech-chunk.wav");
 			await this.media.audio(source, wav, signal, offset, length);
 			const args = [
@@ -109,13 +112,14 @@ export class Speech {
 					(name) => `--${name}=${join(modelDir, `${name}.int8.onnx`)}`,
 				),
 			);
-			const { stdout } = await run([...args, wav], { signal, timeout: 300000 });
+			const { stdout } = await this.runner([...args, wav], { signal, timeout: 300000 });
 			const result = resultSchema.parse(JSON.parse(stdout.trim()));
 			words.push(
 				...timedWords(result.tokens, result.timestamps, offset, offset + length),
 			);
 			onChunk(words, Math.min(duration, boundary));
 		}
+		signal.throwIfAborted();
 		return finishWords(words);
 	}
 }
