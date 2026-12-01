@@ -1,3 +1,4 @@
+import { describeClip } from "./brain/description";
 import { friendly } from "./safe";
 import { ProviderRequests } from "./provider-requests";
 import { creatorRequestSchema, type CreatorResult } from "../../shared/creators";
@@ -95,6 +96,9 @@ export class AppService {
 	readonly jobs: Jobs;
 	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
+	clipDescription(raw: import("../../shared/clip-description").ClipDescriptionRequest) {
+ return describeClip(this.ai, raw, new AbortController().signal);
+ }
 	readonly templates: Templates;
 	readonly styleSample: StyleSample;
 	readonly imports: ImportDrafts;

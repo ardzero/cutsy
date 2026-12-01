@@ -4,6 +4,10 @@ import type { Action, ActionResult, Snapshot } from "./model";
 export type AppRPC = {
 	bun: RPCSchema<{
 		requests: {
+			clipDescription: {
+				params: import("./clip-description").ClipDescriptionRequest;
+				response: import("./clip-description").ClipDescriptionResult;
+			};
 			campaign: {
 				params: import("./campaigns").CampaignRequest;
 				response: import("./campaigns").CampaignResult;
