@@ -64,7 +64,7 @@ export function applyProofread(words: Word[], output: string[]): Word[] {
 			continue;
 		}
 		const parts = next.split(/\s+/);
-		const isNumber = numbers.has(key(old)) && /\d/.test(next);
+		const isNumber = numbers.has(key(old)) && /\p{Nd}/u.test(next);
 		if (
 			parts.length <= 3 &&
 			[...next].length <= 40 &&

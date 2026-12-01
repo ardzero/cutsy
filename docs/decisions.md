@@ -88,3 +88,6 @@ This does not verify the physical Command-Q accelerator. Direct self-extractor
 launches from test scripts can retain an outer launcher; the test driver must
 terminate and reap its own child after shutdown. Old unused test launchers were
 closed, with no unrelated process or user data touched.
+
+## Caption cut boundary
+Rendering deliberately differs from the reference start-only filter: word ends are clamped to the clip end, and words starting in the final 0.05 seconds are omitted. Stored transcription timing remains unchanged.

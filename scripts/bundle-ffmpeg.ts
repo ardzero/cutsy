@@ -1,4 +1,12 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	realpathSync,
+	renameSync,
+	rmSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { run } from "../src/bun/backend/process";
@@ -6,6 +14,8 @@ import type { Artifact } from "../src/bun/backend/tools";
 
 const prefix = process.argv[2] ?? "/private/tmp/cutsy-ffmpeg-install";
 const stage = "/private/tmp/cutsy-ffmpeg-distribution";
+rmSync(join(stage, "bin"), { recursive: true, force: true });
+rmSync(join(stage, "lib"), { recursive: true, force: true });
 mkdirSync(join(stage, "bin"), { recursive: true });
 mkdirSync(join(stage, "lib"), { recursive: true });
 mkdirSync(join(stage, "source"), { recursive: true });
@@ -52,7 +62,9 @@ const config = (await run([join(stage, "bin/ffmpeg"), "-version"])).stdout;
 if (
 	config.includes("--enable-nonfree") ||
 	!config.includes("--enable-libass") ||
-	!config.includes("--enable-libx264")
+	!config.includes("--enable-libx264") ||
+	!config.includes("--enable-libdav1d") ||
+	!config.includes("--enable-libzimg")
 )
 	throw new Error("Unacceptable ffmpeg configuration");
 await Bun.write(join(stage, "BUILD-CONFIG.txt"), config);
@@ -89,6 +101,22 @@ for (const [name, folder] of packages) {
 	const expected = formula.match(/^\s*sha256 "([a-f0-9]{64})"/m)?.[1];
 	const revision = formula.match(/revision: "([a-f0-9]{40})"/)?.[1];
 	if (!url) throw new Error(`No source for ${name}`);
+	if (["dav1d", "zimg", "openssl@4"].includes(name)) {
+		if (!expected) throw new Error(`Missing source pin for ${name}`);
+		if (
+			name === "dav1d" &&
+			expected !== "2abfb0c89212e6e4733a54e0ae509ec00a5b845a6360946f918806e14aedb011"
+		)
+			throw new Error("Unexpected dav1d source");
+		sources.push({
+			name,
+			url,
+			sha256: expected,
+			sourceArchive:
+				"Not included; permissive dependency. Pinned recipe and notices included.",
+		});
+		continue;
+	}
 	if (url.endsWith(".git") && revision) {
 		const repo = join(sourceDir, "repository");
 		if (!existsSync(repo))
@@ -107,6 +135,8 @@ for (const [name, folder] of packages) {
 		if (!expected) throw new Error(`No source checksum for ${name}`);
 		const archive = join(sourceDir, basename(new URL(url).pathname));
 		if (!existsSync(archive)) {
+			if (process.env.CUTSY_OFFLINE === "1")
+				throw new Error(`Missing offline source archive: ${name}`);
 			const response = await fetch(url);
 			if (!response.ok) throw new Error(`Source ${name}: HTTP ${response.status}`);
 			await Bun.write(archive, response);
@@ -121,10 +151,11 @@ for (const [name, folder] of packages) {
 await Bun.write(join(stage, "source/SOURCES.json"), JSON.stringify(sources, null, 2));
 await Bun.write(
 	join(stage, "source/README.txt"),
-	"Cutsy ffmpeg 8.0.1 GPLv3 distribution. Exact source archives, installed Homebrew formula build recipes for dynamic dependencies, configure output and config.h are included here. macOS system libraries are supplied by the OS. The binaries were relocated to @loader_path and ad-hoc signed by scripts/bundle-ffmpeg.ts in the Cutsy source. No nonfree flags. Build ffmpeg with --enable-gpl --enable-version3 --enable-libass --enable-libx264 --enable-videotoolbox --enable-audiotoolbox --enable-openssl --disable-doc --disable-debug --disable-ffplay --disable-shared --enable-static. Dependency .rb recipes contain the corresponding source build instructions and patches.\n",
+	"Cutsy ffmpeg 8.0.1 GPLv3 distribution. GPL dependency source archives, permissive dependency source pins, installed Homebrew formula build recipes for dynamic dependencies, configure output and config.h are included here. macOS system libraries are supplied by the OS. The binaries were relocated to @loader_path and ad-hoc signed by scripts/bundle-ffmpeg.ts in the Cutsy source. No nonfree flags. Build ffmpeg with --enable-gpl --enable-version3 --enable-libass --enable-libx264 --enable-libdav1d --enable-libzimg --enable-videotoolbox --enable-audiotoolbox --enable-openssl --disable-doc --disable-debug --disable-ffplay --disable-shared --enable-static. Dependency .rb recipes contain the corresponding source build instructions and patches.\n",
 );
 mkdirSync("assets/tools", { recursive: true });
-const archive = "assets/tools/ffmpeg-8.0.1-macos-arm64.tar.gz";
+const destination = "assets/tools/ffmpeg-8.0.1-macos-arm64.tar.gz";
+const archive = destination + ".candidate";
 await run([
 	"/usr/bin/tar",
 	"-czf",
@@ -142,7 +173,7 @@ const hash = createHash("sha256")
 	.digest("hex");
 const manifest = (await Bun.file("assets/tool-manifest.json").json()) as Artifact[];
 const common = {
-	version: "8.0.1-cutsy-1",
+	version: "8.0.1-cutsy-2",
 	url: "bundle:ffmpeg-8.0.1-macos-arm64.tar.gz",
 	sha256: hash,
 	archive: "tar.gz" as const,
@@ -155,6 +186,29 @@ for (const id of ["ffmpeg", "ffprobe"]) {
 	if (index < 0) manifest.unshift(artifact);
 	else manifest[index] = artifact;
 }
+// The previous bundle survives until native validation and candidate creation finish.
+const testSource = process.env.CUTSY_FFMPEG_TEST_SOURCE;
+if (!testSource)
+	throw new Error(
+		"Set CUTSY_FFMPEG_TEST_SOURCE to the retained AV1 fixture before publishing",
+	);
+await run([join(stage, "bin/ffprobe"), "-v", "error", "-show_streams", testSource]);
+await run([
+	join(stage, "bin/ffmpeg"),
+	"-v",
+	"error",
+	"-ss",
+	"30",
+	"-i",
+	testSource,
+	"-t",
+	"10",
+	"-f",
+	"null",
+	"-",
+]);
+if (existsSync(destination)) copyFileSync(destination, destination + ".previous");
+renameSync(archive, destination);
 await Bun.write("assets/tool-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 console.log(
 	JSON.stringify({

@@ -111,7 +111,7 @@ export class Store {
 			state: "queued",
 			stage: "Waiting",
 			progress: 0,
-			checkpoint: {},
+			checkpoint: { campaignKey: options.campaignId ?? "" },
 			error: null,
 			createdAt: Date.now(),
 			updatedAt: Date.now(),

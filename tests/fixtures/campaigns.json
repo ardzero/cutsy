@@ -1,0 +1,47 @@
+{
+  "id": "12345678-1234-1234-1234-123456789abc",
+  "html": "<script>self.__next_f.push([1,\"{\\\"campaigns\\\":[{\\\"id\\\":\\\"12345678-1234-1234-1234-123456789abc\\\",\\\"title\\\":\\\"Test $$ prize\\\",\\\"type\\\":\\\"cpm\\\",\\\"payoutSortRaw\\\":\\\"2.55\\\",\\\"platforms\\\":[\\\"youtube\\\",\\\"invalid\\\"],\\\"thumbnail\\\":\\\"https://crusercontent.com/cover.png\\\",\\\"creatorCountRaw\\\":\\\"12\\\",\\\"launchedAtMs\\\":1796126400000},{\\\"id\\\":\\\"12345678-1234-1234-1234-123456789abc\\\",\\\"title\\\":\\\"Test $$ prize\\\",\\\"type\\\":\\\"cpm\\\",\\\"payoutSortRaw\\\":\\\"2.55\\\",\\\"platforms\\\":[\\\"youtube\\\",\\\"invalid\\\"],\\\"thumbnail\\\":\\\"https://crusercontent.com/cover.png\\\",\\\"creatorCountRaw\\\":\\\"12\\\",\\\"launchedAtMs\\\":1796126400000}],\\\"queries\\\":[{\\\"queryKey\\\":[\\\"campaigns\\\",\\\"detail\\\",\\\"12345678-1234-1234-1234-123456789abc\\\"],\\\"state\\\":{\\\"data\\\":{\\\"name\\\":\\\"Campaign\\\",\\\"description\\\":\\\"$$100\\\\r\\\\n\\\\n\\\\nMore\\\",\\\"configuration\\\":{\\\"payoutModel\\\":[{\\\"platform\\\":\\\"youtube\\\",\\\"rateCents\\\":250,\\\"minPayoutCents\\\":1000}],\\\"requirement\\\":{\\\"preApproval\\\":true}},\\\"briefCounts\\\":{\\\"contentRules\\\":3,\\\"references\\\":2}}}}]}\"])</script>",
+  "rows": [
+    {
+      "id": "12345678-1234-1234-1234-123456789abc",
+      "title": "Test $ prize",
+      "brand": "",
+      "category": "",
+      "about": "",
+      "rate": 2.55,
+      "pool": false,
+      "budget": 0.0,
+      "spent": 0.0,
+      "left": 0.0,
+      "creators": 12,
+      "platforms": [
+        "YouTube"
+      ],
+      "verified": false,
+      "apply": false,
+      "launched": 1796126400.0,
+      "thumb": "/api/discover/img?u=https%3A%2F%2Fcrusercontent.com%2Fcover.png&w=640",
+      "logo": "",
+      "url": "https://contentrewards.com/c/campaigns/12345678-1234-1234-1234-123456789abc"
+    }
+  ],
+  "detail": {
+    "id": "12345678-1234-1234-1234-123456789abc",
+    "title": "Campaign",
+    "brief": "$100\n\nMore",
+    "payouts": [
+      {
+        "platform": "YouTube",
+        "rate": 2.5,
+        "min": 10.0,
+        "max": 0.0
+      }
+    ],
+    "rules": 3,
+    "requirements": 0,
+    "files": 2,
+    "approval": true,
+    "url": "https://contentrewards.com/c/campaigns/12345678-1234-1234-1234-123456789abc",
+    "source": "Content Rewards"
+  }
+}

@@ -51,13 +51,7 @@ try {
 		job = store.createJob(
 			process.env.CUTSY_VERIFY_VARIED_SOURCE ?? join(root, "synthetic-speech.mp4"),
 			"file",
-			optionsSchema.parse({
-				minLength: process.env.CUTSY_VERIFY_VARIED_SOURCE ? 20 : 5,
-				maxLength: process.env.CUTSY_VERIFY_VARIED_SOURCE ? 45 : 12,
-				maxClips: 1,
-				force: false,
-				captionLanguage: "es",
-			}),
+			optionsSchema.parse({}),
 			"Openly licensed repeated speech verification",
 		);
 	}

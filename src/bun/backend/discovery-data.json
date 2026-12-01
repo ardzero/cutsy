@@ -1,0 +1,322 @@
+{
+	"NOT_GAMING": [
+		"always on",
+		"animals, aquariums, and zoos",
+		"art",
+		"asmr",
+		"beauty & body art",
+		"co-working & studying",
+		"crypto",
+		"dj",
+		"djs",
+		"fitness & health",
+		"food & drink",
+		"irl",
+		"just chatting",
+		"makers & crafting",
+		"music",
+		"politics",
+		"pools, hot tubs, and beaches",
+		"science & technology",
+		"slots",
+		"software and game development",
+		"special events",
+		"sports",
+		"talk shows & podcasts",
+		"travel & outdoors",
+		"virtual casino",
+		"watch parties"
+	],
+	"LANGS": {
+		"en": "English",
+		"es": "Spanish",
+		"pt": "Portuguese",
+		"de": "German",
+		"fr": "French",
+		"ru": "Russian",
+		"ja": "Japanese",
+		"ko": "Korean",
+		"it": "Italian",
+		"tr": "Turkish",
+		"ar": "Arabic",
+		"hi": "Hindi",
+		"any": "Any language"
+	},
+	"FAMOUS": [
+		[
+			"Kai Cenat",
+			"celebs",
+			{
+				"twitch": "kaicenat"
+			}
+		],
+		[
+			"IShowSpeed",
+			"celebs",
+			{
+				"youtube": "@IShowSpeed",
+				"twitch": "ishowspeed"
+			}
+		],
+		[
+			"Adin Ross",
+			"celebs",
+			{
+				"kick": "adinross",
+				"twitch": "adinross"
+			}
+		],
+		[
+			"Marlon",
+			"celebs",
+			{
+				"twitch": "marlon"
+			}
+		],
+		[
+			"Fanum",
+			"celebs",
+			{
+				"twitch": "fanum"
+			}
+		],
+		[
+			"Duke Dennis",
+			"celebs",
+			{
+				"twitch": "duke"
+			}
+		],
+		[
+			"Agent 00",
+			"celebs",
+			{
+				"twitch": "agent00"
+			}
+		],
+		[
+			"PlaqueBoyMax",
+			"celebs",
+			{
+				"twitch": "plaqueboymax"
+			}
+		],
+		[
+			"Jynxzi",
+			"celebs",
+			{
+				"twitch": "jynxzi"
+			}
+		],
+		[
+			"Lacy",
+			"celebs",
+			{
+				"twitch": "lacy"
+			}
+		],
+		[
+			"Silky",
+			"celebs",
+			{
+				"twitch": "silky"
+			}
+		],
+		[
+			"JasonTheWeen",
+			"celebs",
+			{
+				"twitch": "jasontheween"
+			}
+		],
+		[
+			"RayAsianBoy",
+			"celebs",
+			{
+				"twitch": "rayasianboy"
+			}
+		],
+		[
+			"BruceDropEmOff",
+			"celebs",
+			{
+				"twitch": "brucedropemoff"
+			}
+		],
+		[
+			"DDG",
+			"celebs",
+			{
+				"twitch": "ddg"
+			}
+		],
+		[
+			"StableRonaldo",
+			"celebs",
+			{
+				"twitch": "stableronaldo"
+			}
+		],
+		[
+			"CaseOh",
+			"celebs",
+			{
+				"twitch": "caseoh_"
+			}
+		],
+		[
+			"N3on",
+			"celebs",
+			{
+				"kick": "n3on",
+				"twitch": "n3on"
+			}
+		],
+		[
+			"xQc",
+			"chatting",
+			{
+				"kick": "xqc",
+				"twitch": "xqc"
+			}
+		],
+		[
+			"HasanAbi",
+			"chatting",
+			{
+				"twitch": "hasanabi"
+			}
+		],
+		[
+			"Asmongold",
+			"chatting",
+			{
+				"twitch": "zackrawrr"
+			}
+		],
+		[
+			"Pokimane",
+			"chatting",
+			{
+				"twitch": "pokimane"
+			}
+		],
+		[
+			"Emiru",
+			"chatting",
+			{
+				"twitch": "emiru"
+			}
+		],
+		[
+			"Mizkif",
+			"chatting",
+			{
+				"twitch": "mizkif"
+			}
+		],
+		[
+			"Sykkuno",
+			"chatting",
+			{
+				"twitch": "sykkuno"
+			}
+		],
+		[
+			"ExtraEmily",
+			"chatting",
+			{
+				"twitch": "extraemily"
+			}
+		],
+		[
+			"Ninja",
+			"gaming",
+			{
+				"twitch": "ninja"
+			}
+		],
+		[
+			"Tfue",
+			"gaming",
+			{
+				"twitch": "tfue"
+			}
+		],
+		[
+			"shroud",
+			"gaming",
+			{
+				"twitch": "shroud"
+			}
+		],
+		[
+			"summit1g",
+			"gaming",
+			{
+				"twitch": "summit1g"
+			}
+		],
+		[
+			"TimTheTatman",
+			"gaming",
+			{
+				"twitch": "timthetatman"
+			}
+		],
+		[
+			"NICKMERCS",
+			"gaming",
+			{
+				"twitch": "nickmercs"
+			}
+		],
+		[
+			"Clix",
+			"gaming",
+			{
+				"twitch": "clix"
+			}
+		],
+		[
+			"Bugha",
+			"gaming",
+			{
+				"twitch": "bugha"
+			}
+		],
+		[
+			"TenZ",
+			"gaming",
+			{
+				"twitch": "tenz"
+			}
+		],
+		[
+			"Tarik",
+			"gaming",
+			{
+				"twitch": "tarik"
+			}
+		],
+		[
+			"Quackity",
+			"gaming",
+			{
+				"twitch": "quackity"
+			}
+		],
+		[
+			"moistcr1tikal",
+			"gaming",
+			{
+				"twitch": "moistcr1tikal"
+			}
+		]
+	],
+	"GROUPS": {
+		"celebs": "Streamer celebs",
+		"chatting": "Just chatting",
+		"gaming": "Gaming"
+	}
+}

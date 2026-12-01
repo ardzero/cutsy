@@ -87,10 +87,15 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 	handlers: {
 		requests: {
 			snapshot: () => service.snapshot(),
+			campaign: (params) => service.campaign(params),
+			creator: (params) => service.creator(params),
+			discovery: (params) => service.discovery(params),
+			profile: (params) => service.profile(params),
 			jobs: (params) =>
 				publicResult(service.jobs.handle(params)) as import("../shared/jobs").JobResponse,
 			maintenance: (params) => service.maintenance.handle(params),
 			videoAnalysis: (params) => service.videoAnalysis(params),
+ clipDescription: (params) => service.clipDescription(params),
 			templateCatalog: async () => ({
 				...service.templates.all(),
 				sample_cam: await service.styleSample.sampleCam(),
@@ -229,6 +234,8 @@ const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")],
 	stderr: "inherit",
 });
 service.maintenance.alertRuntime.start();
+service.profiles.start(store);
+service.discover.start();
 // The embedded release URL is build-time configuration, never an arbitrary UI URL.
 let configuredReleaseURL = process.env.CUTSY_RELEASE_URL ?? "";
 try {
@@ -271,6 +278,8 @@ async function shutdown(): Promise<void> {
 	shuttingDown = true;
 	clearInterval(changes);
 	service.maintenance.alertRuntime.stop();
+	service.profiles.stop();
+	service.discover.stop();
 	service.maintenance.updates.native?.stop();
 	stopVerification();
 	worker.kill("SIGTERM");
@@ -285,6 +294,8 @@ Electrobun.events.on("before-quit", (event) => {
 		shuttingDown = true;
 		clearInterval(changes);
 		service.maintenance.alertRuntime.stop();
+		service.profiles.stop();
+		service.discover.stop();
 		service.maintenance.updates.native?.stop();
 		stopVerification();
 		worker.kill("SIGTERM");
@@ -295,4 +306,8 @@ Electrobun.events.on("before-quit", (event) => {
 });
 process.on("SIGTERM", () => void shutdown());
 
-process.on("exit", () => service.maintenance.alertRuntime.stop());
+process.on("exit", () => {
+	service.maintenance.alertRuntime.stop();
+	service.profiles.stop();
+	service.discover.stop();
+});

@@ -25,3 +25,9 @@ test("proofreading preserves slot timing, joins and rewrite limits from upstream
 		).toEqual(item.output);
 	}
 });
+
+test("proofreading recognizes Unicode decimal digits like the reference", async () => {
+	const { default: fixtures } = await import("./fixtures/proofread-unicode.json");
+	for (const fixture of fixtures)
+		expect(applyProofread(fixture.words, fixture.answer)).toEqual(fixture.output);
+});

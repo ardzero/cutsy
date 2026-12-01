@@ -195,6 +195,12 @@ export const importPreviewSchema = z.object({
 export type ImportPreview = z.infer<typeof importPreviewSchema>;
 export const actionSchema = z.discriminatedUnion("type", [
 	z.object({
+		type: z.literal("batchDelete"),
+		jobIds: z.array(z.string()).max(300).default([]),
+		clipIds: z.array(z.string()).max(300).default([]),
+	}),
+	z.object({ type: z.literal("exportClips"), ids: z.array(z.string()).min(1).max(300) }),
+	z.object({
 		type: z.literal("templateAdd"),
 		name: z.string(),
 		look: z.unknown().transform(cleanLook),
@@ -272,6 +278,7 @@ export const actionSchema = z.discriminatedUnion("type", [
 		start: z.number().nonnegative(),
 		end: z.number().positive(),
 	}),
+	z.object({ type: z.literal("removeTool"), id: z.string() }),
 	z.object({ type: z.literal("saveEntity"), entity: entityInput }),
 	z.object({ type: z.literal("deleteEntity"), id: z.string() }),
 	z.object({

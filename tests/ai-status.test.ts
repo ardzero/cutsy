@@ -155,3 +155,54 @@ test("normal generation records actionable failure and clears it on a valid answ
 		f.close();
 	}
 });
+
+test("pre-start check rejects missing setup and probes only a recent problem", async () => {
+	const f = fixture((async () => {
+		throw new Error("no network");
+	}) as typeof fetch);
+	try {
+		let probes = 0;
+		f.ai.test = async () => {
+			probes++;
+			return { ok: true } as never;
+		};
+		await f.ai.requireReady();
+		expect(probes).toBe(0);
+		f.ai.noteProblem(new Error("HTTP 503 busy"));
+		await f.ai.requireReady();
+		expect(probes).toBe(1);
+		f.ai.ready = async () => false;
+		await expect(f.ai.requireReady()).rejects.toThrow("Add an AI key");
+		expect(probes).toBe(1);
+	} finally {
+		f.close();
+	}
+});
+
+test("provider refusal queues one local and remote alert per half hour", async () => {
+	const f = fixture(
+		(async () => new Response("refused", { status: 401 })) as typeof fetch,
+	);
+	try {
+		for (let i = 0; i < 2; i++)
+			await expect(
+				f.ai.generate("test", z.array(z.string()), "Fixture"),
+			).rejects.toThrow();
+		expect(
+			f.store.db
+				.query<{ n: number }, []>(
+					"SELECT count(*) AS n FROM notices WHERE kind='ai-provider'",
+				)
+				.get()!.n,
+		).toBe(1);
+		expect(
+			f.store.db
+				.query<{ n: number }, []>(
+					"SELECT count(*) AS n FROM alert_outbox WHERE state='pending'",
+				)
+				.get()!.n,
+		).toBe(1);
+	} finally {
+		f.close();
+	}
+});

@@ -29,9 +29,10 @@ function fixture() {
 		},
 	};
 }
-test("native file imports enter the durable queue", async () => {
+test("native file imports enter the durable queue with AI configured", async () => {
 	const f = fixture();
 	try {
+		f.service.ai.ready = async () => true;
 		const result = await f.service.action({
 			type: "importFiles",
 			options: optionsSchema.parse({}),
@@ -141,6 +142,21 @@ test("clip removal rejects active rendering and keeps posting history", async ()
 		});
 		expect((await f.service.action({ type: "deleteClip", id: clip.id })).ok).toBe(false);
 		expect(f.store.clip(clip.id)).toBeDefined();
+	} finally {
+		f.close();
+	}
+});
+
+test("imports never queue when the AI setup preflight fails", async () => {
+	const f = fixture();
+	try {
+		f.service.ai.ready = async () => false;
+		const result = await f.service.action({
+			type: "importFiles",
+			options: optionsSchema.parse({}),
+		});
+		expect(result.ok).toBe(false);
+		expect(f.store.jobs()).toHaveLength(0);
 	} finally {
 		f.close();
 	}

@@ -1,3 +1,4 @@
+import { roundDecimal as round } from "./round";
 // Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import type { Word } from "../../../shared/model";
 export interface CaptionLine {
@@ -114,7 +115,4 @@ function nearest(values: number[], target: number): number {
 	return values.reduce((best, value) =>
 		Math.abs(value - target) < Math.abs(best - target) ? value : best,
 	);
-}
-function round(value: number) {
-	return Math.round((value + Number.EPSILON) * 100) / 100;
 }

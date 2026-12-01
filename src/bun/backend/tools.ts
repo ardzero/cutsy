@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
 	createReadStream,
+	readdirSync,
 	createWriteStream,
 	existsSync,
 	mkdirSync,
@@ -51,13 +52,57 @@ export async function sha256(path: string): Promise<string> {
 	for await (const bytes of createReadStream(path)) hash.update(bytes);
 	return hash.digest("hex");
 }
+const installingArtifacts = new Set<string>();
 export class Tools {
-	private installing = new Set<string>();
 	constructor(
 		readonly store: Store,
 		readonly artifacts: Artifact[],
 		private readonly rename = renameSync,
+		private readonly write: typeof Bun.write = Bun.write,
 	) {}
+
+	private lock(id: string): () => void {
+		this.artifact(id);
+		const folder = join(this.store.root, "tools");
+		mkdirSync(folder, { recursive: true });
+		const lock = join(folder, `${id}.lock`);
+		try {
+			mkdirSync(lock);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "EEXIST")
+				throw new Error(`${id} is already installing or in use`);
+			throw error;
+		}
+		return () => rmSync(lock, { recursive: true, force: true });
+	}
+	use(id: string): () => void {
+		const release = this.lock(id);
+		const lease = join(this.store.root, "tools", `${id}.use-${crypto.randomUUID()}`);
+		try {
+			this.path(id);
+			mkdirSync(lease);
+		} finally {
+			release();
+		}
+		return () => rmSync(lease, { recursive: true, force: true });
+	}
+	remove(id: string): void {
+		const release = this.lock(id);
+		try {
+			this.assertUnused(id);
+			rmSync(join(this.store.root, "tools", id), { recursive: true, force: true });
+		} finally {
+			release();
+		}
+	}
+	private assertUnused(id: string): void {
+		if (
+			readdirSync(join(this.store.root, "tools")).some((name) =>
+				name.startsWith(`${id}.use-`),
+			)
+		)
+			throw new Error(`${id} is in use`);
+	}
 	private artifact(id: string): Artifact {
 		const artifact = this.artifacts.find((item) => item.id === id);
 		if (!artifact || !/^[a-f0-9]{64}$/.test(artifact.sha256))
@@ -70,10 +115,19 @@ export class Tools {
 		const siblings = this.artifacts.filter((item) => item.sha256 === artifact.sha256);
 		const path = siblings
 			.map((item) => join(this.store.root, "tools", item.id, artifact.entry))
-			.find(existsSync);
+			.find((candidate) => this.complete(artifact, candidate));
 		if (!path) throw new Error(`Install ${id} in first-run setup`);
 		return path;
 	}
+	private complete(artifact: Artifact, entry: string): boolean {
+		if (!existsSync(entry) || !statSync(entry).isFile()) return false;
+		if (!artifact.id.startsWith("speech-")) return true;
+		return ["encoder", "decoder", "joiner"].every((name) => {
+			const path = join(dirname(entry), `${name}.int8.onnx`);
+			return existsSync(path) && statSync(path).isFile() && statSync(path).size > 0;
+		});
+	}
+
 	status(): Record<string, boolean> {
 		return Object.fromEntries(
 			this.artifacts.map((artifact) => {
@@ -130,7 +184,7 @@ export class Tools {
 					throw new Error("Server returned an inconsistent partial download");
 			}
 		} else size = 0;
-		await Bun.write(
+		await this.write(
 			metadataPath,
 			JSON.stringify({ url: artifact.url, etag: response.headers.get("etag") ?? "" }),
 		);
@@ -163,7 +217,7 @@ export class Tools {
 		mkdirSync(stage, { recursive: true });
 		if (artifact.archive === "raw") {
 			mkdirSync(join(stage, artifact.entry, ".."), { recursive: true });
-			await Bun.write(join(stage, artifact.entry), Bun.file(part));
+			await this.write(join(stage, artifact.entry), Bun.file(part));
 			return;
 		}
 		const zipped = artifact.archive === "zip";
@@ -206,31 +260,42 @@ export class Tools {
 		signal?: AbortSignal,
 		onProgress?: (bytes: number, total: number) => void,
 	): Promise<void> {
-		if (this.installing.has(id)) throw new Error(`${id} is already installing`);
+		const installKey = resolve(this.store.root, "tools", id);
+		if (installingArtifacts.has(installKey))
+			throw new Error(`${id} is already installing`);
 		const artifact = this.artifact(id);
 		const destination = join(this.store.root, "tools", id);
 		const stage = destination + ".installing";
 		const part = join(this.store.root, "tmp", `${id}.part`);
-		this.installing.add(id);
+		const release = this.lock(id);
+		installingArtifacts.add(installKey);
 		try {
 			signal?.throwIfAborted();
+			this.assertUnused(id);
 			if (!existsSync(destination) && existsSync(destination + ".previous"))
 				this.rename(destination + ".previous", destination);
 			await this.download(artifact, part, signal, onProgress);
 			rmSync(stage, { recursive: true, force: true });
 			await this.extract(artifact, part, stage, signal);
 			const executable = resolve(stage, artifact.entry);
-			if (!executable.startsWith(resolve(stage) + sep) || !existsSync(executable))
+			if (
+				!executable.startsWith(resolve(stage) + sep) ||
+				!this.complete(artifact, executable)
+			)
 				throw new Error(`Expected ${id} entry missing`);
 			await run(["/bin/chmod", "+x", executable], { signal });
-			await Bun.write(join(stage, "artifact.json"), JSON.stringify(artifact, null, 2));
+			await this.write(join(stage, "artifact.json"), JSON.stringify(artifact, null, 2));
 			signal?.throwIfAborted();
 			this.promote(stage, destination);
 			rmSync(part, { force: true });
 			rmSync(part + ".json", { force: true });
 		} finally {
-			this.installing.delete(id);
-			rmSync(stage, { recursive: true, force: true });
+			try {
+				rmSync(stage, { recursive: true, force: true });
+			} finally {
+				installingArtifacts.delete(installKey);
+				release();
+			}
 		}
 	}
 }

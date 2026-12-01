@@ -1,4 +1,18 @@
 import { verificationLiveSource } from "./live/verification";
+import { describeClip } from "./brain/description";
+import { friendly } from "./safe";
+import { ProviderRequests } from "./provider-requests";
+import { creatorRequestSchema, type CreatorResult } from "../../shared/creators";
+import { discoverRequestSchema, type DiscoverResult } from "../../shared/discover";
+import { campaignRequestSchema, type CampaignResult } from "../../shared/campaigns";
+import { CreatorRoutes } from "./creator-routes";
+import { Artwork } from "./artwork";
+import { ProfileMetadata } from "./profile-metadata";
+import { Campaigns } from "./campaigns";
+import { Creators } from "./creators";
+import { Discover } from "./discover";
+import { Profiles } from "./profiles";
+import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
 import { publicClip, publicJob, publicResult } from "./job-public";
 import { deleteJobFiles } from "./job-delete";
 import { Jobs } from "./jobs";
@@ -31,9 +45,61 @@ export interface NativeServices {
 	openPath(path: string): void;
 }
 export class AppService {
+	readonly requests = new ProviderRequests();
+	async creator(raw: unknown): Promise<CreatorResult> {
+		const input = creatorRequestSchema.parse(raw);
+		if (["follow", "brandLogo", "logo", "cameraFind"].includes(input.action))
+			this.requests.check(`creator:${input.action}`, 20, 600000);
+		if (["update", "addCampaign", "editCampaign"].includes(input.action))
+			this.requests.check(`creator:${input.action}`, 60, 600000);
+		if (input.action === "delete") this.requests.check("creator:delete", 30, 600000);
+		return this.creatorRoutes.handle(input);
+	}
+	async discovery(raw: unknown): Promise<DiscoverResult> {
+		const input = discoverRequestSchema.parse(raw);
+		if (input.action !== "image" && input.action !== "catalog")
+			this.requests.check(
+				input.action === "search" ? "search" : "discover",
+				input.action === "search" ? 30 : 40,
+				60000,
+			);
+		return input.action === "search"
+			? this.requests.lookup(() => this.discover.handle(input))
+			: this.discover.handle(input);
+	}
+	async campaign(raw: unknown): Promise<CampaignResult> {
+		const input = campaignRequestSchema.parse(raw);
+		if (input.action === "list" || input.action === "detail")
+			this.requests.check(
+				`campaign:${input.action}`,
+				input.action === "list" ? 30 : 60,
+				60000,
+			);
+		return this.campaigns.handle(input);
+	}
+	readonly creatorRoutes: CreatorRoutes;
+	readonly creators: Creators;
+	readonly profiles: Profiles;
+	readonly discover: Discover;
+	readonly campaigns: Campaigns;
+	async profile(raw: unknown): Promise<ProfileResult> {
+		const request = profileRequestSchema.parse(raw);
+		if (request.action === "preview") {
+			this.requests.check("preview", 12, 60000);
+			return this.requests.lookup(() => this.profiles.handle(request));
+		}
+		if (request.action === "avatar")
+			return this.profiles.avatar(this.store, request.creatorId, request.platform);
+		return request.action === "refresh"
+			? this.profiles.refresh(this.store, request.creatorId, request.force)
+			: this.profiles.handle(request);
+	}
 	readonly jobs: Jobs;
 	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
+	clipDescription(raw: import("../../shared/clip-description").ClipDescriptionRequest) {
+		return describeClip(this.ai, raw, new AbortController().signal);
+	}
 	readonly templates: Templates;
 	readonly styleSample: StyleSample;
 	readonly imports: ImportDrafts;
@@ -42,9 +108,30 @@ export class AppService {
 		readonly tools: Tools,
 		readonly native: NativeServices,
 	) {
+		const metadata = new ProfileMetadata(tools);
+		this.profiles = new Profiles(
+			undefined,
+			(url) => metadata.read(url),
+			Date.now,
+			(url) => metadata.read(url, true),
+		);
+		const artwork = new Artwork(tools);
+		this.discover = new Discover(this.profiles, artwork.shrink.bind(artwork));
+		this.campaigns = new Campaigns(this.discover);
 		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);
+		this.creators = new Creators(store, tools);
+		this.creatorRoutes = new CreatorRoutes(
+			store,
+			this.creators,
+			this.profiles,
+			this.campaigns,
+			async (id) => {
+				const result = await this.action({ type: "deleteJob", id });
+				if (!result.ok) throw Error(result.error);
+			},
+		);
 		this.jobs = new Jobs(store, this.templates);
 		this.styleSample = new StyleSample(tools);
 		const media = new Media(tools);
@@ -148,7 +235,7 @@ export class AppService {
 				parsed.options = this.jobs.options((input as { options: unknown }).options);
 			return { ok: true, data: publicResult(await this.perform(parsed)) };
 		} catch (error) {
-			return { ok: false, error: error instanceof Error ? error.message : String(error) };
+			return { ok: false, error: friendly(error) };
 		}
 	}
 	private async perform(action: Action): Promise<unknown> {
@@ -172,6 +259,33 @@ export class AppService {
 			action.options.style = { ...action.options.style, look: selected.look };
 		}
 		switch (action.type) {
+			case "batchDelete": {
+				const results: { id: string; error?: string }[] = [];
+				for (const [type, ids] of [
+					["deleteClip", action.clipIds],
+					["deleteJob", action.jobIds],
+				] as const) {
+					for (const id of new Set(ids)) {
+						const result = await this.action({ type, id });
+						results.push({ id, ...(!result.ok ? { error: result.error } : {}) });
+					}
+				}
+				return results;
+			}
+			case "exportClips": {
+				const clips = [...new Set(action.ids)].map((id) => this.requireClip(id));
+				if (clips.some((clip) => !clip.file || !existsSync(clip.file)))
+					throw Error("Render all selected clips first");
+				const folder = await this.native.pickFolder();
+				if (!folder) return;
+				const targets = clips.map((clip) =>
+					join(folder, `Cutsy-${clip.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.mp4`),
+				);
+				if (targets.some(existsSync))
+					throw Error("An export already exists. Choose another folder.");
+				clips.forEach((clip, index) => copyFileSync(clip.file!, targets[index]!));
+				return targets;
+			}
 			case "templatePreview": {
 				const sample = await this.styleSample.sample();
 				const folder = join(this.store.root, "style-previews");
@@ -244,15 +358,18 @@ export class AppService {
 			case "previewImportUrl":
 				return this.imports.preview(action.url);
 			case "importBatch":
+				await this.ai.requireReady();
 				return this.imports.queue(action.fileIds, action.urls, action.options);
 
 			case "importFiles": {
+				await this.ai.requireReady();
 				const paths = await this.native.pickFiles();
 				return paths.map((path) =>
 					this.store.createJob(path, "file", action.options, basename(path)),
 				);
 			}
 			case "importUrl":
+				await this.ai.requireReady();
 				return this.store.createJob(
 					validateSourceUrl(action.url),
 					"url",
@@ -543,6 +660,14 @@ export class AppService {
 					throw new Error("That export already exists. Choose another folder.");
 				copyFileSync(clip.file, target);
 				return target;
+			}
+			case "removeTool": {
+				if (!action.id.startsWith("speech-"))
+					throw new Error("Only speech models can be removed");
+				if (this.store.jobs().some((job) => ["running", "queued"].includes(job.state)))
+					throw new Error("Tools are in use by pending jobs");
+				this.tools.remove(action.id);
+				return;
 			}
 			case "setupTools": {
 				for (const artifact of this.tools.artifacts) {

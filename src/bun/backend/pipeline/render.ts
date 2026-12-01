@@ -1,3 +1,4 @@
+import { Creators } from "../creators";
 import { writeClipMetadata } from "../clip-metadata";
 import type { Clip } from "../../../shared/model";
 import type { ClipStageContext } from "./clip-context";
@@ -34,7 +35,18 @@ export const renderClip = async (
 					})),
 				}
 			: clip;
-		const file = await stage.renderer.render(source, local, folder, signal, onProgress);
+		const job = stage.store.job(clip.jobId);
+		const key = String(
+			job?.checkpoint.campaignKey ?? job?.options.campaignId ?? "",
+		).replace(/^campaign-/, "");
+		const file = await stage.renderer.render(
+			source,
+			local,
+			folder,
+			signal,
+			onProgress,
+			new Creators(stage.store).clipExtras(key),
+		);
 		const current = stage.store.clip(clip.id);
 		if (current && current.revision === revision) {
 			stage.store.saveClip({

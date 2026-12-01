@@ -1,3 +1,4 @@
+import { roundDecimal } from "./brain/round";
 // Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import { z } from "zod";
 import prompts from "../../../assets/reference-prompts.json";
@@ -39,7 +40,7 @@ function formattedLines(lines: CaptionLine[]): string {
 	return lines
 		.map(
 			(line) =>
-				`[${line.s.toFixed(1)}] ${line.loud ? "(LOUD) " : ""}${line.chat ? "(CHAT) " : ""}${safeText(line.text, 2000)}`,
+				`[${roundDecimal(line.s, 1).toFixed(1)}] ${line.loud ? "(LOUD) " : ""}${line.chat ? "(CHAT) " : ""}${safeText(line.text, 2000)}`,
 		)
 		.join("\n");
 }

@@ -192,3 +192,17 @@ Source: https://github.com/TechStark/opencv-js and https://github.com/opencv/ope
 The unmodified runtime and embedded WebAssembly are pinned by bun.lock integrity.
 License text is shipped in assets/licenses/opencv.txt. Used for grayscale, Canny
 edges and resizing in the backend; no network, browser or Python is required.
+
+## FFmpeg decoder and tone-mapping dependencies
+
+FFmpeg 8.0.1 (GPL-3.0-or-later) source SHA-256: `05ee0b03119b45c0bdb4df654b96802e909e0a752f72e4fe3794f487229e5a41`.
+
+dav1d 1.5.4: BSD-2-Clause. Source: https://code.videolan.org/videolan/dav1d/-/archive/1.5.4/dav1d-1.5.4.tar.bz2
+Source SHA-256: `2abfb0c89212e6e4733a54e0ae509ec00a5b845a6360946f918806e14aedb011`.
+The bundled `source/dav1d/COPYING` retains its complete copyright and license notices. FFmpeg uses libdav1d for AV1, and its built-in VP9 and HEVC decoders.
+
+zimg 3.0.6: WTFPL. Source: https://github.com/sekrit-twc/zimg/archive/refs/tags/release-3.0.6.tar.gz
+Source SHA-256: `be89390f13a5c9b2388ce0f44a5e89364a20c1c57ce46d382b1fcc3967057577`.
+The bundled `source/zimg/COPYING` retains its license. zscale linearizes PQ/HLG input and converts Hable tone-mapped output to BT.709.
+
+Permissive dependency source archives for dav1d, zimg, and OpenSSL 4 are not included. Their pinned source recipes and license notices are included. GPL/LGPL dependency source archives remain included in the bundle.

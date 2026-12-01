@@ -7,6 +7,15 @@ export interface Match {
 }
 export function matchingBlocks<T>(a: readonly T[], b: readonly T[]): Match[] {
 	const matches: Match[] = [];
+	// SequenceMatcher ignores frequent tokens as seeds in long passages, then
+	// extends the resulting anchors across those tokens.
+	const counts = new Map<T, number>();
+	for (const token of b) counts.set(token, (counts.get(token) ?? 0) + 1);
+	const popular = new Set(
+		[...counts]
+			.filter(([, count]) => b.length >= 200 && count > Math.floor(b.length / 100) + 1)
+			.map(([token]) => token),
+	);
 	function find(aStart: number, aEnd: number, bStart: number, bEnd: number) {
 		let bestA = aStart,
 			bestB = bStart,
@@ -15,7 +24,7 @@ export function matchingBlocks<T>(a: readonly T[], b: readonly T[]): Match[] {
 		for (let i = aStart; i < aEnd; i++) {
 			const current = new Map<number, number>();
 			for (let j = bStart; j < bEnd; j++)
-				if (a[i] === b[j]) {
+				if (a[i] === b[j] && !popular.has(b[j]!)) {
 					const length = (previous.get(j - 1) ?? 0) + 1;
 					current.set(j, length);
 					if (length > size) {
@@ -26,6 +35,17 @@ export function matchingBlocks<T>(a: readonly T[], b: readonly T[]): Match[] {
 				}
 			previous = current;
 		}
+		while (bestA > aStart && bestB > bStart && a[bestA - 1] === b[bestB - 1]) {
+			bestA--;
+			bestB--;
+			size++;
+		}
+		while (
+			bestA + size < aEnd &&
+			bestB + size < bEnd &&
+			a[bestA + size] === b[bestB + size]
+		)
+			size++;
 		if (!size) return;
 		find(aStart, bestA, bStart, bestB);
 		matches.push({ a: bestA, b: bestB, size });
