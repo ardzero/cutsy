@@ -151,3 +151,19 @@ for (const provider of ["gemini", "anthropic", "custom"] as Provider[]) {
 		}
 	});
 }
+
+test("audio requests cannot silently fall through to a text-only protocol", async () => {
+	const f = fixture("custom", () => {
+		throw new Error("Audio must not be sent");
+	});
+	try {
+		expect(await f.client.canHear()).toBe(false);
+		await expect(
+			f.client.generate("test", schema, "Audio", {
+				audio: { data: "fixture", mime: "audio/wav" },
+			}),
+		).rejects.toThrow("can't listen");
+	} finally {
+		f.close();
+	}
+});

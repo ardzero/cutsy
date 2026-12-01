@@ -30,6 +30,10 @@ export class AIClient {
 			(await Bun.secrets.get({ service: "com.ardzero.cutsy.ai", name: provider })) ?? ""
 		);
 	}
+	async canHear(): Promise<boolean> {
+		return this.config().provider === "gemini" && Boolean(await this.key());
+	}
+
 	async public() {
 		const c = this.config();
 		return { ...c, hasKey: Boolean(await this.key()) };
@@ -135,6 +139,9 @@ export class AIClient {
 			p = providers[c.provider];
 		if (!(await this.key()) && !["ollama", "lmstudio", "custom"].includes(c.provider))
 			throw new Error("Add an AI key in Settings before finding clips");
+		if (options.audio && p.wire !== "gemini")
+			throw new Error("The AI service in use can't listen to audio.");
+
 		const jsonSchema = z.toJSONSchema(schema, { unrepresentable: "any" });
 		const wrapped =
 			prompt +
