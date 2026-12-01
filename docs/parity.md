@@ -605,7 +605,7 @@ This is not live verified against Gemini. The fixture refuses to overwrite an ex
   with the exact upstream SHA; its native transducer loads. No representative
   Arabic speech accuracy test has run.
 - Live verified: Gemini `gemini-3.1-flash-lite`, 2026-12-01. The production
-  packaged app transcribed the openly licensed repeated Parakeet sample, picked
+  packaged app transcribed the openly licensed repeated Parakeet sample, used forced fallback picking for
   one clip, listened to it, and rendered it. Initial six network attempts:
   503, 400, 200 (picking), 400, 200 (listening), 400. Budget then stopped further
   requests. No quota/billing error occurred.
@@ -626,3 +626,29 @@ This is not live verified against Gemini. The fixture refuses to overwrite an ex
 - Temporary Gemini Keychain entry removed after both runs. Real key file left
   untouched; no key was copied into code, fixtures or the package. Test windows
   closed after verification.
+
+### 2026-12-01 normal picking live follow-up
+
+Live verified: Gemini `gemini-3.1-flash-lite`, normal `Video: finding clips` path,
+not forced fallback. Fresh packaged job `e119c23f-f49e-494b-bf15-54d81da0cf52`
+used 330.59 seconds of 48 distinct LibriSpeech utterances (CC-BY-4.0, OpenSLR12,
+Hugging Face dummy validation subset), with a synthetic test-pattern video.
+Exactly four HTTP 200 calls: normal picking, listening, proofreading, Spanish
+translation. One rendered clip spans 196.37–218.67 seconds. Start matches the
+196.38-second ground-truth utterance boundary. The humorous exchange about eating,
+sleeping and not working remains understandable, but the end includes the start
+of the next exchange. Heard captions omit "Kaliko" after "Not exactly, returned".
+This is a real quality limitation, not proof of consistently good boundaries.
+No further live calls are needed for this evidence; optional timing remains
+unverified. The temporary Keychain item was removed and the packaged app closed.
+
+Current reports: `/private/tmp/cutsy-production-check/live-gemini-report.json`,
+`live-ai-requests.json`, `varied-source-metadata.json`. The earlier caption-only
+resume is preserved as `live-gemini-caption-report.json` and
+`live-ai-caption-requests.json`. Ground truth and audio came from
+https://www.openslr.org/12 and
+https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy .
+
+Overlapping word intervals match frozen reference `_place` behavior: only start
+order and minimum duration are normalized; anchored end/start overlap is kept.
+A Python-generated overlap fixture now exercises that behavior in TS.

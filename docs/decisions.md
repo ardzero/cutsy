@@ -49,3 +49,12 @@ Google's HTTPS origin, disable redirects, allow at most six requests and latch
 closed after any quota/billing response. The runner restores configuration,
 removes its exact temporary Keychain value and closes its own packaged app.
 No real user media is sent. Dedicated AI word timing remains unimplemented.
+
+### 2026-12-01: overlapping word intervals follow the frozen reference
+
+reference `brain._place` only makes start times nondecreasing and enforces a 50 ms
+minimum duration. It deliberately retains overlapping anchored intervals; it
+never clamps a word end to the next start. The local `_words` 120 ms token tail
+can produce these overlaps. A Python-generated `_place` regression fixture with
+"I / don't / wish" overlapping intervals confirms the TS port matches. Keep this
+behavior rather than silently changing caption timing policy.

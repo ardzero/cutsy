@@ -22,6 +22,11 @@ const store = new Store(root);
 if (store.jobs().some((j) => j.state === "running" || j.state === "queued"))
 	throw new Error("Verification workspace has unfinished jobs");
 const previous = store.get("ai", {});
+if (
+	process.env.CUTSY_VERIFY_VARIED_SOURCE &&
+	!process.env.CUTSY_VERIFY_VARIED_SOURCE.startsWith(root + "/")
+)
+	throw new Error("Use an openly licensed fixture inside the isolated workspace");
 let installed = false;
 let app: ReturnType<typeof Bun.spawn> | undefined;
 let key = "";
@@ -44,13 +49,13 @@ try {
 		store.patchJob(job.id, { state: "queued", error: null });
 	} else {
 		job = store.createJob(
-			join(root, "synthetic-speech.mp4"),
+			process.env.CUTSY_VERIFY_VARIED_SOURCE ?? join(root, "synthetic-speech.mp4"),
 			"file",
 			optionsSchema.parse({
-				minLength: 5,
-				maxLength: 12,
+				minLength: process.env.CUTSY_VERIFY_VARIED_SOURCE ? 20 : 5,
+				maxLength: process.env.CUTSY_VERIFY_VARIED_SOURCE ? 45 : 12,
 				maxClips: 1,
-				force: true,
+				force: false,
 				captionLanguage: "es",
 			}),
 			"Openly licensed repeated speech verification",
