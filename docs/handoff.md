@@ -32,8 +32,9 @@
 - Verification: 83 backend tests, 12 UI tests and typecheck passed; stable package built.
 - Packaged fixture check passed attachments, cancel/retry, evening greeting, style creation.
 - Evidence directory and final process list are recorded below after the final check.
-- Final evidence: /private/tmp/cutsy-ui-review/run-BqsqSU/report.json and screen.png.
+- Final evidence: /private/tmp/cutsy-ui-review/run-KirmDW/report.json and screen.png.
 - Final run stopped marked native PIDs listed in report.json; survivors is empty.
 - Screenshot shows basic Styles list, not a faithful reference preview gallery.
 - Previous successful evidence: /private/tmp/cutsy-ui-review/run-knXtwL/.
 - Build warnings: optional icon source absent and existing large JS chunk.
+- Follow-up fixes: wrap narrow Styles actions; verifier creates its parent directory.

@@ -1,9 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { optionsSchema } from "../src/shared/model";
 import { Store } from "../src/bun/backend/store";
 
 // Each invocation owns its data, command queue, report server and native PIDs.
+mkdirSync("/private/tmp/cutsy-ui-review", { recursive: true });
 const directory = mkdtempSync("/private/tmp/cutsy-ui-review/run-");
 const root = `${directory}/data`;
 const readyPath = `${directory}/ready.json`;

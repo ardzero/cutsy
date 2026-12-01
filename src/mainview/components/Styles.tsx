@@ -182,7 +182,7 @@ export const Styles = ({
 								className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
 							>
 								<h2>{template.name}</h2>
-								<div className="flex gap-3">
+								<div className="flex flex-wrap gap-3">
 									<Button
 										className={buttonClass}
 										disabled={busy}
