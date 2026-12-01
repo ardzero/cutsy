@@ -1,3 +1,4 @@
+import { Discover } from "./discover";
 import { Profiles } from "./profiles";
 import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
 import { Maintenance } from "./maintenance";
@@ -30,6 +31,7 @@ export interface NativeServices {
 }
 export class AppService {
 	readonly profiles = new Profiles();
+	readonly discover = new Discover(this.profiles);
 	async profile(raw: unknown): Promise<ProfileResult> {
 		const request = profileRequestSchema.parse(raw);
 		return request.action === "refresh"

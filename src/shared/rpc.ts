@@ -4,6 +4,10 @@ import type { Action, ActionResult, Snapshot } from "./model";
 export type AppRPC = {
 	bun: RPCSchema<{
 		requests: {
+			discovery: {
+				params: import("./discover").DiscoverRequest;
+				response: import("./discover").DiscoverResult;
+			};
 			profile: {
 				params: import("./profiles").ProfileRequest;
 				response: import("./profiles").ProfileResult;
