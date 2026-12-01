@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { join } from "node:path";
 import { run } from "./process";
+import { PCMLevels } from "./brain/levels";
 import { obj } from "./ai";
 import type { Tools } from "./tools";
 
@@ -150,6 +151,33 @@ export class Media {
 			{ signal },
 		);
 	}
+	async loudness(source: string, signal: AbortSignal): Promise<number[]> {
+		const levels = new PCMLevels();
+		await run(
+			[
+				this.tools.path("ffmpeg"),
+				"-v",
+				"error",
+				"-i",
+				source,
+				"-vn",
+				"-ar",
+				"16000",
+				"-ac",
+				"1",
+				"-af",
+				"aresample=async=1:first_pts=0",
+				"-c:a",
+				"pcm_s16le",
+				"-f",
+				"s16le",
+				"pipe:1",
+			],
+			{ signal, onStdoutBytes: (bytes) => levels.push(bytes) },
+		);
+		return levels.result();
+	}
+
 	async thumbnail(
 		source: string,
 		destination: string,

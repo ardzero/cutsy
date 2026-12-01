@@ -8,6 +8,7 @@ export async function run(
 		timeout?: number;
 		log?: string;
 		onLine?: (line: string) => void;
+		onStdoutBytes?: (bytes: Uint8Array) => void;
 	} = {},
 ) {
 	options.signal?.throwIfAborted();
@@ -40,11 +41,15 @@ export async function run(
 	};
 	options.signal?.addEventListener("abort", kill, { once: true });
 	const timer = setTimeout(kill, options.timeout ?? 3600000);
-	const read = async (stream: ReadableStream<Uint8Array>) => {
+	const read = async (stream: ReadableStream<Uint8Array>, binary = false) => {
 		let out = "";
 		let pending = "";
 		const decoder = new TextDecoder();
 		for await (const b of stream) {
+			if (binary) {
+				options.onStdoutBytes!(b);
+				continue;
+			}
 			const text = decoder.decode(b, { stream: true });
 			if (fd !== undefined) writeSync(fd, text);
 			out = (out + text).slice(-2000000);
@@ -57,7 +62,7 @@ export async function run(
 	};
 	try {
 		const [stdout, stderr, code] = await Promise.all([
-			read(proc.stdout),
+			read(proc.stdout, Boolean(options.onStdoutBytes)),
 			read(proc.stderr),
 			proc.exited,
 		]);
@@ -68,6 +73,12 @@ export async function run(
 		if (code !== 0)
 			throw new Error(stderr.slice(-4000) || `${command[0]} exited ${code}`);
 		return { stdout, stderr };
+	} catch (error) {
+		if (proc.exitCode === null) {
+			kill();
+			await proc.exited;
+		}
+		throw error;
 	} finally {
 		clearTimeout(timer);
 		options.signal?.removeEventListener("abort", kill);

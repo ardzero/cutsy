@@ -51,7 +51,11 @@ export class Pipeline {
 		this.update(job, "Downloading video", 1);
 		const metadata = await this.media.metadata(job.source, signal);
 		job.title = metadata.title;
-		this.store.patchJob(job.id, { title: job.title });
+		this.store.patchJob(job.id, {
+			title: job.title,
+			checkpoint: { ...job.checkpoint, uploader: metadata.uploader },
+		});
+		job.checkpoint.uploader = metadata.uploader;
 		return this.media.download(job.source, folder, signal, (p) =>
 			this.update(job, "Downloading video", p * 0.18),
 		);
@@ -114,6 +118,8 @@ export class Pipeline {
 		if (!words.length)
 			throw new Error("No speech was found. Try another video or make a manual clip.");
 		if (!job.checkpoint.picked) {
+			this.update(job, "Measuring audio reactions", 55);
+			const loudness = await this.media.loudness(source, signal);
 			const picks = await findClips(
 				this.ai,
 				words,
@@ -122,6 +128,12 @@ export class Pipeline {
 				job.options,
 				signal,
 				job.id,
+				{
+					loudness,
+					uploader: String(job.checkpoint.uploader ?? ""),
+					onNote: (note) => this.update(job, "Finding moments", 60, { aiNote: note }),
+					log: (message) => this.store.event("AI window skipped", message),
+				},
 			);
 			this.store.db.transaction(() => {
 				for (const pick of picks) {
@@ -157,7 +169,14 @@ export class Pipeline {
 				`Rendering clip ${index + 1} of ${clips.length}`,
 				65 + (index / clips.length) * 34,
 			);
-			clip.words = await cleanCaptions(this.ai, clip.words, job.title, signal, job.id);
+			clip.words = await cleanCaptions(
+				this.ai,
+				clip.words,
+				job.title,
+				signal,
+				job.id,
+				job.options.language,
+			);
 			await this.renderClip(source, clip, folder, signal, (p) =>
 				this.update(
 					job,

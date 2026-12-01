@@ -14,6 +14,8 @@ await run([
 	"lavfi",
 	"-i",
 	"testsrc2=size=640x360:rate=24",
+	"-stream_loop",
+	"4",
 	"-i",
 	"/private/tmp/cutsy-native-probe/tools/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/test_wavs/0.wav",
 	"-shortest",
