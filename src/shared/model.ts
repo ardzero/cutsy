@@ -92,6 +92,7 @@ export interface Job {
 	updatedAt: number;
 }
 export interface Clip extends Pick {
+	draft?: Record<string, string | number>;
 	fixedDescription?: boolean;
 	script?: string;
 	facecam?: [number, number, number, number];

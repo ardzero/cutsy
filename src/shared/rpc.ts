@@ -4,6 +4,10 @@ import type { Action, ActionResult, Snapshot } from "./model";
 export type AppRPC = {
 	bun: RPCSchema<{
 		requests: {
+			jobs: {
+				params: import("./jobs").JobRequest;
+				response: import("./jobs").JobResponse;
+			};
 			snapshot: { params: undefined; response: Snapshot };
 			videoAnalysis: {
 				params: import("./analysis").AnalysisRequest;

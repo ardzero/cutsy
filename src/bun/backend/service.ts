@@ -1,3 +1,4 @@
+import { Jobs } from "./jobs";
 import { basename, join } from "node:path";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import {
@@ -26,6 +27,7 @@ export interface NativeServices {
 	openPath(path: string): void;
 }
 export class AppService {
+	readonly jobs: Jobs;
 	readonly ai: AIClient;
 	readonly templates: Templates;
 	readonly styleSample: StyleSample;
@@ -37,6 +39,7 @@ export class AppService {
 	) {
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);
+		this.jobs = new Jobs(store, this.templates);
 		this.styleSample = new StyleSample(tools);
 		const media = new Media(tools);
 		this.imports = new ImportDrafts(

@@ -1,0 +1,197 @@
+import { existsSync } from "node:fs";
+import {
+	jobRequestSchema,
+	type JobResponse,
+	type TextChanges,
+	type RenderChanges,
+} from "../../shared/jobs";
+import type { Clip, Word } from "../../shared/model";
+import type { Store } from "./store";
+import type { Templates } from "./templates";
+
+const wordTag = (value: unknown, limit: number) =>
+	Array.from(String(value).replace(/[^\p{L}\p{N}_]/gu, ""))
+		.slice(0, limit)
+		.join("");
+export const textTags = (value: TextChanges["hashtags"]): string[] => {
+	const raw = Array.isArray(value)
+		? value
+		: (value || "").replaceAll(",", " ").split(/\s+/u);
+	const out: string[] = [];
+	for (const item of raw) {
+		const tag = wordTag(item, 40);
+		if (tag && !out.some((old) => old.toLowerCase() === tag.toLowerCase())) out.push(tag);
+	}
+	return out.slice(0, 30);
+};
+export const cleanDraft = (
+	value: TextChanges["draft"],
+): Record<string, string | number> | undefined => {
+	const out: Record<string, string | number> = {};
+	if (!value) return;
+	for (const key of ["hook", "style", "layout", "template"]) {
+		if (key in value)
+			out[key] = Array.from(String(value[key]))
+				.slice(0, key === "hook" ? 60 : 20)
+				.join("");
+	}
+	for (const key of ["start", "end"]) {
+		if (!(key in value) || value[key] === null || typeof value[key] === "object")
+			continue;
+		const number = Number(value[key]);
+		if (Number.isFinite(number) && number >= 0) out[key] = Math.round(number * 100) / 100;
+	}
+	return Object.keys(out).length ? out : undefined;
+};
+export class Jobs {
+	constructor(
+		readonly store: Store,
+		readonly templates: Templates,
+	) {}
+	private clip(id: string) {
+		const clip = this.store.clip(id);
+		if (!clip) throw new Error("Clip not found");
+		return clip;
+	}
+	private enqueue(clip: Clip) {
+		const parent = this.store.job(clip.jobId);
+		if (!parent) throw new Error("Video not found");
+		const busy = this.store
+			.jobs()
+			.some(
+				(job) =>
+					job.kind === "render" &&
+					job.checkpoint.clipId === clip.id &&
+					["running", "queued"].includes(job.state),
+			);
+		if (busy || clip.state === "running" || ["running", "queued"].includes(parent.state))
+			throw new Error("Wait for the current work to finish");
+		this.store.saveClip(clip);
+		const job = this.store.createJob(
+			parent.source,
+			"render",
+			parent.options,
+			`Render: ${clip.title}`,
+		);
+		this.store.patchJob(job.id, { checkpoint: { clipId: clip.id } });
+	}
+	private change(clip: Clip, changes: RenderChanges): Clip {
+		const parent = this.store.job(clip.jobId)!;
+		const start = Math.round((changes.start ?? clip.start) * 100) / 100;
+		const end = Math.round((changes.end ?? clip.end) * 100) / 100;
+		if (end - start < 3 || end - start > 180)
+			throw new Error("A clip can be 3 to 180 seconds long");
+		const duration = Number(parent.checkpoint.duration);
+		if (!Number.isFinite(duration) || end > duration)
+			throw new Error("Clip extends past the source video");
+		const template = changes.templateId
+			? this.templates.get(changes.templateId)
+			: undefined;
+		if (changes.templateId && !template)
+			throw new Error("That style is no longer available");
+		const { templateId: ignored, ...fields } = changes;
+		const updated: Clip = {
+			...clip,
+			...fields,
+			start,
+			end,
+			revision: clip.revision + 1,
+			state: "queued",
+			error: null,
+		};
+		if (template) updated.style = { ...updated.style, look: template.look };
+		if (changes.hashtags) updated.hashtags = textTags(changes.hashtags);
+		delete updated.draft;
+		return updated;
+	}
+	restyle() {
+		this.store.db.transaction(() => {
+			for (const job of this.store.jobs()) {
+				if (job.kind === "render" || !["queued", "running"].includes(job.state)) continue;
+				const creator = job.options.creatorId
+					? this.store.entity(job.options.creatorId)
+					: undefined;
+				const picked = this.templates.pick(job.options.templateId, creator?.data);
+				job.options.style = { ...job.options.style, look: picked.look };
+				job.options.templateId = picked.id;
+				this.store.saveJob(job);
+				for (const clip of this.store.clips(job.id)) {
+					if (clip.state !== "queued") continue;
+					this.store.saveClip({ ...clip, style: { ...clip.style, look: picked.look } });
+				}
+			}
+		})();
+	}
+	handle(raw: unknown): JobResponse {
+		const request = jobRequestSchema.parse(raw);
+		if (request.type === "restyle") {
+			this.restyle();
+			return {};
+		}
+		if (request.type === "queue") {
+			const jobs = this.store
+				.jobs()
+				.filter((job) => job.kind !== "render" && job.kind !== "live");
+			const waiting = jobs
+				.filter((job) => job.state === "queued")
+				.sort((a, b) => a.createdAt - b.createdAt);
+			const running = jobs.filter((job) => job.state === "running").length;
+			return {
+				queue: {
+					busy: waiting.length + running,
+					waiting: waiting.length,
+					running,
+					ahead: Object.fromEntries(waiting.map((job, index) => [job.id, index])),
+				},
+			};
+		}
+		if (request.type === "sources")
+			return {
+				sourceJobIds: this.store
+					.jobs()
+					.filter(
+						(job) =>
+							job.options.creatorId === request.creatorId &&
+							typeof job.checkpoint.source === "string" &&
+							existsSync(job.checkpoint.source),
+					)
+					.slice(0, request.limit)
+					.map((job) => job.id),
+			};
+		const clip = this.clip(request.id);
+		if (request.type === "spoken") {
+			const words = this.store.get<Word[]>(`internal.transcript.${clip.jobId}`, []);
+			return {
+				spoken: words
+					.filter((word) => clip.start - 0.5 <= word.s && word.s <= clip.end + 0.5)
+					.map((word) => word.w)
+					.join(" "),
+			};
+		}
+		if (request.type === "text") {
+			const changes = request.changes;
+			if (changes.title !== undefined)
+				clip.title = Array.from(changes.title).slice(0, 100).join("");
+			if (changes.description !== undefined)
+				clip.description = Array.from(changes.description).slice(0, 2000).join("");
+			if (changes.hashtags !== undefined) clip.hashtags = textTags(changes.hashtags);
+			if (changes.draft !== undefined) clip.draft = cleanDraft(changes.draft);
+			this.store.saveClip(clip);
+			return { clip };
+		}
+		return this.store.db.transaction(() => {
+			const original =
+				request.type === "duplicate"
+					? {
+							...structuredClone(clip),
+							id: crypto.randomUUID(),
+							file: null,
+							renderedRevision: 0,
+						}
+					: clip;
+			const updated = this.change(original, request.changes);
+			this.enqueue(updated);
+			return { clip: updated };
+		})();
+	}
+}
