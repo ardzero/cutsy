@@ -591,3 +591,9 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 - The latest stable packaged worker passed real ASR on a 37-second repeated openly licensed speech fixture (one clip, 24 caption words, two fixture AI calls). `/private/tmp/cutsy-production-check/core-report.json`.
 - The packaged worker also passed a 2102-second synthetic tone/video and checkpointed transcript fixture: three AI windows, an intentionally failed middle window, two caption calls and two rendered clips. `/private/tmp/cutsy-production-check/long-core-report.json`. This deliberately bypasses long-form ASR and does not verify real AI picking quality.
 - P07/P08/P10/P11 remain pending. Their live scouting, audio listening, facecam, repair/alignment, translation and English-caption fallback functions are still listed as missing in the audit.
+
+### Packaged audio-listening fixture, 2026-12-01
+
+The stable app passed the complete Gemini-protocol audio branch against a loopback-only fixture: native excerpt extraction, re-transcription, one inline audio request, heard-caption persistence, passage proofreading and a rendered clip (23 words). Three fixture AI calls total. Evidence: `/private/tmp/cutsy-production-check/audio-fixture-report.json`.
+
+This is not live verified against Gemini. The fixture refuses to overwrite an existing Gemini Keychain item, installs a public synthetic test token only when absent, and removes that exact token in `finally`. The user-provided Gemini key file was not read or copied. No calls were made to a paid API. Optional word-timing-model and real-service behavior remain pending.

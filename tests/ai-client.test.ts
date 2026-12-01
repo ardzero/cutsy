@@ -167,3 +167,25 @@ test("audio requests cannot silently fall through to a text-only protocol", asyn
 		f.close();
 	}
 });
+
+test("Gemini receives inline audio through its native protocol", async () => {
+	const f = fixture("gemini", (body) => {
+		const contents = body.contents as { parts: unknown[] }[];
+		expect(contents[0]?.parts[0]).toEqual({
+			inlineData: { mimeType: "audio/wav", data: "synthetic-audio" },
+		});
+		expect((body.generationConfig as Record<string, unknown>).temperature).toBe(0.15);
+		return Response.json(answer("gemini", '["heard"]'));
+	});
+	try {
+		expect(await f.client.canHear()).toBe(true);
+		expect(
+			await f.client.generate("fixture", schema, "Listening", {
+				audio: { data: "synthetic-audio", mime: "audio/wav" },
+				temperature: 0.15,
+			}),
+		).toEqual(["heard"]);
+	} finally {
+		f.close();
+	}
+});

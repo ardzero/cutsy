@@ -1,0 +1,136 @@
+import { Store } from "../src/bun/backend/store";
+import { optionsSchema } from "../src/shared/model";
+import { join } from "node:path";
+const root = process.env.CUTSY_VERIFY_ROOT ?? "/private/tmp/cutsy-production-check";
+if (!root.startsWith("/private/tmp/"))
+	throw new Error("Audio verification needs an isolated temporary workspace");
+const keychain = { service: "com.ardzero.cutsy.ai", name: "gemini" };
+if (await Bun.secrets.get(keychain)) {
+	console.log(
+		"Skipped packaged audio fixture: an existing Gemini key must not be overwritten",
+	);
+	process.exit(0);
+}
+const store = new Store(root),
+	previous = store.get("ai", {});
+const token = "cutsy-public-synthetic-fixture-token";
+let audioCalls = 0,
+	calls = 0;
+const server = Bun.serve({
+	hostname: "127.0.0.1",
+	port: 0,
+	async fetch(request) {
+		if (request.headers.get("x-goog-api-key") !== token)
+			return new Response("Fixture header missing", { status: 401 });
+		const body = (await request.json()) as {
+			contents: {
+				parts: { text?: string; inlineData?: { data: string; mimeType: string } }[];
+			}[];
+		};
+		const parts = body.contents[0]?.parts ?? [];
+		const prompt = parts.map((part) => part.text ?? "").join("");
+		const audio = parts.find((part) => part.inlineData)?.inlineData;
+		let items: unknown;
+		if (audio) {
+			audioCalls++;
+			if (Buffer.from(audio.data, "base64").length < 16000)
+				throw new Error("Fixture received no meaningful audio stretch");
+			const phrases = [...prompt.matchAll(/^\[([\d.]+)-([\d.]+)\] (.+)$/gm)].map(
+				(match) => ({ start: Number(match[1]), end: Number(match[2]), text: match[3] }),
+			);
+			items = {
+				start: 0,
+				end: 7.2,
+				spoken: "en",
+				language: "en",
+				payoff: "Synthetic audio fixture",
+				payoff_end: 7.2,
+				phrases,
+				hook: "A synthetic listening fixture",
+			};
+		} else {
+			const words = [...prompt.matchAll(/^\d+: (.*)$/gm)].map((match) => match[1]);
+			items = words.length
+				? words
+				: [
+						{
+							start: 0,
+							end: 7.2,
+							score: 80,
+							title: "Synthetic audio fixture",
+							hook: "A synthetic fixture heading",
+							description: "Loopback protocol fixture, not live Gemini.",
+							hashtags: ["fixture"],
+							category: "story",
+						},
+					];
+		}
+		calls++;
+		return Response.json({
+			candidates: [{ content: { parts: [{ text: JSON.stringify(items) }] } }],
+			usageMetadata: { promptTokenCount: 20, totalTokenCount: 30 },
+		});
+	},
+});
+let installed = false;
+try {
+	await Bun.secrets.set({ ...keychain, value: token });
+	installed = true;
+	store.set("ai", {
+		provider: "gemini",
+		models: ["fixture-model"],
+		baseUrl: `http://127.0.0.1:${server.port}/models`,
+	});
+	const job = store.createJob(
+		join(root, "synthetic-speech.mp4"),
+		"file",
+		optionsSchema.parse({ minLength: 5, maxLength: 10, maxClips: 1 }),
+		"Packaged Gemini-protocol fixture",
+	);
+	console.log(
+		`Seeded packaged audio fixture ${job.id}; only loopback receives the synthetic token`,
+	);
+	let done = false;
+	for (let attempt = 0; attempt < 360; attempt++) {
+		const current = store.job(job.id)!;
+		if (["succeeded", "failed", "cancelled"].includes(current.state)) {
+			const clips = store.clips(job.id);
+			const report = {
+				state: current.state,
+				error: current.error,
+				calls,
+				audioCalls,
+				clips: clips.map((clip) => ({
+					id: clip.id,
+					state: clip.state,
+					heard: Boolean(clip.heard),
+					words: clip.words.length,
+					file: clip.file,
+				})),
+				service: "loopback Gemini-protocol fixture, not live verified: Gemini",
+			};
+			await Bun.write(
+				join(root, "audio-fixture-report.json"),
+				JSON.stringify(report, null, 2),
+			);
+			console.log(JSON.stringify(report));
+			if (
+				current.state !== "succeeded" ||
+				audioCalls !== 1 ||
+				!clips[0]?.heard ||
+				!clips[0].file
+			)
+				throw new Error("Packaged audio fixture failed");
+			done = true;
+			break;
+		}
+		await Bun.sleep(500);
+	}
+	if (!done) throw new Error("Packaged audio fixture timed out");
+} finally {
+	store.set("ai", previous);
+	if (installed && (await Bun.secrets.get(keychain)) === token)
+		await Bun.secrets.delete(keychain);
+	server.stop(true);
+	store.close();
+}
