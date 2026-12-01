@@ -310,8 +310,8 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `_take_now` (210) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
 | `_give_back` (215) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
 | `_recognizer` (219) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
-| `_chunks` (226) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
-| `_words` (253) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
+| `_chunks` (226) | Ported | speech/chunks.ts: quietest 50 ms frame in 12–24 seconds; frozen Python differential outputs include 35 minutes. |
+| `_words` (253) | Intentionally different | speech.ts: punctuation, Arabic marks, fixed 120 ms tail and final clamp match Python fixtures; mismatched token/timestamp arrays are rejected rather than silently zipped. |
 | `decode_pieces` (279) | Missing | speech.ts: native decoding and timestamps exist, but VAD/chunk/recognizer lifecycle behavior is incomplete |
 | `_remote_ok` (298) | Intentionally different | Remote ASR is explicitly excluded. |
 | `_decode_remote` (302) | Intentionally different | Remote ASR is explicitly excluded. |

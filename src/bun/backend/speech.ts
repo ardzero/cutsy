@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path";
 import { z } from "zod";
+import { quietChunks } from "./speech/chunks";
 import { run } from "./process";
 import type { Media } from "./media";
 import type { Tools } from "./tools";
@@ -15,7 +16,6 @@ export function timedWords(
 	timestamps: number[],
 	offset: number,
 	end: number,
-	durations?: number[],
 ): Word[] {
 	if (tokens.length !== timestamps.length)
 		throw new Error("Speech model returned mismatched token timestamps");
@@ -31,19 +31,21 @@ export function timedWords(
 		const punctuation = !/[\p{L}\p{N}]/u.test(piece);
 		const startsWord = token.startsWith(" ") || token.startsWith("▁") || gap;
 		gap = false;
-		const start = Math.round(Math.max(offset, offset + timestamps[index]!) * 100) / 100;
-		const finish =
-			Math.round(
-				Math.min(end, start + Math.max(0.05, durations?.[index] ?? 0.12)) * 100,
-			) / 100;
+		const start = Math.round((offset + timestamps[index]!) * 100) / 100;
+		const finish = Math.round((offset + timestamps[index]! + 0.12) * 100) / 100;
 		if ((startsWord && !punctuation) || !words.length)
-			words.push({ w: piece, s: start, e: Math.max(start, finish) });
+			words.push({ w: piece, s: start, e: finish });
 		else {
 			const word = words[words.length - 1]!;
 			word.w += piece;
-			word.e = Math.max(word.e, finish);
+			word.e = finish;
 		}
 	}
+	if (words.length)
+		words[words.length - 1]!.e = Math.min(
+			words[words.length - 1]!.e,
+			Math.round(end * 100) / 100,
+		);
 	return words;
 }
 export class Speech {
@@ -63,9 +65,12 @@ export class Speech {
 	): Promise<Word[]> {
 		const modelDir = dirname(this.tools.path(`speech-${language}`));
 		const words = [...existing];
-		for (let offset = resumeAt; offset < duration; offset += 30) {
+		const analysis = await this.media.speechFrames(source, signal);
+		for (const [a, b] of quietChunks(analysis.frames, analysis.samples)) {
+			if (b / 16000 <= resumeAt) continue;
+			const offset = Math.max(a / 16000, resumeAt);
 			signal.throwIfAborted();
-			const length = Math.min(30, duration - offset);
+			const length = b / 16000 - offset;
 			const wav = join(folder, "speech-chunk.wav");
 			await this.media.audio(source, wav, signal, offset, length);
 			const args = [
@@ -74,27 +79,18 @@ export class Speech {
 				"--num-threads=2",
 				`--tokens=${join(modelDir, "tokens.txt")}`,
 			];
-			if (language === "ar")
-				args.push(`--nemo-ctc-model=${join(modelDir, "model.int8.onnx")}`);
-			else
-				args.push(
-					"--model-type=nemo_transducer",
-					...["encoder", "decoder", "joiner"].map(
-						(name) => `--${name}=${join(modelDir, `${name}.int8.onnx`)}`,
-					),
-				);
+			args.push(
+				"--model-type=nemo_transducer",
+				...["encoder", "decoder", "joiner"].map(
+					(name) => `--${name}=${join(modelDir, `${name}.int8.onnx`)}`,
+				),
+			);
 			const { stdout } = await run([...args, wav], { signal, timeout: 300000 });
 			const result = resultSchema.parse(JSON.parse(stdout.trim()));
 			words.push(
-				...timedWords(
-					result.tokens,
-					result.timestamps,
-					offset,
-					offset + length,
-					result.durations,
-				),
+				...timedWords(result.tokens, result.timestamps, offset, offset + length),
 			);
-			onChunk(words, Math.min(duration, offset + 30));
+			onChunk(words, Math.min(duration, b / 16000));
 		}
 		return words;
 	}

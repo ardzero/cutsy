@@ -2,6 +2,7 @@ import { z } from "zod";
 import { join } from "node:path";
 import { run } from "./process";
 import { readPCM16 } from "./brain/wav";
+import { SpeechFrames } from "./speech/chunks";
 import { PCMLevels } from "./brain/levels";
 import { obj } from "./ai";
 import {
@@ -230,6 +231,33 @@ export class Media {
 		}
 		const bytes = await Bun.file(file).arrayBuffer();
 		return { audio: { data: Buffer.from(bytes).toString("base64"), mime }, pcm, wav };
+	}
+
+	async speechFrames(source: string, signal: AbortSignal) {
+		const levels = new SpeechFrames();
+		await run(
+			[
+				this.tools.path("ffmpeg"),
+				"-v",
+				"error",
+				"-i",
+				source,
+				"-vn",
+				"-ar",
+				"16000",
+				"-ac",
+				"1",
+				"-af",
+				"aresample=async=1:first_pts=0",
+				"-c:a",
+				"pcm_s16le",
+				"-f",
+				"s16le",
+				"pipe:1",
+			],
+			{ signal, onStdoutBytes: (bytes) => levels.push(bytes) },
+		);
+		return levels.result();
 	}
 
 	async loudness(source: string, signal: AbortSignal): Promise<number[]> {

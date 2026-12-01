@@ -18,3 +18,17 @@
 2026-12-01: Port shell and All videos from frozen upstream CSS and static SVG paths. The earlier component styles are temporarily retained in a lower-priority legacy cascade layer while each screen is migrated. Unimplemented navigation remains visible but disabled with an explicit explanation; these are unfinished milestones, not completed screens. Keep transcript/caption colors distinct from the monochrome UI. Reference-only Python environment stays outside this repository and the shipped application.
 
 2026-12-01: Review caught insufficient packaged assertions: containment alone allowed a left-aligned dialog. The shared dialog now has explicit fixed centering and header/body/footer rules; regression checks assert horizontal center within 2px as well as bounds at every size. Theme checks use a canvas color resolver against the declared base surface for normal/focus button text; disabled controls are reported separately. This is not proof of native vibrancy or hover/pressed contrast over arbitrary video. Running Glassrune settings differ from its source defaults (dark translucency 44, light 100); no reference settings were changed.
+
+### 2026-12-01: speech model and chunk fidelity
+
+Use reference's exact pinned Arabic transducer conversion, not CTC. The upstream
+model card and conversion README both declare CC-BY-4.0; SHA-256 matches the
+frozen reference. The real archive installs through Tools and contains encoder,
+decoder and joiner int8 files. Arabic speech accuracy remains unverified.
+
+Port 12 to 24 second quiet-boundary chunks using streaming 50 ms PCM frames,
+rather than retaining full video audio in memory. Native CLI processes unload
+models after each chunk; persistent Python recognizer pools are intentionally
+replaced by process isolation. Loudness and quiet-boundary analysis currently
+perform separate streamed decodes, a performance tradeoff to revisit without
+changing observable results. Checkpoint boundaries are actual completed chunks.
