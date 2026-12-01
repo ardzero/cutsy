@@ -1,3 +1,4 @@
+import { seedCreatorFixture } from "./packaged-creator-fixture";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { optionsSchema } from "../src/shared/model";
@@ -40,6 +41,12 @@ if (process.env.CUTSY_LAYOUT_FIXTURES === "1") {
 		);
 		store.saveJob({ ...job, id: `analysis-${name}`, checkpoint: { source } });
 	}
+}
+if (process.env.CUTSY_CREATOR_FIXTURE === "1") {
+	await seedCreatorFixture(
+		store,
+		new Tools(store, await loadManifest(resolve("assets/tool-manifest.json"))),
+	);
 }
 store.close();
 const reports: Record<string, unknown> = {};
@@ -114,6 +121,24 @@ try {
 	identity = await inspect(pid);
 	if (!owned(identity)) throw new Error("Ready PID does not carry this run's markers");
 	await Bun.write(`${directory}/process.json`, JSON.stringify({ pid, identity }));
+	if (process.env.CUTSY_CREATOR_FIXTURE === "1") {
+		const checking = new Store(root);
+		try {
+			const deadline = Date.now() + 120000;
+			while (checking.clip("creator-fixture")?.state !== "succeeded") {
+				const clip = checking.clip("creator-fixture");
+				if (clip?.state === "failed" || Date.now() > deadline)
+					throw Error(`Fixture render: ${clip?.error || clip?.state}`);
+				await Bun.sleep(250);
+			}
+			const clip = checking.clip("creator-fixture")!;
+			if (!clip.hashtags.includes("LocalSponsor") || !clip.file)
+				throw Error("Fixture clip lost campaign settings");
+			reports.creatorFixture = clip;
+		} finally {
+			checking.close();
+		}
+	}
 	const scenario = process.argv[2]
 		? await Bun.file(process.argv[2]).text()
 		: "return {title:document.querySelector('h1')?.textContent, subtitle:document.querySelector('#subtitle')?.textContent};";
