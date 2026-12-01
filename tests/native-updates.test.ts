@@ -350,3 +350,22 @@ test("refreshing availability cannot erase an awaiting-launch recovery state", a
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("automatic update preference persists and successful fake apply runs once", async () => {
+	const { dir, store } = fixture(),
+		f = fake();
+	try {
+		const u = new NativeUpdates(store, f.updater, "https://fixture.invalid", () => true);
+		u.setAuto(true);
+		await u.act();
+		expect(u.autoOn()).toBe(true);
+		expect(f.calls.filter((c) => c === "install").length).toBe(1);
+		u.setAuto(false);
+		expect(
+			new NativeUpdates(store, f.updater, "https://fixture.invalid", () => true).autoOn(),
+		).toBe(false);
+	} finally {
+		store.close();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});

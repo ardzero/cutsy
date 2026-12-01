@@ -161,8 +161,8 @@ export class Updates {
 		if (this.native) return this.native.state();
 		return {
 			can: false,
-			why: "Install signed Cutsy releases manually. Source checkout replacement is unavailable in the native app.",
-			auto: false,
+			why: "Configure a native release URL before enabling updates.",
+			auto: this.store.get<boolean>("autoUpdate", false),
 			doing: "",
 			error: "",
 			percent: 0,
