@@ -1,3 +1,5 @@
+import { request } from "node:https";
+import { Readable } from "node:stream";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 export const pictureHosts = [
@@ -54,7 +56,7 @@ export const providerUrl = (raw: string, allowed = hosts): URL => {
 };
 export class ProviderHTTP {
 	constructor(
-		readonly fetcher: typeof fetch = fetch,
+		readonly fetcher?: typeof fetch,
 		readonly resolve = async (host: string) =>
 			(await lookup(host, { all: true })).map((x) => x.address),
 	) {}
@@ -70,7 +72,38 @@ export class ProviderHTTP {
 			const addresses = await this.resolve(url.hostname);
 			if (!addresses.length || addresses.some((a) => !publicAddress(a)))
 				throw new Error("Private provider address rejected");
-			const response = await this.fetcher(url, { ...init, redirect: "manual", signal });
+			const options = { ...init, redirect: "manual" as const, signal };
+			const response = this.fetcher
+				? await this.fetcher(url, options)
+				: await new Promise<Response>((resolve, reject) => {
+						const address = addresses[0]!;
+						const req = request(
+							url,
+							{
+								method: init.method || "GET",
+								headers: Object.fromEntries(new Headers(init.headers)),
+								signal,
+								lookup: (_host, _options, callback) =>
+									_options.all
+										? callback(null, [{ address, family: isIP(address) }])
+										: callback(null, address, isIP(address)),
+							},
+							(res) => {
+								const headers = new Headers();
+								for (const [key, value] of Object.entries(res.headers))
+									if (value !== undefined)
+										headers.set(key, Array.isArray(value) ? value.join(", ") : value);
+								resolve(
+									new Response(
+										Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>,
+										{ status: res.statusCode || 500, headers },
+									),
+								);
+							},
+						);
+						req.on("error", reject);
+						req.end(typeof init.body === "string" ? init.body : undefined);
+					});
 			if ([301, 302, 303, 307, 308].includes(response.status)) {
 				await response.body?.cancel();
 				if (init.method && init.method !== "GET")
