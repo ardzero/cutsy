@@ -22,6 +22,8 @@ export interface SessionDependencies {
 	): Promise<{ urls: string[]; close(): Promise<void> }>;
 	wait(milliseconds: number, signal: AbortSignal): Promise<void>;
 	now(): number;
+	tick?(): Promise<void>;
+	bufferMinutes?: number;
 	publish(state: { status: string; note: string; elapsed: number }): void;
 }
 
@@ -95,6 +97,10 @@ export class LiveSession {
 						signal.throwIfAborted();
 						this.state.part++;
 						if (this.state.part > audio.part) audio.beginPart(this.state.part);
+						this.recorder.buffer.clock.state.clock = Math.max(
+							this.recorder.buffer.clock.state.clock,
+							audio.samples / 16000,
+						);
 						this.save();
 						await this.recorder.start(
 							recordingCommand(this.ffmpeg, relay.urls, this.state.part),
@@ -104,8 +110,19 @@ export class LiveSession {
 					let bytes = 0;
 					while (!signal.aborted) {
 						bytes += await audio.follow(this.dependencies.consume);
-						const status = await this.recorder.tick(30);
+						const status = await this.recorder.tick(
+							this.dependencies.bufferMinutes ?? 30,
+						);
+						await this.dependencies.tick?.();
+						audio.trim(
+							Math.max(
+								0,
+								audio.samples - (this.dependencies.bufferMinutes ?? 30) * 60 * 16000,
+							),
+						);
+						if (status === "low-disk") throw Error("Recording stopped: low disk space");
 						this.state.troubleSince = null;
+						this.state.note = "Recording";
 						this.save(audio.samples / 16000);
 						if (status !== "recording") break;
 						await this.dependencies.wait(500, signal);

@@ -1,3 +1,4 @@
+import { runLive } from "../bun/backend/live/lane";
 import { usageContext } from "../bun/backend/usage";
 import { cpus } from "node:os";
 import { JobSources } from "../bun/backend/job-sources";
@@ -45,9 +46,9 @@ const launch = (job: Job) => {
 	const task = (async () => {
 		await Promise.resolve();
 		try {
-			if (job.kind === "live")
-				throw new Error("Live recording worker is not connected yet");
-			if (job.kind === "cleanup") {
+			if (job.kind === "live") {
+				await runLive(store, tools, job, controller.signal);
+			} else if (job.kind === "cleanup") {
 				await new JobSources(store, tools).housekeep(controller.signal);
 				controller.signal.throwIfAborted();
 				store.patchJob(job.id, { state: "succeeded", stage: "Ready", progress: 100 });
