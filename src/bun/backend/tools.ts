@@ -290,9 +290,12 @@ export class Tools {
 			rmSync(part, { force: true });
 			rmSync(part + ".json", { force: true });
 		} finally {
-			release();
-			installingArtifacts.delete(installKey);
-			rmSync(stage, { recursive: true, force: true });
+			try {
+				rmSync(stage, { recursive: true, force: true });
+			} finally {
+				installingArtifacts.delete(installKey);
+				release();
+			}
 		}
 	}
 }
