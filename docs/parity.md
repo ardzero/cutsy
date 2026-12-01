@@ -597,3 +597,32 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 The stable app passed the complete Gemini-protocol audio branch against a loopback-only fixture: native excerpt extraction, re-transcription, one inline audio request, heard-caption persistence, passage proofreading and a rendered clip (23 words). Three fixture AI calls total. Evidence: `/private/tmp/cutsy-production-check/audio-fixture-report.json`.
 
 This is not live verified against Gemini. The fixture refuses to overwrite an existing Gemini Keychain item, installs a public synthetic test token only when absent, and removes that exact token in `finally`. The user-provided Gemini key file was not read or copied. No calls were made to a paid API. Optional word-timing-model and real-service behavior remain pending.
+
+### 2026-12-01 packaged speech and live Gemini evidence
+
+- Quiet ASR chunks and token-to-word conversion now have Python differential
+  fixtures, including a 2,102-second source. Arabic model downloads through Tools
+  with the exact upstream SHA; its native transducer loads. No representative
+  Arabic speech accuracy test has run.
+- Live verified: Gemini `gemini-3.1-flash-lite`, 2026-12-01. The production
+  packaged app transcribed the openly licensed repeated Parakeet sample, picked
+  one clip, listened to it, and rendered it. Initial six network attempts:
+  503, 400, 200 (picking), 400, 200 (listening), 400. Budget then stopped further
+  requests. No quota/billing error occurred.
+- After fixing excessive serving-schema constraints, a checkpoint resume in the
+  production packaged app made exactly two successful live calls: proofreading
+  and Spanish caption translation, then rendered revision 2. The English audio
+  passage about Phebe turning away from the old portrait became Spanish captions
+  retaining that meaning. Listening words also agree with the local ASR passage;
+  this is a short synthetic-fixture comparison, not a human listening audit or
+  evidence of long-form picking quality.
+- Reports: `/private/tmp/cutsy-production-check/live-gemini-initial-report.json`,
+  `live-ai-initial-requests.json`, `live-gemini-report.json`,
+  `live-ai-requests.json`. Two credential preflights (2.5 model 404, 3.1 model
+  success) and two tiny schema diagnostics (200, 400) were additional generation
+  attempts outside the packaged flow. Dedicated AI word timing remains missing;
+  P05/P06/P07/P08/P10/P11 are not complete from this evidence. Other providers
+  remain fixture-tested only.
+- Temporary Gemini Keychain entry removed after both runs. Real key file left
+  untouched; no key was copied into code, fixtures or the package. Test windows
+  closed after verification.
