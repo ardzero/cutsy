@@ -852,3 +852,46 @@ test("job options inherit creator and ready campaign rules while explicit empty 
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+import { SourceCamera } from "../src/bun/backend/source-camera";
+test("camera detection caches absence and coalesces concurrent clips, then persists a creator camera", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-source-camera-");
+	const store = new Store(root);
+	let calls = 0;
+	try {
+		const job = store.createJob("/source", "file", optionsSchema.parse({}), "Camera");
+		const missing = new SourceCamera(store, async () => {
+			calls++;
+			await Promise.resolve();
+			return null;
+		});
+		await Promise.all([
+			missing.get(job.id, "/source", AbortSignal.timeout(1000)),
+			missing.get(job.id, "/piece", AbortSignal.timeout(1000)),
+		]);
+		await missing.get(job.id, "/another", AbortSignal.timeout(1000));
+		expect(calls).toBe(1);
+		store.saveEntity({
+			id: "camera-owner",
+			kind: "creator",
+			name: "Owner",
+			data: {},
+			updatedAt: 0,
+		});
+		const owned = store.createJob(
+			"/source",
+			"file",
+			optionsSchema.parse({ creatorId: "camera-owner" }),
+			"Camera",
+		);
+		const camera = { x: 0.1, y: 0.2, w: 0.2, h: 0.3 };
+		const finder = new SourceCamera(store, async () => camera);
+		expect(await finder.get(owned.id, "/source", AbortSignal.timeout(1000))).toEqual(
+			camera,
+		);
+		expect(store.entity("camera-owner")!.data.cam).toEqual(camera);
+		expect(store.job(owned.id)!.checkpoint.camSrc).toEqual(camera);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

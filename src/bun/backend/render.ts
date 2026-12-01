@@ -1,3 +1,4 @@
+import { SourceCamera } from "./source-camera";
 import { join } from "node:path";
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { cleanLook, legacyLook } from "../../shared/templates";
@@ -93,7 +94,11 @@ export class Renderer {
 			look.cam,
 			look.cam_src ||
 				extras.cam ||
-				(look.cam ? await findCamera(this.tools, [source], signal) : null),
+				(look.cam
+					? await new SourceCamera(this.tools.store, (paths, signal) =>
+							findCamera(this.tools, paths, signal),
+						).get(clip.jobId, source, signal)
+					: null),
 			sourceInfo.width,
 			sourceInfo.height,
 		);
