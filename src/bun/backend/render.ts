@@ -13,6 +13,9 @@ import {
 } from "./render-layout";
 import { camFrame, emojiFile, emojiPNG } from "./render-images";
 import { Media } from "./media";
+import { planSplit } from "./split-plan";
+import { findLocal } from "./facecam";
+import { graph as splitGraph, capPlaces } from "./split";
 import { run } from "./process";
 import type { Tools } from "./tools";
 import type { Clip, Word } from "../../shared/model";
@@ -80,11 +83,16 @@ export class Renderer {
 			? Math.min(even(sourceInfo.height * gs.h), sourceInfo.height - sy)
 			: sourceInfo.height;
 		const crop = gs ? `crop=${sw}:${sh}:${sx}:${sy},` : "";
-		// Shot-aware podcast planning belongs to 1c. Frozen render_clip falls back to blur without a plan.
+		const split =
+			look.layout === "podcast"
+				? await planSplit(this.tools, source, clip.start, clip.end, sw, sh, signal, crop)
+				: null;
 		const geo = geometry(sw, sh, look.layout === "podcast" ? "blur" : look.layout);
 		const cam = camPlan(
 			look.cam,
-			look.cam_src || extras.cam || null,
+			look.cam_src ||
+				extras.cam ||
+				(look.cam ? await findLocal(this.tools, [source], signal) : null),
 			sourceInfo.width,
 			sourceInfo.height,
 		);
@@ -113,6 +121,7 @@ export class Renderer {
 					highlight: clip.highlight_words,
 					script: clip.script,
 					note: extras.note,
+					places: split && look.cap.y === null ? capPlaces(split) : undefined,
 					info,
 					emojiAvailable: clip.style.emoji && Boolean(emojiFile("😭", emojiFolder)),
 				},
@@ -140,9 +149,11 @@ export class Renderer {
 			}
 		}
 		let filter =
-			(cam
-				? camFilter(cam, geo.layout, geo.fg, crop, frame)
-				: videoFilter(geo.layout, geo.fg, face).replace("[0:v]", "[0:v]" + crop)
+			(split
+				? splitGraph(split, crop)
+				: cam
+					? camFilter(cam, geo.layout, geo.fg, crop, frame)
+					: videoFilter(geo.layout, geo.fg, face).replace("[0:v]", "[0:v]" + crop)
 			).replace("[v0];", "[layout]") +
 			`;[layout]ass=filename='${filterPath(ass)}':fontsdir='${filterPath(join(this.tools.store.root, "fonts"))}'[out]`;
 		let last = "out";
