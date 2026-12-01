@@ -239,6 +239,15 @@ export const resolveStorage = (
 						}
 						if (db.query("SELECT 1 FROM jobs WHERE state='running' LIMIT 1").get())
 							throw Error("The workspace is still in use");
+						for (const table of ["leases", "media_leases"]) {
+							if (
+								db
+									.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?")
+									.get(table) &&
+								db.query(`SELECT 1 FROM ${table} WHERE expires>? LIMIT 1`).get(Date.now())
+							)
+								throw Error("The workspace has active media operations");
+						}
 						db.query(
 							"INSERT INTO settings VALUES('internal.storageMigrating','true') ON CONFLICT(key) DO UPDATE SET value='true'",
 						).run();

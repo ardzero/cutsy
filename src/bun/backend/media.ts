@@ -1,3 +1,6 @@
+import { remoteBytes, remoteImage } from "./media/remote";
+import { readdirSync, statSync, lstatSync } from "node:fs";
+import { youtubeRoutes } from "./media/routes";
 import { z } from "zod";
 import { join } from "node:path";
 import { run } from "./process";
@@ -42,8 +45,194 @@ export const probeSchema = z.object({
 	),
 	format: z.object({ duration: z.coerce.number().positive() }),
 });
+export const biggest = (folder: string, stem: string) => {
+	const files = readdirSync(folder)
+		.filter((name) => name.startsWith(`${stem}.`) && !/\.(part|ytdl)$/i.test(name))
+		.map((name) => join(folder, name))
+		.filter((path) => !lstatSync(path).isSymbolicLink() && statSync(path).isFile())
+		.sort((a, b) => statSync(b).size - statSync(a).size);
+	if (!files.length) throw new Error("The download completed without a video file");
+	return files[0]!;
+};
 export class Media {
+	private previews = new Map<string, Awaited<ReturnType<Media["metadata"]>>>();
 	constructor(readonly tools: Tools) {}
+	async oembed(url: string, signal: AbortSignal) {
+		if (!isYoutube(url)) return null;
+		try {
+			const { bytes } = await remoteBytes(
+				`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(validateSourceUrl(url))}`,
+				200000,
+				signal,
+			);
+			signal.throwIfAborted();
+			const data = obj(JSON.parse(bytes.toString("utf8")));
+			if (!data.title) return null;
+			return {
+				title: String(data.title).slice(0, 200),
+				uploader: String(data.author_name ?? "").slice(0, 120),
+				duration: 0,
+				live: new URL(url).pathname.includes("/live/"),
+				thumbnail: String(data.thumbnail_url ?? ""),
+				url,
+			};
+		} catch (error) {
+			signal.throwIfAborted();
+			return null;
+		}
+	}
+	async preview(url: string, signal = AbortSignal.timeout(20000), deep = true) {
+		url = validateSourceUrl(url.trim());
+		const cached = this.previews.get(url);
+		if (cached) return cached;
+		let data = await this.oembed(url, signal);
+		signal.throwIfAborted();
+		if (!data) {
+			if (isYoutube(url) && !deep)
+				throw new Error(
+					"Could not open that video. Check the link is public and complete.",
+				);
+			data = await this.metadata(url, signal);
+			signal.throwIfAborted();
+		}
+		let thumbnail = "";
+		try {
+			if (data.thumbnail) thumbnail = await remoteImage(data.thumbnail, signal);
+		} catch (error) {
+			signal.throwIfAborted();
+		}
+		const result = { ...data, thumbnail };
+		if (this.previews.size > 300)
+			this.previews.delete(this.previews.keys().next().value!);
+		this.previews.set(url, result);
+		return result;
+	}
+	async saveThumb(folder: string, signal: AbortSignal, url?: string, video?: string) {
+		try {
+			const output = join(folder, "thumbnail.jpg");
+			if (url) {
+				const data = await this.preview(url, signal);
+				signal.throwIfAborted();
+				if (!data.thumbnail) return false;
+				await Bun.write(output, Buffer.from(data.thumbnail.split(",")[1]!, "base64"));
+				signal.throwIfAborted();
+				return true;
+			}
+			if (video) {
+				await this.thumbnail(video, output, signal);
+				signal.throwIfAborted();
+				return true;
+			}
+			return false;
+		} catch (error) {
+			signal.throwIfAborted();
+			return false;
+		}
+	}
+	private downloadRun(
+		url: string,
+		command: string[],
+		options: Parameters<typeof run>[1] = {},
+	) {
+		return youtubeRoutes.run(
+			url,
+			(extra) => run([command[0]!, ...extra, ...command.slice(1)], options),
+			options.signal,
+		);
+	}
+	async downloadAudio(
+		url: string,
+		folder: string,
+		signal: AbortSignal,
+		onProgress: (percent: number) => void = () => {},
+	) {
+		const output = join(folder, "audio-source.m4a");
+		await this.downloadRun(
+			url,
+			[
+				...this.downloaderArgs(),
+				"-f",
+				"bestaudio/best",
+				"-x",
+				"--audio-format",
+				"m4a",
+				"--newline",
+				"--progress-template",
+				"download:%(progress._percent_str)s",
+				"-o",
+				output,
+				validateSourceUrl(url),
+			],
+			{
+				signal,
+				onLine: (line) => {
+					const match = line.match(/download:\s*([\d.]+)%/);
+					if (match) onProgress(Number(match[1]));
+				},
+			},
+		);
+		return output;
+	}
+	async downloadSection(
+		url: string,
+		folder: string,
+		stem: string,
+		start: number,
+		end: number,
+		signal: AbortSignal,
+		height = 720,
+		exact = false,
+	) {
+		if (
+			!/^[a-zA-Z0-9._-]+$/.test(stem) ||
+			!Number.isFinite(start) ||
+			!Number.isFinite(end) ||
+			start < 0 ||
+			end <= start
+		)
+			throw new Error("Invalid video section");
+		const output = join(folder, `${stem}.mp4`);
+		const { mkdirSync } = await import("node:fs");
+		mkdirSync(folder, { recursive: true });
+		await this.downloadRun(
+			url,
+			[
+				...this.downloaderArgs(),
+				"-f",
+				`bv*[height<=${height}]+ba/b[height<=${height}]`,
+				"--merge-output-format",
+				"mp4",
+				"--download-sections",
+				`*${start}-${end}`,
+				...(exact ? ["--force-keyframes-at-cuts"] : []),
+				"-o",
+				output,
+				validateSourceUrl(url),
+			],
+			{ signal, timeout: 900000 },
+		);
+		return biggest(folder, stem);
+	}
+	async audioDuration(path: string, signal: AbortSignal) {
+		const { stdout } = await run(
+			[
+				this.tools.path("ffprobe"),
+				"-v",
+				"error",
+				"-show_entries",
+				"format=duration",
+				"-of",
+				"default=nw=1:nk=1",
+				path,
+			],
+			{ signal },
+		);
+		signal.throwIfAborted();
+		const duration = Number(stdout.trim());
+		if (!Number.isFinite(duration) || duration <= 0)
+			throw new Error("Audio duration unavailable");
+		return duration;
+	}
 	async probe(path: string, signal?: AbortSignal) {
 		const { stdout } = await run(
 			[
@@ -80,7 +269,8 @@ export class Media {
 		];
 	}
 	async metadata(url: string, signal?: AbortSignal) {
-		const { stdout } = await run(
+		const { stdout } = await this.downloadRun(
+			url,
 			[
 				...this.downloaderArgs(),
 				"--skip-download",
@@ -107,7 +297,8 @@ export class Media {
 		english = false,
 	): Promise<{ words: Word[]; language: string } | null> {
 		if (!isYoutube(url)) return null;
-		const { stdout } = await run(
+		const { stdout } = await this.downloadRun(
+			url,
 			[
 				...this.downloaderArgs(),
 				"--skip-download",
@@ -135,7 +326,8 @@ export class Media {
 		onProgress: (percent: number) => void,
 	): Promise<string> {
 		if (new URL(validateSourceUrl(url)).hostname.endsWith("twitch.tv")) {
-			const { stdout } = await run(
+			const { stdout } = await this.downloadRun(
+				url,
 				[
 					...this.downloaderArgs(),
 					"-f",
@@ -148,7 +340,8 @@ export class Media {
 			const playlist = stdout.trim();
 			if (isTwitch(playlist)) return this.downloadPlaylist(playlist, folder, signal);
 		}
-		await run(
+		await this.downloadRun(
+			url,
 			[
 				...this.downloaderArgs(),
 				"--newline",
@@ -171,12 +364,7 @@ export class Media {
 				},
 			},
 		);
-		const { readdirSync } = await import("node:fs");
-		const file = readdirSync(folder).find((file) =>
-			/^source\.(mp4|mkv|webm|mov)$/.test(file),
-		);
-		if (!file) throw new Error("The download completed without a video file");
-		return join(folder, file);
+		return biggest(folder, "source");
 	}
 	async downloadPlaylist(
 		url: string,
@@ -329,18 +517,22 @@ export class Media {
 		destination: string,
 		signal: AbortSignal,
 	): Promise<void> {
+		const info = await this.probe(source, signal);
+		signal.throwIfAborted();
 		await run(
 			[
 				this.tools.path("ffmpeg"),
 				"-y",
 				"-ss",
-				"1",
+				String(Math.min(3, info.duration / 3)),
 				"-i",
 				source,
 				"-frames:v",
 				"1",
 				"-vf",
-				"scale=640:-2",
+				"scale=480:-2",
+				"-q:v",
+				"4",
 				destination,
 			],
 			{ signal, timeout: 60000 },

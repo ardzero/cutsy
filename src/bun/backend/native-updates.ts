@@ -174,7 +174,7 @@ export class NativeUpdates {
 					await updater.confirm(state.release);
 					this.write({ ...empty(), failed: state.failed });
 					this.store.set("internal.updateApplying", false);
-				} else if (!this.store.jobs().some((j) => j.state === "running"))
+				} else if (!this.store.hasActiveWork(false))
 					await this.rollBack(
 						state.release,
 						"The updated app did not confirm a healthy launch.",

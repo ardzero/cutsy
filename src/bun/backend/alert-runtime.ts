@@ -83,7 +83,7 @@ export class AlertRuntime {
 		store.db.exec("UPDATE alert_outbox SET state='uncertain' WHERE state='sending'");
 	}
 	busy() {
-		return this.store.jobs().some((j) => j.state === "running" || j.state === "queued");
+		return this.store.hasActiveWork();
 	}
 	pulse() {
 		this.awake.update(this.store.get<boolean>("keepAwake", false) === true, this.busy());

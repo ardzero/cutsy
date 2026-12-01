@@ -132,8 +132,7 @@ export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.n
 	const disk = statfsSync(store.root);
 	if (disk.bavail * disk.bsize >= targetFreeBytes) return { removed: 0, bytes: 0 };
 	const jobs = store.jobs();
-	if (jobs.some((j) => j.state === "running" || j.state === "queued"))
-		return { removed: 0, bytes: 0 };
+	if (store.hasActiveWork()) return { removed: 0, bytes: 0 };
 	const protectedPaths = new Set<string>();
 	const collect = (value: unknown) => {
 		if (typeof value === "string" && isAbsolute(value))
@@ -199,8 +198,7 @@ export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.n
 		if (disk.bavail * disk.bsize >= targetFreeBytes) break;
 		store.db
 			.transaction(() => {
-				if (store.jobs().some((j) => j.state === "running" || j.state === "queued"))
-					return;
+				if (store.hasActiveWork()) return;
 				const leased = store.db
 					.query<{ path: string }, [number]>(
 						"SELECT path FROM media_leases WHERE expires>?",

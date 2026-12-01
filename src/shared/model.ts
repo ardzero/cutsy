@@ -67,6 +67,7 @@ export const optionsSchema = z
 		game: z.string().max(120).default(""),
 		focus: z.string().max(2000).default(""),
 		creatorId: z.string().nullable().default(null),
+		campaignId: z.string().nullable().default(null),
 		templateId: z.string().nullable().default(null),
 		style: styleSchema.default(() => styleSchema.parse({})),
 	})
@@ -81,7 +82,7 @@ export interface Job {
 	id: string;
 	title: string;
 	source: string;
-	kind: "file" | "url" | "live" | "render";
+	kind: "file" | "url" | "live" | "render" | "cleanup";
 	state: JobState;
 	stage: string;
 	progress: number;
@@ -92,7 +93,13 @@ export interface Job {
 	updatedAt: number;
 }
 export interface Clip extends Pick {
+	asked?: boolean;
+	captionCache?: { key: string; words: Word[] };
+	translationCache?: { key: string; words: Word[] };
+	retainedSource?: { path: string; start: number; end: number; shrunk?: boolean };
+	draft?: Record<string, string | number>;
 	fixedDescription?: boolean;
+	hashtags_in_description?: boolean;
 	script?: string;
 	facecam?: [number, number, number, number];
 	id: string;
@@ -147,6 +154,7 @@ export interface Post {
 	error: string | null;
 }
 export interface Snapshot {
+	queueEpoch?: number;
 	jobs: Job[];
 	clips: Clip[];
 	creators: Entity[];
@@ -182,7 +190,7 @@ export const importPreviewSchema = z.object({
 	title: z.string().max(200),
 	uploader: z.string().max(200),
 	duration: z.number().finite().nonnegative(),
-	thumbnail: z.string().max(4000),
+	thumbnail: z.string().max(800100),
 });
 export type ImportPreview = z.infer<typeof importPreviewSchema>;
 export const actionSchema = z.discriminatedUnion("type", [

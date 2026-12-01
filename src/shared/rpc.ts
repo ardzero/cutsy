@@ -20,6 +20,10 @@ export type AppRPC = {
 				params: import("./profiles").ProfileRequest;
 				response: import("./profiles").ProfileResult;
 			};
+			jobs: {
+				params: import("./jobs").JobRequest;
+				response: import("./jobs").JobResponse;
+			};
 			maintenance: {
 				params: import("./maintenance").MaintenanceRequest;
 				response: import("./maintenance").MaintenanceResult;

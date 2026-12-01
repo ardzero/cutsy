@@ -1,3 +1,4 @@
+import { publicResult } from "./backend/job-public";
 import { NativeUpdates } from "./backend/native-updates";
 import { ElectrobunUpdater } from "./backend/electrobun-updater";
 import { startStorage } from "./backend/storage-migration";
@@ -90,6 +91,8 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 			creator: (params) => service.creator(params),
 			discovery: (params) => service.discovery(params),
 			profile: (params) => service.profile(params),
+			jobs: (params) =>
+				publicResult(service.jobs.handle(params)) as import("../shared/jobs").JobResponse,
 			maintenance: (params) => service.maintenance.handle(params),
 			videoAnalysis: (params) => service.videoAnalysis(params),
 			templateCatalog: async () => ({
@@ -252,7 +255,7 @@ if (configuredReleaseURL) {
 			store,
 			nativeUpdater,
 			configuredReleaseURL,
-			() => !store.jobs().some((j) => j.state === "running" || j.state === "queued"),
+			() => !store.hasActiveWork(),
 		);
 		confirmNativeBoot = async () => {
 			if (worker.exitCode !== null) throw Error("The worker did not start");
@@ -284,10 +287,7 @@ async function shutdown(): Promise<void> {
 }
 Electrobun.events.on("before-quit", (event) => {
 	if (shuttingDown) return;
-	if (
-		store.get("internal.updateApplying", false) &&
-		!store.jobs().some((j) => j.state === "running")
-	) {
+	if (store.get("internal.updateApplying", false) && !store.hasActiveWork(false)) {
 		// Electrobun has requested approval for its native apply/relaunch transaction.
 		// The durable claim barrier keeps the worker idle until this approved shutdown.
 		shuttingDown = true;

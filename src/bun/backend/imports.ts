@@ -90,7 +90,11 @@ export class ImportDrafts {
 		let thumbnail = "";
 		try {
 			const parsed = new URL(data.thumbnail);
-			if (parsed.protocol === "https:") thumbnail = parsed.href;
+			if (
+				parsed.protocol === "https:" ||
+				/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(data.thumbnail)
+			)
+				thumbnail = parsed.href;
 		} catch {}
 		return importPreviewSchema.parse({ ...data, url, thumbnail });
 	}

@@ -17,6 +17,7 @@ type Progress = (
 ) => void;
 /** Transcript sources, caption borrowing and durable speech checkpoints. */
 export class TranscriptSource {
+	private english = new Map<string, Promise<Word[]>>();
 	constructor(
 		readonly store: Store,
 		readonly tools: Tools,
@@ -44,11 +45,26 @@ export class TranscriptSource {
 			this.store.get("youtubeTranscript", true)
 		) {
 			try {
-				const borrowed = await this.media.youtubeWords(job.source, signal);
+				const cached = join(folder, "youtube-words.json");
+				const borrowed = existsSync(cached)
+					? z
+							.object({ words: z.array(wordSchema), language: z.string() })
+							.parse(await Bun.file(cached).json())
+					: await this.media.youtubeWords(job.source, signal);
+				signal.throwIfAborted();
+				if (borrowed && !existsSync(cached)) {
+					await Bun.write(cached, JSON.stringify(borrowed));
+					signal.throwIfAborted();
+				}
 				if (borrowed && covers(borrowed.words, range.start, range.end)) {
-					words = borrowed.words.filter(
-						(word) => range.start <= word.s && word.s < range.end,
-					);
+					words = [
+						...this.store
+							.get<Word[]>(`internal.transcript.${job.id}`, [])
+							.filter((word) => word.s < range.start),
+						...borrowed.words.filter(
+							(word) => range.start <= word.s && word.s < range.end,
+						),
+					];
 					this.store.set(`internal.transcript.${job.id}`, words);
 					await Bun.write(transcriptPath, JSON.stringify(words));
 					this.update(job, "Finding moments", 55, {
@@ -90,6 +106,7 @@ export class TranscriptSource {
 				range.start,
 				range.end,
 			);
+			this.store.set(`internal.transcript.${job.id}`, words);
 			await Bun.write(transcriptPath, JSON.stringify(words));
 			this.update(job, "Finding moments", 55, {
 				transcribed: true,
@@ -97,7 +114,7 @@ export class TranscriptSource {
 				spokenLanguage: job.options.language,
 			});
 		}
-		if (!words.length)
+		if (!words.length && duration <= 1200)
 			throw new Error("No speech was found. Try another video or make a manual clip.");
 		return words;
 	}
@@ -113,14 +130,27 @@ export class TranscriptSource {
 		if (existsSync(path))
 			english = z.array(wordSchema).parse(await Bun.file(path).json());
 		else {
-			try {
-				english = (await this.media.youtubeWords(job.source, signal, true))?.words ?? [];
-			} catch (error) {
-				signal.throwIfAborted();
-				if (error instanceof Error && error.name === "AbortError") throw error;
-				english = [];
+			let pending = this.english.get(job.id);
+			if (!pending) {
+				pending = (async () => {
+					let result: Word[];
+					try {
+						result =
+							(await this.media.youtubeWords(job.source, signal, true))?.words ?? [];
+						signal.throwIfAborted();
+					} catch (error) {
+						signal.throwIfAborted();
+						if (error instanceof Error && error.name === "AbortError") throw error;
+						result = [];
+					}
+					await Bun.write(path, JSON.stringify(result));
+					signal.throwIfAborted();
+					return result;
+				})();
+				this.english.set(job.id, pending);
 			}
-			await Bun.write(path, JSON.stringify(english));
+			english = await pending;
+			signal.throwIfAborted();
 		}
 		return english.filter(
 			(word) => clip.start - 0.5 <= word.s && word.s <= clip.end + 0.5,
@@ -136,7 +166,9 @@ export class TranscriptSource {
 		if (
 			job.checkpoint.transcriptFrom !== "youtube" ||
 			clip.heard ||
-			clip.style.captions === false
+			clip.style.captions === false ||
+			clip.style.look?.cap.show === false ||
+			clip.revision > 1
 		)
 			return;
 		const language = String(job.checkpoint.spokenLanguage ?? job.options.language)
@@ -149,13 +181,18 @@ export class TranscriptSource {
 			return;
 		}
 		const range = sourceRange(job.options, Number(job.checkpoint.duration));
-		const start = Math.max(range.start, clip.start - 1.5),
-			end = Math.min(range.end, clip.end + 1.5);
+		const offset = source === clip.retainedSource?.path ? clip.retainedSource.start : 0;
+		const start = Math.max(range.start, offset, clip.start - 1.5),
+			end = Math.min(
+				range.end,
+				offset ? clip.retainedSource!.end : Infinity,
+				clip.end + 1.5,
+			);
 		const part = join(folder, `${clip.id}-exact`);
 		mkdirSync(part, { recursive: true });
 		try {
 			const wav = join(part, "source.wav");
-			await this.media.audio(source, wav, signal, start, end - start);
+			await this.media.audio(source, wav, signal, start - offset, end - start);
 			const local = await this.speech.transcribe(
 				wav,
 				part,

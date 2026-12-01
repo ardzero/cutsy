@@ -10,6 +10,9 @@ import { Creators } from "./creators";
 import { Discover } from "./discover";
 import { Profiles } from "./profiles";
 import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
+import { publicClip, publicJob, publicResult } from "./job-public";
+import { deleteJobFiles } from "./job-delete";
+import { Jobs } from "./jobs";
 import { Maintenance } from "./maintenance";
 import { basename, join } from "node:path";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
@@ -88,6 +91,7 @@ export class AppService {
 			? this.profiles.refresh(this.store, request.creatorId, request.force)
 			: this.profiles.handle(request);
 	}
+	readonly jobs: Jobs;
 	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
 	readonly templates: Templates;
@@ -122,12 +126,13 @@ export class AppService {
 				if (!result.ok) throw Error(result.error);
 			},
 		);
+		this.jobs = new Jobs(store, this.templates);
 		this.styleSample = new StyleSample(tools);
 		const media = new Media(tools);
 		this.imports = new ImportDrafts(
 			store,
 			native.pickFiles.bind(native),
-			media.metadata.bind(media),
+			media.preview.bind(media),
 		);
 	}
 	async videoAnalysis(raw: unknown): Promise<AnalysisResult> {
@@ -161,9 +166,26 @@ export class AppService {
 		};
 	}
 	async snapshot(): Promise<Snapshot> {
+		const waiting = this.store
+			.jobs()
+			.filter((job) => job.state === "queued" && ["file", "url"].includes(job.kind))
+			.sort((a, b) => a.createdAt - b.createdAt);
+		const positions = new Map(waiting.map((job, index) => [job.id, index]));
 		return {
-			jobs: this.store.jobs(),
-			clips: this.store.clips().filter((clip) => clip.state !== "dropped"),
+			queueEpoch: this.store.queueEpoch(),
+			jobs: this.store
+				.jobs()
+				.map((job) =>
+					publicJob(
+						job,
+						positions.get(job.id),
+						this.store.get("internal.loadBusy", false),
+					),
+				),
+			clips: this.store
+				.clips()
+				.filter((clip) => clip.state !== "dropped")
+				.map(publicClip),
 			creators: this.store.entities("creator"),
 			templates: this.store.entities("template"),
 			campaigns: this.store.entities("campaign"),
@@ -199,12 +221,23 @@ export class AppService {
 	}
 	async action(input: Action): Promise<ActionResult> {
 		try {
-			return { ok: true, data: await this.perform(actionSchema.parse(input)) };
+			const parsed = actionSchema.parse(input);
+			if (
+				"options" in parsed &&
+				["importBatch", "importFiles", "importUrl"].includes(parsed.type)
+			)
+				parsed.options = this.jobs.options((input as { options: unknown }).options);
+			return { ok: true, data: publicResult(await this.perform(parsed)) };
 		} catch (error) {
 			return { ok: false, error: error instanceof Error ? error.message : String(error) };
 		}
 	}
 	private async perform(action: Action): Promise<unknown> {
+		if (
+			["saveClip", "manualClip", "deleteClip", "deleteJob"].includes(action.type) &&
+			this.store.jobs().some((job) => job.kind === "cleanup" && job.state === "running")
+		)
+			throw new Error("Wait for source housekeeping to finish");
 		if (
 			"options" in action &&
 			["importBatch", "importFiles", "importUrl"].includes(action.type)
@@ -309,6 +342,14 @@ export class AppService {
 			case "cancelJob":
 				const cancelling = this.requireJob(action.id);
 				if (!["queued", "running"].includes(cancelling.state)) return;
+				for (const clip of this.store.clips(
+					cancelling.kind === "render" ? undefined : cancelling.id,
+				)) {
+					if (cancelling.kind === "render" && clip.id !== cancelling.checkpoint.clipId)
+						continue;
+					if (["queued", "running"].includes(clip.state))
+						this.store.saveClip({ ...clip, state: "dropped", error: null });
+				}
 				this.store.patchJob(action.id, {
 					state: "cancelled",
 					stage: cancelling.state === "running" ? "Stopping" : "Cancelled",
@@ -326,6 +367,9 @@ export class AppService {
 					error: null,
 					stage: "Waiting to retry",
 				});
+				for (const clip of this.store.clips(job.id))
+					if (clip.state === "dropped")
+						this.store.saveClip({ ...clip, state: "queued", error: null }, true);
 				return;
 			}
 			case "deleteJob": {
@@ -342,9 +386,11 @@ export class AppService {
 					throw new Error(
 						"This video has queued or posted clips. Keep it to preserve posting history.",
 					);
+				deleteJobFiles(this.store, job.id);
 				this.store.db.transaction(() => {
 					this.store.db.query("DELETE FROM clips WHERE job_id=?").run(job.id);
 					this.store.db.query("DELETE FROM jobs WHERE id=?").run(job.id);
+					this.store.bumpQueue();
 				})();
 				return;
 			}
@@ -378,6 +424,8 @@ export class AppService {
 
 			case "saveClip": {
 				const clip = this.requireClip(action.id);
+				if (this.store.clipInUse(clip.id))
+					throw new Error("Wait for this clip to finish rendering");
 				if (action.changes.end <= action.changes.start)
 					throw new Error("Clip end must follow its start");
 				const parent = this.requireJob(clip.jobId);
@@ -387,6 +435,7 @@ export class AppService {
 				const updated = {
 					...clip,
 					...action.changes,
+					asked: true,
 					revision: clip.revision + 1,
 					state: "queued" as const,
 					error: null,
@@ -414,6 +463,7 @@ export class AppService {
 					hashtags: [],
 					highlight_words: [],
 					reason: "Clipped by hand",
+					asked: true,
 					words: all.filter((w) => w.s >= action.start && w.s < action.end),
 					style: job.options.style,
 					state: "queued",

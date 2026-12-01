@@ -58,8 +58,15 @@ export class Store {
 			.get(id);
 		return r ? (JSON.parse(r.data) as Job) : undefined;
 	}
+	queueEpoch() {
+		return this.get<number>("internal.queueEpoch", 0);
+	}
+	bumpQueue() {
+		this.set("internal.queueEpoch", this.queueEpoch() + 1);
+	}
 	saveJob(j: Job) {
 		const before = this.job(j.id);
+		if (!before || before.state !== j.state) this.bumpQueue();
 		j.updatedAt = Date.now();
 		this.db
 			.query(
@@ -111,7 +118,7 @@ export class Store {
 		this.saveJob(j);
 		return j;
 	}
-	claim(): Job | undefined {
+	claim(lane?: "quick" | "heavy"): Job | undefined {
 		return this.db.transaction(() => {
 			if (
 				this.get("internal.updateApplying", false) ||
@@ -120,7 +127,7 @@ export class Store {
 				return;
 			const r = this.db
 				.query<{ data: string }, []>(
-					"SELECT data FROM jobs WHERE state='queued' ORDER BY created LIMIT 1",
+					`SELECT data FROM jobs WHERE state='queued' ${lane === "quick" ? "AND json_extract(data,'$.kind')='render'" : lane === "heavy" ? "AND json_extract(data,'$.kind')!='render'" : ""} ORDER BY CASE WHEN json_extract(data,'$.kind')='render' THEN 0 ELSE 1 END, created LIMIT 1`,
 				)
 				.get();
 			if (!r) return;
@@ -130,6 +137,35 @@ export class Store {
 			return j;
 		})();
 	}
+	acquireClip(id: string, owner: string, expires: number) {
+		return this.db.transaction(() => {
+			this.db
+				.query("DELETE FROM leases WHERE key=? AND expires<?")
+				.run(`clip:${id}`, Date.now());
+			return (
+				this.db
+					.query("INSERT OR IGNORE INTO leases VALUES(?,?,?)")
+					.run(`clip:${id}`, owner, expires).changes === 1
+			);
+		})();
+	}
+	releaseClip(id: string, owner: string) {
+		this.db.query("DELETE FROM leases WHERE key=? AND owner=?").run(`clip:${id}`, owner);
+	}
+	clipInUse(id: string) {
+		return !!this.db
+			.query("SELECT key FROM leases WHERE key=? AND expires>?")
+			.get(`clip:${id}`, Date.now());
+	}
+
+	hasActiveWork(includeQueued = true) {
+		return (
+			this.jobs().some(
+				(job) => job.state === "running" || (includeQueued && job.state === "queued"),
+			) || !!this.db.query("SELECT 1 FROM leases WHERE expires>? LIMIT 1").get(Date.now())
+		);
+	}
+
 	clips(jobId?: string): Clip[] {
 		const rows = jobId
 			? this.db
@@ -144,7 +180,11 @@ export class Store {
 			.get(id);
 		return r ? (JSON.parse(r.data) as Clip) : undefined;
 	}
-	saveClip(c: Clip) {
+	saveClip(c: Clip, revive = false) {
+		const current = this.clip(c.id);
+		const cancelled = this.job(c.jobId)?.state === "cancelled";
+		if ((cancelled || (!revive && current?.state === "dropped")) && c.state !== "dropped")
+			c = { ...c, state: "dropped", error: null };
 		this.db
 			.query(
 				"INSERT INTO clips VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
@@ -233,6 +273,7 @@ export class Store {
 		return { path: this.root, free: s.bavail * s.bsize, total: s.blocks * s.bsize };
 	}
 	recover() {
+		this.db.exec("DELETE FROM leases");
 		for (const j of this.jobs())
 			if (j.state === "cancelled" && j.stage === "Stopping") {
 				this.patchJob(j.id, { stage: "Cancelled" });

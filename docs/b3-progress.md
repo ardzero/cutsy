@@ -1,0 +1,133 @@
+# B3 progress
+
+B3 is incomplete. No live worker or UI RPC is connected.
+
+## Completed prerequisites
+
+- B4 accepted commit merged into pc: ab151f5. Original tests unchanged.
+- Active job lanes and clip leases protect maintenance, migration and updates.
+- Worker usage context is isolated for every job.
+- Pipeline hearing, preparation and render stages extracted: 8744993.
+- Live segment placement has a Python-generated differential fixture.
+- Buffer retention, clip coverage, URL normalization, retry and chat policy tests pass.
+- LiveWatchData is a boundary for B5. No profiles implementation imported.
+
+## Function status
+
+- live._trim_names: ChatSignals.add, tested only.
+- live.media_safe: not ported.
+- live.normalize: normalizeLiveUrl, tested only.
+- live._start_failed: StartBackoff.fail, fake-clock tested only.
+- live._start_wait: StartBackoff.remaining, fake-clock tested only.
+- live._Quiet.debug: not ported.
+- live._Quiet.info: not ported.
+- live._Quiet.warning: not ported.
+- live._Quiet.error: not ported.
+- live.resolve: not ported.
+- live.active: not ported.
+- live.active_mine: not ported.
+- live.active_for: not ported.
+- live.follow_campaign: not ported.
+- live.mine: not ported.
+- live.piece_seconds: not ported.
+- live.Session.__init__: not ported.
+- live.Session._ask_ai: not ported.
+- live.Session._find_facecam: not ported.
+- live.Session._game: not ported.
+- live.Session.start: not ported.
+- live.Session.start_chat: not ported.
+- live.Session.stop: not ported.
+- live.Session._piece_len: SegmentClock.place, fixture tested only; native duration callback not connected.
+- live.Session._trouble: not ported.
+- live.Session._read_audio: not ported.
+- live.Session._follow: not ported.
+- live.Session._trim_audio: not ported.
+- live.Session._ingest: not ported.
+- live.Session._ingest_loop: not ported.
+- live.Session._scan_segments: not ported.
+- live.Session._place: SegmentClock.place, fixture tested only; recorder not connected.
+- live.Session._keep_from: keepFrom, tested only; buffer not connected.
+- live.Session._chat: not ported.
+- live.Session._kick_chat: not ported.
+- live.Session._chat_spike: ChatSignals.spike; network orchestration missing.
+- live.Session.chat_people: ChatSignals.people; network orchestration missing.
+- live.Session._transcribe_step: not ported.
+- live.Session._watch_spikes: not ported.
+- live.Session._ai_check: not ported.
+- live.Session._verdict: not ported.
+- live.Session._triggers: not ported.
+- live.Session._manual_step: not ported.
+- live.Session._add_clip: not ported.
+- live.Session._render: not ported.
+- live.Session._cut: not ported.
+- live.Session._cut_once: not ported.
+- live.Session._align: not ported.
+- live.Session.clip_last: not ported.
+- live.Session._save_state: not ported.
+- live.Session._publish: not ported.
+- live.Session._analyze: not ported.
+- live.Session._cleanup: not ported.
+- live._clip_span: clipSpan, tested only.
+- live._pieces_on_disk: not ported.
+- live.recover: not ported.
+- live._plain: not ported.
+- live.attach: not ported.
+- live.resume: not ported.
+- live._rebuild: not ported.
+- live._carry_on: not ported.
+- live.start_session: not ported.
+- live._full: not ported.
+- live._watch_user: not ported.
+- live.check_now: not ported.
+- live._watch_one: not ported.
+- live.watch_loop: not ported.
+- live._resume_recordings: not ported.
+- live._stopped_for_good: not ported.
+- live.start: not ported.
+- capture.remote: not ported.
+- capture.folder: not ported.
+- capture._write: not ported.
+- capture._read: not ported.
+- capture.Local.__init__: not ported.
+- capture.Local.alive: not ported.
+- capture.Local.stop: not ported.
+- capture.Local._reap: not ported.
+- capture.Remote.__init__: not ported.
+- capture.Remote.state: not ported.
+- capture.Remote._asked_for: not ported.
+- capture.Remote.alive: not ported.
+- capture.Remote.stop: not ported.
+- capture.recorder_up: not ported.
+- capture.start: not ported.
+- capture.running: not ported.
+- capture.forget: not ported.
+- recorder._allowed: not ported.
+- recorder._gone: not ported.
+- recorder._round: not ported.
+- recorder.main: not ported.
+- brain.find_live_clips: not ported.
+- brain.judge_transcript: not ported.
+- brain.judge_signals: not ported.
+- jobs.submit_live: not ported.
+- jobs._live_worker: not ported.
+- jobs._cam_box: not ported.
+
+## Verification
+
+- Typecheck and 232 backend tests pass. Existing expectations untouched.
+- 12 UI tests pass. Build and stable macOS arm64 package pass.
+- Build/package ran before the final policy-only tests; policies are not yet reachable.
+- No packaged HLS recording, segment-boundary clip, recorder kill/recovery or frame inspection has run.
+- No live services, real streams, UI changes, posting or push.
+
+## Capture foundation continuation
+
+- Added OwnedCapture with PID, kernel start time and per-run UUID metadata marker checks before each signal.
+- Native macOS ps inspection verified against a synthetic local ffmpeg process. Environment inspection was insufficient, so identity uses output metadata in argv.
+- Added atomic recording intent/identity files and a durable rolling-buffer checkpoint.
+- Only completed CSV lines finalize segments. Restart scanning is idempotent; clip leases pin boundary-spanning pieces against retention.
+- Added LiveRecorder stop/recover/tick orchestration and low-disk stopping. Incomplete spawn ownership preserves files and refuses automatic cleanup.
+- Five focused capture tests cover PID reuse, escalation, restart, partial pieces, leases, malformed lists and low-disk stop.
+- Typecheck, 237 backend tests and 12 UI tests pass. Logs: /tmp/cutsy-b3-capture-{tests,ui}.log.
+- Step 1 remains incomplete: yt-dlp ownership/resolution, automatic orphan reconciliation for the spawn/persist window, audio retention and packaged capture verification remain.
+- Steps 2 through 6 remain outstanding. No worker/RPC connection or packaged HLS run has been added.
