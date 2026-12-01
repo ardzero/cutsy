@@ -1,3 +1,4 @@
+import { matchingBlocks } from "./alignment";
 // Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import { pickSchema, type Pick } from "../../../shared/model";
 import { gameName, gameTags } from "../games";
@@ -90,35 +91,13 @@ export function sameWord(old: string, next: string): boolean {
 	return !b || (/\d/.test(b) && [...next].length <= 12) || sequenceRatio(a, b) >= 0.45;
 }
 export function sequenceRatio(a: string, b: string): number {
-	if (!a.length && !b.length) return 1;
-	function matches(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
-		let bestA = aStart,
-			bestB = bStart,
-			best = 0,
-			previous = new Map<number, number>();
-		for (let i = aStart; i < aEnd; i++) {
-			const current = new Map<number, number>();
-			for (let j = bStart; j < bEnd; j++)
-				if (a[i] === b[j]) {
-					const length = (previous.get(j - 1) ?? 0) + 1;
-					current.set(j, length);
-					if (length > best) {
-						best = length;
-						bestA = i - length + 1;
-						bestB = j - length + 1;
-					}
-				}
-			previous = current;
-		}
-		if (!best) return 0;
-		return (
-			best +
-			matches(aStart, bestA, bStart, bestB) +
-			matches(bestA + best, aEnd, bestB + best, bEnd)
-		);
-	}
-	return (2 * matches(0, a.length, 0, b.length)) / (a.length + b.length);
+	const left = [...a],
+		right = [...b];
+	if (!left.length && !right.length) return 1;
+	const matched = matchingBlocks(left, right).reduce((sum, block) => sum + block.size, 0);
+	return (2 * matched) / (left.length + right.length);
 }
+
 export function focusNote(focus: string): string {
 	const value = limit(
 		valueText(focus)
