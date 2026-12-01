@@ -176,9 +176,9 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `look_for_facecam` (579) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `judge_transcript` (621) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `judge_signals` (641) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `_quiet` (725) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `_phrase_words` (737) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `_place` (757) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_quiet` (725) | Ported | brain/alignment.ts:quiet; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
+| `_phrase_words` (737) | Ported | brain/alignment.ts:phraseWords; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
+| `_place` (757) | Ported | brain/alignment.ts:placeWords; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
 | `fix_heard` (837) | Ported | brain/proofread.ts:fixHeard; tests/proofread.test.ts (upstream prompts/output). Full milestone/provider verification remains pending. |
 | `word_times` (907) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `looks_hinglish` (941) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
