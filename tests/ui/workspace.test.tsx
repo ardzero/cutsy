@@ -1,0 +1,98 @@
+import { test, expect, vi } from "vitest";
+import { render, screen, waitFor, act } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { optionsSchema, type Snapshot } from "../../src/shared/model";
+import { ImportDialog } from "../../src/mainview/components/ImportDialog";
+import { Creators } from "../../src/mainview/components/Creators";
+import { createAgent } from "@ui-sdk/react/agent";
+import { Settings } from "../../src/mainview/components/Settings";
+const data: Snapshot = {
+	jobs: [],
+	clips: [],
+	creators: [],
+	templates: [],
+	campaigns: [],
+	accounts: [],
+	posts: [],
+	events: [],
+	usage: [],
+	settings: {},
+	tools: {},
+	storage: { path: "/fixture", free: 1000, total: 2000 },
+	ai: {
+		provider: "custom",
+		models: ["fixture"],
+		baseUrl: "http://localhost:1234/v1",
+		hasKey: false,
+	},
+};
+test("import dialog has named agent controls and imports with validated options", async () => {
+	const bridge = createAgent();
+	const action = vi.fn(async () => []);
+	render(
+		<ImportDialog
+			open
+			onOpenChange={() => {}}
+			act={action}
+			templates={[]}
+			creators={[]}
+		/>,
+	);
+	await act(async () => {
+		await Promise.resolve();
+	});
+	const entries = bridge
+		.snapshot()
+		.filter((entry) => !entry.offPage && entry.component !== "more");
+	for (const entry of entries)
+		expect(entry.label, `${entry.component} needs a label`).toBeTruthy();
+	expect(entries.some((e) => e.label === "Video link")).toBe(true);
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Video link" }),
+		"https://youtu.be/fixture",
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Find clips from link" }));
+	await waitFor(() =>
+		expect(action).toHaveBeenCalledWith({
+			type: "importUrl",
+			url: "https://youtu.be/fixture",
+			options: optionsSchema.parse({}),
+		}),
+	);
+});
+test("creator form saves entered values and cancel exits editing", async () => {
+	const action = vi.fn(async () => undefined);
+	render(<Creators creators={[]} act={action} />);
+	await userEvent.click(screen.getByRole("button", { name: "Add creator" }));
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Creator name" }),
+		"Fixture creator",
+	);
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Channel link" }),
+		"https://twitch.tv/fixture",
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Save creator" }));
+	await waitFor(() =>
+		expect(action).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "saveEntity",
+				entity: expect.objectContaining({ name: "Fixture creator" }),
+			}),
+		),
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Add creator" }));
+	await userEvent.click(screen.getByRole("button", { name: "Cancel changes" }));
+	expect(screen.queryByRole("textbox", { name: "Creator name" })).toBeNull();
+});
+test("AI key field is secret and cleared after saving", async () => {
+	const action = vi.fn(async () => undefined);
+	const bridge = createAgent();
+	render(<Settings data={data} act={action} />);
+	await userEvent.type(screen.getByLabelText("API key"), "synthetic-only-secret");
+	await userEvent.click(screen.getByRole("button", { name: "Save AI settings" }));
+	await waitFor(() =>
+		expect((screen.getByLabelText("API key") as HTMLInputElement).value).toBe(""),
+	);
+	expect(JSON.stringify(bridge.snapshot())).not.toContain("synthetic-only-secret");
+});
