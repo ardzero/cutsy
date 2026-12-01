@@ -1,5 +1,6 @@
 // Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import { z } from "zod";
+import { apply as applyHashtags } from "./hashtags";
 import prompts from "../../../assets/reference-prompts.json";
 import { type Pick, type Word, type Options } from "../../shared/model";
 import type { AIClient } from "./ai";
@@ -154,7 +155,15 @@ export async function findClips(
 		)
 			continue;
 		try {
-			clips.push(tidy(candidate, start, end, options.game));
+			clips.push(
+				applyHashtags(
+					tidy(candidate, start, end, options.game),
+					words,
+					title,
+					context.uploader ?? "",
+					options.game,
+				),
+			);
 		} catch {
 			continue;
 		}
