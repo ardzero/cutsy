@@ -40,7 +40,7 @@ while (!quitting) {
 			throw new Error("Live recording worker is not connected yet");
 		await pipeline.execute(job, active.signal);
 	} catch (error) {
-		const cancelled = active.signal.aborted;
+		const cancelled = active.signal.aborted || store.job(job.id)?.state === "cancelled";
 		store.patchJob(job.id, {
 			state: quitting ? "queued" : cancelled ? "cancelled" : "failed",
 			stage: quitting

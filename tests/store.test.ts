@@ -30,3 +30,19 @@ test("reject invalid timing and unbounded options", () => {
 			.success,
 	).toBe(false);
 });
+
+test("restart acknowledges a persisted cancellation without requeueing it", () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-cancel-"));
+	const store = new Store(root);
+	try {
+		const job = store.createJob("fixture", "file", optionsSchema.parse({}), "Fixture");
+		store.claim();
+		store.patchJob(job.id, { state: "cancelled", stage: "Stopping" });
+		store.recover();
+		expect(store.job(job.id)?.stage).toBe("Cancelled");
+		expect(store.claim()).toBeUndefined();
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

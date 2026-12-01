@@ -9,7 +9,8 @@ import {
 	type Clip,
 } from "../../shared/model";
 import { AIClient } from "./ai";
-import { validateSourceUrl } from "./media";
+import { validateSourceUrl, Media } from "./media";
+import { ImportDrafts } from "./imports";
 import type { Store } from "./store";
 import type { Tools } from "./tools";
 export interface NativeServices {
@@ -19,12 +20,19 @@ export interface NativeServices {
 }
 export class AppService {
 	readonly ai: AIClient;
+	readonly imports: ImportDrafts;
 	constructor(
 		readonly store: Store,
 		readonly tools: Tools,
 		readonly native: NativeServices,
 	) {
 		this.ai = new AIClient(store);
+		const media = new Media(tools);
+		this.imports = new ImportDrafts(
+			store,
+			native.pickFiles.bind(native),
+			media.metadata.bind(media),
+		);
 	}
 	async snapshot(): Promise<Snapshot> {
 		return {
@@ -72,6 +80,15 @@ export class AppService {
 	}
 	private async perform(action: Action): Promise<unknown> {
 		switch (action.type) {
+			case "pickImportFiles":
+				return this.imports.pick(action.existing, action.linkCount);
+			case "discardImportFile":
+				return this.imports.discard(action.id);
+			case "previewImportUrl":
+				return this.imports.preview(action.url);
+			case "importBatch":
+				return this.imports.queue(action.fileIds, action.urls, action.options);
+
 			case "importFiles": {
 				const paths = await this.native.pickFiles();
 				return paths.map((path) =>
@@ -86,12 +103,20 @@ export class AppService {
 					action.url,
 				);
 			case "cancelJob":
-				this.requireJob(action.id);
-				this.store.patchJob(action.id, { state: "cancelled", stage: "Cancelled" });
+				const cancelling = this.requireJob(action.id);
+				if (!["queued", "running"].includes(cancelling.state)) return;
+				this.store.patchJob(action.id, {
+					state: "cancelled",
+					stage: cancelling.state === "running" ? "Stopping" : "Cancelled",
+					error: null,
+				});
 				return;
 			case "retryJob": {
 				const job = this.requireJob(action.id);
-				if (job.state === "running") throw new Error("This job is already running");
+				if (!["failed", "cancelled"].includes(job.state))
+					throw new Error("Only failed or cancelled jobs can be retried");
+				if (job.stage === "Stopping")
+					throw new Error("Wait for cancellation to finish before retrying");
 				this.store.patchJob(job.id, {
 					state: "queued",
 					error: null,
@@ -101,7 +126,7 @@ export class AppService {
 			}
 			case "deleteJob": {
 				const job = this.requireJob(action.id);
-				if (job.state === "running" || job.state === "queued")
+				if (job.state === "running" || job.state === "queued" || job.stage === "Stopping")
 					throw new Error("Cancel the job before removing it");
 				const posted = new Set(
 					this.store

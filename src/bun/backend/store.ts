@@ -198,7 +198,9 @@ export class Store {
 	}
 	recover() {
 		for (const j of this.jobs())
-			if (j.state === "running") {
+			if (j.state === "cancelled" && j.stage === "Stopping") {
+				this.patchJob(j.id, { stage: "Cancelled" });
+			} else if (j.state === "running") {
 				this.patchJob(j.id, { state: "queued", stage: "Recovering after restart" });
 			}
 		for (const p of this.posts())

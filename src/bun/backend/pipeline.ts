@@ -65,6 +65,10 @@ export class Pipeline {
 		}
 		this.update(job, "Downloading video", 1);
 		const metadata = await this.media.metadata(job.source, signal);
+		if (metadata.live)
+			throw new Error(
+				"That is not a finished video. Add the channel as a streamer to record it live.",
+			);
 		job.title = metadata.title;
 		this.store.patchJob(job.id, {
 			title: job.title,
@@ -176,7 +180,8 @@ export class Pipeline {
 			await this.renderClip(parent.checkpoint.source, clip, folder, signal, (p) =>
 				this.update(job, "Rendering clip", p),
 			);
-			this.store.patchJob(job.id, { state: "succeeded", stage: "Ready", progress: 100 });
+			this.update(job, "Ready", 100);
+			this.store.patchJob(job.id, { state: "succeeded" });
 			return;
 		}
 		const source = await this.source(job, folder, signal);
@@ -318,6 +323,8 @@ export class Pipeline {
 				),
 			);
 		}
+		signal.throwIfAborted();
+		this.update(job, "Finishing", 100);
 		const made = clips.filter((clip) => clip.state !== "dropped");
 		this.store.patchJob(job.id, {
 			state: "succeeded",
