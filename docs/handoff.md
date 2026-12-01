@@ -34,3 +34,6 @@
 - Native orphan enumeration, PCM durable offsets, metadata differential fixtures, session stop-resolution race and chat reconnect tested.
 - Watch foundation follows B5 interface with skip/offline/backoff checks. No live worker/RPC or packaged HLS acceptance yet.
 - Latest verification: 246 backend tests, 12 UI tests, typecheck pass; continuation logs in /tmp/cutsy-b3-continuation-{tests,ui}.log.
+- Additional commits: 1e2a031 watch boundary; 9c5d6ee atomic retained live source copy.
+- Latest full verification: 247 backend tests, 12 UI tests, typecheck pass.
+- Native synthetic boundary copy and frames verified under /tmp/cutsy-b3-native-clip; not packaged growing-HLS acceptance.
