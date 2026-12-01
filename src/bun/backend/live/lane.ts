@@ -1,3 +1,4 @@
+import { verificationLiveSource } from "./verification";
 import { submitLiveClip } from "./manual";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -29,13 +30,29 @@ export const runLive = async (
 	);
 	const session = new LiveSession(recorder, tools.path("ffmpeg"), {
 		resolve: async (recordingSignal) => {
-			const info = await resolveLive(media, job.source, 720, recordingSignal);
+			const local = verificationLiveSource(store, job.source);
+			const info = local
+				? {
+						urls: [local],
+						title: "Growing HLS fixture",
+						id: job.id,
+						uploader: "Verifier",
+					}
+				: await resolveLive(media, job.source, 720, recordingSignal);
 			store.patchJob(job.id, { title: info.title || job.title });
 			return info;
 		},
-		// B3a manual clips hear their retained source through Pipeline.prepare.
-		// PCM stays on disk until that path has consumed it.
-		consume: async () => {},
+		// Manual clips hear the retained source through Pipeline.prepare. Persist the
+		// audio clock before LiveAudio advances its durable read position.
+		consume: async (pcm, sampleStart) => {
+			let sum = 0;
+			for (let offset = 0; offset < pcm.length; offset += 2)
+				sum += (pcm.readInt16LE(offset) / 32768) ** 2;
+			store.set(`internal.liveAudio.${job.id}`, {
+				samples: sampleStart + pcm.length / 2,
+				level: 20 * Math.log10(Math.sqrt(sum / (pcm.length / 2) + 1e-10)),
+			});
+		},
 		prepare: async (urls, recordingSignal) => {
 			const relays = urls.map((url) =>
 				isTwitch(url) ? startAdRelay(url, recordingSignal) : null,

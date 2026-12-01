@@ -1,3 +1,4 @@
+import { verificationLiveSource } from "./live/verification";
 import { publicClip, publicJob, publicResult } from "./job-public";
 import { deleteJobFiles } from "./job-delete";
 import { Jobs } from "./jobs";
@@ -308,6 +309,7 @@ export class AppService {
 				deleteJobFiles(this.store, job.id);
 				this.store.db.transaction(() => {
 					this.store.db.query("DELETE FROM clips WHERE job_id=?").run(job.id);
+					this.store.db.query("DELETE FROM live_commands WHERE job_id=?").run(job.id);
 					this.store.db.query("DELETE FROM jobs WHERE id=?").run(job.id);
 					this.store.bumpQueue();
 				})();
@@ -367,7 +369,9 @@ export class AppService {
 				const creator = action.creatorId
 					? this.store.entity(action.creatorId)
 					: undefined;
-				const url = validateSourceUrl(action.url ?? String(creator?.data.channel ?? ""));
+				const requested = action.url ?? String(creator?.data.channel ?? "");
+				const url =
+					verificationLiveSource(this.store, requested) ?? validateSourceUrl(requested);
 				if (
 					this.store
 						.jobs()

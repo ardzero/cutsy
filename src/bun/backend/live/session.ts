@@ -136,7 +136,7 @@ export class LiveSession {
 						);
 						if (status === "low-disk") throw Error("Recording stopped: low disk space");
 						this.state.troubleSince = null;
-						this.state.note = "Recording";
+						if (this.state.status === "recording") this.state.note = "Recording";
 						this.save(audio.samples / 16000);
 						if (status !== "recording") break;
 						await this.dependencies.wait(500, signal);

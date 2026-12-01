@@ -1,8 +1,20 @@
+import { setupLive, checkLive } from "../tests/packaged/live";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { optionsSchema } from "../src/shared/model";
 import { Tools, loadManifest } from "../src/bun/backend/tools";
 import { Store } from "../src/bun/backend/store";
+
+const arguments_ = process.argv.slice(2);
+if (arguments_.includes("--dev") && arguments_.includes("--stable"))
+	throw Error("Choose --dev or --stable");
+const stable = arguments_.includes("--stable");
+const scenarioPath = arguments_.find(
+	(argument) => argument !== "--dev" && argument !== "--stable",
+);
+const appPath = stable
+	? "build/stable-macos-arm64/Cutsy.app"
+	: "build/dev-macos-arm64/Cutsy-dev.app";
 
 // Each invocation owns its data, command queue, report server and native PIDs.
 mkdirSync("/private/tmp/cutsy-ui-review", { recursive: true });
@@ -14,7 +26,8 @@ store.set("setupDone", true);
 store.set("paused", true);
 const fixtureFile = `${root}/tmp/fixture.mp4`;
 await Bun.write(fixtureFile, "Synthetic attachment fixture, not playable media");
-store.createJob(fixtureFile, "file", optionsSchema.parse({}), "Lifecycle fixture");
+if (scenarioPath !== "--live")
+	store.createJob(fixtureFile, "file", optionsSchema.parse({}), "Lifecycle fixture");
 {
 	const tools = new Tools(
 		store,
@@ -42,6 +55,7 @@ if (process.env.CUTSY_LAYOUT_FIXTURES === "1") {
 	}
 }
 store.close();
+const liveFixture = scenarioPath === "--live" ? await setupLive(root) : null;
 const reports: Record<string, unknown> = {};
 const waiting = new Map<string, (value: { error?: string }) => void>();
 const server = Bun.serve({
@@ -58,21 +72,25 @@ const server = Bun.serve({
 		return new Response("ok", { headers });
 	},
 });
-const launch = Bun.spawn(
-	["/usr/bin/open", "-n", "-W", "-a", resolve("build/stable-macos-arm64/Cutsy.app")],
-	{
-		env: {
-			...process.env,
-			CUTSY_DATA: root,
-			CUTSY_VERIFY_FILE: fixtureFile,
-			CUTSY_SMOKE_REPORT: readyPath,
-			CUTSY_VERIFY_UI_DIRECTORY: directory,
-			CUTSY_VERIFY_REPORT_URL: `http://127.0.0.1:${server.port}/report`,
-		},
-		stdout: Bun.file(`${directory}/launch.log`),
-		stderr: Bun.file(`${directory}/error.log`),
+if (!stable) {
+	const build = Bun.spawn(["hutch", "electrobun", "build", "--env=dev"], {
+		stdout: Bun.file(`${directory}/dev-build.log`),
+		stderr: "inherit",
+	});
+	if ((await build.exited) !== 0) throw Error("Dev bundle build failed");
+}
+const launch = Bun.spawn(["/usr/bin/open", "-n", "-W", "-a", resolve(appPath)], {
+	env: {
+		...process.env,
+		CUTSY_DATA: root,
+		CUTSY_VERIFY_FILE: fixtureFile,
+		CUTSY_SMOKE_REPORT: readyPath,
+		CUTSY_VERIFY_UI_DIRECTORY: directory,
+		CUTSY_VERIFY_REPORT_URL: `http://127.0.0.1:${server.port}/report`,
 	},
-);
+	stdout: Bun.file(`${directory}/launch.log`),
+	stderr: Bun.file(`${directory}/error.log`),
+});
 const inspect = async (pid: number) => {
 	const result = Bun.spawn(["ps", "eww", "-p", String(pid), "-o", "lstart=,command="], {
 		stdout: "pipe",
@@ -114,15 +132,17 @@ try {
 	identity = await inspect(pid);
 	if (!owned(identity)) throw new Error("Ready PID does not carry this run's markers");
 	await Bun.write(`${directory}/process.json`, JSON.stringify({ pid, identity }));
-	const scenario = process.argv[2]
-		? await Bun.file(process.argv[2]).text()
-		: "return {title:document.querySelector('h1')?.textContent, subtitle:document.querySelector('#subtitle')?.textContent};";
-	if (process.argv[2]?.endsWith(".json")) {
+	if (liveFixture) reports.live = await checkLive(root, directory, liveFixture, evaluate);
+	const scenario =
+		!liveFixture && scenarioPath
+			? await Bun.file(scenarioPath).text()
+			: "return {title:document.querySelector('h1')?.textContent, subtitle:document.querySelector('#subtitle')?.textContent};";
+	if (!liveFixture && scenarioPath?.endsWith(".json")) {
 		for (const action of JSON.parse(scenario)) {
 			const response = (await evaluate("", action)) as { ok?: boolean; error?: string };
 			if (response.ok === false) throw new Error(response.error);
 		}
-	} else await evaluate(scenario);
+	} else if (!liveFixture) await evaluate(scenario);
 } finally {
 	// Capture all marked native hosts before graceful shutdown reparents them.
 	const listing = Bun.spawn(["ps", "-axo", "pid="], { stdout: "pipe" });
@@ -185,10 +205,17 @@ try {
 	launch.kill("SIGTERM");
 	await launch.exited;
 	server.stop(true);
+	await liveFixture?.close();
 	await Bun.write(
 		`${directory}/report.json`,
 		JSON.stringify(
-			{ reports, stopped: hosts.map((host) => host.pid), survivors },
+			{
+				mode: stable ? "stable" : "dev",
+				appPath: resolve(appPath),
+				reports,
+				stopped: hosts.map((host) => host.pid),
+				survivors,
+			},
 			null,
 			2,
 		),

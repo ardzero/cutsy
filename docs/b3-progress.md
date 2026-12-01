@@ -1,6 +1,6 @@
 # B3 progress
 
-B3 is incomplete. No live worker or UI RPC is connected.
+B3a now has a real worker lane, AppService action commands and a passing stable packaged HLS check. B3b remains outside this change. The function inventory below records the earlier foundation stage; the latest integration evidence is at the end.
 
 ## Completed prerequisites
 
@@ -163,3 +163,17 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - Boundary-spanning retained source copy pins all selected finalized segments until atomic output publication; cancellation/error releases pins and removes temporary files.
 - Local native ffmpeg synthetic 18-second video produced a 0..12.064-second retained source for requested 4..10 seconds. Frames inspected at seconds 4 and 8.
 - Evidence: /tmp/cutsy-b3-native-clip/{retained.ts,before.png,after.png}. This is not the packaged growing-HLS acceptance run.
+
+
+## B3a worker integration and packaged acceptance (2026-12-02)
+
+- Worker owns LiveSession, owned native recorder, resolver/relay lifetime, segment scanning/placement, buffer retention, audio read checkpoints, retry and Store publication.
+- AppService action schema supports startLive, stopLive, resumeLive, clipLast and liveState. Commands cross the process boundary through the migrated live_commands table. Existing clipLive remains compatible.
+- Manual clips retain finalized segments under buffer leases, save a normal Clip and submit a normal render job through Pipeline.prepare/render. Manual bounds use the recorded video clock, with source offsets preserved.
+- Worker startup requeues interrupted live lanes. Session reconstruction reconciles recorder identity markers, buffer checkpoints and audio positions; explicit resume can reopen a finished session.
+- Stable acceptance passed: /private/tmp/cutsy-ui-review/run-pwiWh5/report.json. Three finalized pieces before clipping; 12-second clip crossed three pieces; recorder PID 66534 was killed and replaced by 67619, with new finalized footage; recording and render succeeded; deletion succeeded; no owned process survived cleanup.
+- Inspected frames: /private/tmp/cutsy-ui-review/run-pwiWh5/before.png and after.png. Valid moving synthetic video on both sides of the segment boundary.
+- Typecheck and all 247 backend tests pass. Existing expectations unchanged.
+- Harness now defaults to dev, accepts --dev explicitly and requires --stable for the stable bundle. Dev mode builds with hutch electrobun build --env=dev and launches Cutsy-dev.app without --watch. Prepare with hutch electrobun prepare and bun scripts/build.ts. Run bun scripts/packaged-check.ts --dev --live; reserve --stable --live for final acceptance.
+- No chat, judges, automatic watch scheduler, live external stream, posting, push or UI changes were added.
+- Dev harness check passed with exit code 0 after the mode switch: /private/tmp/cutsy-ui-review/run-OumChY/report.json; no owned process survivors. Fixture setup now waits for the initial playlist before launching the app.
