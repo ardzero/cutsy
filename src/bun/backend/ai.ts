@@ -1,3 +1,4 @@
+import { verificationFetch } from "./ai/verification";
 import { busyAI, explainAI, pythonStringList } from "./ai/problems";
 import { purposeModels, fixThinking } from "./ai/model-policy";
 import { Notices } from "./notices";
@@ -21,7 +22,7 @@ export class AIClient {
 	private probes = new ModelProbes((...args) => this.fetcher(...args));
 	constructor(
 		readonly store: Store,
-		readonly fetcher: typeof fetch = fetch,
+		readonly fetcher: typeof fetch = verificationFetch(store.root) ?? fetch,
 		readonly pause: (milliseconds: number) => Promise<void> = abortableDelay,
 		readonly now = Date.now,
 	) {}
@@ -226,6 +227,8 @@ export class AIClient {
 		purpose: string,
 		options: GenerateOptions = {},
 	): Promise<T> {
+		if (process.env.CUTSY_VERIFY_LIVE_AI === "gemini" && options.images?.length)
+			throw new Error("Live verification permits transcript and audio only");
 		const c = this.config(),
 			p = providers[c.provider];
 		if (!(await this.key()) && !["ollama", "lmstudio", "custom"].includes(c.provider))

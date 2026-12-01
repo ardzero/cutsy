@@ -13,7 +13,7 @@
 ## Unchecked
 - Decimal rounding outside find_clips formatting and _snap remains unchecked.
 - Remaining unfixtured _snap, caption correction and listening edges.
-- media download/routes/probe/preview; transcribe orchestration; render orchestration; fetch_model/tools install failures and concurrency.
+- Media/transcription/render/model/tool limitations are listed with each finding below.
 - Pre-start probe for automated creator jobs and live recording is outside the import RPC wiring reviewed here.
 
 ## Media findings
@@ -56,3 +56,18 @@
 - 575 matched ASR words: median start difference 50 ms, p95 150 ms against YouTube captions. Normalized text similarity 97.6%; local ASR misidentifies a person's name as an acronym and merges one amount with the preceding word.
 - Cover frames inspected: crop/gameplay lose screen context; facecam/podcast fall back to full-frame blur for this segment. Perceptual A/V sync remains unverified.
 - Dev build succeeds with the existing missing-icon warning. Stable build not used.
+
+## Verification limits and results
+- Live verifier now allows an explicit cap up to 15 requests, reserves budget before concurrent calls and blocks further network calls on quota, billing or credential refusal. Offline regressions cover concurrency and billing status 400.
+- Final automated checks: 296 backend tests, 12 UI tests and typecheck pass.
+- Native layout outputs are 1080x1920 with 20-second audio; video starts within one frame (33 ms) of audio. This is a timestamp check, not a perceptual sync sign-off.
+
+## Real Gemini run and remaining quality gaps
+- One isolated dev-app run processed seconds 0-900 with gemini-3.1-flash-lite, three requested clips, no translation. All three files completed and were copied outside the repo. The inherited verifier used 5-12-second target lengths, yielding short clips.
+- Run isolation defect: camera detection constructed an unguarded AI client and sent one frame despite the audio/transcript-only scope. Eight requests were recorded by the guard; nine calls appear in usage including the camera request. This is not a clean scope/budget verification.
+- Fixed that defect after the run: camera AI is disabled in live verification, generation rejects image payloads, default clients use the verifier, and clients in the same process/workspace share the request budget. Offline regression only; no second live run.
+- Clip 1, 523.36-529.74, model score 80: incomplete quoted statement and a word crossing the cut. Not standalone.
+- Clip 2, 748.66-761.34, score 85: complete announcement, but product spelling and title certainty need review.
+- Clip 3, 841.66-852.40, score 75: unfinished last clause, word crossing cut, heading overstates a tentative claim. Not ready to share.
+- Reviewed first/last frames. No perceptual A/V sync sign-off. AI proofread captions can still exceed the cut: the reference listen filter also admits words by start time only. No speculative semantic-boundary policy change made here.
+- Owned app processes exited and verifier cleanup removed its temporary Keychain item. The key file remains. No third-party media/transcripts/frames were committed.

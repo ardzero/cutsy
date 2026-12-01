@@ -77,6 +77,7 @@ export const findAI = async (
 	signal: AbortSignal,
 	ai = new AIClient(tools.store),
 ): Promise<{ box: Box | null; looked: boolean }> => {
+	if (process.env.CUTSY_VERIFY_LIVE_AI === "gemini") return { looked: false, box: null };
 	const jpeg = await picture(tools, paths, signal);
 	if (!jpeg.length) return { looked: false, box: null };
 	let answer: CameraAnswer;

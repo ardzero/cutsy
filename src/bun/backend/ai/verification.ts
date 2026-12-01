@@ -1,5 +1,7 @@
 import { join } from "node:path";
 
+const guards = new Map<string, typeof fetch>();
+
 /** Opt-in limits for credentialed packaged smoke tests, never enabled in normal use. */
 export function verificationFetch(root: string): typeof fetch | undefined {
 	if (process.env.CUTSY_VERIFY_LIVE_AI !== "gemini") return undefined;
@@ -9,10 +11,12 @@ export function verificationFetch(root: string): typeof fetch | undefined {
 	const cap = Number.isInteger(requestedCap)
 		? Math.max(1, Math.min(15, requestedCap))
 		: 6;
+	const cached = guards.get(root);
+	if (cached) return cached;
 	let attempts = 0;
 	let stopped = false;
 	const calls: { status: number; path: string; time: string }[] = [];
-	return (async (input: RequestInfo | URL, init?: RequestInit) => {
+	const guarded = (async (input: RequestInfo | URL, init?: RequestInit) => {
 		const url = new URL(String(input));
 		if (stopped || attempts >= cap)
 			throw new Error("Live verification network budget stopped");
@@ -36,4 +40,6 @@ export function verificationFetch(root: string): typeof fetch | undefined {
 		);
 		return response;
 	}) as typeof fetch;
+	guards.set(root, guarded);
+	return guarded;
 }
