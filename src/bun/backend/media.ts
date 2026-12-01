@@ -233,8 +233,13 @@ export class Media {
 		return { audio: { data: Buffer.from(bytes).toString("base64"), mime }, pcm, wav };
 	}
 
-	async speechFrames(source: string, signal: AbortSignal, start = 0, length?: number) {
-		const levels = new SpeechFrames();
+	private async readPCM(
+		source: string,
+		signal: AbortSignal,
+		collector: { push(bytes: Uint8Array): void },
+		start: number,
+		length?: number,
+	): Promise<void> {
 		await run(
 			[
 				this.tools.path("ffmpeg"),
@@ -257,11 +262,14 @@ export class Media {
 				"s16le",
 				"pipe:1",
 			],
-			{ signal, onStdoutBytes: (bytes) => levels.push(bytes) },
+			{ signal, onStdoutBytes: (bytes) => collector.push(bytes) },
 		);
-		return levels.result();
 	}
-
+	async speechFrames(source: string, signal: AbortSignal, start = 0, length?: number) {
+		const frames = new SpeechFrames();
+		await this.readPCM(source, signal, frames, start, length);
+		return frames.result();
+	}
 	async loudness(
 		source: string,
 		signal: AbortSignal,
@@ -269,30 +277,7 @@ export class Media {
 		length?: number,
 	): Promise<number[]> {
 		const levels = new PCMLevels();
-		await run(
-			[
-				this.tools.path("ffmpeg"),
-				"-v",
-				"error",
-				...(start ? ["-ss", String(start)] : []),
-				"-i",
-				source,
-				...(length !== undefined ? ["-t", String(length)] : []),
-				"-vn",
-				"-ar",
-				"16000",
-				"-ac",
-				"1",
-				"-af",
-				"aresample=async=1:first_pts=0",
-				"-c:a",
-				"pcm_s16le",
-				"-f",
-				"s16le",
-				"pipe:1",
-			],
-			{ signal, onStdoutBytes: (bytes) => levels.push(bytes) },
-		);
+		await this.readPCM(source, signal, levels, start, length);
 		return levels.result();
 	}
 
