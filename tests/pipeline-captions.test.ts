@@ -158,6 +158,7 @@ test("borrowed YouTube speech and the cached English fallback avoid unrelated AS
 		},
 	} as unknown as AIClient;
 	const pipeline = new Pipeline(store, new Tools(store, []), ai);
+	pipeline.media.saveThumb = async () => false;
 	pipeline.media.metadata = async () => ({
 		title: "Fixture",
 		uploader: "Fixture channel",

@@ -521,3 +521,64 @@ test("FFT audio correlation matches frozen reference offsets and short or silent
 		).toBe(fixture.result);
 	expect(findOffset(full, new Int16Array(20000), 1.5)).toBe(1.5);
 });
+import { publicAddress, remoteBytes } from "../src/bun/backend/media/remote";
+import { biggest, Media } from "../src/bun/backend/media";
+test("artwork requests reject private addresses and non-HTTPS URLs", async () => {
+	for (const address of [
+		"127.0.0.1",
+		"10.0.0.2",
+		"169.254.169.254",
+		"172.16.0.1",
+		"192.168.1.2",
+		"::1",
+		"::ffff:127.0.0.1",
+		"fd00::1",
+		"2001:db8::1",
+	])
+		expect(publicAddress(address)).toBe(false);
+	expect(publicAddress("8.8.8.8")).toBe(true);
+	expect(publicAddress("2606:4700:4700::1111")).toBe(true);
+	await expect(
+		remoteBytes("http://example.com", 100, AbortSignal.timeout(1000)),
+	).rejects.toThrow("HTTPS");
+});
+test("preview ladder caches oEmbed and honors shallow YouTube lookups", async () => {
+	const media = new Media({} as Tools);
+	let oembeds = 0,
+		metadata = 0;
+	media.oembed = async () => {
+		oembeds++;
+		return {
+			title: "Video",
+			uploader: "Channel",
+			duration: 0,
+			live: false,
+			thumbnail: "",
+			url: "https://youtu.be/x",
+		};
+	};
+	media.metadata = async () => {
+		metadata++;
+		throw new Error("unexpected player request");
+	};
+	expect((await media.preview("https://youtu.be/x")).title).toBe("Video");
+	await media.preview("https://youtu.be/x");
+	expect(oembeds).toBe(1);
+	expect(metadata).toBe(0);
+	media.oembed = async () => null;
+	await expect(
+		media.preview("https://youtu.be/y", AbortSignal.timeout(1000), false),
+	).rejects.toThrow("public");
+	expect(metadata).toBe(0);
+});
+test("completed download selection uses the largest result and ignores partial files", () => {
+	const folder = mkdtempSync("/private/tmp/cutsy-biggest-");
+	try {
+		writeFileSync(`${folder}/source.mp4`, "small");
+		writeFileSync(`${folder}/source.webm`, "a larger video");
+		writeFileSync(`${folder}/source.mp4.part`, "x".repeat(100));
+		expect(biggest(folder, "source")).toBe(`${folder}/source.webm`);
+	} finally {
+		rmSync(folder, { recursive: true, force: true });
+	}
+});

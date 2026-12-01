@@ -46,7 +46,7 @@ export class AppService {
 		this.imports = new ImportDrafts(
 			store,
 			native.pickFiles.bind(native),
-			media.metadata.bind(media),
+			media.preview.bind(media),
 		);
 	}
 	async videoAnalysis(raw: unknown): Promise<AnalysisResult> {

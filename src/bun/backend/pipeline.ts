@@ -273,6 +273,8 @@ export class Pipeline {
 			job.title = metadata.title;
 			duration = metadata.duration;
 			this.store.patchJob(job.id, { title: job.title });
+			await this.media.saveThumb(folder, signal, job.source);
+			signal.throwIfAborted();
 			this.update(job, "Downloading audio", 1, { duration, uploader: metadata.uploader });
 			const cached = job.checkpoint.audio;
 			source =

@@ -188,7 +188,7 @@ export const importPreviewSchema = z.object({
 	title: z.string().max(200),
 	uploader: z.string().max(200),
 	duration: z.number().finite().nonnegative(),
-	thumbnail: z.string().max(4000),
+	thumbnail: z.string().max(800100),
 });
 export type ImportPreview = z.infer<typeof importPreviewSchema>;
 export const actionSchema = z.discriminatedUnion("type", [
