@@ -2,6 +2,9 @@ import { Tabs, TabsList, TabsTab, TabsPanel } from "@ui-sdk/react/tabs";
 import { Button, Choice, TextField } from "./controls";
 import { FONTS, ANIMS, LAYOUT_NAMES, type Look, type Box } from "../../shared/templates";
 
+import { CAP_PRESETS, HOOK_PRESETS, LAYOUT_PRESETS } from "../lib/style-presets";
+import { StylePreview } from "./StylePreview";
+
 type Props = { look: Look; onChange: (look: Look) => void };
 const labels: Record<string, string> = {
 	show: "Show",
@@ -33,6 +36,33 @@ const bounds: Record<string, [number, number]> = {
 	bw: [0, 24],
 };
 export const LookControls = ({ look, onChange }: Props) => {
+	const renderPresets = (part: "cap" | "hook" | "layout") => {
+		const presets =
+			part === "cap" ? CAP_PRESETS : part === "hook" ? HOOK_PRESETS : LAYOUT_PRESETS;
+		return (
+			<section className="col-span-full space-y-2">
+				<h3>Presets</h3>
+				<div className="flex gap-2 overflow-x-auto pb-3">
+					{presets.map(([name, value]) => {
+						const next =
+							part === "layout"
+								? { ...look, ...value }
+								: { ...look, [part]: { ...look[part], ...value } };
+						return (
+							<Button
+								key={name}
+								className="w-28 shrink-0 space-y-2 rounded-lg border border-[var(--border)] p-2 text-left"
+								onClick={() => onChange(structuredClone(next))}
+							>
+								<StylePreview look={next} />
+								<span>{name}</span>
+							</Button>
+						);
+					})}
+				</div>
+			</section>
+		);
+	};
 	const handlePart = (part: "cap" | "hook" | "cam_style", key: string, value: unknown) =>
 		onChange({ ...look, [part]: { ...look[part], [key]: value } });
 	const renderPart = (part: "cap" | "hook" | "cam_style") =>
@@ -166,12 +196,15 @@ export const LookControls = ({ look, onChange }: Props) => {
 				))}
 			</TabsList>
 			<TabsPanel value="cap" className="grid grid-cols-2 gap-4">
+				{renderPresets("cap")}
 				{renderPart("cap")}
 			</TabsPanel>
 			<TabsPanel value="hook" className="grid grid-cols-2 gap-4">
+				{renderPresets("hook")}
 				{renderPart("hook")}
 			</TabsPanel>
 			<TabsPanel value="layout" className="space-y-5">
+				{renderPresets("layout")}
 				<Choice
 					label="Layout"
 					value={look.layout}
