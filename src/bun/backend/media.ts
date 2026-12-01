@@ -1,3 +1,4 @@
+import { youtubeRoutes } from "./media/routes";
 import { z } from "zod";
 import { join } from "node:path";
 import { run } from "./process";
@@ -44,6 +45,90 @@ export const probeSchema = z.object({
 });
 export class Media {
 	constructor(readonly tools: Tools) {}
+	private downloadRun(
+		url: string,
+		command: string[],
+		options: Parameters<typeof run>[1] = {},
+	) {
+		return youtubeRoutes.run(
+			url,
+			(extra) => run([command[0]!, ...extra, ...command.slice(1)], options),
+			options.signal,
+		);
+	}
+	async downloadAudio(
+		url: string,
+		folder: string,
+		signal: AbortSignal,
+		onProgress: (percent: number) => void = () => {},
+	) {
+		const output = join(folder, "audio-source.m4a");
+		await this.downloadRun(
+			url,
+			[
+				...this.downloaderArgs(),
+				"-f",
+				"bestaudio/best",
+				"-x",
+				"--audio-format",
+				"m4a",
+				"--newline",
+				"--progress-template",
+				"download:%(progress._percent_str)s",
+				"-o",
+				output,
+				validateSourceUrl(url),
+			],
+			{
+				signal,
+				onLine: (line) => {
+					const match = line.match(/download:\s*([\d.]+)%/);
+					if (match) onProgress(Number(match[1]));
+				},
+			},
+		);
+		return output;
+	}
+	async downloadSection(
+		url: string,
+		folder: string,
+		stem: string,
+		start: number,
+		end: number,
+		signal: AbortSignal,
+		height = 720,
+		exact = false,
+	) {
+		if (
+			!/^[a-zA-Z0-9._-]+$/.test(stem) ||
+			!Number.isFinite(start) ||
+			!Number.isFinite(end) ||
+			start < 0 ||
+			end <= start
+		)
+			throw new Error("Invalid video section");
+		const output = join(folder, `${stem}.mp4`);
+		const { mkdirSync } = await import("node:fs");
+		mkdirSync(folder, { recursive: true });
+		await this.downloadRun(
+			url,
+			[
+				...this.downloaderArgs(),
+				"-f",
+				`bv*[height<=${height}]+ba/b[height<=${height}]`,
+				"--merge-output-format",
+				"mp4",
+				"--download-sections",
+				`*${start}-${end}`,
+				...(exact ? ["--force-keyframes-at-cuts"] : []),
+				"-o",
+				output,
+				validateSourceUrl(url),
+			],
+			{ signal, timeout: 900000 },
+		);
+		return output;
+	}
 	async probe(path: string, signal?: AbortSignal) {
 		const { stdout } = await run(
 			[
@@ -80,7 +165,8 @@ export class Media {
 		];
 	}
 	async metadata(url: string, signal?: AbortSignal) {
-		const { stdout } = await run(
+		const { stdout } = await this.downloadRun(
+			url,
 			[
 				...this.downloaderArgs(),
 				"--skip-download",
@@ -107,7 +193,8 @@ export class Media {
 		english = false,
 	): Promise<{ words: Word[]; language: string } | null> {
 		if (!isYoutube(url)) return null;
-		const { stdout } = await run(
+		const { stdout } = await this.downloadRun(
+			url,
 			[
 				...this.downloaderArgs(),
 				"--skip-download",
@@ -135,7 +222,8 @@ export class Media {
 		onProgress: (percent: number) => void,
 	): Promise<string> {
 		if (new URL(validateSourceUrl(url)).hostname.endsWith("twitch.tv")) {
-			const { stdout } = await run(
+			const { stdout } = await this.downloadRun(
+				url,
 				[
 					...this.downloaderArgs(),
 					"-f",
@@ -148,7 +236,8 @@ export class Media {
 			const playlist = stdout.trim();
 			if (isTwitch(playlist)) return this.downloadPlaylist(playlist, folder, signal);
 		}
-		await run(
+		await this.downloadRun(
+			url,
 			[
 				...this.downloaderArgs(),
 				"--newline",
