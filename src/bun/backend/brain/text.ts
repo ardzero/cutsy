@@ -114,7 +114,7 @@ export function sameWord(old: string, next: string): boolean {
 		b = next.toLowerCase().replace(/[^a-z0-9]/g, "");
 	return !b || (/\d/.test(b) && [...next].length <= 12) || sequenceRatio(a, b) >= 0.45;
 }
-function sequenceRatio(a: string, b: string): number {
+export function sequenceRatio(a: string, b: string): number {
 	if (!a.length && !b.length) return 1;
 	function matches(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
 		let bestA = aStart,
