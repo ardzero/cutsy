@@ -1,7 +1,20 @@
+import { providerUrl } from "./provider-http";
+import { Artwork, artworkType } from "./artwork";
+import { CreatorCamera } from "./creator-camera";
+import type { Tools } from "./tools";
 import { cleanBox } from "../../shared/templates";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { existsSync, mkdirSync, writeFileSync, renameSync, unlinkSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	writeFileSync,
+	renameSync,
+	unlinkSync,
+	lstatSync,
+	realpathSync,
+	readFileSync,
+} from "node:fs";
 import defaults from "./creator-defaults.json";
 import { channelLink, platformOf } from "./profiles";
 import { Templates } from "./templates";
@@ -20,19 +33,16 @@ const number = (value: unknown, lo: number, hi: number, fallback: number): numbe
 	Number.isFinite(Number(value))
 		? Math.max(lo, Math.min(hi, Math.trunc(Number(value))))
 		: fallback;
-export const tagList = (text: string): string[] =>
-	[
-		...new Map(
-			text
-				.split(/[\s,]+/)
-				.map((v) => v.replace(/[^\p{L}\p{N}_]/gu, "").slice(0, 30))
-				.filter(Boolean)
-				.map((v) => [v.toLowerCase(), v] as const)
-				.reverse(),
-		).values(),
-	]
-		.reverse()
-		.slice(0, 12);
+export const tagList = (text: string): string[] => {
+	const output: string[] = [];
+	for (const token of text.split(/[\s,]+/)) {
+		const clean = token.replace(/[^\p{L}\p{N}_]/gu, "").slice(0, 30);
+		if (clean && !output.some((t) => t.toLowerCase() === clean.toLowerCase()))
+			output.push(clean);
+		if (output.length === 12) break;
+	}
+	return output;
+};
 export const briefTags = (text: string): string[] =>
 	tagList(
 		[...text.matchAll(/(?<![\p{L}\p{N}_&/])#([A-Za-z0-9_]{2,30})/gu)]
@@ -164,7 +174,11 @@ export const cleanCampaign = (
 };
 export class Creators {
 	readonly templates: Templates;
-	constructor(readonly store: Store) {
+	constructor(
+		readonly store: Store,
+		readonly tools?: Tools,
+		readonly artwork = tools ? new Artwork(tools) : undefined,
+	) {
 		this.templates = new Templates(store);
 		this.migrate();
 	}
@@ -309,7 +323,11 @@ export class Creators {
 			if (value == null && key !== "cam") continue;
 			const bounds = record(defaults.NUMERIC)[key];
 			if (bounds) {
-				if (!Number.isFinite(Number(value))) throw Error(`Invalid ${key}`);
+				if (
+					(typeof value === "string" && !value.trim()) ||
+					!Number.isFinite(Number(value))
+				)
+					throw Error(`Invalid ${key}`);
 				out[key] = number(value, bounds[0], bounds[1], 0);
 				continue;
 			}
@@ -354,7 +372,7 @@ export class Creators {
 				continue;
 			}
 			if (key === "cam") {
-				out[key] = cleanBox(value);
+				out[key] = value === null ? null : cleanBox(value);
 				continue;
 			}
 			if (key === "quality") {
@@ -381,6 +399,10 @@ export class Creators {
 					: "public";
 				continue;
 			}
+			if (key === "lang") {
+				out[key] = ["en", "ar"].includes(String(value)) ? value : "en";
+				continue;
+			}
 			if (key === "cap_lang") {
 				out[key] = [
 					"rom",
@@ -402,6 +424,17 @@ export class Creators {
 
 			out[key] = String(value).trim().slice(0, 300);
 		}
+		for (const [platform, channel] of Object.entries(record(out.channels))) {
+			if (platformOf(String(channel)).toLowerCase() !== platform)
+				throw Error(`That link isn't a ${platform} channel.`);
+			providerUrl(String(channel));
+		}
+		if (out.channel) {
+			if (!platformOf(String(out.channel)))
+				throw Error("Channel links must be from YouTube, Twitch or Kick.");
+			providerUrl(String(out.channel));
+		}
+
 		return out;
 	}
 	create(raw: Record<string, unknown>) {
@@ -474,7 +507,7 @@ export class Creators {
 	logoPath(key: string) {
 		const logo = String(this.campaign(key)?.logo || "");
 		if (!logo) return null;
-		const path = join(this.store.root, "campaigns", logo);
+		const path = join(this.logoDirectory(), logo);
 		return existsSync(path) ? path : null;
 	}
 	clipExtras(key = "") {
@@ -536,7 +569,24 @@ export class Creators {
 				: [];
 		const e = cleanCampaign({
 			...old,
-			...raw,
+			...Object.fromEntries(
+				Object.entries(raw).filter(
+					([k, v]) =>
+						v != null &&
+						[
+							"name",
+							"url",
+							"rate",
+							"brief",
+							"hashtags",
+							"overlay_text",
+							"logo_pos",
+							"logo_size",
+							"color",
+							"ready",
+						].includes(k),
+				),
+			),
 			key,
 			hashtags: raw.hashtags ?? [...old.hashtags, ...added],
 			rules: { ...old.rules, ...record(raw.rules) },
@@ -567,49 +617,126 @@ export class Creators {
 					campaign_use: c.campaign_use === key ? "" : c.campaign_use,
 				}),
 			);
+		if (!id) this.removeUnusedLogo(String(e.logo || ""));
+		return e;
+	}
+	private clearLogo(key: string) {
+		const e = this.campaign(key);
+		if (!e) throw Error("Campaign not found");
+		const old = String(e.logo || "");
+		e.logo = "";
+		this.saveCampaign(e);
+		this.removeUnusedLogo(old);
 		return e;
 	}
 	setLogo(key: string, data: string | null) {
-		const e = this.campaign(key);
-		if (!e) throw Error("Campaign not found");
-		let filename = "";
-		if (data !== null) {
-			if (data.length > 800000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data))
-				throw Error("Invalid logo data");
-			const bytes = Buffer.from(data, "base64");
-			if (bytes.length > 600000) throw Error("Logo too large");
-			const ext =
-				bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
-					? "jpg"
-					: bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-						? "png"
-						: bytes.subarray(0, 4).toString() === "RIFF" &&
-							  bytes.subarray(8, 12).toString() === "WEBP"
-							? "webp"
-							: "";
-			if (!ext) throw Error("Invalid logo content");
-			const directory = join(this.store.root, "campaigns");
-			mkdirSync(directory, { recursive: true });
-			filename = `logo-${randomBytes(8).toString("hex")}.${ext}`;
-			const path = join(directory, filename);
-			writeFileSync(`${path}.tmp`, bytes);
-			renameSync(`${path}.tmp`, path);
-		}
-		const old = String(e.logo || "");
-		e.logo = filename;
-		this.saveCampaign(e);
-		if (old && !this.library().some((c) => c.logo === old)) {
-			const path = join(this.store.root, "campaigns", old);
-			if (existsSync(path)) unlinkSync(path);
-		}
-		return e;
+		return this.uploadLogo(key, data);
+	}
+	private logoDirectory() {
+		const directory = join(this.store.root, "campaigns");
+		if (
+			existsSync(directory) &&
+			(lstatSync(directory).isSymbolicLink() ||
+				realpathSync(directory) !== join(realpathSync(this.store.root), "campaigns"))
+		)
+			throw Error("Unsafe logo directory");
+		mkdirSync(directory, { recursive: true });
+		return directory;
 	}
 
-	handle(raw: unknown): CreatorResult {
+	removeUnusedLogo(filename: string) {
+		if (!/^logo[\w-]{0,20}\.(png|jpg|jpeg|webp|gif|mp4|mov|webm)$/i.test(filename))
+			return;
+		const directory = this.logoDirectory(),
+			path = join(directory, filename);
+		if (
+			!existsSync(path) ||
+			lstatSync(path).isSymbolicLink() ||
+			!lstatSync(path).isFile() ||
+			realpathSync(path) !== join(realpathSync(directory), filename)
+		)
+			return;
+		const records = [
+			...this.store.entities("creator"),
+			...this.store.entities("campaign"),
+			...this.store.entities("template"),
+			...this.store.jobs(),
+			...this.store.clips(),
+		];
+		if (records.some((r) => JSON.stringify(r).includes(filename))) return;
+		unlinkSync(path);
+	}
+	async uploadLogo(key: string, data: string | null) {
+		if (data === null) return this.clearLogo(key);
+		if (!this.artwork) throw Error("Install media tools before uploading logos");
+		if (
+			data.length > Math.ceil((25 * 1024 * 1024) / 3) * 4 ||
+			!/^[A-Za-z0-9+/]*={0,2}$/.test(data)
+		)
+			throw Error("Invalid logo data");
+		const bytes = Buffer.from(data, "base64");
+		if (bytes.length > 25 * 1024 * 1024) throw Error("Logo exceeds 25 MB");
+		const type = artworkType(bytes);
+		if (!type) throw Error("Invalid logo content");
+		await this.artwork.inspect(bytes);
+		const entry = this.campaign(key);
+		if (!entry) throw Error("Campaign not found");
+		const extension: Record<string, string> = {
+			"image/png": "png",
+			"image/jpeg": "jpg",
+			"image/webp": "webp",
+			"image/gif": "gif",
+			"video/mp4": "mp4",
+			"video/quicktime": "mov",
+			"video/webm": "webm",
+		};
+		const directory = this.logoDirectory();
+		mkdirSync(directory, { recursive: true });
+		const filename = `logo-${randomBytes(8).toString("hex")}.${extension[type]}`,
+			path = join(directory, filename);
+		writeFileSync(`${path}.tmp`, bytes);
+		try {
+			renameSync(`${path}.tmp`, path);
+			const old = String(entry.logo || "");
+			entry.logo = filename;
+			this.saveCampaign(entry);
+			this.removeUnusedLogo(old);
+			return entry;
+		} finally {
+			if (existsSync(`${path}.tmp`)) unlinkSync(`${path}.tmp`);
+		}
+	}
+	logoFile(key: string) {
+		const path = this.logoPath(key);
+		if (!path) throw Error("Logo not found");
+		const bytes = readFileSync(path);
+		if (bytes.length > 25 * 1024 * 1024) throw Error("Logo exceeds 25 MB");
+		return { type: artworkType(bytes), data: bytes.toString("base64") };
+	}
+	async camera(id: string, find = false) {
+		if (!this.tools) throw Error("Install media tools first");
+		const adapter = new CreatorCamera(this.store, this.tools);
+		if (find) {
+			const box = await adapter.find(id);
+			return {
+				creator: this.update(id, { cam: box, cam_auto: !!box, cam_none: !box }),
+				found: !!box,
+			};
+		}
+		return adapter.frame(id);
+	}
+
+	async handle(raw: unknown): Promise<CreatorResult> {
 		const input = creatorRequestSchema.parse(raw);
 		switch (input.action) {
 			case "logo":
-				return this.setLogo(input.key, input.data);
+				return this.uploadLogo(input.key, input.data);
+			case "logoFile":
+				return this.logoFile(input.key);
+			case "cameraFrame":
+				return this.camera(input.id);
+			case "cameraFind":
+				return this.camera(input.id, true);
 			case "list":
 				return this.all();
 			case "get":

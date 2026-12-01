@@ -18,6 +18,9 @@ const id = z.string().min(1).max(100),
 	data = z.record(z.string(), z.unknown());
 export const creatorRequestSchema = z.discriminatedUnion("action", [
 	z.object({ action: z.literal("list") }),
+	z.object({ action: z.literal("cameraFrame"), id }),
+	z.object({ action: z.literal("cameraFind"), id }),
+	z.object({ action: z.literal("logoFile"), key: id }),
 	z.object({ action: z.literal("get"), id }),
 	z.object({ action: z.literal("create"), data }),
 	z.object({ action: z.literal("update"), id, data }),
@@ -31,7 +34,7 @@ export const creatorRequestSchema = z.discriminatedUnion("action", [
 	z.object({
 		action: z.literal("logo"),
 		key: id,
-		data: z.string().max(800000).nullable(),
+		data: z.string().max(34952536).nullable(),
 	}),
 	z.object({ action: z.literal("addCampaign"), id: id.optional(), data }),
 	z.object({ action: z.literal("editCampaign"), key: id, data }),

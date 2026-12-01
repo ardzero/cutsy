@@ -80,15 +80,31 @@ test("campaign sanitation and log bound", () =>
 		c.log(creator.id, "entry");
 		expect(c.readLog(creator.id, 1)[0]?.msg).toBe("entry");
 	}));
-test("logo content validation and removal stay in fixture workspace", () =>
-	fixture((c) => {
-		const { campaign } = c.addCampaign({ name: "Logo" });
-		expect(() =>
-			c.setLogo(campaign.key, Buffer.from("<svg/>").toString("base64")),
-		).toThrow("content");
-		const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-		c.setLogo(campaign.key, bytes.toString("base64"));
-		expect(c.logoPath(campaign.key)).toBeTruthy();
-		c.setLogo(campaign.key, null);
-		expect(c.logoPath(campaign.key)).toBeNull();
-	}));
+test("logo content validation rejects corrupt content before replacement", async () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-logo-")),
+		store = new Store(root);
+	try {
+		const { Artwork } = await import("../src/bun/backend/artwork");
+		const tools = { path: () => "fixture" } as any;
+		const artwork = new Artwork(tools, async () => {
+			throw Error("Corrupt media");
+		});
+		const creators = new Creators(store, tools, artwork),
+			{ campaign } = creators.addCampaign({ name: "Logo" });
+		await expect(
+			creators.setLogo(campaign.key, Buffer.from("<svg/>").toString("base64")),
+		).rejects.toThrow("content");
+		await expect(
+			creators.setLogo(
+				campaign.key,
+				Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).toString("base64"),
+			),
+		).rejects.toThrow("Corrupt media");
+		expect(creators.logoPath(campaign.key)).toBeNull();
+		await creators.setLogo(campaign.key, null);
+		expect(creators.logoPath(campaign.key)).toBeNull();
+	} finally {
+		store.db.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

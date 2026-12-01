@@ -69,7 +69,7 @@ export class AppService {
 		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);
-		this.creators = new Creators(store);
+		this.creators = new Creators(store, tools);
 		this.styleSample = new StyleSample(tools);
 		const media = new Media(tools);
 		this.imports = new ImportDrafts(
