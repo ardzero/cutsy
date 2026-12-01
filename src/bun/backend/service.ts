@@ -97,8 +97,8 @@ export class AppService {
 	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
 	clipDescription(raw: import("../../shared/clip-description").ClipDescriptionRequest) {
- return describeClip(this.ai, raw, new AbortController().signal);
- }
+		return describeClip(this.ai, raw, new AbortController().signal);
+	}
 	readonly templates: Templates;
 	readonly styleSample: StyleSample;
 	readonly imports: ImportDrafts;
@@ -598,6 +598,12 @@ export class AppService {
 					throw new Error("That export already exists. Choose another folder.");
 				copyFileSync(clip.file, target);
 				return target;
+			}
+			case "removeTool": {
+				if (this.store.jobs().some((job) => ["running", "queued"].includes(job.state)))
+					throw new Error("Tools are in use by pending jobs");
+				this.tools.remove(action.id);
+				return;
 			}
 			case "setupTools": {
 				for (const artifact of this.tools.artifacts) {

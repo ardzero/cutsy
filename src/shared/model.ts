@@ -278,6 +278,7 @@ export const actionSchema = z.discriminatedUnion("type", [
 		start: z.number().nonnegative(),
 		end: z.number().positive(),
 	}),
+	z.object({ type: z.literal("removeTool"), id: z.string() }),
 	z.object({ type: z.literal("saveEntity"), entity: entityInput }),
 	z.object({ type: z.literal("deleteEntity"), id: z.string() }),
 	z.object({

@@ -97,27 +97,41 @@ export class Speech {
 				onChunk(words, Math.min(duration, boundary));
 				continue;
 			}
-			const modelDir = dirname(this.tools.path(`speech-${spoken}`));
-			const wav = join(folder, "speech-chunk.wav");
-			await this.media.audio(source, wav, signal, offset, length);
-			const args = [
-				this.tools.path("sherpa"),
-				"--print-args=false",
-				"--num-threads=2",
-				`--tokens=${join(modelDir, "tokens.txt")}`,
-			];
-			args.push(
-				"--model-type=nemo_transducer",
-				...["encoder", "decoder", "joiner"].map(
-					(name) => `--${name}=${join(modelDir, `${name}.int8.onnx`)}`,
-				),
-			);
-			const { stdout } = await this.runner([...args, wav], { signal, timeout: 300000 });
-			const result = resultSchema.parse(JSON.parse(stdout.trim()));
-			words.push(
-				...timedWords(result.tokens, result.timestamps, offset, offset + length),
-			);
-			onChunk(words, Math.min(duration, boundary));
+			const releaseModel = this.tools.use?.(`speech-${spoken}`);
+			const releaseRecognizer = (() => {
+				try {
+					return this.tools.use?.("sherpa");
+				} catch (error) {
+					releaseModel?.();
+					throw error;
+				}
+			})();
+			try {
+				const modelDir = dirname(this.tools.path(`speech-${spoken}`));
+				const wav = join(folder, "speech-chunk.wav");
+				await this.media.audio(source, wav, signal, offset, length);
+				const args = [
+					this.tools.path("sherpa"),
+					"--print-args=false",
+					"--num-threads=2",
+					`--tokens=${join(modelDir, "tokens.txt")}`,
+				];
+				args.push(
+					"--model-type=nemo_transducer",
+					...["encoder", "decoder", "joiner"].map(
+						(name) => `--${name}=${join(modelDir, `${name}.int8.onnx`)}`,
+					),
+				);
+				const { stdout } = await this.runner([...args, wav], { signal, timeout: 300000 });
+				const result = resultSchema.parse(JSON.parse(stdout.trim()));
+				words.push(
+					...timedWords(result.tokens, result.timestamps, offset, offset + length),
+				);
+				onChunk(words, Math.min(duration, boundary));
+			} finally {
+				releaseRecognizer?.();
+				releaseModel?.();
+			}
 		}
 		signal.throwIfAborted();
 		return finishWords(words);

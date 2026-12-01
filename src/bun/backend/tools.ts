@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
 	createReadStream,
+	readdirSync,
 	createWriteStream,
 	existsSync,
 	mkdirSync,
@@ -57,7 +58,51 @@ export class Tools {
 		readonly store: Store,
 		readonly artifacts: Artifact[],
 		private readonly rename = renameSync,
+		private readonly write: typeof Bun.write = Bun.write,
 	) {}
+
+	private lock(id: string): () => void {
+		this.artifact(id);
+		const folder = join(this.store.root, "tools");
+		mkdirSync(folder, { recursive: true });
+		const lock = join(folder, `${id}.lock`);
+		try {
+			mkdirSync(lock);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "EEXIST")
+				throw new Error(`${id} is already installing or in use`);
+			throw error;
+		}
+		return () => rmSync(lock, { recursive: true, force: true });
+	}
+	use(id: string): () => void {
+		const release = this.lock(id);
+		const lease = join(this.store.root, "tools", `${id}.use-${crypto.randomUUID()}`);
+		try {
+			this.path(id);
+			mkdirSync(lease);
+		} finally {
+			release();
+		}
+		return () => rmSync(lease, { recursive: true, force: true });
+	}
+	remove(id: string): void {
+		const release = this.lock(id);
+		try {
+			this.assertUnused(id);
+			rmSync(join(this.store.root, "tools", id), { recursive: true, force: true });
+		} finally {
+			release();
+		}
+	}
+	private assertUnused(id: string): void {
+		if (
+			readdirSync(join(this.store.root, "tools")).some((name) =>
+				name.startsWith(`${id}.use-`),
+			)
+		)
+			throw new Error(`${id} is in use`);
+	}
 	private artifact(id: string): Artifact {
 		const artifact = this.artifacts.find((item) => item.id === id);
 		if (!artifact || !/^[a-f0-9]{64}$/.test(artifact.sha256))
@@ -139,7 +184,7 @@ export class Tools {
 					throw new Error("Server returned an inconsistent partial download");
 			}
 		} else size = 0;
-		await Bun.write(
+		await this.write(
 			metadataPath,
 			JSON.stringify({ url: artifact.url, etag: response.headers.get("etag") ?? "" }),
 		);
@@ -172,7 +217,7 @@ export class Tools {
 		mkdirSync(stage, { recursive: true });
 		if (artifact.archive === "raw") {
 			mkdirSync(join(stage, artifact.entry, ".."), { recursive: true });
-			await Bun.write(join(stage, artifact.entry), Bun.file(part));
+			await this.write(join(stage, artifact.entry), Bun.file(part));
 			return;
 		}
 		const zipped = artifact.archive === "zip";
@@ -222,9 +267,11 @@ export class Tools {
 		const destination = join(this.store.root, "tools", id);
 		const stage = destination + ".installing";
 		const part = join(this.store.root, "tmp", `${id}.part`);
+		const release = this.lock(id);
 		installingArtifacts.add(installKey);
 		try {
 			signal?.throwIfAborted();
+			this.assertUnused(id);
 			if (!existsSync(destination) && existsSync(destination + ".previous"))
 				this.rename(destination + ".previous", destination);
 			await this.download(artifact, part, signal, onProgress);
@@ -237,12 +284,13 @@ export class Tools {
 			)
 				throw new Error(`Expected ${id} entry missing`);
 			await run(["/bin/chmod", "+x", executable], { signal });
-			await Bun.write(join(stage, "artifact.json"), JSON.stringify(artifact, null, 2));
+			await this.write(join(stage, "artifact.json"), JSON.stringify(artifact, null, 2));
 			signal?.throwIfAborted();
 			this.promote(stage, destination);
 			rmSync(part, { force: true });
 			rmSync(part + ".json", { force: true });
 		} finally {
+			release();
 			installingArtifacts.delete(installKey);
 			rmSync(stage, { recursive: true, force: true });
 		}

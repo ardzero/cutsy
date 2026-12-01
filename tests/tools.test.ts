@@ -206,3 +206,73 @@ test("speech model readiness requires all three nonempty model parts", async () 
 		f.cleanup();
 	}
 });
+
+test("cross-process lock refuses install before any download", async () => {
+	const f = await fixture("resume");
+	try {
+		mkdirSync(join(f.root, "tools/fixture.lock"), { recursive: true });
+		const child = Bun.spawn(
+			[
+				process.execPath,
+				"-e",
+				`import { Tools } from ${JSON.stringify(join(process.cwd(), "src/bun/backend/tools.ts"))}; const tools = new Tools({root: ${JSON.stringify(f.root)}} as never, [${JSON.stringify(f.artifact)}]); try { await tools.install("fixture"); process.exit(2); } catch (error) { if (!String(error).includes("already installing")) throw error; }`,
+			],
+			{ stdout: "pipe", stderr: "pipe" },
+		);
+		expect(await child.exited).toBe(0);
+		expect(f.requests).toHaveLength(0);
+	} finally {
+		f.cleanup();
+	}
+});
+
+test("model removal refuses an active lease then succeeds after release", async () => {
+	const f = await fixture("resume");
+	try {
+		const tools = new Tools(f.store, [f.artifact]);
+		await tools.install("fixture");
+		const release = tools.use("fixture");
+		expect(() => new Tools(f.store, [f.artifact]).remove("fixture")).toThrow("in use");
+		expect(tools.status().fixture).toBe(true);
+		release();
+		tools.remove("fixture");
+		expect(tools.status().fixture).toBe(false);
+	} finally {
+		f.cleanup();
+	}
+});
+
+test("injected disk-full promotion retains previous installation", async () => {
+	const f = await fixture("resume");
+	try {
+		await new Tools(f.store, [f.artifact]).install("fixture");
+		const tools = new Tools(f.store, [f.artifact], (from, to) => {
+			if (String(from).endsWith(".installing"))
+				throw Object.assign(new Error("disk full"), { code: "ENOSPC" });
+			renameSync(from, to);
+		});
+		await expect(tools.install("fixture")).rejects.toThrow("disk full");
+		expect(await Bun.file(tools.path("fixture")).text()).toBe(payload);
+		expect(existsSync(join(f.root, "tools/fixture.lock"))).toBe(false);
+	} finally {
+		f.cleanup();
+	}
+});
+
+test("injected ENOSPC during staged metadata write preserves installed tool", async () => {
+	const f = await fixture("resume");
+	try {
+		await new Tools(f.store, [f.artifact]).install("fixture");
+		const write = (async (path: unknown, ...args: unknown[]) => {
+			if (String(path).endsWith("artifact.json"))
+				throw Object.assign(new Error("disk full write"), { code: "ENOSPC" });
+			return (Bun.write as any)(path, ...args);
+		}) as typeof Bun.write;
+		const tools = new Tools(f.store, [f.artifact], renameSync, write);
+		await expect(tools.install("fixture")).rejects.toThrow("disk full write");
+		expect(await Bun.file(tools.path("fixture")).text()).toBe(payload);
+		expect(existsSync(join(f.root, "tools/fixture.installing"))).toBe(false);
+	} finally {
+		f.cleanup();
+	}
+});
