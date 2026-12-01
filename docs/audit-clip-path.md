@@ -59,7 +59,7 @@
 
 ## Verification limits and results
 - Live verifier now allows an explicit cap up to 15 requests, reserves budget before concurrent calls and blocks further network calls on quota, billing or credential refusal. Offline regressions cover concurrency and billing status 400.
-- Final automated checks: 296 backend tests, 12 UI tests and typecheck pass.
+- Final automated checks after the isolation fix: 297 backend tests, 12 UI tests and typecheck pass.
 - Native layout outputs are 1080x1920 with 20-second audio; video starts within one frame (33 ms) of audio. This is a timestamp check, not a perceptual sync sign-off.
 
 ## Real Gemini run and remaining quality gaps
@@ -71,3 +71,5 @@
 - Clip 3, 841.66-852.40, score 75: unfinished last clause, word crossing cut, heading overstates a tentative claim. Not ready to share.
 - Reviewed first/last frames. No perceptual A/V sync sign-off. AI proofread captions can still exceed the cut: the reference listen filter also admits words by start time only. No speculative semantic-boundary policy change made here.
 - Owned app processes exited and verifier cleanup removed its temporary Keychain item. The key file remains. No third-party media/transcripts/frames were committed.
+
+- Final dev rebuild after the isolation fix succeeds; missing-icon warning remains. Live output was generated before that fix and before the final rounding change. No additional live calls were made.
