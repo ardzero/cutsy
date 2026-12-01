@@ -1,5 +1,25 @@
 [
   {
+    "version": "8.0.1-cutsy-1",
+    "url": "bundle:ffmpeg-8.0.1-macos-arm64.tar.gz",
+    "sha256": "af7e525c54977ae95204d43626653ecec67386bea53eb43d9ac9205bbe8f3d57",
+    "archive": "tar.gz",
+    "license": "GPL-3.0-or-later; dependency licenses included",
+    "source": "bundled source/ directory",
+    "id": "ffprobe",
+    "entry": "bin/ffprobe"
+  },
+  {
+    "version": "8.0.1-cutsy-1",
+    "url": "bundle:ffmpeg-8.0.1-macos-arm64.tar.gz",
+    "sha256": "af7e525c54977ae95204d43626653ecec67386bea53eb43d9ac9205bbe8f3d57",
+    "archive": "tar.gz",
+    "license": "GPL-3.0-or-later; dependency licenses included",
+    "source": "bundled source/ directory",
+    "id": "ffmpeg",
+    "entry": "bin/ffmpeg"
+  },
+  {
     "id": "sherpa",
     "version": "v2.0.3",
     "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-osx-arm64-shared-no-tts.tar.bz2",

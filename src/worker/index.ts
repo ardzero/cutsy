@@ -1,5 +1,5 @@
 import { Store } from "../bun/backend/store";
-import { Tools, type Artifact } from "../bun/backend/tools";
+import { Tools, loadManifest } from "../bun/backend/tools";
 import { Pipeline } from "../bun/backend/pipeline";
 
 const root = process.env.CUTSY_DATA;
@@ -7,7 +7,7 @@ const manifest = process.env.CUTSY_MANIFEST;
 if (!root || !manifest)
 	throw new Error("Worker requires explicit workspace and pinned manifest");
 const store = new Store(root);
-const artifacts = (await Bun.file(manifest).json()) as Artifact[];
+const artifacts = await loadManifest(manifest);
 const tools = new Tools(store, artifacts);
 const pipeline = new Pipeline(store, tools);
 let quitting = false;

@@ -10,7 +10,8 @@ import {
 } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
-import { join, resolve, sep } from "node:path";
+import { join, resolve, sep, dirname } from "node:path";
+import { pathToFileURL } from "node:url";
 import { run } from "./process";
 import type { Store } from "./store";
 
@@ -23,6 +24,15 @@ export interface Artifact {
 	entry: string;
 	license: string;
 	source: string;
+}
+export async function loadManifest(path: string): Promise<Artifact[]> {
+	const artifacts = (await Bun.file(path).json()) as Artifact[];
+	return artifacts.map((artifact) => {
+		if (!artifact.url.startsWith("bundle:")) return artifact;
+		const name = artifact.url.slice(7);
+		if (!safeEntry(name)) throw new Error("Unsafe bundled artifact path");
+		return { ...artifact, url: pathToFileURL(join(dirname(path), "tools", name)).href };
+	});
 }
 interface DownloadMetadata {
 	url: string;
@@ -57,18 +67,26 @@ export class Tools {
 	}
 	path(id: string): string {
 		const artifact = this.artifact(id);
-		const path = join(this.store.root, "tools", id, artifact.entry);
-		if (!existsSync(path)) throw new Error(`Install ${id} in first-run setup`);
+		const siblings = this.artifacts.filter((item) => item.sha256 === artifact.sha256);
+		const path = siblings
+			.map((item) => join(this.store.root, "tools", item.id, artifact.entry))
+			.find(existsSync);
+		if (!path) throw new Error(`Install ${id} in first-run setup`);
 		return path;
 	}
 	status(): Record<string, boolean> {
 		return Object.fromEntries(
-			this.artifacts.map((artifact) => [
-				artifact.id,
-				existsSync(join(this.store.root, "tools", artifact.id, artifact.entry)),
-			]),
+			this.artifacts.map((artifact) => {
+				try {
+					this.path(artifact.id);
+					return [artifact.id, true];
+				} catch {
+					return [artifact.id, false];
+				}
+			}),
 		);
 	}
+
 	private async download(
 		artifact: Artifact,
 		part: string,
