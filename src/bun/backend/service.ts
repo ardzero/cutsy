@@ -190,6 +190,7 @@ export class AppService {
 					"setupDone",
 					"notifications",
 					"reduceTransparency",
+					"sidebarCollapsed",
 					"paused",
 					"publicUrl",
 					"googleClientId",

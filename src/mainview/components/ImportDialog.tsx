@@ -1,15 +1,15 @@
 import { useState } from "react";
+import { Dialog, DialogBackdrop, DialogClose } from "@ui-sdk/react/dialog";
 import {
-	Dialog,
-	DialogBackdrop,
-	DialogContent,
-	DialogTitle,
-	DialogDescription,
-	DialogClose,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
+	Collapsible,
+	CollapsiblePanel,
+	CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import { optionsSchema, type Action, type Entity } from "../../shared/model";
 import { Button, TextField, Choice } from "./controls";
+import { DialogFrame } from "./DialogFrame";
+import { Icon } from "./Icon";
+
 export function ImportDialog({
 	open,
 	onOpenChange,
@@ -53,96 +53,103 @@ export function ImportDialog({
 			);
 			onOpenChange(false);
 			setUrl("");
-		} catch (e) {
-			setError(e instanceof Error ? e.message : String(e));
+		} catch (error) {
+			setError(error instanceof Error ? error.message : String(error));
 		}
 	}
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog open={open} onOpenChange={onOpenChange} closeOnOutsidePress={false}>
 			<DialogBackdrop className="dialog-backdrop" />
-			<DialogContent className="dialog-panel">
-				<DialogTitle>Find your next great clip</DialogTitle>
-				<DialogDescription>
-					Start with a video or a link. Cutsy keeps your workspace on this Mac.
-				</DialogDescription>
+			<DialogFrame
+				title="Import video"
+				description="Choose a video from your Mac or paste a YouTube, Twitch or Kick link."
+				footer={
+					<>
+						<DialogClose>Cancel</DialogClose>
+						<Button
+							className="primary"
+							onClick={() => submit(false)}
+							disabled={!url.trim()}
+						>
+							Find clips
+						</Button>
+					</>
+				}
+			>
 				<TextField
 					label="Video link"
 					value={url}
 					onChange={setUrl}
-					placeholder="YouTube, Twitch or Kick link"
+					placeholder="https://youtube.com/watch?v=…"
 				/>
-				<div className="button-row">
-					<Button
-						className="primary"
-						onClick={() => submit(false)}
-						disabled={!url.trim()}
-					>
-						Find clips from link
-					</Button>
-					<Button onClick={() => submit(true)}>Choose video files</Button>
-				</div>
-				<div className="section-rule" />
-				<div className="form-grid">
-					<Choice
-						label="Spoken language"
-						value={language}
-						onChange={setLanguage}
-						items={[
-							["en", "English"],
-							["ar", "Arabic"],
-						]}
-					/>
-					<Choice
-						label="Creator"
-						value={creator}
-						onChange={setCreator}
-						items={[
-							["none", "No creator"],
-							...creators.map((c) => [c.id, c.name] as const),
-						]}
-					/>
-					<Choice
-						label="Caption template"
-						value={template}
-						onChange={setTemplate}
-						items={[
-							["default", "Bounce · blurred background"],
-							...templates.map((t) => [t.id, t.name] as const),
-						]}
-					/>
-					<TextField
-						label="Number of clips"
-						type="number"
-						value={count}
-						onChange={setCount}
-					/>
-					<TextField
-						label="Minimum seconds"
-						type="number"
-						value={minimum}
-						onChange={setMinimum}
-					/>
-					<TextField
-						label="Maximum seconds"
-						type="number"
-						value={maximum}
-						onChange={setMaximum}
-					/>
-				</div>
+				<Button className="file-picker-button" onClick={() => submit(true)}>
+					<Icon name="video" /> Choose video files
+				</Button>
+				<Collapsible className="import-options" aria-label="Import options">
+					<CollapsibleTrigger>
+						Options · {language === "en" ? "English" : "Arabic"} · {minimum}–{maximum}{" "}
+						seconds · {count} clips
+					</CollapsibleTrigger>
+					<CollapsiblePanel>
+						<div className="form-grid">
+							<Choice
+								label="Spoken language"
+								value={language}
+								onChange={setLanguage}
+								items={[
+									["en", "English"],
+									["ar", "Arabic"],
+								]}
+							/>
+							<Choice
+								label="Creator"
+								value={creator}
+								onChange={setCreator}
+								items={[
+									["none", "No creator"],
+									...creators.map((creator) => [creator.id, creator.name] as const),
+								]}
+							/>
+							<Choice
+								label="Caption template"
+								value={template}
+								onChange={setTemplate}
+								items={[
+									["default", "Bounce · blurred background"],
+									...templates.map((template) => [template.id, template.name] as const),
+								]}
+							/>
+							<TextField
+								label="Number of clips"
+								type="number"
+								value={count}
+								onChange={setCount}
+							/>
+							<TextField
+								label="Minimum seconds"
+								type="number"
+								value={minimum}
+								onChange={setMinimum}
+							/>
+							<TextField
+								label="Maximum seconds"
+								type="number"
+								value={maximum}
+								onChange={setMaximum}
+							/>
+						</div>
+					</CollapsiblePanel>
+				</Collapsible>
 				{error && (
 					<p role="alert" className="error-banner">
 						{error}
 					</p>
 				)}
-				<Field>
-					<FieldLabel>Private by default</FieldLabel>
-					<p className="muted">
-						Speech runs locally. Transcript excerpts go only to your selected AI provider.
-						Nothing posts until you configure posting.
-					</p>
-				</Field>
-				<DialogClose>Cancel</DialogClose>
-			</DialogContent>
+				<p className="muted import-privacy">
+					Speech runs locally. Transcript excerpts go only to your selected AI provider.
+					Nothing posts automatically.
+				</p>
+			</DialogFrame>
 		</Dialog>
 	);
 }

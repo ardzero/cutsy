@@ -43,7 +43,10 @@ test("import dialog has named agent controls and imports with validated options"
 	});
 	const entries = bridge
 		.snapshot()
-		.filter((entry) => !entry.offPage && entry.component !== "more");
+		.filter(
+			(entry) =>
+				!entry.offPage && entry.component !== "more" && entry.component !== "closed",
+		);
 	for (const entry of entries)
 		expect(entry.label, `${entry.component} needs a label`).toBeTruthy();
 	expect(entries.some((e) => e.label === "Video link")).toBe(true);
@@ -51,7 +54,7 @@ test("import dialog has named agent controls and imports with validated options"
 		screen.getByRole("textbox", { name: "Video link" }),
 		"https://youtu.be/fixture",
 	);
-	await userEvent.click(screen.getByRole("button", { name: "Find clips from link" }));
+	await userEvent.click(screen.getByRole("button", { name: "Find clips" }));
 	await waitFor(() =>
 		expect(action).toHaveBeenCalledWith({
 			type: "importUrl",

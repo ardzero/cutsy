@@ -7,13 +7,14 @@ import Electrobun, {
 } from "electrobun/main";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, existsSync, copyFileSync } from "node:fs";
 import type { AppRPC } from "../shared/rpc";
-import type { Artifact } from "./backend/tools";
+import { loadManifest } from "./backend/tools";
 import { Store } from "./backend/store";
 import { Tools } from "./backend/tools";
 import { AppService } from "./backend/service";
 import { startAssetServer } from "./backend/assets";
+import { startVerificationBridge } from "./verification";
 import { applyVibrancy, setHasShadow, setContentMinSize } from "./window-effects";
 
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
@@ -22,9 +23,13 @@ const root =
 	join(homedir(), "Library", "Application Support", "com.ardzero.cutsy");
 mkdirSync(root, { recursive: true });
 const store = new Store(root);
+for await (const font of new Bun.Glob("*.ttf").scan(join(resources, "assets/fonts"))) {
+	const target = join(root, "fonts", font);
+	if (!existsSync(target)) copyFileSync(join(resources, "assets/fonts", font), target);
+}
 store.recover();
 const manifest = join(resources, "assets/tool-manifest.json");
-const tools = new Tools(store, (await Bun.file(manifest).json()) as Artifact[]);
+const tools = new Tools(store, await loadManifest(manifest));
 const service = new AppService(store, tools, {
 	async pickFiles() {
 		return Utils.openFileDialog({
@@ -53,7 +58,8 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 		requests: {
 			snapshot: () => service.snapshot(),
 			action: (params) => service.action(params),
-			mediaUrl: ({ id, source }) => media.url(source ? "source" : "clip", id),
+			mediaUrl: ({ id, source, thumbnail }) =>
+				media.url(thumbnail ? "thumbnail" : source ? "source" : "clip", id),
 		},
 		messages: {
 			ready: () => {
@@ -81,11 +87,26 @@ applyVibrancy(window);
 setHasShadow(window, true);
 setContentMinSize(window, 1000, 680);
 setTimeout(() => window.show(), 3000);
+const stopVerification = startVerificationBridge(window);
 ApplicationMenu.setApplicationMenu([
 	{
+		label: "Cutsy",
 		submenu: [
-			{ label: "About Cutsy", action: "about" },
+			{ label: "About Cutsy", action: "shell:settings" },
+			{ label: "Settings…", action: "shell:settings", accelerator: "CommandOrControl+," },
+			{ type: "separator" },
 			{ label: "Quit Cutsy", role: "quit", accelerator: "CommandOrControl+Q" },
+		],
+	},
+	{
+		label: "File",
+		submenu: [
+			{
+				label: "Import Video…",
+				action: "shell:import",
+				accelerator: "CommandOrControl+I",
+			},
+			{ label: "Close Window", role: "close", accelerator: "CommandOrControl+W" },
 		],
 	},
 	{
@@ -99,7 +120,47 @@ ApplicationMenu.setApplicationMenu([
 			{ role: "selectAll" },
 		],
 	},
+	{
+		label: "View",
+		submenu: [
+			{
+				label: "Toggle Sidebar",
+				action: "shell:sidebar",
+				accelerator: "CommandOrControl+B",
+			},
+			{
+				label: "Command Palette",
+				action: "shell:commands",
+				accelerator: "CommandOrControl+P",
+			},
+			{
+				label: "Workspace",
+				action: "shell:workspace",
+				accelerator: "CommandOrControl+1",
+			},
+			{
+				label: "Clip Library",
+				action: "shell:library",
+				accelerator: "CommandOrControl+2",
+			},
+			{ label: "Creators", action: "shell:creators", accelerator: "CommandOrControl+3" },
+		],
+	},
 ]);
+ApplicationMenu.on("application-menu-clicked", (event) => {
+	const { action } = (event as { data: { action: string } }).data;
+	if (action.startsWith("shell:")) rpc.send.shell(action.slice(6));
+});
+window.on("will-close", (event) => {
+	if (shuttingDown) return;
+	(event as { response?: { allow: boolean } }).response = { allow: false };
+	window.hide();
+});
+Electrobun.events.on("reopen", () => {
+	window.show();
+	window.activate();
+});
+
 const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")], {
 	env: { ...process.env, CUTSY_DATA: root, CUTSY_MANIFEST: manifest },
 	stdout: "inherit",
@@ -112,6 +173,12 @@ Electrobun.events.on("before-quit", (event) => {
 	event.response = { allow: false };
 	shuttingDown = true;
 	clearInterval(changes);
+	stopVerification();
 	worker.kill("SIGTERM");
 	void Promise.race([worker.exited, Bun.sleep(5000)]).then(() => Utils.quit());
+});
+
+process.on("SIGTERM", () => {
+	worker.kill("SIGTERM");
+	void worker.exited.finally(() => process.exit(0));
 });

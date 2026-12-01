@@ -5,9 +5,12 @@ export type AppRPC = {
 		requests: {
 			snapshot: { params: undefined; response: Snapshot };
 			action: { params: Action; response: ActionResult };
-			mediaUrl: { params: { id: string; source?: boolean }; response: string };
+			mediaUrl: {
+				params: { id: string; source?: boolean; thumbnail?: boolean };
+				response: string;
+			};
 		};
 		messages: { ready: undefined };
 	}>;
-	webview: RPCSchema<{ requests: {}; messages: { changed: undefined } }>;
+	webview: RPCSchema<{ requests: {}; messages: { changed: undefined; shell: string } }>;
 };

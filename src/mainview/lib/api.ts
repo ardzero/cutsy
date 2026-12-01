@@ -5,7 +5,13 @@ let changed = () => {};
 function createRpc(Electroview: typeof ElectroviewClass) {
 	return Electroview.defineRPC<AppRPC>({
 		maxRequestTime: 600000,
-		handlers: { messages: { changed: () => changed() } },
+		handlers: {
+			messages: {
+				changed: () => changed(),
+				shell: (id) =>
+					window.dispatchEvent(new CustomEvent("cutsy-shell", { detail: id })),
+			},
+		},
 	});
 }
 let connection: Promise<ReturnType<typeof createRpc>> | undefined;
@@ -28,6 +34,9 @@ export const api = {
 	},
 	async mediaUrl(id: string, source = false): Promise<string> {
 		return (await rpc()).request.mediaUrl({ id, source });
+	},
+	async thumbnailUrl(id: string): Promise<string> {
+		return (await rpc()).request.mediaUrl({ id, thumbnail: true });
 	},
 	async ready() {
 		(await rpc()).send.ready(undefined);

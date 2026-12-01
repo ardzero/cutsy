@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Progress, ProgressIndicator, ProgressTrack } from "@ui-sdk/react/progress";
 import { createAgent } from "@ui-sdk/react/agent";
 import { api } from "./lib/api";
-import { Button, Input, Empty, formatDuration } from "./components/controls";
+import { Button, Empty } from "./components/controls";
 import { ImportDialog } from "./components/ImportDialog";
 import { ClipEditor } from "./components/ClipEditor";
 import { Settings } from "./components/Settings";
+import { CommandPalette, type ShellCommand } from "./components/CommandPalette";
+import { useShellShortcuts } from "./lib/shortcuts";
+import { Icon } from "./components/Icon";
+import { ClipCard, Thumbnail } from "./components/ClipCard";
 import { Creators } from "./components/Creators";
 import type { Snapshot, Action, Job } from "../shared/model";
 
@@ -38,6 +42,12 @@ export function App() {
 	const [selected, setSelected] = useState<string | null>(null);
 	const [search, setSearch] = useState("");
 	const [notice, setNotice] = useState("");
+	const [paletteOpen, setPaletteOpen] = useState(false);
+	const [collapsed, setCollapsed] = useState(false);
+	const sidebarToggle = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		if (data) setCollapsed(Boolean(data.settings.sidebarCollapsed));
+	}, [data?.settings.sidebarCollapsed]);
 	const refresh = useCallback(async () => {
 		try {
 			setData(await api.snapshot());
@@ -54,17 +64,7 @@ export function App() {
 		return unsubscribe;
 	}, [refresh]);
 	useTheme(data?.settings);
-	useEffect(() => {
-		const handler = (event: KeyboardEvent) => {
-			if ((event.metaKey || event.ctrlKey) && event.key === "i") {
-				event.preventDefault();
-				setImporting(true);
-			}
-			if (event.key === "Escape") setSelected(null);
-		};
-		window.addEventListener("keydown", handler);
-		return () => window.removeEventListener("keydown", handler);
-	}, []);
+
 	const act = useCallback(
 		async (action: Action) => {
 			setError("");
@@ -85,39 +85,104 @@ export function App() {
 		setSelected(null);
 		setSearch("");
 	}
+	function toggleSidebar() {
+		sidebarToggle.current?.focus();
+		setCollapsed((current) => !current);
+		void act({ type: "saveSettings", settings: { sidebarCollapsed: !collapsed } });
+	}
+	const commands: ShellCommand[] = [
+		{
+			id: "import",
+			label: "Import video",
+			shortcut: "⌘I",
+			run: () => setImporting(true),
+		},
+		{
+			id: "sidebar",
+			label: collapsed ? "Expand sidebar" : "Collapse sidebar",
+			shortcut: "⌘B / ⌘\\",
+			run: toggleSidebar,
+		},
+		{
+			id: "commands",
+			label: "Open command palette",
+			shortcut: "⌘P",
+			run: () => setPaletteOpen((current) => !current),
+		},
+		{
+			id: "settings",
+			label: "Open settings",
+			shortcut: "⌘,",
+			run: () => navigate("settings"),
+		},
+		{
+			id: "workspace",
+			label: "Open workspace",
+			shortcut: "⌘1",
+			run: () => navigate("workspace"),
+		},
+		{
+			id: "library",
+			label: "Open clip library",
+			shortcut: "⌘2",
+			run: () => navigate("library"),
+		},
+		{
+			id: "creators",
+			label: "Open creators",
+			shortcut: "⌘3",
+			run: () => navigate("creators"),
+		},
+	];
+	useShellShortcuts(commands);
+	useEffect(() => {
+		const listener = (event: Event) =>
+			commands
+				.find((command) => command.id === (event as CustomEvent<string>).detail)
+				?.run();
+		window.addEventListener("cutsy-shell", listener);
+		return () => window.removeEventListener("cutsy-shell", listener);
+	}, [commands]);
 	const clip = data?.clips.find((c) => c.id === selected);
 	const jobs = data?.jobs.filter((j) => j.kind !== "render") ?? [];
 	const active =
 		data?.jobs.filter((j) => j.state === "running" || j.state === "queued") ?? [];
 	const ready = data?.clips.filter((c) => c.file && c.state === "succeeded") ?? [];
 	return (
-		<div className="app-shell">
-			<aside className="sidebar">
-				<div className="window-drag" />
+		<div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+			<Button
+				ref={sidebarToggle}
+				className="sidebar-toggle electrobun-webkit-app-region-no-drag"
+				aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+				title="Toggle sidebar (⌘B or ⌘\\)"
+				onClick={toggleSidebar}
+			>
+				<Icon name="sidebar" />
+			</Button>
+			<aside className="sidebar" inert={collapsed}>
+				<div className="window-drag electrobun-webkit-app-region-drag" />
 				<div className="brand">
 					<span className="brand-mark" aria-hidden="true">
-						✂
+						<Icon name="cut" size={26} />
 					</span>
 					<strong>Cutsy</strong>
 				</div>
-				<Button className="primary import-button" onClick={() => setImporting(true)}>
-					＋ Import video
-				</Button>
+
 				<nav aria-label="Workspace navigation">
 					{(
 						[
-							["workspace", "◫", "Workspace"],
-							["library", "▤", "Clip library"],
-							["creators", "◉", "Creators"],
-							["settings", "⚙", "Settings"],
+							["workspace", "Workspace"],
+							["library", "Clip library"],
+							["creators", "Creators"],
+							["settings", "Settings"],
 						] as const
-					).map(([id, icon, label]) => (
+					).map(([id, label]) => (
 						<Button
 							key={id}
 							className={`nav-item ${page === id ? "active" : ""}`}
 							onClick={() => navigate(id)}
 						>
-							<span aria-hidden="true">{icon}</span>
+							<Icon name={id} />
 							{label}
 							{id === "library" && ready.length > 0 && (
 								<span className="nav-count">{ready.length}</span>
@@ -132,7 +197,7 @@ export function App() {
 					</div>
 					<Button className="provider-summary" onClick={() => navigate("settings")}>
 						<span className="provider-symbol" aria-hidden="true">
-							✦
+							<Icon name="ai" size={23} />
 						</span>
 						<span>
 							{data?.ai.provider ?? "Your AI"}
@@ -147,18 +212,28 @@ export function App() {
 				</div>
 			</aside>
 			<main className="main-shell">
-				<header className="topbar">
-					<div className="breadcrumbs">
-						Your workspace <span>/</span>{" "}
+				<header className="topbar electrobun-webkit-app-region-drag">
+					<span className="window-page-title">
 						{clip
 							? "Clip editor"
-							: page === "library"
-								? "Clip library"
-								: page[0].toUpperCase() + page.slice(1)}
-					</div>
-					<div className="topbar-actions">
+							: page === "workspace"
+								? "Workspace"
+								: page === "library"
+									? "Clip library"
+									: page === "creators"
+										? "Creators"
+										: "Settings"}
+					</span>
+					<div className="topbar-actions electrobun-webkit-app-region-no-drag">
+						<Button onClick={() => setPaletteOpen(true)} title="Command palette (⌘P)">
+							Search commands <kbd>⌘P</kbd>
+						</Button>
 						<span className="muted">
-							{active.length ? `${active.length} jobs in progress` : "All caught up"}
+							{active.length
+								? `${active.length} jobs in progress`
+								: data?.events.some((e) => !e.read)
+									? "New activity"
+									: "No active jobs"}
 						</span>
 						<Button
 							onClick={() => {
@@ -222,55 +297,21 @@ export function App() {
 									</div>
 								</section>
 							)}
-							<section className="section-heading">
+							<section className="section-heading workspace-heading">
 								<div>
-									<p className="eyebrow">
-										{page === "workspace"
-											? "From long-form to your next moment"
-											: "Your finished moments"}
-									</p>
-									<h1>
-										{page === "workspace"
-											? "Good stories deserve a shorter cut."
-											: "Clip library"}
-									</h1>
+									<h1>{page === "workspace" ? "Videos" : "Clip library"}</h1>
 									<p className="muted">
 										{page === "workspace"
-											? "Bring in a video. Find the moments. Make them yours."
-											: "Preview, refine and export your captioned vertical clips."}
+											? "Your source videos and the moments inside them."
+											: "Preview, refine and export your clips."}
 									</p>
 								</div>
-								<Input
-									className="search"
-									type="search"
-									aria-label="Search videos and clips"
-									placeholder="Search your workspace"
-									value={search}
-									onValueChange={setSearch}
-								/>
+								<Button className="subtle-import" onClick={() => setImporting(true)}>
+									<Icon name="add" /> Import video <kbd>⌘I</kbd>
+								</Button>
 							</section>
 							{page === "workspace" && (
 								<>
-									<div className="workspace-stats">
-										<div>
-											<strong>{jobs.length}</strong>
-											<span>Imported videos</span>
-										</div>
-										<div>
-											<strong>{ready.length}</strong>
-											<span>Clips ready</span>
-										</div>
-										<div>
-											<strong>{active.length}</strong>
-											<span>In progress</span>
-										</div>
-									</div>
-									<div className="section-heading">
-										<h2>Source videos</h2>
-										<Button onClick={() => setImporting(true)}>
-											Add another video ↗
-										</Button>
-									</div>
 									{jobs.length ? (
 										<div className="source-list">
 											{jobs
@@ -315,32 +356,11 @@ export function App() {
 									{data.clips
 										.filter((c) => c.title.toLowerCase().includes(search.toLowerCase()))
 										.map((item) => (
-											<Button
-												className="clip-card"
+											<ClipCard
 												key={item.id}
-												onClick={() => setSelected(item.id)}
-											>
-												<div className="clip-poster">
-													<span className="play-symbol" aria-hidden="true">
-														▷
-													</span>
-													<span className="clip-duration">
-														{formatDuration(item.end - item.start)}
-													</span>
-													<strong>{item.hook || item.title}</strong>
-												</div>
-												<div className="clip-meta">
-													<strong>{item.title}</strong>
-													<div>
-														<span>
-															{item.state === "succeeded"
-																? "Ready to export"
-																: item.state}
-														</span>
-														<span>{item.score}/100</span>
-													</div>
-												</div>
-											</Button>
+												clip={item}
+												onOpen={() => setSelected(item.id)}
+											/>
 										))}
 								</div>
 							) : page === "library" ? (
@@ -362,6 +382,7 @@ export function App() {
 					)}
 				</div>
 			</main>
+			<CommandPalette open={paletteOpen} setOpen={setPaletteOpen} commands={commands} />
 			{data && (
 				<ImportDialog
 					open={importing}
@@ -387,15 +408,14 @@ function JobRow({
 }) {
 	return (
 		<article className="source-row">
-			<div className="source-icon" aria-hidden="true">
-				▻
-			</div>
+			<Thumbnail jobId={job.id} className="source-thumbnail" />
 			<div className="source-details">
 				<Button className="text-button" onClick={onOpen}>
 					{job.title}
 				</Button>
 				<p className={job.error ? "error-text" : "muted"}>
-					{job.error ?? `${job.stage}${count ? ` · ${count} clips` : ""}`}
+					{job.error ??
+						`${job.stage}${count ? ` · ${count} ${count === 1 ? "clip" : "clips"}` : ""}`}
 				</p>
 				{job.state === "running" && (
 					<Progress value={job.progress} aria-label={`Progress for ${job.title}`}>
