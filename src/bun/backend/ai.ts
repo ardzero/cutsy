@@ -1,3 +1,4 @@
+import { busyAI, explainAI, pythonStringList } from "./ai/problems";
 import { purposeModels, fixThinking } from "./ai/model-policy";
 import { UsageLedger } from "./usage";
 import { modelPolicy, ModelProbes } from "./ai/discovery";
@@ -19,6 +20,8 @@ export class AIClient {
 	constructor(
 		readonly store: Store,
 		readonly fetcher: typeof fetch = fetch,
+		readonly pause: (milliseconds: number) => Promise<void> = abortableDelay,
+		readonly now = Date.now,
 	) {}
 	config(): AIConfig {
 		return configSchema.parse(
@@ -33,6 +36,26 @@ export class AIClient {
 		return (
 			(await Bun.secrets.get({ service: "com.ardzero.cutsy.ai", name: provider })) ?? ""
 		);
+	}
+	async ready() {
+		const c = this.config();
+		return Boolean(
+			c.models.length &&
+			c.provider &&
+			(["ollama", "lmstudio", "custom"].includes(c.provider) || (await this.key())) &&
+			(c.provider !== "custom" || c.baseUrl),
+		);
+	}
+	noteProblem(error: unknown) {
+		const text = explainAI(error, this.config());
+		if (text) this.store.set("internal.aiProblem", { text, at: this.now() });
+	}
+	clearProblem() {
+		this.store.set("internal.aiProblem", { text: "", at: 0 });
+	}
+	problem() {
+		const problem = this.store.get("internal.aiProblem", { text: "", at: 0 });
+		return problem.text && this.now() - problem.at < 6 * 3600000 ? problem.text : "";
 	}
 	async canHear(): Promise<boolean> {
 		return this.config().provider === "gemini" && Boolean(await this.key());
@@ -54,7 +77,7 @@ export class AIClient {
 		return { ...c, hasKey: Boolean(await this.key()) };
 	}
 	async save(c: AIConfig, key?: string) {
-		configSchema.parse(c);
+		c = configSchema.parse(c);
 		if (c.baseUrl) {
 			const u = new URL(c.baseUrl);
 			if (!["http:", "https:"].includes(u.protocol) || u.username || u.password)
@@ -73,6 +96,7 @@ export class AIClient {
 				await Bun.secrets.delete({ service: "com.ardzero.cutsy.ai", name: c.provider });
 		}
 		this.store.set("ai", c);
+		this.clearProblem();
 	}
 	async request(
 		path: string,
@@ -195,7 +219,9 @@ export class AIClient {
 						purpose,
 						options.jobId ?? null,
 					);
-					return schema.parse(parseJSON(text));
+					const parsed = schema.parse(parseJSON(text));
+					this.clearProblem();
+					return parsed;
 				} catch (e) {
 					last = e;
 					const wait = retryDelay(e, attempt, options.live);
@@ -203,9 +229,67 @@ export class AIClient {
 					await abortableDelay(wait, options.signal);
 				}
 			}
+		this.noteProblem(last);
 		throw new Error(last instanceof Error ? last.message : "No AI model answered");
 	}
 	async test() {
-		return this.generate('Return ["ok"].', z.array(z.string()), "Connection test");
+		if (!(await this.ready()))
+			throw new Error("Save a service, a model and a key first.");
+		const c = this.config(),
+			model = c.models[0]!,
+			p = providers[c.provider];
+		const prompt = 'Answer with a JSON array that holds the single string "ok".';
+		const schema = z.array(z.string()),
+			jsonSchema = z.toJSONSchema(schema);
+		const wrapped =
+			prompt +
+			'\nAnswer JSON only, as {"items": value}, where value follows this JSON Schema:\n' +
+			JSON.stringify(jsonSchema);
+		const call =
+			p.wire === "gemini"
+				? geminiCall
+				: p.wire === "anthropic"
+					? anthropicCall
+					: openaiCall;
+		for (let attempt = 0; attempt < 2; attempt++) {
+			try {
+				const { text, input, output } = await call(
+					this.request.bind(this),
+					model,
+					prompt,
+					wrapped,
+					jsonSchema,
+					{},
+				);
+				new UsageLedger(this.store).record(
+					input,
+					output,
+					c.provider,
+					model,
+					"Connection test",
+					null,
+				);
+				const answer = schema.parse(parseJSON(text));
+				this.clearProblem();
+				return {
+					ok: true as const,
+					model,
+					tokens: input + output,
+					answer: pythonStringList(answer).slice(0, 80),
+				};
+			} catch (error) {
+				if (busyAI(error)) {
+					if (attempt === 0) {
+						await this.pause(2000);
+						continue;
+					}
+					this.clearProblem();
+					return { ok: true as const, busy: true as const, model, tokens: 0, answer: "" };
+				}
+				this.noteProblem(error);
+				throw error;
+			}
+		}
+		throw new Error("No AI model answered");
 	}
 }
