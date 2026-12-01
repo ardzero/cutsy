@@ -28,7 +28,7 @@ export const captionsASS = (clip: Clip, folder = "assets/fonts"): string => {
 	const geo = geometry(1920, 1080, look.layout);
 	return buildASS(
 		{
-			words: clip.style.captions ? clip.words : [],
+			words: clip.style.captions ? wordsInRange(clip.words, clip.start, clip.end) : [],
 			start: clip.start,
 			end: clip.end,
 			hook: clip.hook,
@@ -145,7 +145,9 @@ export class Renderer {
 			ass,
 			buildASS(
 				{
-					words: clip.style.captions ? clip.words : [],
+					words: clip.style.captions
+						? wordsInRange(clip.words, clip.start, clip.end)
+						: [],
 					start: clip.start,
 					end: clip.end,
 					hook: clip.hook,
@@ -308,5 +310,7 @@ export class Renderer {
 	}
 }
 export function wordsInRange(words: Word[], start: number, end: number): Word[] {
-	return words.filter((word) => word.s >= start - 0.05 && word.s < end);
+	return words
+		.filter((word) => word.s >= start - 0.05 && word.s < end - 0.05)
+		.map((word) => ({ ...word, e: Math.min(word.e, end) }));
 }

@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import { validateSourceUrl } from "../src/bun/backend/media";
 import { timedWords } from "../src/bun/backend/speech";
-import { assText, captionsASS } from "../src/bun/backend/render";
+import { assText, captionsASS, wordsInRange } from "../src/bun/backend/render";
 import { captionLines, snapPick } from "../src/bun/backend/brain";
 import { optionsSchema, type Clip } from "../src/shared/model";
 test("import permits only intended platform HTTPS hosts", () => {
@@ -146,4 +146,13 @@ test("preview rejects playlist metadata and cached preview honors cancellation",
 	await expect(
 		media.preview("https://youtu.be/example", controller.signal),
 	).rejects.toThrow();
+});
+
+test("render words clamp to cut and omit starts in the final 50ms", () => {
+	const words = [
+		{ w: "crossing", s: 4, e: 6 },
+		{ w: "late", s: 4.95, e: 6 },
+	];
+	expect(wordsInRange(words, 0, 5)).toEqual([{ w: "crossing", s: 4, e: 5 }]);
+	expect(words[0]!.e).toBe(6);
 });
