@@ -88,3 +88,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## NVIDIA Arabic FastConformer speech model
+
+NVIDIA `stt_ar_fastconformer_hybrid_large_pc_v1.0`, licensed CC-BY-4.0:
+https://huggingface.co/nvidia/stt_ar_fastconformer_hybrid_large_pc_v1.0
+License: https://creativecommons.org/licenses/by/4.0/legalcode
+
+reference contributors exported the transducer branch to ONNX and quantized weights
+ to int8 without retraining. Cutsy downloads that unchanged conversion at pinned
+revision `3ae1fba562d68ce5299ea32659e5973cf464e034`:
+https://huggingface.co/darkid/cutsy-arabic-speech/tree/8b378f0a391941ea4caa72009ccd87896cf66766
+Cutsy changes only the installer integration and native invocation (2026-12-01).
+The original model and converted weights remain under CC-BY-4.0.

@@ -6,9 +6,18 @@ import { run } from "../src/bun/backend/process";
 const root = process.env.CUTSY_VERIFY_ROOT ?? "/private/tmp/cutsy-production-check";
 const store = new Store(root);
 const tools = new Tools(store, await loadManifest(resolve("assets/tool-manifest.json")));
-for (const id of ["ffmpeg", "ffprobe", "sherpa", "speech-en", "yt-dlp", "deno"]) {
+for (const id of [
+	"ffmpeg",
+	"ffprobe",
+	"sherpa",
+	"speech-en",
+	"speech-ar",
+	"yt-dlp",
+	"deno",
+]) {
 	if (tools.status()[id]) continue;
 	const cached: Record<string, string> = {
+		"speech-ar": "/private/tmp/cutsy-arabic-model.tar.bz2",
 		sherpa: "/private/tmp/cutsy-native-probe/tools/sherpa.tar.bz2",
 		"speech-en": "/private/tmp/cutsy-native-probe/tools/model.tar.bz2",
 		"yt-dlp": "/private/tmp/cutsy-native-probe/tools/yt-dlp",
