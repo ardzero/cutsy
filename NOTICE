@@ -17,7 +17,7 @@ Glassrune is a modified port of Writer Computer, created by joelbqz:
 https://github.com/joelbqz/writer-computer
 Writer Computer is licensed under GNU GPL v3.
 
-Changes on 2026-12-01: TypeScript/Bun desktop implementation of reference's
+Changes on 2026-12-01: TypeScript/Bun desktop implementation of the reference's
 single-user workflows; new video-first React/ui-sdk interface; adaptation of
 Glassrune visual tokens and native chrome for video workflows; OS Keychain
 secrets, durable SQLite jobs and isolated native workers.

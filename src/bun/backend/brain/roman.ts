@@ -1,4 +1,4 @@
-// Adapted from reference studio/roman.py, Copyright (c) 2026 reference contributors. MIT.
+// Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import data from "../../../../assets/reference-roman.json";
 import type { Word } from "../../../shared/model";
 const hindi = /[\u0900-\u097f]/;

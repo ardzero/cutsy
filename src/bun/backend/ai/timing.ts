@@ -1,4 +1,4 @@
-// Adapted from reference ai.word_times / brain.word_times. Copyright (c) 2026 reference contributors. MIT.
+// Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import { z } from "zod";
 import { wordSchema } from "../../../shared/model";
 import type { Word } from "../../../shared/model";

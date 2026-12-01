@@ -86,7 +86,7 @@ The full parity scope remains unfinished. This evidence verifies the core slice 
 
 Inventory generated from the frozen source AST, including nested functions and methods, on 2026-12-01. Ported means a direct behavioral port with current synthetic differential coverage, not complete feature/service verification. Missing includes existing approximations that do not yet satisfy the function. Intentional differences retain the reason below. P07/P08/P10/P11 stay pending until their complete function groups and packaged checks pass.
 
-Source root: the reference app . TS targets below are relative to `src/bun/backend/`.
+Source root: See NOTICE for the frozen reference source. . TS targets below are relative to `src/bun/backend/`.
 
 ### ai.py
 

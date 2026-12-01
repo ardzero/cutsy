@@ -1,4 +1,4 @@
-// Adapted from reference's link composer. Copyright (c) 2026 reference contributors. MIT.
+// Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 const pattern =
 	/(https?:\/\/)?((?:[\w-]+\.)*(?:youtube\.com|youtu\.be|twitch\.tv|kick\.com)\/[^\s<>"']+)/gi;
 export function pickLinks(value: string): string[] {

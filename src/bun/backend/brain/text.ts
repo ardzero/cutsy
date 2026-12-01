@@ -1,4 +1,4 @@
-// Adapted from reference studio/brain.py and games.py. Copyright (c) 2026 reference contributors. MIT.
+// Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import { pickSchema, type Pick } from "../../../shared/model";
 import gameData from "../../../../assets/reference-games.json";
 import prompts from "../../../../assets/reference-prompts.json";

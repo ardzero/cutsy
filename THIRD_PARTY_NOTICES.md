@@ -95,7 +95,7 @@ NVIDIA `stt_ar_fastconformer_hybrid_large_pc_v1.0`, licensed CC-BY-4.0:
 https://huggingface.co/nvidia/stt_ar_fastconformer_hybrid_large_pc_v1.0
 License: https://creativecommons.org/licenses/by/4.0/legalcode
 
-reference contributors exported the transducer branch to ONNX and quantized weights
+The reference contributors exported the transducer branch to ONNX and quantized weights
  to int8 without retraining. Cutsy downloads that unchanged conversion at pinned
 revision `3ae1fba562d68ce5299ea32659e5973cf464e034`:
 https://huggingface.co/darkid/cutsy-arabic-speech/tree/8b378f0a391941ea4caa72009ccd87896cf66766
@@ -105,7 +105,7 @@ The original model and converted weights remain under CC-BY-4.0.
 
 ## Phosphor icon paths
 
-Selected SVG paths in assets/reference-icons.json are adapted through reference from Phosphor Icons.
+Selected SVG paths in assets/reference-icons.json are adapted through the reference from Phosphor Icons.
 Source: https://github.com/phosphor-icons/core
 License: https://github.com/phosphor-icons/core/blob/main/LICENSE
 Changes: selected paths wrapped for React and styled with Cutsy theme tokens (2026-12-01).
@@ -141,7 +141,7 @@ included in `assets/licenses/fontkit-dependencies.txt`.
 
 ## Microsoft Fluent Emoji 3D
 
-The heading emoji PNGs ported from the frozen reference reference are Microsoft
+The heading emoji PNGs ported from the frozen reference are Microsoft
 Fluent Emoji 3D, MIT licensed, copyright Microsoft Corporation. The original
 license and attribution are retained in `assets/emoji/LICENSE` and README.txt.
 

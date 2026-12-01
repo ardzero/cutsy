@@ -4,7 +4,7 @@ Date: 2026-12-01. Research only. Implementation awaits the user's answers and ex
 
 ## References
 
-- reference cloned outside this repository at `/private/tmp/cutsy-reference`, commit `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`.
+- reference cloned outside this repository at `/private/tmp/cutsy-reference-reference`, commit `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`.
 - Glassrune checkout read-only: `/Users/farhanashhabnur/programming/side_projects/glassrune`.
 - Reviewed Glassrune App.css, light/dark theme JSON, theme.ts, native window_effects.m, config, notices and main process integration.
 - Launched Glassrune through computer use. Native window appeared, but its content was blank. Full visual comparison is not verified.
@@ -41,7 +41,7 @@ AI SDK supports direct Google and OpenAI-compatible providers without a required
 - Sora upstream copyright 2019 The Sora Project Authors, SIL OFL 1.1; bundle unchanged font and OFL. reference MIT copyright 2026 reference contributors. Glassrune and Writer Computer GPL notices must be preserved. Caption fonts, Fluent emoji, YuNet, speech models, native dependencies and final ffmpeg build each need artifact-specific notice/checksum/source review before shipping.
 
 Sources:
-- the reference app
+- See NOTICE for the frozen reference source.
 - https://ai-sdk.dev/providers/ai-sdk-providers/google
 - https://ai-sdk.dev/providers/openai-compatible-providers
 - https://developers.tiktok.com/docs/en/content-sharing-guidelines

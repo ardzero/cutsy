@@ -1,4 +1,4 @@
-// Adapted from reference transcribe._chunks. Copyright (c) 2026 reference contributors. MIT.
+// Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 const rate = 16000;
 const hop = 800;
 

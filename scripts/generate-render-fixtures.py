@@ -1,11 +1,11 @@
 # Run only in the external reference Python environment, never in the application.
 # Usage: /private/tmp/cutsy-render-reference-env/bin/python scripts/generate-render-fixtures.py
 # Stubs isolate unrelated media/face detection imports; functions under test are unchanged.
-import sys,types,json,ast
+import sys,types,json,ast,os
 from pathlib import Path
-sys.path.insert(0,'/private/tmp/cutsy-reference')
+sys.path.insert(0,os.environ['REFERENCE_ROOT'])
 face=types.ModuleType('studio.facecam')
-p=Path('/private/tmp/cutsy-reference/studio/facecam.py')
+p=Path(os.environ['REFERENCE_ROOT']) / 'studio/facecam.py'
 node=next(n for n in ast.parse(p.read_text()).body if isinstance(n,ast.FunctionDef) and n.name=='clean')
 exec(compile(ast.Module(body=[node],type_ignores=[]),str(p),'exec'),face.__dict__)
 sys.modules['studio.facecam']=face

@@ -1,4 +1,4 @@
-// Adapted from reference studio/brain.py. Copyright (c) 2026 reference contributors. MIT.
+// Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import type { Word } from "../../../shared/model";
 export interface Match {
 	a: number;

@@ -1,4 +1,4 @@
-// Adapted from reference creators.py. Copyright (c) 2026 reference contributors. MIT.
+// Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 function printable(character: string): boolean {
 	return character === " " || !/[\p{C}\p{Z}]/u.test(character);
 }
