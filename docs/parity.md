@@ -155,7 +155,7 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `_fmt` (178) | Ported | brain.ts:formattedLines; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 | `_tidy` (183) | Ported | brain/text.ts:tidy; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 | `_same_word` (205) | Ported | brain/text.ts:sameWord; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
-| `_overlaps` (211) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_overlaps` (211) | Ported | brain.ts:findClips inline overlap guard; tests/brain-flow.test.ts (upstream outputs). Full milestone/provider verification remains pending. |
 | `make_lines` (215) | Ported | brain/signals.ts:makeLines; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 | `make_lines.flush` (219) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `loud_zscore` (239) | Ported | brain/signals.ts:loudZscore; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
@@ -179,17 +179,17 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `_quiet` (725) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `_phrase_words` (737) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `_place` (757) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `fix_heard` (837) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `fix_heard` (837) | Ported | brain/proofread.ts:fixHeard; tests/proofread.test.ts (upstream prompts/output). Full milestone/provider verification remains pending. |
 | `word_times` (907) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `looks_hinglish` (941) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `can_listen` (952) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `listen` (957) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `needs_translation` (1033) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `_spread` (1039) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `_spread_by_length` (1079) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `translate_captions` (1093) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `translate_caption_words` (1116) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `english_captions` (1140) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `needs_translation` (1033) | Ported | brain/translation.ts:needsTranslation; tests/translation.test.ts. Full milestone/provider verification remains pending. |
+| `_spread` (1039) | Ported | brain/translation.ts:spread; tests/translation.test.ts (upstream outputs). Full milestone/provider verification remains pending. |
+| `_spread_by_length` (1079) | Ported | brain/translation.ts:spreadByLength; tests/translation.test.ts (upstream outputs). Full milestone/provider verification remains pending. |
+| `translate_captions` (1093) | Ported | brain/translation.ts:translateCaptions; tests/translation.test.ts (upstream prompts/output). Full milestone/provider verification remains pending. |
+| `translate_caption_words` (1116) | Ported | brain/translation.ts:translateCaptionWords; tests/translation.test.ts (shape/fallback). Full milestone/provider verification remains pending. |
+| `english_captions` (1140) | Ported | brain/translation.ts:englishCaptions; tests/translation.test.ts; actual YouTube supplier still missing. Full milestone/provider verification remains pending. |
 | `fix_caption_words` (1160) | Ported | brain.ts:cleanCaptions; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 | `_fix_caption_words` (1167) | Ported | brain.ts:cleanCaptions; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 
