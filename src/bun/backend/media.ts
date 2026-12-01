@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { join } from "node:path";
 import { run } from "./process";
+import { readPCM16 } from "./brain/wav";
 import { PCMLevels } from "./brain/levels";
 import { obj } from "./ai";
 import type { Tools } from "./tools";
@@ -151,6 +152,50 @@ export class Media {
 			{ signal },
 		);
 	}
+	async clipSound(
+		source: string,
+		folder: string,
+		start: number,
+		end: number,
+		signal: AbortSignal,
+	) {
+		if (end - start < 3 || end - start > 240)
+			throw new Error("Audio listening requires a 3–240 second stretch");
+		const wav = join(folder, "listen.wav"),
+			ogg = join(folder, "listen.ogg");
+		await this.audio(source, wav, signal, start, end - start);
+		const pcm = readPCM16(await Bun.file(wav).arrayBuffer());
+		let file = wav,
+			mime = "audio/wav";
+		try {
+			await run(
+				[
+					this.tools.path("ffmpeg"),
+					"-v",
+					"error",
+					"-y",
+					"-i",
+					wav,
+					"-c:a",
+					"libopus",
+					"-b:a",
+					"24k",
+					"-application",
+					"voip",
+					ogg,
+				],
+				{ signal },
+			);
+			file = ogg;
+			mime = "audio/ogg";
+		} catch (error) {
+			signal.throwIfAborted();
+			if (error instanceof Error && error.name === "AbortError") throw error;
+		}
+		const bytes = await Bun.file(file).arrayBuffer();
+		return { audio: { data: Buffer.from(bytes).toString("base64"), mime }, pcm, wav };
+	}
+
 	async loudness(source: string, signal: AbortSignal): Promise<number[]> {
 		const levels = new PCMLevels();
 		await run(
