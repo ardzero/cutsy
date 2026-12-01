@@ -1,12 +1,34 @@
+import type { TemplateCatalog, TemplateRecord } from "./templates";
 import type { RPCSchema } from "electrobun/view";
 import type { Action, ActionResult, Snapshot } from "./model";
 export type AppRPC = {
 	bun: RPCSchema<{
 		requests: {
 			snapshot: { params: undefined; response: Snapshot };
+			templateCatalog: { params: undefined; response: TemplateCatalog };
+			templateMutation: {
+				params: Extract<
+					Action,
+					{
+						type:
+							| "templateAdd"
+							| "templateEdit"
+							| "templateDuplicate"
+							| "templateDelete"
+							| "templateDefault";
+					}
+				>;
+				response: TemplateRecord | null;
+			};
 			action: { params: Action; response: ActionResult };
 			mediaUrl: {
-				params: { id: string; source?: boolean; thumbnail?: boolean; draft?: boolean };
+				params: {
+					id: string;
+					source?: boolean;
+					thumbnail?: boolean;
+					draft?: boolean;
+					style?: boolean;
+				};
 				response: string;
 			};
 		};

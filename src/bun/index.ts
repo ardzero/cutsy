@@ -28,6 +28,11 @@ for await (const font of new Bun.Glob("*.ttf").scan(join(resources, "assets/font
 	if (!existsSync(target)) copyFileSync(join(resources, "assets/fonts", font), target);
 }
 store.recover();
+mkdirSync(join(root, "emoji"), { recursive: true });
+for await (const image of new Bun.Glob("*.png").scan(join(resources, "assets/emoji"))) {
+	const target = join(root, "emoji", image);
+	if (!existsSync(target)) copyFileSync(join(resources, "assets/emoji", image), target);
+}
 const manifest = join(resources, "assets/tool-manifest.json");
 const tools = new Tools(store, await loadManifest(manifest));
 const service = new AppService(store, tools, {
@@ -68,10 +73,31 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 	handlers: {
 		requests: {
 			snapshot: () => service.snapshot(),
+			templateCatalog: () => ({
+				...service.templates.all(),
+				sample_cam: service.styleSample.sampleCam(),
+				sample_v: service.styleSample.version(),
+			}),
+			templateMutation: async (params) => {
+				const result = await service.action(params);
+				if (!result.ok) throw new Error(result.error);
+				if (params.type === "templateDelete") return null;
+				if (params.type === "templateDefault")
+					return service.templates.get(params.id) || null;
+				return result.data as import("../shared/templates").TemplateRecord;
+			},
 			action: (params) => service.action(params),
-			mediaUrl: ({ id, source, thumbnail, draft }) =>
+			mediaUrl: ({ id, source, thumbnail, draft, style }) =>
 				media.url(
-					draft ? "draft" : thumbnail ? "thumbnail" : source ? "source" : "clip",
+					style
+						? "style"
+						: draft
+							? "draft"
+							: thumbnail
+								? "thumbnail"
+								: source
+									? "source"
+									: "clip",
 					id,
 				),
 		},
@@ -101,7 +127,9 @@ applyVibrancy(window);
 setHasShadow(window, true);
 setContentMinSize(window, 1000, 680);
 setTimeout(() => window.show(), 3000);
-const stopVerification = startVerificationBridge(window);
+const stopVerification = startVerificationBridge(window, (input) =>
+	service.action(input),
+);
 ApplicationMenu.setApplicationMenu([
 	{
 		label: "Cutsy",

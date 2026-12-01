@@ -1,0 +1,902 @@
+[
+  {
+    "type": "templatePreview",
+    "id": "b-bounce",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-hype",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Anton",
+        "color": "FFFFFF",
+        "hi": "FF3C3C",
+        "key": "FFD700",
+        "outline": 7,
+        "shadow": false,
+        "size": 152,
+        "per": 2,
+        "upper": true,
+        "pop": 114,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-clean",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFD76B",
+        "key": "FFFFFF",
+        "outline": 5,
+        "shadow": false,
+        "size": 100,
+        "per": 4,
+        "upper": false,
+        "pop": 106,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-box",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "box",
+        "font": "Poppins Black",
+        "color": "FFFFFF",
+        "hi": "FF2E63",
+        "key": "FFFFFF",
+        "outline": 0,
+        "shadow": true,
+        "size": 118,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-fill",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "fill",
+        "font": "Titan One",
+        "color": "FFFFFF",
+        "hi": "4ADE80",
+        "key": "FFFFFF",
+        "outline": 8,
+        "shadow": false,
+        "size": 112,
+        "per": 4,
+        "upper": false,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-word",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Luckiest Guy",
+        "color": "FFFFFF",
+        "hi": "FFE600",
+        "key": "FFFFFF",
+        "outline": 9,
+        "shadow": false,
+        "size": 172,
+        "per": 1,
+        "upper": true,
+        "pop": 108,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-minimal",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "none",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 0,
+        "shadow": true,
+        "size": 80,
+        "per": 5,
+        "upper": false,
+        "pop": 112,
+        "y": 76,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": false,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-full",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Anton",
+        "color": "FFFFFF",
+        "hi": "FF3C3C",
+        "key": "FFD700",
+        "outline": 7,
+        "shadow": false,
+        "size": 152,
+        "per": 2,
+        "upper": true,
+        "pop": 114,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "crop",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-podcast",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "podcast",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "b-cam",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "crop",
+      "cam": {
+        "x": 0,
+        "y": 0,
+        "w": 100,
+        "h": 40
+      },
+      "cam_src": {
+        "x": 0,
+        "y": 0,
+        "w": 0.22,
+        "h": 0.22
+      },
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-blur",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-zoom",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "zoom",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-crop",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "crop",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-left",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "left",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-right",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "right",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-fit",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "fit",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-split",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "split",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-gameplay",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "gameplay",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "layout-podcast",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "podcast",
+      "cam": null,
+      "cam_src": null,
+      "game_src": null,
+      "cam_style": {
+        "r": 0,
+        "bw": 0,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  },
+  {
+    "type": "templatePreview",
+    "id": "camera-rounded",
+    "look": {
+      "cap": {
+        "show": true,
+        "anim": "pop",
+        "font": "Poppins ExtraBold",
+        "color": "FFFFFF",
+        "hi": "FFF000",
+        "key": "FFFFFF",
+        "outline": 7,
+        "shadow": false,
+        "size": 132,
+        "per": 3,
+        "upper": true,
+        "pop": 112,
+        "y": null,
+        "bg": false,
+        "bgc": "000000"
+      },
+      "hook": {
+        "show": true,
+        "y": null,
+        "font": "Poppins ExtraBold",
+        "color": "0E1014",
+        "bg": true,
+        "bgc": "FFFFFF",
+        "outline": 0,
+        "size": 96,
+        "upper": false
+      },
+      "layout": "blur",
+      "cam": {
+        "x": 3,
+        "y": 3,
+        "w": 30,
+        "h": 20
+      },
+      "cam_src": {
+        "x": 0,
+        "y": 0,
+        "w": 0.22,
+        "h": 0.22
+      },
+      "game_src": null,
+      "cam_style": {
+        "r": 30,
+        "bw": 10,
+        "bc": "FFFFFF"
+      }
+    },
+    "duration": 0.5
+  }
+]

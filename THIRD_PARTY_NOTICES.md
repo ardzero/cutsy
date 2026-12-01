@@ -131,3 +131,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## fontkit
+
+Fontkit 3.0.0 and its runtime dependencies are used to read bundled font metrics
+and shape characters outside the recorded reference metric set. Fontkit is MIT
+licensed, copyright Devon Govett. The package and dependency license texts are
+included in `assets/licenses/fontkit-dependencies.txt`.
+
+## Microsoft Fluent Emoji 3D
+
+The heading emoji PNGs ported from the frozen reference reference are Microsoft
+Fluent Emoji 3D, MIT licensed, copyright Microsoft Corporation. The original
+license and attribution are retained in `assets/emoji/LICENSE` and README.txt.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cleanLook } from "./templates";
 import { cleanHook, cleanDescription } from "./clip-text";
 
 export const wordSchema = z
@@ -27,6 +28,7 @@ export const pickSchema = z
 	.refine((p) => p.end > p.start, "Clip ends before it starts");
 export type Pick = z.infer<typeof pickSchema>;
 export const styleSchema = z.object({
+	look: z.unknown().transform(cleanLook).optional(),
 	layout: z.enum(["blur", "crop", "gameplay", "facecam", "podcast"]).default("blur"),
 	preset: z.enum(["bounce", "clean", "hype"]).default("bounce"),
 	font: z.string().max(80).default("Poppins"),
@@ -90,6 +92,8 @@ export interface Job {
 }
 export interface Clip extends Pick {
 	fixedDescription?: boolean;
+	script?: string;
+	facecam?: [number, number, number, number];
 	id: string;
 	jobId: string;
 	words: Word[];
@@ -181,6 +185,38 @@ export const importPreviewSchema = z.object({
 });
 export type ImportPreview = z.infer<typeof importPreviewSchema>;
 export const actionSchema = z.discriminatedUnion("type", [
+	z.object({
+		type: z.literal("templateAdd"),
+		name: z.string(),
+		look: z.unknown().transform(cleanLook),
+		default: z.boolean().default(false),
+	}),
+	z.object({
+		type: z.literal("templateEdit"),
+		id: z.string(),
+		name: z.string().optional(),
+		look: z.unknown().transform(cleanLook).optional(),
+	}),
+	z.object({
+		type: z.literal("templateDuplicate"),
+		id: z.string(),
+		name: z.string().optional(),
+	}),
+	z.object({ type: z.enum(["templateDelete", "templateDefault"]), id: z.string() }),
+	z.object({ type: z.literal("templateList") }),
+	z.object({ type: z.literal("templateSample") }),
+	z.object({ type: z.literal("templateSampleVideos") }),
+	z.object({ type: z.literal("templateSampleThumb"), jobId: z.string() }),
+	z.object({
+		type: z.literal("templatePreview"),
+		id: z
+			.string()
+			.regex(/^[a-z0-9-]+$/)
+			.max(80),
+		look: z.unknown().transform(cleanLook),
+		duration: z.number().min(0.25).max(10).default(3),
+	}),
+	z.object({ type: z.literal("templateSamplePick"), jobId: z.string() }),
 	z.object({
 		type: z.literal("pickImportFiles"),
 		existing: z.array(z.uuid()).max(5).default([]),

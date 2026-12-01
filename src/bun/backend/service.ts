@@ -8,6 +8,9 @@ import {
 	type Snapshot,
 	type Clip,
 } from "../../shared/model";
+import { Renderer } from "./render";
+import { StyleSample } from "./style-sample";
+import { Templates } from "./templates";
 import { AIClient } from "./ai";
 import { validateSourceUrl, Media } from "./media";
 import { ImportDrafts } from "./imports";
@@ -20,6 +23,8 @@ export interface NativeServices {
 }
 export class AppService {
 	readonly ai: AIClient;
+	readonly templates: Templates;
+	readonly styleSample: StyleSample;
 	readonly imports: ImportDrafts;
 	constructor(
 		readonly store: Store,
@@ -27,6 +32,8 @@ export class AppService {
 		readonly native: NativeServices,
 	) {
 		this.ai = new AIClient(store);
+		this.templates = new Templates(store);
+		this.styleSample = new StyleSample(tools);
 		const media = new Media(tools);
 		this.imports = new ImportDrafts(
 			store,
@@ -79,7 +86,83 @@ export class AppService {
 		}
 	}
 	private async perform(action: Action): Promise<unknown> {
+		if (
+			"options" in action &&
+			["importBatch", "importFiles", "importUrl"].includes(action.type)
+		) {
+			const creator = action.options.creatorId
+				? this.store.entity(action.options.creatorId)
+				: undefined;
+			const selected = this.templates.pick(
+				action.options.templateId,
+				creator?.data as { template?: string },
+			);
+			action.options.style = { ...action.options.style, look: selected.look };
+		}
 		switch (action.type) {
+			case "templatePreview": {
+				const sample = await this.styleSample.sample();
+				const folder = join(this.store.root, "style-previews");
+				mkdirSync(folder, { recursive: true });
+				const clip: Clip = {
+					id: action.id,
+					jobId: "style-preview",
+					start: 0,
+					end: action.duration,
+					hook: "A great moment 😭",
+					title: "Style preview",
+					description: "",
+					hashtags: [],
+					highlight_words: ["great"],
+					score: 0,
+					category: "other",
+					reason: "",
+					words: ["This", "is", "great.", "An", "extraordinary", "moment!"].map(
+						(w, i) => ({ w, s: i * 0.35, e: i * 0.35 + 0.3 }),
+					),
+					style: optionsSchema.parse({}).style,
+					state: "queued",
+					error: null,
+					revision: 1,
+					renderedRevision: 0,
+					file: null,
+				};
+				clip.style.look = action.look;
+				const video = await new Renderer(this.tools).render(
+					sample.video,
+					clip,
+					folder,
+					new AbortController().signal,
+					() => {},
+				);
+				return { id: action.id, video, picture: video.replace(/\.mp4$/, ".jpg") };
+			}
+			case "templateSampleVideos":
+				return this.styleSample.videos();
+			case "templateSampleThumb":
+				return this.styleSample.videoThumb(action.jobId);
+			case "templateSample":
+				return await this.styleSample.sample();
+			case "templateSamplePick":
+				return await this.styleSample.pick(action.jobId);
+			case "templateList":
+				return {
+					...this.templates.all(),
+					sample_cam: this.styleSample.sampleCam(),
+					sample_v: this.styleSample.version(),
+				};
+			case "templateAdd":
+				return this.templates.add(action.name, action.look, action.default);
+			case "templateEdit":
+				return this.templates.edit(action.id, action);
+			case "templateDuplicate":
+				return this.templates.duplicate(action.id, action.name);
+			case "templateDelete":
+				this.templates.drop(action.id);
+				return { ok: true };
+			case "templateDefault":
+				this.templates.setDefault(action.id);
+				return { ok: true };
 			case "pickImportFiles":
 				return this.imports.pick(action.existing, action.linkCount);
 			case "discardImportFile":
@@ -232,6 +315,7 @@ export class AppService {
 				};
 				if (entity.kind === "template") optionsSchema.parse({ style: entity.data });
 				this.store.saveEntity(entity);
+				if (entity.kind === "template") this.templates.migrate();
 				return entity;
 			}
 			case "deleteEntity":

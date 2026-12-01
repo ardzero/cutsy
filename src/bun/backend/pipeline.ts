@@ -296,6 +296,7 @@ export class Pipeline {
 					if (error instanceof Error && error.name === "AbortError") throw error;
 				}
 				const language = job.options.captionLanguage;
+				clip.script = ["ur", "hi"].includes(language) ? language : "";
 				if (language && language !== "auto") {
 					try {
 						clip.words = (

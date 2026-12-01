@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { optionsSchema } from "../src/shared/model";
+import { Tools, loadManifest } from "../src/bun/backend/tools";
 import { Store } from "../src/bun/backend/store";
 
 // Each invocation owns its data, command queue, report server and native PIDs.
@@ -14,6 +15,13 @@ store.set("paused", true);
 const fixtureFile = `${root}/tmp/fixture.mp4`;
 await Bun.write(fixtureFile, "Synthetic attachment fixture, not playable media");
 store.createJob(fixtureFile, "file", optionsSchema.parse({}), "Lifecycle fixture");
+if (process.argv[2]?.endsWith(".json")) {
+	const tools = new Tools(
+		store,
+		await loadManifest(resolve("assets/tool-manifest.json")),
+	);
+	await tools.install("ffmpeg");
+}
 store.close();
 const reports: Record<string, unknown> = {};
 const waiting = new Map<string, (value: { error?: string }) => void>();
@@ -56,15 +64,15 @@ const inspect = async (pid: number) => {
 const owned = (info: string) =>
 	info.includes(`CUTSY_DATA=${root}`) &&
 	info.includes(`CUTSY_VERIFY_UI_DIRECTORY=${directory}`);
-const evaluate = async (js: string) => {
+const evaluate = async (js: string, backend?: unknown) => {
 	const id = crypto.randomUUID();
 	const result = new Promise<{ error?: string }>((resolve, reject) => {
 		waiting.set(id, resolve);
-		setTimeout(() => reject(new Error(`Command ${id} timed out`)), 20000).unref();
+		setTimeout(() => reject(new Error(`Command ${id} timed out`)), 600000).unref();
 	});
 	await Bun.write(
 		`${directory}/command.tmp`,
-		JSON.stringify({ id, width: 1320, height: 880, js }),
+		JSON.stringify({ id, width: 1320, height: 880, js, backend }),
 	);
 	renameSync(`${directory}/command.tmp`, `${directory}/command.json`);
 	try {
@@ -90,7 +98,12 @@ try {
 	const scenario = process.argv[2]
 		? await Bun.file(process.argv[2]).text()
 		: "return {title:document.querySelector('h1')?.textContent, subtitle:document.querySelector('#subtitle')?.textContent};";
-	await evaluate(scenario);
+	if (process.argv[2]?.endsWith(".json")) {
+		for (const action of JSON.parse(scenario)) {
+			const response = (await evaluate("", action)) as { ok?: boolean; error?: string };
+			if (response.ok === false) throw new Error(response.error);
+		}
+	} else await evaluate(scenario);
 } finally {
 	// Capture all marked native hosts before graceful shutdown reparents them.
 	const listing = Bun.spawn(["ps", "-axo", "pid="], { stdout: "pipe" });

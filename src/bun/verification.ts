@@ -1,9 +1,13 @@
 import { existsSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
+import type { Action } from "../shared/model";
 import type { BrowserWindow } from "electrobun/main";
 
 // Explicit fixture-only entry for measuring the real packaged WebKit viewport.
-export function startVerificationBridge(window: BrowserWindow): () => void {
+export function startVerificationBridge(
+	window: BrowserWindow,
+	action?: (input: Action) => Promise<unknown>,
+): () => void {
 	const directory = process.env.CUTSY_VERIFY_UI_DIRECTORY;
 	const reportUrl = process.env.CUTSY_VERIFY_REPORT_URL;
 	if (!directory || !reportUrl) return () => {};
@@ -23,9 +27,29 @@ export function startVerificationBridge(window: BrowserWindow): () => void {
 			js: string;
 			width?: number;
 			height?: number;
+			backend?: Action;
 		};
 		renameSync(path, join(directory, "consumed.json"));
 		if (command.width && command.height) window.setSize(command.width, command.height);
+		if (command.backend && action) {
+			void action(command.backend)
+				.then((result) =>
+					fetch(reportUrl, {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ id: command.id, result }),
+					}),
+				)
+				.catch((error) =>
+					fetch(reportUrl, {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ id: command.id, result: { error: String(error) } }),
+					}),
+				);
+			return;
+		}
+
 		const id = JSON.stringify(command.id);
 		window.webview.executeJavascript(
 			`(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));let result;try{result=await(async()=>{${command.js}\n})()}catch(error){result={error:String(error)}}await fetch(${JSON.stringify(reportUrl)},{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:${id},result})})})();`,

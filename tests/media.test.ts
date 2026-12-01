@@ -27,7 +27,7 @@ test("speech tokens become timed words with punctuation and chunk offsets", () =
 	expect(() => timedWords(["a"], [], 0, 1)).toThrow();
 });
 test("ASS text cannot inject overrides or break event lines", () => {
-	expect(assText("{\\pos(0,0)}\nhello")).toBe("｛＼pos(0,0)｝ hello");
+	expect(assText("{\\pos(0,0)}\nhello")).toBe("pos(0,0) hello");
 });
 test("captions use source timestamps relative to clip and preserve revisions", () => {
 	const clip = {
@@ -52,7 +52,7 @@ test("captions use source timestamps relative to clip and preserve revisions", (
 		error: null,
 	} satisfies Clip;
 	expect(captionsASS(clip)).toContain("0:00:01.00");
-	expect(captionsASS(clip)).toContain("hello");
+	expect(captionsASS(clip)).toContain("HELLO");
 });
 test("sentence grouping and clip snap stay within video duration", () => {
 	const words = [

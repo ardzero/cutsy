@@ -6,3 +6,8 @@ for (const command of [
 	const process = Bun.spawn(command, { stdout: "inherit", stderr: "inherit" });
 	if ((await process.exited) !== 0) throw new Error(`Build failed: ${command.join(" ")}`);
 }
+
+await Bun.write(
+	"dist/worker/data.trie",
+	Bun.file("node_modules/unicode-properties/data.trie"),
+);
