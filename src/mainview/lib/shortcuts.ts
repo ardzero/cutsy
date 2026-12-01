@@ -1,7 +1,7 @@
-import { useEffect } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import type { ShellCommand } from "../components/CommandPalette";
 export function useShellShortcuts(commands: ShellCommand[]) {
-	useEffect(() => {
+	const subscribe = useCallback(() => {
 		function keydown(event: KeyboardEvent) {
 			if (event.defaultPrevented || event.repeat || !(event.metaKey || event.ctrlKey))
 				return;
@@ -28,4 +28,9 @@ export function useShellShortcuts(commands: ShellCommand[]) {
 		window.addEventListener("keydown", keydown);
 		return () => window.removeEventListener("keydown", keydown);
 	}, [commands]);
+	useSyncExternalStore(
+		subscribe,
+		() => null,
+		() => null,
+	);
 }

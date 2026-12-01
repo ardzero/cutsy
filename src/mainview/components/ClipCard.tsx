@@ -1,5 +1,5 @@
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
-import { useEffect, useState } from "react";
+import { useMediaResource } from "../lib/media-resource";
 import { Button, formatDuration } from "./controls";
 import { LibraryIcon } from "./LibraryIcon";
 import { Icon } from "./Icon";
@@ -12,16 +12,7 @@ export function Thumbnail({
 	jobId: string;
 	className?: string;
 }) {
-	const [url, setUrl] = useState("");
-	useEffect(() => {
-		let alive = true;
-		void api.thumbnailUrl(jobId).then((url) => {
-			if (alive) setUrl(url);
-		});
-		return () => {
-			alive = false;
-		};
-	}, [jobId]);
+	const url = useMediaResource(`thumb:${jobId}`, () => api.thumbnailUrl(jobId));
 	return url ? (
 		<img src={url} alt="" className={className} loading="lazy" />
 	) : (
@@ -43,10 +34,10 @@ export function ClipCard({
 	onSelect?: (checked: boolean) => void;
 	onDelete?: () => void;
 }) {
-	const [url, setUrl] = useState("");
-	useEffect(() => {
-		if (clip.file) void api.mediaUrl(clip.id).then(setUrl);
-	}, [clip.id, clip.file]);
+	const url = useMediaResource(
+		`clip:${clip.id}:${clip.renderedRevision}:${clip.file}`,
+		() => (clip.file ? api.mediaUrl(clip.id) : Promise.resolve("")),
+	);
 	return (
 		<article className={`clip ${selected ? "picked" : ""}`}>
 			<Button className="shot" aria-label={`Preview ${clip.title}`} onClick={onOpen}>
