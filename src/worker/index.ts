@@ -25,6 +25,10 @@ const stop = () => {
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
 while (!quitting) {
+	if (store.get("paused", false)) {
+		await Bun.sleep(500);
+		continue;
+	}
 	const job = store.claim();
 	if (!job) {
 		await Bun.sleep(500);

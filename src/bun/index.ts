@@ -32,6 +32,16 @@ const manifest = join(resources, "assets/tool-manifest.json");
 const tools = new Tools(store, await loadManifest(manifest));
 const service = new AppService(store, tools, {
 	async pickFiles() {
+		const fixture = process.env.CUTSY_VERIFY_FILE;
+		if (
+			fixture &&
+			process.env.CUTSY_VERIFY_UI_DIRECTORY?.startsWith(
+				"/private/tmp/cutsy-ui-review/run-",
+			) &&
+			root.startsWith("/private/tmp/cutsy-ui-review/run-") &&
+			fixture === join(root, "tmp", "fixture.mp4")
+		)
+			return [fixture];
 		return Utils.openFileDialog({
 			allowedFileTypes:
 				"public.movie,mp4,mov,mkv,webm,m4v,avi,ts,flv,mpeg,mpg,wmv,m2ts,mts,3gp",

@@ -134,11 +134,12 @@ export function VideoLibrary({
 								</Button>
 							</div>
 						)}
-						{job.error && (
+						{(job.error || job.state === "cancelled") && (
 							<div className="err">
-								{job.error}
+								{job.error ?? job.stage}
 								<Button
 									className="btn sm"
+									disabled={job.stage === "Stopping"}
 									onClick={() => void act({ type: "retryJob", id: job.id })}
 								>
 									Retry
