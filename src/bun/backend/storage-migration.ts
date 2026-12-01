@@ -162,6 +162,9 @@ export const rewriteMediaPaths = (path: string, old: string, target: string) => 
 				}
 			}
 		})();
+		db.query(
+			"UPDATE settings SET value='false' WHERE key='internal.storageMigrating'",
+		).run();
 		const check = db
 			.query<{ integrity_check: string }, []>("PRAGMA integrity_check")
 			.get();
@@ -218,6 +221,13 @@ export const resolveStorage = (
 			if (existsSync(dbPath)) {
 				const db = new Database(dbPath);
 				try {
+					db.transaction(() => {
+						if (db.query("SELECT 1 FROM jobs WHERE state='running' LIMIT 1").get())
+							throw Error("The workspace is still in use");
+						db.query(
+							"INSERT INTO settings VALUES('internal.storageMigrating','true') ON CONFLICT(key) DO UPDATE SET value='true'",
+						).run();
+					}).immediate();
 					const r = db
 						.query<{ busy: number }, []>("PRAGMA wal_checkpoint(TRUNCATE)")
 						.get();
@@ -303,14 +313,29 @@ export const startStorage = (fallback: string, choiceFile: string) => {
 				existsSync(choice.migration.source)
 			) {
 				atomicJSON(choiceFile, { path: choice.migration.source });
-				return choice.migration.source;
+				return unlockStorage(choice.migration.source);
 			}
 			if (stage === "switched" || stage === "cleaning" || stage === "complete")
 				return choice.path;
 			if (choice.migration?.source && existsSync(choice.migration.source))
-				return choice.migration.source;
-			if (choice.move_from && existsSync(choice.move_from)) return choice.move_from;
+				return unlockStorage(choice.migration.source);
+			if (choice.move_from && existsSync(choice.move_from))
+				return unlockStorage(choice.move_from);
 		} catch {}
-		return fallback;
+		return unlockStorage(fallback);
 	}
+};
+
+const unlockStorage = (root: string) => {
+	const path = join(root, "cutsy.sqlite");
+	if (!existsSync(path)) return root;
+	const db = new Database(path);
+	try {
+		db.query(
+			"UPDATE settings SET value='false' WHERE key='internal.storageMigrating'",
+		).run();
+	} finally {
+		db.close();
+	}
+	return root;
 };

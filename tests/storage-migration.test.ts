@@ -206,3 +206,31 @@ test("corruption of a published destination rolls startup back to the intact sou
 		rmSync(f.dir, { recursive: true, force: true });
 	}
 });
+
+test("migration blocks worker claims until destination publication or fallback", () => {
+	const f = fixture(),
+		s = new Store(f.old);
+	try {
+		const job = s.createJob("fixture", "url", optionsSchema.parse({}), "fixture");
+		expect(() =>
+			resolveStorage(f.old, f.choice, {
+				minFreeBytes: 0,
+				step: (stage) => {
+					if (stage === "copying") {
+						expect(s.claim()).toBeUndefined();
+						throw Error("stop");
+					}
+				},
+			}),
+		).toThrow("stop");
+		// Force fallback from a capacity failure rather than resuming the valid copy.
+		chmodSync(f.target, 0o555);
+		expect(startStorage(f.old, f.choice)).toBe(f.old);
+		chmodSync(f.target, 0o755);
+		expect(s.claim()?.id).toBe(job.id);
+	} finally {
+		s.close();
+		chmodSync(f.target, 0o755);
+		rmSync(f.dir, { recursive: true, force: true });
+	}
+});
