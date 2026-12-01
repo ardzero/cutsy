@@ -320,6 +320,8 @@ export class Creators {
 				["campaigns", "campaign_name", "campaign_url"].includes(key)
 			)
 				continue;
+			if (key === "captions" && typeof value !== "boolean")
+				throw Error("Captions must be on or off.");
 			if (value == null && key !== "cam") continue;
 			const bounds = record(defaults.NUMERIC)[key];
 			if (bounds) {
@@ -508,7 +510,12 @@ export class Creators {
 		const logo = String(this.campaign(key)?.logo || "");
 		if (!logo) return null;
 		const path = join(this.logoDirectory(), logo);
-		return existsSync(path) ? path : null;
+		return existsSync(path) &&
+			lstatSync(path).isFile() &&
+			!lstatSync(path).isSymbolicLink() &&
+			realpathSync(path) === join(realpathSync(this.logoDirectory()), logo)
+			? path
+			: null;
 	}
 	clipExtras(key = "") {
 		const e = this.campaign(key),
@@ -602,6 +609,7 @@ export class Creators {
 	dropCampaign(key: string, id?: string) {
 		const e = this.campaign(key);
 		if (!e) throw Error("Campaign not found");
+		if (id && !this.get(id)) throw Error("Creator not found");
 		const creators = id
 			? [this.get(id)].filter((c): c is CreatorRecord => !!c)
 			: this.all();
@@ -729,6 +737,10 @@ export class Creators {
 	async handle(raw: unknown): Promise<CreatorResult> {
 		const input = creatorRequestSchema.parse(raw);
 		switch (input.action) {
+			case "follow":
+			case "delete":
+			case "brandLogo":
+				throw Error("Use creator route handler");
 			case "logo":
 				return this.uploadLogo(input.key, input.data);
 			case "logoFile":

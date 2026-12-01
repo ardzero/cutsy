@@ -1,3 +1,4 @@
+import { ProviderStatusError } from "./provider-http";
 import { Discover, picture } from "./discover";
 import { briefTags } from "./creators";
 import { campaignRequestSchema, type CampaignResult } from "../../shared/campaigns";
@@ -211,8 +212,17 @@ export class Campaigns {
 		const result = await this.discover.cache.shared(
 			`campaign:${id}`,
 			1800_000,
-			async () =>
-				parseCampaignDetail(await this.discover.profiles.http.text(page + id), id),
+			async () => {
+				try {
+					return parseCampaignDetail(
+						await this.discover.profiles.http.text(page + id),
+						id,
+					);
+				} catch (error) {
+					if (error instanceof ProviderStatusError && error.status === 404) return {};
+					throw error;
+				}
+			},
 			true,
 		);
 		if (!Object.keys(result).length) throw Error("Campaign not found");

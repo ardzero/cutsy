@@ -7,6 +7,7 @@ export type Profile = {
 	followers: string;
 	pic: Picture | null;
 };
+export type ProfilePreview = Omit<Profile, "pic"> & { pic: string };
 export type WatchData = {
 	live: boolean;
 	viewers: number | null;
@@ -46,4 +47,10 @@ export const profileRequestSchema = z.discriminatedUnion("action", [
 ]);
 export type ProfileRequest = z.input<typeof profileRequestSchema>;
 export type ProfileResult =
-	Profile | WatchData | Record<string, ChannelProfile> | ChannelVideo[] | Picture | null;
+	| Profile
+	| WatchData
+	| Record<string, ChannelProfile>
+	| ChannelVideo[]
+	| Picture
+	| ProfilePreview
+	| null;

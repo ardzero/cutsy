@@ -18,6 +18,15 @@ const id = z.string().min(1).max(100),
 	data = z.record(z.string(), z.unknown());
 export const creatorRequestSchema = z.discriminatedUnion("action", [
 	z.object({ action: z.literal("list") }),
+	z.object({
+		action: z.literal("follow"),
+		name: z.string().max(300),
+		channels: z.record(z.string(), z.string().max(300)),
+		record: z.boolean().default(true),
+		liveOn: z.string().max(20).default(""),
+	}),
+	z.object({ action: z.literal("delete"), id, keepVideos: z.boolean().default(false) }),
+	z.object({ action: z.literal("brandLogo"), key: id }),
 	z.object({ action: z.literal("cameraFrame"), id }),
 	z.object({ action: z.literal("cameraFind"), id }),
 	z.object({ action: z.literal("logoFile"), key: id }),

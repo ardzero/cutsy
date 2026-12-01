@@ -1,3 +1,4 @@
+import { roundEven } from "../../shared/templates";
 import type { Picture } from "../../shared/profiles";
 import type { Tools } from "./tools";
 import { run } from "./process";
@@ -16,6 +17,7 @@ export const artworkType = (bytes: Uint8Array): string => {
 	return "";
 };
 export class Artwork {
+	private webp = true;
 	constructor(
 		readonly tools: Tools,
 		readonly execute = run,
@@ -41,10 +43,50 @@ export class Artwork {
 		const info = JSON.parse(stdout),
 			video = info.streams?.find((s: any) => s.codec_type === "video"),
 			width = Number(video?.width),
-			height = Number(video?.height),
-			duration = Number(info.format?.duration || video?.duration) || 0;
-		if (!width || !height || width * height > 40_000_000)
+			height = Number(video?.height);
+		let duration = Number(info.format?.duration || video?.duration) || 0;
+		if (
+			!Number.isInteger(width) ||
+			!Number.isInteger(height) ||
+			width <= 0 ||
+			height <= 0 ||
+			width > 16384 ||
+			height > 16384 ||
+			width * height > 40_000_000
+		)
 			throw Error("Invalid artwork dimensions");
+		if (
+			type === "image/gif" ||
+			(type === "image/webp" && Buffer.from(bytes).includes(Buffer.from("ANIM")))
+		) {
+			const frames = await this.execute(
+				[
+					this.tools.path("ffprobe"),
+					"-v",
+					"error",
+					"-protocol_whitelist",
+					"pipe",
+					"-show_frames",
+					"-show_entries",
+					"frame=pkt_duration_time,duration_time",
+					"-of",
+					"json",
+					"pipe:0",
+				],
+				{ input: bytes, timeout: 15_000, outputLimit: 2_000_000 },
+			);
+			const parsed = JSON.parse(frames.stdout);
+			if (!Array.isArray(parsed.frames) || !parsed.frames.length)
+				throw Error("Unreadable animation");
+			duration = parsed.frames.reduce(
+				(total: number, frame: any) =>
+					total + (Number(frame.duration_time || frame.pkt_duration_time) || 0),
+				0,
+			);
+			if (!duration) throw Error("Animation duration unavailable");
+		}
+		if (type.startsWith("video/") && !duration) throw Error("Video duration unavailable");
+
 		if (duration > 60)
 			throw Error("Logo videos and animations must be at most 60 seconds");
 		return { type, width, height, duration };
@@ -54,48 +96,56 @@ export class Artwork {
 		if (input.length > 4_000_000) throw Error("Image too large");
 		const info = await this.inspect(input);
 		if (!info.type.startsWith("image/")) throw Error("Expected a picture");
-		const controller = new AbortController(),
-			chunks: Uint8Array[] = [];
-		let size = 0;
-		await this.execute(
-			[
-				this.tools.path("ffmpeg"),
-				"-v",
-				"error",
-				"-protocol_whitelist",
-				"pipe",
-				"-i",
-				"pipe:0",
-				"-frames:v",
-				"1",
-				"-vf",
-				`scale=${Math.min(info.width, width)}:-1:flags=lanczos`,
-				"-c:v",
-				"libwebp",
-				"-quality",
-				"80",
-				"-compression_level",
-				"4",
-				"-f",
-				"image2pipe",
-				"pipe:1",
-			],
-			{
-				input,
-				timeout: 15_000,
-				signal: controller.signal,
-				onStdoutBytes: (chunk) => {
-					size += chunk.length;
-					if (size > 600_000) {
-						controller.abort();
-						return;
-					}
-					chunks.push(chunk);
+		const encode = async (webp: boolean): Promise<Picture> => {
+			const controller = new AbortController(),
+				chunks: Uint8Array[] = [];
+			let size = 0;
+			await this.execute(
+				[
+					this.tools.path("ffmpeg"),
+					"-v",
+					"error",
+					"-protocol_whitelist",
+					"pipe",
+					"-i",
+					"pipe:0",
+					"-frames:v",
+					"1",
+					"-vf",
+					`scale=${Math.min(info.width, width)}:${Math.max(1, roundEven((info.height * Math.min(info.width, width)) / info.width))}:flags=lanczos`,
+					"-c:v",
+					...(webp ? ["libwebp", "-quality", "80", "-compression_level", "4"] : ["png"]),
+					"-f",
+					"image2pipe",
+					"pipe:1",
+				],
+				{
+					input,
+					timeout: 15_000,
+					signal: controller.signal,
+					onStdoutBytes: (chunk) => {
+						size += chunk.length;
+						if (size > 600000) {
+							controller.abort();
+							return;
+						}
+						chunks.push(chunk);
+					},
 				},
-			},
-		);
-		const output = Buffer.concat(chunks);
-		if (artworkType(output) !== "image/webp") throw Error("Image conversion failed");
-		return { type: "image/webp", data: output.toString("base64") };
+			);
+			const bytes = Buffer.concat(chunks),
+				type = artworkType(bytes);
+			if (type !== (webp ? "image/webp" : "image/png"))
+				throw Error("Image conversion failed");
+			return { type, data: bytes.toString("base64") };
+		};
+		if (this.webp)
+			try {
+				return await encode(true);
+			} catch (error) {
+				if (!/Unknown encoder.*libwebp/i.test(String(error))) throw error;
+				this.webp = false;
+			}
+		return encode(false);
 	}
 }

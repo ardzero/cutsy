@@ -1,5 +1,5 @@
 import { z } from "zod";
-const id = z.uuid();
+const id = z.string().regex(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
 export const campaignRequestSchema = z.discriminatedUnion("action", [
 	z.object({ action: z.literal("list") }),
 	z.object({ action: z.literal("detail"), id }),

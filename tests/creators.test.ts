@@ -108,3 +108,18 @@ test("logo content validation rejects corrupt content before replacement", async
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+test("creator cleaning matches external reference edge fixtures", async () => {
+	const fixtures = (await import("./fixtures/creator-clean.json")).default;
+	fixture((c) => {
+		const creator = c.create({ name: "Differential" });
+		for (const row of fixtures) {
+			if (row.error) {
+				expect(() => c.update(creator.id, row.input)).toThrow();
+				continue;
+			}
+			const result = c.update(creator.id, row.input);
+			for (const [key, value] of Object.entries(row.output || {}))
+				expect(result[key]).toEqual(value);
+		}
+	});
+});

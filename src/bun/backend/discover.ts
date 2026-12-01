@@ -76,6 +76,8 @@ export class Discover {
 	async handle(raw: unknown): Promise<DiscoverResult> {
 		const input = discoverRequestSchema.parse(raw);
 		switch (input.action) {
+			case "catalog":
+				return { langs: data.LANGS, groups: data.GROUPS };
 			case "live":
 				return this.topLive(input.lang, input.kind, input.count);
 			case "games":

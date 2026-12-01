@@ -129,9 +129,14 @@ export class Profiles {
 		if (request.action === "avatar") throw new Error("Use creator avatar handler");
 		if (request.action === "refresh")
 			throw new Error("Use the creator profile refresh handler");
-		return request.action === "preview"
-			? this.fetch(request.channel)
-			: this.liveShared(request.channel, request.force);
+		if (request.action === "preview") {
+			const profile = await this.fetch(request.channel);
+			return {
+				...profile,
+				pic: profile.pic ? `data:${profile.pic.type};base64,${profile.pic.data}` : "",
+			};
+		}
+		return this.liveShared(request.channel, request.force);
 	}
 	async fetch(raw: string): Promise<Profile> {
 		const channel = channelLink(raw);

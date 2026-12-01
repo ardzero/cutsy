@@ -27,6 +27,7 @@ export type DiscoveryRow = {
 	gated?: boolean;
 };
 export const discoverRequestSchema = z.discriminatedUnion("action", [
+	z.object({ action: z.literal("catalog") }),
 	z.object({
 		action: z.literal("live"),
 		lang: z.string().max(10).default("en"),
@@ -51,4 +52,8 @@ export const discoverRequestSchema = z.discriminatedUnion("action", [
 	}),
 ]);
 export type DiscoverRequest = z.input<typeof discoverRequestSchema>;
-export type DiscoverResult = DiscoveryRow[] | { type: string; data: string } | null;
+export type DiscoverResult =
+	| DiscoveryRow[]
+	| { type: string; data: string }
+	| { langs: Record<string, string>; groups: Record<string, string> }
+	| null;

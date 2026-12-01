@@ -54,6 +54,11 @@ export const providerUrl = (raw: string, allowed = hosts): URL => {
 		throw new Error("Provider address is not allowed");
 	return url;
 };
+export class ProviderStatusError extends Error {
+	constructor(readonly status: number) {
+		super(`Provider returned ${status}`);
+	}
+}
 export class ProviderHTTP {
 	constructor(
 		readonly fetcher?: typeof fetch,
@@ -116,7 +121,7 @@ export class ProviderHTTP {
 			}
 			if (!response.ok) {
 				await response.body?.cancel();
-				throw new Error(`Provider returned ${response.status}`);
+				throw new ProviderStatusError(response.status);
 			}
 			if (Number(response.headers.get("content-length")) > limit) {
 				await response.body?.cancel();

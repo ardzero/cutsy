@@ -22,11 +22,17 @@ const metadataHosts = [
 export const metadataProxy = async (signal: AbortSignal) => {
 	const password = randomBytes(24).toString("hex");
 	const sockets = new Set<import("node:stream").Duplex>();
+	let transferred = 0;
 	const server = createServer((_req, res) => {
 		res.writeHead(403);
 		res.end();
 	});
 	server.on("connect", async (req, client, head) => {
+		client.on("error", () => {});
+		if (sockets.size >= 32) {
+			client.destroy();
+			return;
+		}
 		sockets.add(client);
 		client.once("close", () => sockets.delete(client));
 		try {
@@ -44,10 +50,9 @@ export const metadataProxy = async (signal: AbortSignal) => {
 			const upstream = connect({ host: addresses[0]!.address, port: 443 });
 			sockets.add(upstream);
 			upstream.once("close", () => sockets.delete(upstream));
-			let size = 0;
 			const limit = (chunk: Buffer) => {
-				size += chunk.length;
-				if (size > 8_000_000) {
+				transferred += chunk.length;
+				if (transferred > 8_000_000) {
 					client.destroy();
 					upstream.destroy();
 				}

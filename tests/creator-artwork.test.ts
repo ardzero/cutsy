@@ -28,6 +28,7 @@ test("animated and video logos validate decoded dimensions duration and byte lim
 			stdout: JSON.stringify({
 				streams: [{ codec_type: "video", width: 100, height: 100 }],
 				format: { duration },
+				frames: [{ duration_time: duration }],
 			}),
 			stderr: "",
 		}));

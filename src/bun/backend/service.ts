@@ -1,3 +1,8 @@
+import { ProviderRequests } from "./provider-requests";
+import { creatorRequestSchema, type CreatorResult } from "../../shared/creators";
+import { discoverRequestSchema, type DiscoverResult } from "../../shared/discover";
+import { campaignRequestSchema, type CampaignResult } from "../../shared/campaigns";
+import { CreatorRoutes } from "./creator-routes";
 import { Artwork } from "./artwork";
 import { ProfileMetadata } from "./profile-metadata";
 import { Campaigns } from "./campaigns";
@@ -34,12 +39,49 @@ export interface NativeServices {
 	openPath(path: string): void;
 }
 export class AppService {
+	readonly requests = new ProviderRequests();
+	async creator(raw: unknown): Promise<CreatorResult> {
+		const input = creatorRequestSchema.parse(raw);
+		if (["follow", "brandLogo", "logo", "cameraFind"].includes(input.action))
+			this.requests.check(`creator:${input.action}`, 20, 600000);
+		if (["update", "addCampaign", "editCampaign"].includes(input.action))
+			this.requests.check(`creator:${input.action}`, 60, 600000);
+		if (input.action === "delete") this.requests.check("creator:delete", 30, 600000);
+		return this.creatorRoutes.handle(input);
+	}
+	async discovery(raw: unknown): Promise<DiscoverResult> {
+		const input = discoverRequestSchema.parse(raw);
+		if (input.action !== "image" && input.action !== "catalog")
+			this.requests.check(
+				input.action === "search" ? "search" : "discover",
+				input.action === "search" ? 30 : 40,
+				60000,
+			);
+		return input.action === "search"
+			? this.requests.lookup(() => this.discover.handle(input))
+			: this.discover.handle(input);
+	}
+	async campaign(raw: unknown): Promise<CampaignResult> {
+		const input = campaignRequestSchema.parse(raw);
+		if (input.action === "list" || input.action === "detail")
+			this.requests.check(
+				`campaign:${input.action}`,
+				input.action === "list" ? 30 : 60,
+				60000,
+			);
+		return this.campaigns.handle(input);
+	}
+	readonly creatorRoutes: CreatorRoutes;
 	readonly creators: Creators;
 	readonly profiles: Profiles;
 	readonly discover: Discover;
 	readonly campaigns: Campaigns;
 	async profile(raw: unknown): Promise<ProfileResult> {
 		const request = profileRequestSchema.parse(raw);
+		if (request.action === "preview") {
+			this.requests.check("preview", 12, 60000);
+			return this.requests.lookup(() => this.profiles.handle(request));
+		}
 		if (request.action === "avatar")
 			return this.profiles.avatar(this.store, request.creatorId, request.platform);
 		return request.action === "refresh"
@@ -70,6 +112,16 @@ export class AppService {
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);
 		this.creators = new Creators(store, tools);
+		this.creatorRoutes = new CreatorRoutes(
+			store,
+			this.creators,
+			this.profiles,
+			this.campaigns,
+			async (id) => {
+				const result = await this.action({ type: "deleteJob", id });
+				if (!result.ok) throw Error(result.error);
+			},
+		);
 		this.styleSample = new StyleSample(tools);
 		const media = new Media(tools);
 		this.imports = new ImportDrafts(
