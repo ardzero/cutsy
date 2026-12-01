@@ -17,10 +17,10 @@ Frozen source: `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`. All rows in scope. St
 | P11 | Caption cleanup, translation and romanization | studio/brain.py, roman.py | Pending | All CAP_LANGS and KEEP_LANGS with script/time preservation |
 | P12 | ASS captions, templates, hooks and emoji | studio/render.py | Working, fixture-tested | Python differential ASS and packaged preset frames; bundled Fluent emoji; system-font emoji fallback omitted on macOS |
 | P13 | Editable caption templates and live previews | studio/templates.py | Backend working; UI missing | Full Look schema, presets, migration, CRUD/default/duplicate, sample sources and rendered previews; Styles/editor 1:1 UI is group 1b |
-| P14 | Blur/crop/gameplay/facecam layouts | studio/render.py, facecam.py | Supplied boxes working; detection missing | Base layout and camera filter differential fixtures; packaged layout/rounded-camera frames; shot-aware podcast and detection in 1c |
-| P15 | Podcast split, face tracking and shot changes | studio/split.py, facecam.py | Pending | One/two speakers and cut transitions |
-| P16 | Ad segment skipping and relay | studio/adskip.py | Pending | HLS ad discontinuity/range fixtures |
-| P17 | Static-screen/motion quality filtering | studio/quality.py | Pending | Static and moving video fixtures |
+| P14 | Blur/crop/gameplay/facecam layouts | studio/render.py, facecam.py | Working with fixture-tested detection | Native offline detector, validated image answers, measured borders and automatic sample camera; NASA portrait tolerance and rendered camera fixture |
+| P15 | Podcast split, face tracking and shot changes | studio/split.py, facecam.py | Working with differential fixtures | Exact plan/graph/crop/shot fixtures, OpenCV pixel fixtures, rendered split-to-full cut |
+| P16 | Ad segment skipping and relay | studio/adskip.py | Fixture-tested, downloader connected | Exact HLS range/discontinuity output; authenticated loopback relay with mocked upstream; no live Twitch request |
+| P17 | Static-screen/motion quality filtering | studio/quality.py | Working, opt-in | Frozen quality decisions; synthetic static clip rejected; skipStatic defaults false, matching reference |
 | P18 | Durable jobs, progress, cancellation, retry/restart | studio/jobs.py, load.py | Pending | Kill worker, restart, cancelled subprocess, bounded concurrency |
 | P19 | Clip edit, duplicate, trim, captions, restyle/render | studio/jobs.py, server.py | Pending | Edit metadata/words/times and verify new output |
 | P20 | Library, download/open, search, source retention | studio/jobs.py, server.py | Pending | Known files, failed renders, keep posted assets |
