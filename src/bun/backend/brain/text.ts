@@ -1,6 +1,7 @@
 // Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import { pickSchema, type Pick } from "../../../shared/model";
-import gameData from "../../../../assets/reference-games.json";
+import { gameName, gameTags } from "../games";
+export { gameName, gameTags } from "../games";
 import prompts from "../../../../assets/reference-prompts.json";
 import { toRoman } from "./roman";
 import { number } from "./signals";
@@ -48,32 +49,6 @@ export function hookText(value: unknown): string {
 	text = limit(text, 64).trimEnd();
 	text = text.slice(0, 1).toUpperCase() + text.slice(1);
 	return text ? `${text} ${emoji}`.trim() : emoji;
-}
-const normalizeGame = (text: string) =>
-	text
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, " ")
-		.trim();
-export function gameName(game: string): string {
-	const normalized = normalizeGame(game);
-	for (const [name, aliases] of gameData.games as [string, string[], string[]][]) {
-		if (
-			normalized === normalizeGame(name) ||
-			aliases.some((alias) => normalizeGame(alias) === normalized)
-		)
-			return name;
-	}
-	return limit(game, 40);
-}
-export function gameTags(game: string): string[] {
-	if (!game) return [];
-	const normalized = normalizeGame(game);
-	for (const [name, aliases, tags] of gameData.games as [string, string[], string[]][]) {
-		if ([name, ...aliases, ...tags].some((alias) => normalizeGame(alias) === normalized))
-			return [...tags];
-	}
-	const tag = game.replace(/[^\p{L}\p{N}_]/gu, "");
-	return tag ? [limit(tag, 30)] : [];
 }
 export function tidy(
 	candidate: Record<string, unknown>,

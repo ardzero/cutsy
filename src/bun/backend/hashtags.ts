@@ -1,5 +1,5 @@
 // Adapted from the frozen reference; attribution and MIT terms in NOTICE.
-import { gameTags } from "./brain/text";
+import { gameTags } from "./games";
 const STOP = new Set([
 	"aap",
 	"abhi",
