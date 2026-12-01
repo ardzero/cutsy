@@ -4,6 +4,7 @@ import type { CSSProperties, PointerEvent } from "react";
 import { api } from "../lib/api";
 import { Button } from "./controls";
 import type { Box, Look } from "../../shared/templates";
+import { handleBoxDrag } from "../lib/style-box-drag";
 import { tplGeo, TPL_WORDS } from "../lib/style-geometry";
 import { FONTS } from "../../shared/templates";
 const fontFiles = import.meta.glob("../../../assets/fonts/*.ttf", {
@@ -209,7 +210,11 @@ export const StylePreview = ({
 			)}
 			{look.cam && look.layout !== "podcast" && (
 				<div
-					className="absolute z-10 flex flex-col items-center justify-center overflow-hidden border border-dashed border-white/80 bg-white/20 text-white"
+					onPointerDown={(event) => {
+						if (onChange && look.cam)
+							handleBoxDrag(event, look.cam, (cam) => onChange({ ...look, cam }));
+					}}
+					className="touch-none absolute z-10 flex flex-col items-center justify-center overflow-hidden border border-dashed border-white/80 bg-white/20 text-white"
 					style={{
 						left: `${look.cam.x}%`,
 						top: `${look.cam.y}%`,
@@ -222,6 +227,20 @@ export const StylePreview = ({
 						boxShadow: `inset 0 0 0 ${px(look.cam_style.bw)} #${look.cam_style.bc}`,
 					}}
 				>
+					{onChange &&
+						["nw", "ne", "sw", "se"].map((corner) => (
+							<span
+								key={corner}
+								data-corner={corner}
+								className="absolute z-20 size-3 rounded border-2 border-black bg-white"
+								style={{
+									left: corner.includes("w") ? 0 : undefined,
+									right: corner.includes("e") ? 0 : undefined,
+									top: corner.includes("n") ? 0 : undefined,
+									bottom: corner.includes("s") ? 0 : undefined,
+								}}
+							/>
+						))}
 					{look.cam_src ? (
 						video(look.cam_src)
 					) : (

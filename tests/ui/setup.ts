@@ -27,3 +27,15 @@ document.head.append(
 	}),
 );
 afterEach(cleanup);
+
+globalThis.IntersectionObserver = class {
+	root = null;
+	rootMargin = "0px";
+	thresholds = [0];
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+	takeRecords() {
+		return [];
+	}
+} as unknown as typeof IntersectionObserver;
