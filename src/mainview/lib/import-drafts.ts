@@ -148,6 +148,7 @@ export function useImportDraft(key: string, act: Act) {
 		[key, lookup],
 	);
 	async function chooseFiles() {
+		if (read(key).busy) return;
 		const current = read(key);
 		update(key, (d) => ({ ...d, busy: true, note: "" }));
 		try {
@@ -221,6 +222,7 @@ export function useImportDraft(key: string, act: Act) {
 	return {
 		draft,
 		setInput: (input: string) => {
+			if (read(key).busy) return;
 			update(key, (d) => ({ ...d, input, note: "" }));
 			const url = pickLinks(input)[0];
 			if (url && fullLink(url)) addLink(input);
