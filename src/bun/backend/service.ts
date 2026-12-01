@@ -600,6 +600,8 @@ export class AppService {
 				return target;
 			}
 			case "removeTool": {
+				if (!action.id.startsWith("speech-"))
+					throw new Error("Only speech models can be removed");
 				if (this.store.jobs().some((job) => ["running", "queued"].includes(job.state)))
 					throw new Error("Tools are in use by pending jobs");
 				this.tools.remove(action.id);

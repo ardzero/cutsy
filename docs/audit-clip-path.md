@@ -73,3 +73,15 @@
 - Owned app processes exited and verifier cleanup removed its temporary Keychain item. The key file remains. No third-party media/transcripts/frames were committed.
 
 - Final dev rebuild after the isolation fix succeeds; missing-icon warning remains. Live output was generated before that fix and before the final rounding change. No additional live calls were made.
+
+## Offline follow-up, 2026-12-02
+- Bundled FFmpeg 8.0.1-cutsy-2 now links pinned dav1d 1.5.4 (BSD-2-Clause) and zimg 3.0.6 (WTFPL). FFmpeg source and dependency source pins are recorded in the build script and bundled recipes. Permissive dav1d/zimg/OpenSSL 4 source archives are omitted, with licenses retained. Existing archive retained as `.previous`; assets/tools remains ignored by Git.
+- Retained original AV1 source probes as 1920x1080 AV1/Opus. Native decode and a 30-40 second Cutsy render pass, producing a ten-second 1080x1920 output. Native VP9 and HEVC decodes pass using locally transcoded one-second ranges from the retained source. No download or AI request.
+- Reference media.py explicitly prefers AVC, so the existing AVC preference remains.
+- Missing artwork metadata now falls back to the thumbnails list or a validated YouTube video-ID thumbnail URL. Regression uses the recorded missing-artwork shape and approved link ID without network. Actual thumbnail retrieval remains unverified offline; the saved report did not record its failure cause.
+- Caption rendering clamps word ends and omits starts in the final 50ms; this deliberate reference deviation is recorded in decisions.md.
+- Gemini verifier uses optionsSchema defaults, guards injected and default AIClient transports, rejects inline/file/image URL parts before networking, and records purpose rather than content. No further live run.
+- Cross-process atomic directory locks cover installation and removal. Speech recognition holds model and recognizer leases through audio preparation and recognition. Typed removal action only permits speech models and refuses pending jobs or active leases. Injected ENOSPC metadata writes and promotion errors retain previous installations.
+- Native odd-size (321x181), rotation (display 181x321), and PQ HDR-tagged fixture renders pass at 1080x1920. PQ/HLG transfer tags select zscale linearization, Hable tone mapping and BT.709 output. The HDR fixture is derived locally from SDR for pipeline coverage; authentic HDR perceptual quality and HLG native rendering remain unchecked.
+- Remaining: lock/lease recovery after process crashes is intentionally conservative (orphan markers block operations); destructive recovery is not automated. Full physical disk exhaustion, perceptual A/V sync and real thumbnail retrieval remain unchecked. Native codec/render fixtures and outputs remain outside the repository.
+- Final checks: 304 backend tests, 12 UI tests, typecheck and diff whitespace checks pass. Dev build passes with existing chunk-size and missing-icon warnings. One isolated dev launch reports UI-ready; owned app processes were stopped. No keys or Keychain entries were read or written.
