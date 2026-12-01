@@ -1,0 +1,14 @@
+# Decisions
+
+2026-12-01: User approved implementation after upfront research and questions.
+
+- Freeze behavior to reference `9bfd8818ed2399b580c5a0d499a5288d94afe7b9` single-user local mode. No accounts/admin/email/marketing/Docker/Postgres/remote ASR.
+- Cutsy identifier `com.ardzero.cutsy`, Apple Silicon macOS first. Source https://github.com/ardzero/cutsy. GPL-3.0-only.
+- Video-first workspace adapted from reference workflows with Glassrune styling, Sora, no small labels. Controls/labels at least 15px, secondary readable text at least 14px; no tiny uppercase labels.
+- BYO stable HTTPS tunnel: only callbacks and expiring media routes. Never deploy, expose publicly, post, send alerts, publish releases, push or spend money during development.
+- Closing the window keeps app jobs alive. Explicit Quit stops gracefully; restart reconciles incomplete jobs. No login or wake helper.
+- Download standalone yt-dlp and pinned Deno for EJS. No Python backend, pip or Python installation. Native sherpa-onnx and ffmpeg run outside UI/main event loop.
+- Store workspace in ~/Library/Application Support/com.ardzero.cutsy by default, support migration, notifications opt-in, prevent idle sleep only during work, no mic/camera/screen/browser-cookie access.
+- Preserve reference language behavior, not extra local speech models. Use fixtures for external credentials; real integrations configured by user at handoff.
+- Keep test evidence honest: fixture-verified is distinct from live-service verified. Public TikTok posting restricted by platform eligibility. Unaudited YouTube private-only warning remains visible.
+- New reversible decisions are logged here without further approval requests.
