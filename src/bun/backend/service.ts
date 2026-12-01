@@ -171,6 +171,8 @@ export class AppService {
 				);
 				return { id: action.id, video, picture: video.replace(/\.mp4$/, ".jpg") };
 			}
+			case "analyzeVideo":
+				return this.videoAnalysis(action);
 			case "templateSampleVideos":
 				return this.styleSample.videos();
 			case "templateSampleThumb":

@@ -40,5 +40,12 @@
       }
     },
     "duration": 4
+  },
+  {
+    "type": "analyzeVideo",
+    "jobId": "analysis-static",
+    "start": 0,
+    "end": 10,
+    "mode": "quality"
   }
 ]

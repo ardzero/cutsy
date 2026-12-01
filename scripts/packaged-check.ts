@@ -29,7 +29,7 @@ if (process.env.CUTSY_LAYOUT_FIXTURES === "1") {
 		await loadManifest(resolve("assets/tool-manifest.json")),
 	);
 	await tools.install("face-detector");
-	for (const name of ["camera", "speakers"]) {
+	for (const name of ["camera", "speakers", "static"]) {
 		const source = `/private/tmp/cutsy-layout-analysis/${name}.mp4`;
 		if (!existsSync(source)) throw new Error("Run verify-layout-analysis.ts first");
 		const job = store.createJob(

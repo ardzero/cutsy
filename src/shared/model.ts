@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { analysisRequestSchema } from "./analysis";
 import { cleanLook } from "./templates";
 import { cleanHook, cleanDescription } from "./clip-text";
 
@@ -217,6 +218,7 @@ export const actionSchema = z.discriminatedUnion("type", [
 		duration: z.number().min(0.25).max(10).default(3),
 	}),
 	z.object({ type: z.literal("templateSamplePick"), jobId: z.string() }),
+	analysisRequestSchema.safeExtend({ type: z.literal("analyzeVideo") }),
 	z.object({
 		type: z.literal("pickImportFiles"),
 		existing: z.array(z.uuid()).max(5).default([]),

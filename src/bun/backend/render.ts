@@ -14,7 +14,7 @@ import {
 import { camFrame, emojiFile, emojiPNG } from "./render-images";
 import { Media } from "./media";
 import { planSplit } from "./split-plan";
-import { findCamera } from "./camera-ai";
+import { findCamera, findAI } from "./camera-ai";
 import { detectCamera } from "./camera-borders";
 import { graph as splitGraph, capPlaces } from "./split";
 import { run } from "./process";
@@ -100,7 +100,17 @@ export class Renderer {
 		let face =
 			geo.layout === "gameplay" && !cam && !gs ? clip.facecam || clip.style.cam : null;
 		if (geo.layout === "gameplay" && !cam && !gs && !face) {
-			const detected = await detectCamera(this.tools, source, signal);
+			const detected = await detectCamera(
+				this.tools,
+				source,
+				signal,
+				this.tools.store.get("ai", null)
+					? async (path) => {
+							const answer = await findAI(this.tools, [path], signal);
+							return { looked: answer.looked, box: answer.box };
+						}
+					: undefined,
+			);
 			if (detected) face = [detected.x, detected.y, detected.w, detected.h];
 		}
 		let hookY = cam?.stack ? (cam.by === 0 ? 1540 : 300) : geo.hookY;
