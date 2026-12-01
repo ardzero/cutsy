@@ -202,9 +202,11 @@ export class AIClient {
 			'\nAnswer JSON only, as {"items": value}, where value follows this JSON Schema:\n' +
 			JSON.stringify(jsonSchema);
 		let last: unknown;
-		for (const model of options.audio ? await this.audioModels() : c.models)
+		const models = options.audio ? await this.audioModels() : c.models;
+		for (const model of models)
 			for (let attempt = 0; attempt < 3; attempt++) {
 				options.signal?.throwIfAborted();
+				let answered = false;
 				try {
 					const client =
 						p.wire === "gemini"
@@ -228,11 +230,15 @@ export class AIClient {
 						purpose,
 						options.jobId ?? null,
 					);
+					answered = true;
 					const parsed = schema.parse(parseJSON(text));
 					this.clearProblem();
 					return parsed;
 				} catch (e) {
+					options.signal?.throwIfAborted();
 					last = e;
+					if (answered) continue;
+					if (e instanceof AIError && e.status >= 500 && model !== models.at(-1)) break;
 					const wait = retryDelay(e, attempt, options.live);
 					if (wait === null) break;
 					await abortableDelay(wait, options.signal);

@@ -70,7 +70,7 @@ export const describeClip = async (
 	const purpose = manual ? "Hand clip: title and hook" : "Clip: post text";
 	try {
 		let answer = firstItem(await ai.generate(prompt, answerSchema, purpose, { signal }));
-		if (!answer && manual)
+		if ((!answer || !Object.keys(answer).length) && manual)
 			answer = firstItem(
 				await ai.generate(
 					prompt + "\n\nReturn one item. The moment is short; describe what was said.",
@@ -79,7 +79,7 @@ export const describeClip = async (
 					{ signal },
 				),
 			);
-		if (!answer) {
+		if (!answer || !Object.keys(answer).length) {
 			if (manual) return blank;
 			throw new Error(
 				"The AI answered, but without a usable title or description. Try again.",

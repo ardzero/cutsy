@@ -40,3 +40,22 @@ test("refresh rejects sparse speech and unusable answers", async () => {
 		),
 	).rejects.toThrow("without a usable title");
 });
+
+test("manual descriptions retry an empty object before using the fallback", async () => {
+	for (const first of [{}, [{}]]) {
+		let calls = 0;
+		const ai = {
+			generate: async () => {
+				calls += 1;
+				return calls === 1 ? first : { title: "A usable title" };
+			},
+		} as unknown as AIClient;
+		const result = await describeClip(
+			ai,
+			{ mode: "manual", text: "we said four words" },
+			new AbortController().signal,
+		);
+		expect(calls).toBe(2);
+		expect(result.title).toBe("A usable title");
+	}
+});

@@ -69,7 +69,7 @@ for (const provider of ["gemini", "anthropic", "custom"] as Provider[]) {
 		}
 	});
 }
-test("invalid schema is rejected and next model can answer; both usages count", async () => {
+test("invalid schema retries the same model; both usages count", async () => {
 	const models: unknown[] = [];
 	const f = fixture("custom", (body, i) => {
 		models.push(body.model);
@@ -77,7 +77,7 @@ test("invalid schema is rejected and next model can answer; both usages count", 
 	});
 	try {
 		expect(await f.client.generate("test", schema, "Fallback")).toEqual(["valid"]);
-		expect(models).toEqual(["first", "second"]);
+		expect(models).toEqual(["first", "first"]);
 		expect(f.store.usages()).toHaveLength(2);
 	} finally {
 		f.close();
@@ -206,6 +206,22 @@ test("Gemini keeps local length validation after relaxing the serving schema", a
 				"Validation fixture",
 			),
 		).rejects.toThrow();
+	} finally {
+		f.close();
+	}
+});
+
+test("busy generation immediately tries the next model", async () => {
+	const models: unknown[] = [];
+	const f = fixture("custom", (body, index) => {
+		models.push(body.model);
+		return index === 0
+			? new Response("busy", { status: 503 })
+			: Response.json(answer("custom", '["ok"]'));
+	});
+	try {
+		expect(await f.client.generate("test", schema, "Busy")).toEqual(["ok"]);
+		expect(models).toEqual(["first", "second"]);
 	} finally {
 		f.close();
 	}
