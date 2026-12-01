@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { join } from "node:path";
 import { run } from "./process";
+import { isTwitch, startAdRelay } from "./adskip";
 import { readPCM16 } from "./brain/wav";
 import { SpeechFrames } from "./speech/chunks";
 import { PCMLevels } from "./brain/levels";
@@ -133,6 +134,20 @@ export class Media {
 		signal: AbortSignal,
 		onProgress: (percent: number) => void,
 	): Promise<string> {
+		if (new URL(validateSourceUrl(url)).hostname.endsWith("twitch.tv")) {
+			const { stdout } = await run(
+				[
+					...this.downloaderArgs(),
+					"-f",
+					"b[height<=1080]",
+					"--get-url",
+					validateSourceUrl(url),
+				],
+				{ signal, timeout: 120000 },
+			);
+			const playlist = stdout.trim();
+			if (isTwitch(playlist)) return this.downloadPlaylist(playlist, folder, signal);
+		}
 		await run(
 			[
 				...this.downloaderArgs(),
@@ -162,6 +177,32 @@ export class Media {
 		);
 		if (!file) throw new Error("The download completed without a video file");
 		return join(folder, file);
+	}
+	async downloadPlaylist(
+		url: string,
+		folder: string,
+		signal: AbortSignal,
+	): Promise<string> {
+		const relay = startAdRelay(url, signal);
+		const output = join(folder, "source.mp4");
+		try {
+			await run(
+				[
+					this.tools.path("ffmpeg"),
+					"-hide_banner",
+					"-y",
+					"-i",
+					relay.url,
+					"-c",
+					"copy",
+					output,
+				],
+				{ signal, log: join(folder, "download.log") },
+			);
+			return output;
+		} finally {
+			relay.stop();
+		}
 	}
 	async audio(
 		source: string,
