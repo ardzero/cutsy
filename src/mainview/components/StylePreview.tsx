@@ -61,7 +61,30 @@ export const StylePreview = ({ look }: { look: Look }) => {
 					</p>
 				)}
 			</div>
-			{error && <p role="alert">{error}</p>}
+			{error && (
+				<div className="space-y-2">
+					<p role="alert">{error}</p>
+					{error.includes("Install ffmpeg") && (
+						<Button
+							className="btn"
+							disabled={busy}
+							onClick={async () => {
+								setBusy(true);
+								try {
+									await api.action({ type: "setupTools" });
+									await handleRender();
+								} catch (cause) {
+									setError(String(cause));
+								} finally {
+									setBusy(false);
+								}
+							}}
+						>
+							Install preview tools
+						</Button>
+					)}
+				</div>
+			)}
 			<Button className="btn w-full" disabled={busy} onClick={() => void handleRender()}>
 				{busy
 					? "Making preview…"

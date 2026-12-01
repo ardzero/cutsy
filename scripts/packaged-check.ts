@@ -15,7 +15,7 @@ store.set("paused", true);
 const fixtureFile = `${root}/tmp/fixture.mp4`;
 await Bun.write(fixtureFile, "Synthetic attachment fixture, not playable media");
 store.createJob(fixtureFile, "file", optionsSchema.parse({}), "Lifecycle fixture");
-if (process.argv[2]?.endsWith(".json")) {
+{
 	const tools = new Tools(
 		store,
 		await loadManifest(resolve("assets/tool-manifest.json")),

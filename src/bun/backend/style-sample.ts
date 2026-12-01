@@ -152,6 +152,8 @@ export class StyleSample {
 			)
 				return { video, picture, blur, version: this.version() };
 		}
+		this.tools.path("ffmpeg");
+		let failure = "";
 		const make = async (args: string[]) => {
 			rmSync(tmp, { force: true });
 			try {
@@ -180,7 +182,8 @@ export class StyleSample {
 					{ timeout: 120000 },
 				);
 				return existsSync(tmp) && statSync(tmp).size > 20000;
-			} catch {
+			} catch (cause) {
+				failure = String(cause);
 				return false;
 			}
 		};
@@ -211,7 +214,9 @@ export class StyleSample {
 				"testsrc2=s=1280x720:r=24:d=10,drawbox=x=80:y=55:w=240:h=180:color=0x36465D:t=fill,drawbox=x=145:y=85:w=90:h=95:color=0xD9AA82:t=fill,drawbox=x=115:y=180:w=150:h=55:color=0x496991:t=fill,drawbox=x=920:y=490:w=220:h=140:color=white:t=6",
 			]))
 		)
-			throw new Error("Couldn't make the style preview video");
+			throw new Error(
+				`Couldn't make the style preview video: ${failure || "ffmpeg produced no usable output"}`,
+			);
 		renameSync(tmp, video);
 		await run(
 			[
