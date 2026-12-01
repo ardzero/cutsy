@@ -120,8 +120,10 @@ test("source grouped clip exposes preview, posting editor and download actions",
 	await userEvent.click(
 		screen.getByRole("button", { name: "Preview A full readable title" }),
 	);
-	await userEvent.click(screen.getByRole("button", { name: "Post" }));
-	expect(open).toHaveBeenCalledTimes(2);
+	expect(
+		(screen.getByRole("button", { name: "Post" }) as HTMLButtonElement).disabled,
+	).toBe(true);
+	expect(open).toHaveBeenCalledTimes(1);
 	await userEvent.click(screen.getByRole("button", { name: "Download" }));
 	expect(mocks.action).toHaveBeenCalledWith({ type: "exportClip", id: "clip" });
 });

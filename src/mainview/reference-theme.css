@@ -514,3 +514,26 @@ main#main,
 	color: #fff;
 	background: #000b;
 }
+[data-slot="checkbox"] {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	min-width: 18px;
+	min-height: 18px;
+	padding: 0;
+	border: 1px solid var(--dim);
+	border-radius: 4px;
+	background: transparent;
+	color: var(--text);
+}
+[data-slot="checkbox"][data-checked] {
+	background: var(--fg-base);
+	color: var(--bg-base);
+}
+[data-slot="checkbox-indicator"] svg {
+	width: 14px;
+	height: 14px;
+}

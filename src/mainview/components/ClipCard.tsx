@@ -118,7 +118,11 @@ export function ClipCard({
 						</Button>
 					)}
 					<span className="grow" />
-					<Button className="btn sm primary" onClick={onOpen}>
+					<Button
+						className="btn sm primary"
+						disabled
+						title="Posting is not implemented yet"
+					>
 						<LibraryIcon name="send" />
 						Post
 					</Button>
