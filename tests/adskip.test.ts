@@ -25,3 +25,24 @@ test("relay only accepts supported HTTPS hosts and a random capability path", as
 		relay.stop();
 	}
 });
+
+test("authenticated loopback relay serves filtered playlists with mocked upstream", async () => {
+	const fixture = fixtures[0]!,
+		requests: string[] = [];
+	const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+		requests.push(String(url));
+		expect(init?.redirect).toBe("error");
+		return new Response(fixture.text + "#EXT-X-ENDLIST\n");
+	}) as typeof fetch;
+	const relay = startAdRelay(fixture.base, undefined, fetcher);
+	try {
+		const response = await fetch(relay.url);
+		expect(response.status).toBe(200);
+		expect(response.headers.get("content-type")).toBe("application/vnd.apple.mpegurl");
+		expect(await response.text()).toBe(fixture.output + "#EXT-X-ENDLIST\n");
+		expect(requests).toEqual([fixture.base]);
+		expect(relay.playlist.skipped).toBe(6);
+	} finally {
+		relay.stop();
+	}
+});

@@ -138,7 +138,11 @@ export class AdPlaylist {
 }
 
 // Each download owns its server and closes it in finally. No reusable public proxy.
-export const startAdRelay = (upstream: string, signal?: AbortSignal) => {
+export const startAdRelay = (
+	upstream: string,
+	signal?: AbortSignal,
+	fetcher: typeof fetch = fetch,
+) => {
 	if (!isTwitch(upstream)) throw new Error("Unsupported stream playlist");
 	const token = crypto.randomUUID();
 	const playlist = new AdPlaylist();
@@ -153,7 +157,7 @@ export const startAdRelay = (upstream: string, signal?: AbortSignal) => {
 			const deadline = Date.now() + 150000;
 			try {
 				while (true) {
-					const response = await fetch(upstream, {
+					const response = await fetcher(upstream, {
 						redirect: "error",
 						signal: signal
 							? AbortSignal.any([signal, AbortSignal.timeout(10000)])
