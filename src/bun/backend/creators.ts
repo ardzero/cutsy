@@ -521,8 +521,16 @@ export class Creators {
 		const e = this.campaign(key),
 			path = this.logoPath(key);
 		return {
-			...(path ? { logo: { path, pos: e?.logo_pos, size: e?.logo_size } } : {}),
-			...(e?.overlay_text ? { note: e.overlay_text } : {}),
+			...(path
+				? {
+						logo: {
+							path,
+							pos: String(e?.logo_pos || "tl"),
+							size: String(e?.logo_size || "m"),
+						},
+					}
+				: {}),
+			...(e?.overlay_text ? { note: String(e.overlay_text) } : {}),
 		};
 	}
 	log(id: string, msg: string) {

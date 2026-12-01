@@ -1,3 +1,4 @@
+import { Creators } from "./creators";
 import { writeClipMetadata } from "./clip-metadata";
 import { optionsSchema } from "../../shared/model";
 import { existsSync, readdirSync } from "node:fs";
@@ -60,21 +61,23 @@ export class Jobs {
 			typeof overrides.creatorId === "string"
 				? this.store.entity(overrides.creatorId)
 				: undefined;
-		const requested =
+		const creators = new Creators(this.store);
+		const requestedKey =
 			typeof overrides.campaignId === "string"
-				? this.store.entity(overrides.campaignId)
-				: undefined;
-		const inheritedId =
-			typeof creator?.data.campaign_use === "string" ? creator.data.campaign_use : null;
-		const campaign =
-			requested?.kind === "campaign" && requested.data.ready !== false
-				? requested
-				: inheritedId
-					? this.store.entity(inheritedId)
-					: undefined;
-		const fields = {
-			...creator?.data,
-			...((campaign?.data.rules as Record<string, unknown>) ?? {}),
+				? overrides.campaignId.replace(/^campaign-/, "")
+				: "";
+		const inheritedKey =
+			typeof creator?.data.campaign_use === "string" ? creator.data.campaign_use : "";
+		const key = requestedKey || inheritedKey;
+		const legacy = this.store.entity(key);
+		const campaign = creators.campaign(key);
+		const legacyRules =
+			legacy?.kind === "campaign" && legacy.data.ready !== false
+				? (legacy.data.rules as Record<string, unknown>)
+				: {};
+		const fields: Record<string, unknown> = {
+			...(creator ? creators.settingsFor(creator.id, key) : campaign?.rules),
+			...legacyRules,
 		};
 		const base: Record<string, unknown> = {};
 		const names: Record<string, string> = {
@@ -105,11 +108,12 @@ export class Jobs {
 			creator?.data,
 		);
 		const combined = { ...optionsSchema.parse({}), ...base, ...overrides };
+		if (!combined.captionLanguage) combined.captionLanguage = "auto";
 		if (Number(combined.minLength) >= Number(combined.maxLength))
 			combined.minLength = Math.max(5, Number(combined.maxLength) - 5);
 		return optionsSchema.parse({
 			...combined,
-			campaignId: campaign?.id ?? null,
+			campaignId: campaign?.key ?? (legacy?.kind === "campaign" ? legacy.id : null),
 			style: {
 				...((overrides.style as Record<string, unknown>) ?? {}),
 				look: selected.look,

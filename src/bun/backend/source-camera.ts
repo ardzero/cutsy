@@ -23,6 +23,7 @@ export class SourceCamera {
 		const creator = job.options.creatorId
 			? this.store.entity(job.options.creatorId)
 			: undefined;
+		if (creator?.data.cam_none === true) return null;
 		const known = box(creator?.data.cam);
 		if (known) return known;
 		if ("camSrc" in job.checkpoint) return box(job.checkpoint.camSrc);

@@ -1,3 +1,6 @@
+import { Creators } from "./creators";
+import { Jobs } from "./jobs";
+import { Templates } from "./templates";
 import { renderClip } from "./pipeline/render";
 import { prepare } from "./pipeline/prepare";
 import { hearClip } from "./pipeline/hearing";
@@ -114,7 +117,27 @@ export class Pipeline {
 		const lifetime = new AbortController();
 		const signal = AbortSignal.any([parentSignal, lifetime.signal]);
 		try {
+			const creators = new Creators(this.store, this.tools);
+			if (
+				job.options.creatorId &&
+				creators.get(job.options.creatorId) &&
+				job.kind !== "render"
+			) {
+				if (!("campaignKey" in job.checkpoint)) {
+					job.options = new Jobs(this.store, new Templates(this.store)).options(
+						job.options,
+					);
+					job.checkpoint.campaignKey = job.options.campaignId || "";
+					this.store.patchJob(job.id, {
+						options: job.options,
+						checkpoint: job.checkpoint,
+					});
+				}
+				creators.log(job.options.creatorId!, `Processing ${job.title}`);
+			}
 			await this.run(job, signal, lifetime);
+			if (job.options.creatorId)
+				creators.log(job.options.creatorId, `Completed ${job.title}`);
 		} finally {
 			lifetime.abort();
 		}
