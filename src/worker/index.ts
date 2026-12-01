@@ -1,3 +1,4 @@
+import { JobSources } from "../bun/backend/job-sources";
 import { AIClient } from "../bun/backend/ai";
 import { verificationFetch } from "../bun/backend/ai/verification";
 import { Store } from "../bun/backend/store";
@@ -42,7 +43,10 @@ while (!quitting) {
 	try {
 		if (job.kind === "live")
 			throw new Error("Live recording worker is not connected yet");
-		await pipeline.execute(job, active.signal);
+		if (job.kind === "cleanup") {
+			await new JobSources(store, tools).housekeep(active.signal);
+			store.patchJob(job.id, { state: "succeeded", stage: "Ready", progress: 100 });
+		} else await pipeline.execute(job, active.signal);
 	} catch (error) {
 		const cancelled = active.signal.aborted || store.job(job.id)?.state === "cancelled";
 		store.patchJob(job.id, {

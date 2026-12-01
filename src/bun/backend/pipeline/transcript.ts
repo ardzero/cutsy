@@ -90,6 +90,7 @@ export class TranscriptSource {
 				range.start,
 				range.end,
 			);
+			this.store.set(`internal.transcript.${job.id}`, words);
 			await Bun.write(transcriptPath, JSON.stringify(words));
 			this.update(job, "Finding moments", 55, {
 				transcribed: true,

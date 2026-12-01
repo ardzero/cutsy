@@ -18,7 +18,11 @@ export const renderChangesSchema = z.object({
 	templateId: z.string().optional(),
 });
 export const jobRequestSchema = z.discriminatedUnion("type", [
-	z.object({ type: z.literal("text"), id: z.string(), changes: textChangesSchema }),
+	z.object({
+		type: z.enum(["text", "postText"]),
+		id: z.string(),
+		changes: textChangesSchema,
+	}),
 	z.object({
 		type: z.enum(["render", "duplicate"]),
 		id: z.string(),
@@ -32,9 +36,11 @@ export const jobRequestSchema = z.discriminatedUnion("type", [
 	}),
 	z.object({ type: z.literal("queue") }),
 	z.object({ type: z.literal("restyle") }),
+	z.object({ type: z.literal("housekeep") }),
 ]);
 export type JobRequest = z.infer<typeof jobRequestSchema>;
 export type JobResponse = {
+	jobId?: string;
 	clip?: Clip;
 	spoken?: string;
 	sourceJobIds?: string[];

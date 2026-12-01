@@ -124,6 +124,11 @@ export class AppService {
 	}
 	private async perform(action: Action): Promise<unknown> {
 		if (
+			["saveClip", "manualClip", "deleteClip", "deleteJob"].includes(action.type) &&
+			this.store.jobs().some((job) => job.kind === "cleanup" && job.state === "running")
+		)
+			throw new Error("Wait for source housekeeping to finish");
+		if (
 			"options" in action &&
 			["importBatch", "importFiles", "importUrl"].includes(action.type)
 		) {

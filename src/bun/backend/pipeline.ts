@@ -1,3 +1,4 @@
+import { JobSources } from "./job-sources";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { type Job, type Clip, type Word } from "../../shared/model";
@@ -178,9 +179,13 @@ export class Pipeline {
 			const clip = this.store.clip(String(job.checkpoint.clipId));
 			if (!clip) throw new Error("Clip is missing");
 			const parent = this.store.job(clip.jobId);
-			if (!parent || typeof parent.checkpoint.source !== "string")
-				throw new Error("The source video is no longer available");
-			await this.renderClip(parent.checkpoint.source, clip, folder, signal, (p) =>
+			if (!parent) throw new Error("The source video is no longer available");
+			const resolved = await new JobSources(this.store, this.tools).resolve(
+				parent,
+				clip,
+				signal,
+			);
+			await this.renderClip(resolved.source, clip, folder, signal, (p) =>
 				this.update(job, "Rendering clip", p),
 			);
 			this.update(job, "Ready", 100);
@@ -387,7 +392,20 @@ export class Pipeline {
 		clip.state = "running";
 		this.store.saveClip(clip);
 		try {
-			const file = await this.renderer.render(source, clip, folder, signal, onProgress);
+			const offset = clip.retainedSource?.start ?? 0;
+			const local = offset
+				? {
+						...clip,
+						start: clip.start - offset,
+						end: clip.end - offset,
+						words: clip.words.map((word) => ({
+							...word,
+							s: word.s - offset,
+							e: word.e - offset,
+						})),
+					}
+				: clip;
+			const file = await this.renderer.render(source, local, folder, signal, onProgress);
 			const current = this.store.clip(clip.id);
 			if (current && current.revision === revision)
 				this.store.saveClip({

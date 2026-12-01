@@ -1,4 +1,6 @@
-import { existsSync } from "node:fs";
+import { optionsSchema } from "../../shared/model";
+import { existsSync, writeFileSync, renameSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import {
 	jobRequestSchema,
 	type JobResponse,
@@ -56,6 +58,10 @@ export class Jobs {
 	private enqueue(clip: Clip) {
 		const parent = this.store.job(clip.jobId);
 		if (!parent) throw new Error("Video not found");
+		if (
+			this.store.jobs().some((job) => job.kind === "cleanup" && job.state === "running")
+		)
+			throw new Error("Wait for source housekeeping to finish");
 		const busy = this.store
 			.jobs()
 			.some(
@@ -77,8 +83,14 @@ export class Jobs {
 	}
 	private change(clip: Clip, changes: RenderChanges): Clip {
 		const parent = this.store.job(clip.jobId)!;
-		const start = Math.round((changes.start ?? clip.start) * 100) / 100;
-		const end = Math.round((changes.end ?? clip.end) * 100) / 100;
+		const start = Math.max(
+			clip.retainedSource?.start ?? 0,
+			Math.round((changes.start ?? clip.start) * 100) / 100,
+		);
+		const end = Math.min(
+			clip.retainedSource?.end ?? Infinity,
+			Math.round((changes.end ?? clip.end) * 100) / 100,
+		);
 		if (end - start < 3 || end - start > 180)
 			throw new Error("A clip can be 3 to 180 seconds long");
 		const duration = Number(parent.checkpoint.duration);
@@ -124,6 +136,15 @@ export class Jobs {
 	}
 	handle(raw: unknown): JobResponse {
 		const request = jobRequestSchema.parse(raw);
+		if (request.type === "housekeep")
+			return {
+				jobId: this.store.createJob(
+					"",
+					"cleanup",
+					optionsSchema.parse({}),
+					"Source housekeeping",
+				).id,
+			};
 		if (request.type === "restyle") {
 			this.restyle();
 			return {};
@@ -168,17 +189,71 @@ export class Jobs {
 					.join(" "),
 			};
 		}
-		if (request.type === "text") {
+		if (request.type === "text" || request.type === "postText") {
 			const changes = request.changes;
 			if (changes.title !== undefined)
 				clip.title = Array.from(changes.title).slice(0, 100).join("");
 			if (changes.description !== undefined)
 				clip.description = Array.from(changes.description).slice(0, 2000).join("");
-			if (changes.hashtags !== undefined) clip.hashtags = textTags(changes.hashtags);
+			if (changes.hashtags !== undefined)
+				clip.hashtags =
+					request.type === "postText"
+						? (Array.isArray(changes.hashtags)
+								? changes.hashtags
+								: changes.hashtags.split(/\s+/u)
+							)
+								.slice(0, 50)
+								.map((value) => wordTag(value, 30))
+								.filter(Boolean)
+								.slice(0, 8)
+						: textTags(changes.hashtags);
+			if (
+				request.type === "postText" &&
+				clip.hashtags_in_description &&
+				!clip.fixedDescription &&
+				Object.keys(changes).length
+			) {
+				const description = clip.description
+					.replace(/(^|\s)#[\p{L}\p{N}_]+/gu, "")
+					.trim();
+				clip.description =
+					`${description}\n\n${clip.hashtags.map((tag) => `#${tag}`).join(" ")}`
+						.trim()
+						.slice(0, 2000);
+			}
 			if (changes.draft !== undefined) clip.draft = cleanDraft(changes.draft);
 			this.store.saveClip(clip);
+			if (clip.file && !relative(this.store.root, clip.file).startsWith("..")) {
+				const side = join(dirname(clip.file), `${clip.id}.json`);
+				try {
+					writeFileSync(
+						`${side}.tmp`,
+						JSON.stringify(
+							{
+								title: clip.title,
+								description: clip.description,
+								hashtags: clip.hashtags,
+								hook: clip.hook,
+								start: clip.start,
+								end: clip.end,
+								score: clip.score,
+							},
+							null,
+							1,
+						),
+					);
+					renameSync(`${side}.tmp`, side);
+				} catch (error) {
+					this.store.event(
+						"Metadata sidecar unavailable",
+						error instanceof Error ? error.message : String(error),
+					);
+				}
+			}
 			return { clip };
 		}
+		if (request.type !== "render" && request.type !== "duplicate")
+			throw new Error("Unknown clip request");
 		return this.store.db.transaction(() => {
 			const original =
 				request.type === "duplicate"

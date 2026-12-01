@@ -81,7 +81,7 @@ export interface Job {
 	id: string;
 	title: string;
 	source: string;
-	kind: "file" | "url" | "live" | "render";
+	kind: "file" | "url" | "live" | "render" | "cleanup";
 	state: JobState;
 	stage: string;
 	progress: number;
@@ -92,8 +92,10 @@ export interface Job {
 	updatedAt: number;
 }
 export interface Clip extends Pick {
+	retainedSource?: { path: string; start: number; end: number };
 	draft?: Record<string, string | number>;
 	fixedDescription?: boolean;
+	hashtags_in_description?: boolean;
 	script?: string;
 	facecam?: [number, number, number, number];
 	id: string;
