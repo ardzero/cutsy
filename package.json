@@ -3,14 +3,16 @@
 	"version": "1.0.0",
 	"description": "Electrobun app with React, Tailwind CSS, and Vite HMR",
 	"dependencies": {
-		"react": "^18.3.1",
-		"react-dom": "^18.3.1"
+		"@ui-sdk/core": "^0.1.0-beta.23",
+		"@ui-sdk/react": "^0.1.0-beta.23",
+		"react": "^19",
+		"react-dom": "^19"
 	},
 	"devDependencies": {
 		"@tailwindcss/vite": "^4.3.3",
 		"@types/bun": "latest",
-		"@types/react": "^18.3.12",
-		"@types/react-dom": "^18.3.1",
+		"@types/react": "^19",
+		"@types/react-dom": "^19",
 		"@vitejs/plugin-react": "^5.2.0",
 		"concurrently": "^9.2.5",
 		"tailwindcss": "^4.3.3",
