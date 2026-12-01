@@ -1,3 +1,4 @@
+import { publicClip, publicJob, publicResult } from "./job-public";
 import { deleteJobFiles } from "./job-delete";
 import { Jobs } from "./jobs";
 import { basename, join } from "node:path";
@@ -80,9 +81,26 @@ export class AppService {
 		};
 	}
 	async snapshot(): Promise<Snapshot> {
+		const waiting = this.store
+			.jobs()
+			.filter((job) => job.state === "queued" && ["file", "url"].includes(job.kind))
+			.sort((a, b) => a.createdAt - b.createdAt);
+		const positions = new Map(waiting.map((job, index) => [job.id, index]));
 		return {
-			jobs: this.store.jobs(),
-			clips: this.store.clips().filter((clip) => clip.state !== "dropped"),
+			queueEpoch: this.store.queueEpoch(),
+			jobs: this.store
+				.jobs()
+				.map((job) =>
+					publicJob(
+						job,
+						positions.get(job.id),
+						this.store.get("internal.loadBusy", false),
+					),
+				),
+			clips: this.store
+				.clips()
+				.filter((clip) => clip.state !== "dropped")
+				.map(publicClip),
 			creators: this.store.entities("creator"),
 			templates: this.store.entities("template"),
 			campaigns: this.store.entities("campaign"),
@@ -118,7 +136,10 @@ export class AppService {
 	}
 	async action(input: Action): Promise<ActionResult> {
 		try {
-			return { ok: true, data: await this.perform(actionSchema.parse(input)) };
+			return {
+				ok: true,
+				data: publicResult(await this.perform(actionSchema.parse(input))),
+			};
 		} catch (error) {
 			return { ok: false, error: error instanceof Error ? error.message : String(error) };
 		}
@@ -281,6 +302,7 @@ export class AppService {
 				this.store.db.transaction(() => {
 					this.store.db.query("DELETE FROM clips WHERE job_id=?").run(job.id);
 					this.store.db.query("DELETE FROM jobs WHERE id=?").run(job.id);
+					this.store.bumpQueue();
 				})();
 				return;
 			}

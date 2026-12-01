@@ -153,6 +153,7 @@ export interface Post {
 	error: string | null;
 }
 export interface Snapshot {
+	queueEpoch?: number;
 	jobs: Job[];
 	clips: Clip[];
 	creators: Entity[];

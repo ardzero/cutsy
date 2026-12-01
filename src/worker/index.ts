@@ -62,6 +62,7 @@ const launch = (job: Job) => {
 	active.set(job.id, { controller, task, kind: job.kind });
 };
 while (!quitting) {
+	store.set("internal.loadBusy", load.busy());
 	if (process.env.CUTSY_TIDY === "1" && Date.now() >= nextHousekeep) {
 		if (
 			!store

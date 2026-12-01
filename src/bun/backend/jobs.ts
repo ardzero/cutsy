@@ -160,6 +160,7 @@ export class Jobs {
 			const running = jobs.filter((job) => job.state === "running").length;
 			return {
 				queue: {
+					epoch: this.store.queueEpoch(),
 					busy: waiting.length + running,
 					waiting: waiting.length,
 					running,

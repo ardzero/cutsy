@@ -1,3 +1,4 @@
+import { publicResult } from "./backend/job-public";
 import Electrobun, {
 	ApplicationMenu,
 	BrowserView,
@@ -73,7 +74,8 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 	handlers: {
 		requests: {
 			snapshot: () => service.snapshot(),
-			jobs: (params) => service.jobs.handle(params),
+			jobs: (params) =>
+				publicResult(service.jobs.handle(params)) as import("../shared/jobs").JobResponse,
 			videoAnalysis: (params) => service.videoAnalysis(params),
 			templateCatalog: async () => ({
 				...service.templates.all(),

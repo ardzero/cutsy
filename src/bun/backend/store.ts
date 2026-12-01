@@ -56,7 +56,15 @@ export class Store {
 			.get(id);
 		return r ? (JSON.parse(r.data) as Job) : undefined;
 	}
+	queueEpoch() {
+		return this.get<number>("internal.queueEpoch", 0);
+	}
+	bumpQueue() {
+		this.set("internal.queueEpoch", this.queueEpoch() + 1);
+	}
 	saveJob(j: Job) {
+		const previous = this.job(j.id);
+		if (!previous || previous.state !== j.state) this.bumpQueue();
 		j.updatedAt = Date.now();
 		this.db
 			.query(

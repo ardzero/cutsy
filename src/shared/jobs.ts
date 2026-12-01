@@ -45,6 +45,7 @@ export type JobResponse = {
 	spoken?: string;
 	sourceJobIds?: string[];
 	queue?: {
+		epoch: number;
 		busy: number;
 		waiting: number;
 		running: number;

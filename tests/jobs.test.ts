@@ -582,3 +582,52 @@ test("completed download selection uses the largest result and ignores partial f
 		rmSync(folder, { recursive: true, force: true });
 	}
 });
+import { publicJob, publicClip } from "../src/bun/backend/job-public";
+test("public jobs and clips strip private paths and caches, queue epoch changes only with state", () => {
+	const root = mkdtempSync("/private/tmp/cutsy-public-");
+	const store = new Store(root);
+	try {
+		const job = store.createJob(
+			"/secret/input.mp4",
+			"file",
+			optionsSchema.parse({}),
+			"Public",
+		);
+		const epoch = store.queueEpoch();
+		store.patchJob(job.id, { progress: 25 });
+		expect(store.queueEpoch()).toBe(epoch);
+		store.patchJob(job.id, { state: "running" });
+		expect(store.queueEpoch()).toBe(epoch + 1);
+		const projected = publicJob(
+			{
+				...job,
+				checkpoint: {
+					source: "/secret/path",
+					audio: "/private/audio",
+					duration: 30,
+					token: "secret",
+				},
+			},
+			2,
+		);
+		expect(projected.source).toBe("");
+		expect(projected.checkpoint).toEqual({ duration: 30 });
+		expect(projected.stage).toContain("2 videos ahead");
+		const clip = {
+			id: "clip",
+			file: "/private/render.mp4",
+			heard: { words: [] },
+			retainedSource: { path: "/private/source" },
+			captionCache: { words: [] },
+			translationCache: { words: [] },
+		} as unknown as Clip;
+		const output = publicClip(clip);
+		expect(output.file).toBe("clip");
+		expect(output.heard).toBeUndefined();
+		expect(output.retainedSource).toBeUndefined();
+		expect(JSON.stringify(output)).not.toContain("/private");
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
