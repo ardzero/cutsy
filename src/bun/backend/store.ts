@@ -22,7 +22,8 @@ export class Store {
   CREATE TABLE IF NOT EXISTS usage(id INTEGER PRIMARY KEY AUTOINCREMENT,time INTEGER,provider TEXT,model TEXT,purpose TEXT,input INTEGER,output INTEGER,jobId TEXT);
   CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY,at INTEGER,state TEXT,data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS leases(key TEXT PRIMARY KEY,owner TEXT,expires INTEGER);
-  PRAGMA user_version=1;`);
+  CREATE TABLE IF NOT EXISTS live_commands(id TEXT PRIMARY KEY,job_id TEXT NOT NULL REFERENCES jobs(id),kind TEXT NOT NULL,seconds REAL,state TEXT NOT NULL DEFAULT 'queued',error TEXT);
+  PRAGMA user_version=2;`);
 	}
 	get<T>(key: string, fallback: T): T {
 		const r = this.db

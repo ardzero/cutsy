@@ -296,7 +296,18 @@ export const actionSchema = z.discriminatedUnion("type", [
 		]),
 	}),
 	z.object({ type: z.enum(["openClip", "exportClip"]), id: z.string() }),
-	z.object({ type: z.literal("startLive"), creatorId: z.string() }),
+	z.object({
+		type: z.literal("startLive"),
+		creatorId: z.string().optional(),
+		url: z.string().optional(),
+		options: optionsSchema.optional(),
+	}),
+	z.object({ type: z.enum(["resumeLive", "liveState"]), id: z.string() }),
+	z.object({
+		type: z.literal("clipLast"),
+		id: z.string(),
+		seconds: z.number().min(5).max(180),
+	}),
 	z.object({ type: z.literal("stopLive"), id: z.string() }),
 	z.object({
 		type: z.literal("clipLive"),

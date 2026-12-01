@@ -13,6 +13,7 @@ export const publicJob = (job: Job, ahead?: number, held = false): Job => {
 	const checkpoint: Record<string, unknown> = {};
 	for (const key of [
 		"duration",
+		"live",
 		"width",
 		"height",
 		"spokenLanguage",

@@ -158,6 +158,7 @@ export class AppService {
 			throw new Error("Wait for source housekeeping to finish");
 		if (
 			"options" in action &&
+			action.options &&
 			["importBatch", "importFiles", "importUrl"].includes(action.type)
 		) {
 			const creator = action.options.creatorId
@@ -361,6 +362,63 @@ export class AppService {
 				this.store.saveClip(updated);
 				if (action.render) this.enqueueRender(updated);
 				return updated;
+			}
+			case "startLive": {
+				const creator = action.creatorId
+					? this.store.entity(action.creatorId)
+					: undefined;
+				const url = validateSourceUrl(action.url ?? String(creator?.data.channel ?? ""));
+				if (
+					this.store
+						.jobs()
+						.some(
+							(job) =>
+								job.kind === "live" &&
+								job.source === url &&
+								["queued", "running"].includes(job.state),
+						)
+				)
+					throw Error("This channel is already recording");
+				return this.store.createJob(
+					url,
+					"live",
+					this.jobs.options({ ...action.options, creatorId: action.creatorId }),
+					creator?.name ?? "Live recording",
+				);
+			}
+			case "resumeLive": {
+				const job = this.requireJob(action.id);
+				if (job.kind !== "live" || ["queued", "running"].includes(job.state))
+					throw Error("Recording cannot be resumed");
+				this.store.patchJob(job.id, {
+					state: "queued",
+					error: null,
+					stage: "Resuming recording",
+					checkpoint: { ...job.checkpoint, resumeLive: true },
+				});
+				return this.store.job(job.id);
+			}
+			case "liveState": {
+				const job = this.requireJob(action.id);
+				if (job.kind !== "live") throw Error("Recording not found");
+				return { id: job.id, state: job.state, ...(job.checkpoint.live as object) };
+			}
+			case "stopLive":
+			case "clipLast":
+			case "clipLive": {
+				const job = this.requireJob(action.id);
+				if (job.kind !== "live" || !["queued", "running"].includes(job.state))
+					throw Error("Recording is not active");
+				const id = crypto.randomUUID();
+				this.store.db
+					.query("INSERT INTO live_commands(id,job_id,kind,seconds) VALUES(?,?,?,?)")
+					.run(
+						id,
+						job.id,
+						action.type === "stopLive" ? "stop" : "clip",
+						"seconds" in action ? action.seconds : null,
+					);
+				return { commandId: id };
 			}
 			case "manualClip": {
 				const job = this.requireJob(action.jobId);

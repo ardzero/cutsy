@@ -46,6 +46,18 @@ export const runLive = async (
 				},
 			};
 		},
+		tick: async () => {
+			const command = store.db
+				.query<{ id: string }, [string]>(
+					"SELECT id FROM live_commands WHERE job_id=? AND kind='stop' AND state='queued' LIMIT 1",
+				)
+				.get(job.id);
+			if (!command) return;
+			store.db
+				.query("UPDATE live_commands SET state='succeeded' WHERE id=?")
+				.run(command.id);
+			void session.stop();
+		},
 		now: Date.now,
 		wait: abortableWait,
 		publish: (state) => {
