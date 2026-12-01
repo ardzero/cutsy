@@ -1,56 +1,56 @@
 # reference local parity
 
-Frozen source: `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`. All rows in scope. Status is pending unless evidence says otherwise; implementation is not verification.
+Frozen source: `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`. All rows in scope. Feature status uses working, fixture-tested only, missing or deferred; implementation is not verification. Function audit is still being reconciled and must not be treated as completed.
 
 | ID | Feature | Reference source | Status | Verification |
 |---|---|---|---|---|
-| P01 | URL import, validation, metadata and previews | studio/media.py, safe.py | Pending | YouTube/Twitch/Kick fixtures, reject other/private network URLs |
-| P02 | File import and multi-import queue | studio/server.py, jobs.py | Pending | Native picker, multiple local videos |
-| P03 | Download retries, sections, thumbnails, subtitles | studio/media.py | Pending | Mock yt-dlp metadata/progress and section offsets |
-| P04 | English/Arabic ASR and model lifecycle | studio/transcribe.py, fetch_model.py, asr_worker.py | Pending | Native WAV fixtures, timing/chunk offsets, unload/download/remove |
-| P05 | AI providers, discovery, key tests and aliases | studio/ai.py | Pending | 17 providers through three protocols, discovery and refused-key fixtures |
-| P06 | JSON parsing, retry/fallback, usage accounting | studio/ai.py, brain.py, usage.py | Pending | SSE/tool arguments, invalid schemas, Retry-After/daily limits |
-| P07 | AI clip picking, windows, sentence snaps, dedup, force | studio/brain.py | Pending | Transcript fixtures, no-AI and no-speech cases |
-| P08 | Hooks, titles, description, hashtags and game rules | studio/brain.py, games.py, hashtags.py | Pending | Bound text, strip links, campaign/game tags |
-| P09 | Loudness/chat and independent live judges | studio/brain.py, live.py | Pending | Synthetic signal/transcript fixtures |
-| P10 | Gemini listening, word timing and proofreading | studio/ai.py, brain.py | Pending | Audio/Interactions HTTP fixtures and failure fallback |
-| P11 | Caption cleanup, translation and romanization | studio/brain.py, roman.py | Pending | All CAP_LANGS and KEEP_LANGS with script/time preservation |
-| P12 | ASS captions, templates, hooks and emoji | studio/render.py | Working, fixture-tested | Python differential ASS and packaged preset frames; bundled Fluent emoji; system-font emoji fallback omitted on macOS |
-| P13 | Editable caption templates and live previews | studio/templates.py | Backend working; UI missing | Full Look schema, presets, migration, CRUD/default/duplicate, sample sources and rendered previews; Styles/editor 1:1 UI is group 1b |
-| P14 | Blur/crop/gameplay/facecam layouts | studio/render.py, facecam.py | Working with fixture-tested detection | Native offline detector, validated image answers, measured borders and automatic sample camera; NASA portrait tolerance and rendered camera fixture |
-| P15 | Podcast split, face tracking and shot changes | studio/split.py, facecam.py | Working with differential fixtures | Exact plan/graph/crop/shot fixtures, OpenCV pixel fixtures, rendered split-to-full cut |
-| P16 | Ad segment skipping and relay | studio/adskip.py | Fixture-tested, downloader connected | Exact HLS range/discontinuity output; authenticated loopback relay with mocked upstream; no live Twitch request |
-| P17 | Static-screen/motion quality filtering | studio/quality.py | Working, opt-in | Frozen quality decisions; synthetic static clip rejected; skipStatic defaults false, matching reference |
-| P18 | Durable jobs, progress, cancellation, retry/restart | studio/jobs.py, load.py | Working locally | Progressive checkpoints, quick/heavy lanes, load admission, leases, cancel/drop/retry and packaged lifecycle verified; external services mocked |
-| P19 | Clip edit, duplicate, trim, captions, restyle/render | studio/jobs.py, server.py | Working locally | Typed edits/duplicate/autosave, correction/translation caches and packaged concurrent remake verified; AI fixtures only |
-| P20 | Library, download/open, search, source retention | studio/jobs.py, server.py | Working locally | Public snapshots, safe owned deletion, opt-in lossless/FFT retention and shrinking; remote previews/download routes fixture-tested |
-| P21 | Creators, channels, language, game and settings | studio/creators.py, profiles.py | Pending | CRUD, normalized channel links, activity log |
-| P22 | Live detection, auto recording and watch rules | studio/live.py, profiles.py | Pending | Online/offline and retry fixtures |
-| P23 | Rolling buffer and recording | studio/live.py, capture.py | Pending | Segment finalization, retention and low disk |
-| P24 | Live chat signals Twitch/Kick/YouTube | studio/live.py | Pending | Recorded protocol transcripts and reconnect |
-| P25 | Manual mid-stream clip and AI live clipping | studio/live.py, brain.py | Pending | Clip across segments and buffer boundary |
-| P26 | Live crash recovery and resume | studio/live.py, recorder.py | Pending | Orphan process/partial segment/restart cases |
-| P27 | Discover live, games, famous and search | studio/discover.py, profiles.py | Pending | Recorded GraphQL/public responses and cache errors |
-| P28 | Public Content Rewards list/details | studio/campaigns.py | Pending | Next payload parsing, stale cache and changed site |
-| P29 | Campaign library, briefs, rules and logos | studio/creators.py, campaigns.py | Pending | CRUD, parse brief, logo and creator assignment |
-| P30 | Campaign auto-post rules and clip extras | studio/creators.py, posting.py | Pending | Rule precedence, caps and hashtags |
-| P31 | YouTube OAuth, token refresh and account removal | studio/accounts.py | Pending | State replay, refresh errors, private-only warning |
-| P32 | Instagram/Facebook login and token lifecycle | studio/accounts.py | Pending | OAuth fixtures, professional account selection, HTTPS route |
-| P33 | TikTok OAuth/PKCE and creator capabilities | studio/accounts.py | Pending | Scope/privacy/audit gates and refresh fixtures |
-| P34 | Public expiring Instagram clip delivery | studio/accounts.py, server.py | Pending | Expiry, Range, unknown route and no local RPC leakage |
-| P35 | YouTube resumable upload and processing | studio/accounts.py, posting.py | Pending | Chunk/retry/status fixture, quota wait |
-| P36 | Instagram container/upload/publish/status | studio/accounts.py | Pending | Public fetch URL and processing fixture |
-| P37 | TikTok chunk upload/status and privacy | studio/accounts.py | Pending | Chunk math, creator caps, consent/capability gate |
-| P38 | Posting queue, schedule, spacing and daily caps | studio/posting.py | Pending | Timezone/day boundary, reschedule/cancel/retry/overdue |
-| P39 | Creator/campaign automatic posting | studio/posting.py, creators.py | Pending | On-ready enqueue and no duplicate jobs |
-| P40 | Post views, processing/deleted checks and history | studio/posting.py, accounts.py | Pending | Fixture polling and provider unavailable state |
-| P41 | Provider configuration and usage views | studio/ai.py, usage.py | Pending | Keys never roundtrip, day/purpose/creator totals |
-| P42 | Storage info/move/cleanup and disk pressure | studio/storage.py, jobs.py | Pending | Restart migration, retained assets, failure rollback |
-| P43 | In-app notifications and native notifications | studio/notices.py, alerts.py | Pending | Read/unread/persist and opt-in native permission |
-| P44 | Discord/Telegram alerts, digest and awake state | studio/alerts.py | Pending | Mock transports only, no real messages |
-| P45 | Update detection, idle install and rollback | studio/updates.py | Pending | Local update fixture, integrity and failed launch rollback |
-| P46 | First run, themes, keyboard and error/empty/loading states | studio/web/ app workflows | Pending | ui-sdk agent/keyboard tests and packaged UI |
-| P47 | About, licenses, source and third-party supply chain | studio/LICENSE, fonts/, emoji/, models/ | Pending | Bundle inspection and artifact manifest |
+| P01 | URL import, validation, metadata and previews | studio/media.py, safe.py | fixture-tested only | YouTube/Twitch/Kick fixtures, reject other/private network URLs |
+| P02 | File import and multi-import queue | studio/server.py, jobs.py | missing | Native picker, multiple local videos |
+| P03 | Download retries, sections, thumbnails, subtitles | studio/media.py | fixture-tested only | Mock yt-dlp metadata/progress and section offsets |
+| P04 | English/Arabic ASR and model lifecycle | studio/transcribe.py, fetch_model.py, asr_worker.py | fixture-tested only | Native WAV fixtures, timing/chunk offsets, unload/download/remove |
+| P05 | AI providers, discovery, key tests and aliases | studio/ai.py | fixture-tested only | 17 providers through three protocols, discovery and refused-key fixtures |
+| P06 | JSON parsing, retry/fallback, usage accounting | studio/ai.py, brain.py, usage.py | fixture-tested only | SSE/tool arguments, invalid schemas, Retry-After/daily limits |
+| P07 | AI clip picking, windows, sentence snaps, dedup, force | studio/brain.py | fixture-tested only | Transcript fixtures, no-AI and no-speech cases |
+| P08 | Hooks, titles, description, hashtags and game rules | studio/brain.py, games.py, hashtags.py | fixture-tested only | Bound text, strip links, campaign/game tags |
+| P09 | Loudness/chat and independent live judges | studio/brain.py, live.py | deferred | B3 owns live implementation and verification. |
+| P10 | Gemini listening, word timing and proofreading | studio/ai.py, brain.py | fixture-tested only | Audio/Interactions HTTP fixtures and failure fallback |
+| P11 | Caption cleanup, translation and romanization | studio/brain.py, roman.py | fixture-tested only | All CAP_LANGS and KEEP_LANGS with script/time preservation |
+| P12 | ASS captions, templates, hooks and emoji | studio/render.py | working | Python differential ASS and packaged preset frames; bundled Fluent emoji; system-font emoji fallback omitted on macOS |
+| P13 | Editable caption templates and live previews | studio/templates.py | working | Full Look schema, presets, migration, CRUD/default/duplicate, sample sources and rendered previews; Styles/editor 1:1 UI is group 1b |
+| P14 | Blur/crop/gameplay/facecam layouts | studio/render.py, facecam.py | working | Native offline detector, validated image answers, measured borders and automatic sample camera; NASA portrait tolerance and rendered camera fixture |
+| P15 | Podcast split, face tracking and shot changes | studio/split.py, facecam.py | working | Exact plan/graph/crop/shot fixtures, OpenCV pixel fixtures, rendered split-to-full cut |
+| P16 | Ad segment skipping and relay | studio/adskip.py | fixture-tested only | Exact HLS range/discontinuity output; authenticated loopback relay with mocked upstream; no live Twitch request |
+| P17 | Static-screen/motion quality filtering | studio/quality.py | working | Frozen quality decisions; synthetic static clip rejected; skipStatic defaults false, matching reference |
+| P18 | Durable jobs, progress, cancellation, retry/restart | studio/jobs.py, load.py | working | Progressive checkpoints, quick/heavy lanes, load admission, leases, cancel/drop/retry and packaged lifecycle verified; external services mocked |
+| P19 | Clip edit, duplicate, trim, captions, restyle/render | studio/jobs.py, server.py | working | Typed edits/duplicate/autosave, correction/translation caches and packaged concurrent remake verified; AI fixtures only |
+| P20 | Library, download/open, search, source retention | studio/jobs.py, server.py | working | Public snapshots, safe owned deletion, opt-in lossless/FFT retention and shrinking; remote previews/download routes fixture-tested |
+| P21 | Creators, channels, language, game and settings | studio/creators.py, profiles.py | fixture-tested only | CRUD, normalized channel links, activity log |
+| P22 | Live detection, auto recording and watch rules | studio/live.py, profiles.py | deferred | B3 owns live implementation and verification. |
+| P23 | Rolling buffer and recording | studio/live.py, capture.py | deferred | B3 owns live implementation and verification. |
+| P24 | Live chat signals Twitch/Kick/YouTube | studio/live.py | deferred | B3 owns live implementation and verification. |
+| P25 | Manual mid-stream clip and AI live clipping | studio/live.py, brain.py | deferred | B3 owns live implementation and verification. |
+| P26 | Live crash recovery and resume | studio/live.py, recorder.py | deferred | B3 owns live implementation and verification. |
+| P27 | Discover live, games, famous and search | studio/discover.py, profiles.py | fixture-tested only | Recorded GraphQL/public responses and cache errors |
+| P28 | Public Content Rewards list/details | studio/campaigns.py | fixture-tested only | Next payload parsing, stale cache and changed site |
+| P29 | Campaign library, briefs, rules and logos | studio/creators.py, campaigns.py | fixture-tested only | CRUD, parse brief, logo and creator assignment |
+| P30 | Campaign auto-post rules and clip extras | studio/creators.py, posting.py | deferred | Posting deferred by user. |
+| P31 | YouTube OAuth, token refresh and account removal | studio/accounts.py | deferred | Posting deferred by user. |
+| P32 | Instagram/Facebook login and token lifecycle | studio/accounts.py | deferred | Posting deferred by user. |
+| P33 | TikTok OAuth/PKCE and creator capabilities | studio/accounts.py | deferred | Posting deferred by user. |
+| P34 | Public expiring Instagram clip delivery | studio/accounts.py, server.py | deferred | Posting deferred by user. |
+| P35 | YouTube resumable upload and processing | studio/accounts.py, posting.py | deferred | Posting deferred by user. |
+| P36 | Instagram container/upload/publish/status | studio/accounts.py | deferred | Posting deferred by user. |
+| P37 | TikTok chunk upload/status and privacy | studio/accounts.py | deferred | Posting deferred by user. |
+| P38 | Posting queue, schedule, spacing and daily caps | studio/posting.py | deferred | Posting deferred by user. |
+| P39 | Creator/campaign automatic posting | studio/posting.py, creators.py | deferred | Posting deferred by user. |
+| P40 | Post views, processing/deleted checks and history | studio/posting.py, accounts.py | deferred | Posting deferred by user. |
+| P41 | Provider configuration and usage views | studio/ai.py, usage.py | fixture-tested only | Keys never roundtrip, day/purpose/creator totals |
+| P42 | Storage info/move/cleanup and disk pressure | studio/storage.py, jobs.py | fixture-tested only | Restart migration, retained assets, failure rollback |
+| P43 | In-app notifications and native notifications | studio/notices.py, alerts.py | fixture-tested only | Read/unread/persist and opt-in native permission |
+| P44 | Discord/Telegram alerts, digest and awake state | studio/alerts.py | fixture-tested only | Mock transports only, no real messages |
+| P45 | Update detection, idle install and rollback | studio/updates.py | fixture-tested only | Local update fixture, integrity and failed launch rollback |
+| P46 | First run, themes, keyboard and error/empty/loading states | studio/web/ app workflows | missing | ui-sdk agent/keyboard tests and packaged UI |
+| P47 | About, licenses, source and third-party supply chain | studio/LICENSE, fonts/, emoji/, models/ | missing | Bundle inspection and artifact manifest |
 
 Excluded: multi-user/auth/admin, email/feedback/support/marketing, Docker/Postgres, remote ASR and server recorder deployment. Native Windows/Linux builds and signing/notarization need external environments/credentials; platform adapters remain isolated. Real OAuth/posting/alerts/updates are fixture-tested until user configuration at handoff.
 
@@ -84,7 +84,7 @@ The full parity scope remains unfinished. This evidence verifies the core slice 
 <!-- BEGIN BACKEND AUDIT -->
 ## Frozen backend function audit
 
-Inventory generated from the frozen source AST, including nested functions and methods, on 2026-12-01. Ported means a direct behavioral port with current synthetic differential coverage, not complete feature/service verification. Missing includes existing approximations that do not yet satisfy the function. Intentional differences retain the reason below. P07/P08/P10/P11 stay pending until their complete function groups and packaged checks pass.
+Inventory generated from the frozen source AST, including nested functions and methods, on 2026-12-01. Ported means a direct behavioral port with current synthetic differential coverage, not complete feature/service verification. Missing includes existing approximations that do not yet satisfy the function. Intentional differences retain the reason below. P07/P08/P10/P11 are fixture-tested only until their complete function groups and packaged checks pass. Rows not revisited below remain unverified, even where an implementation exists.
 
 Source root: See NOTICE for the frozen reference source. . TS targets below are relative to `src/bun/backend/`.
 
@@ -157,7 +157,7 @@ Source root: See NOTICE for the frozen reference source. . TS targets below are 
 | `_same_word` (205) | Ported | brain/text.ts:sameWord; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 | `_overlaps` (211) | Ported | brain.ts:findClips inline overlap guard; tests/brain-flow.test.ts (upstream outputs). Full milestone/provider verification remains pending. |
 | `make_lines` (215) | Ported | brain/signals.ts:makeLines; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
-| `make_lines.flush` (219) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `make_lines.flush` (219) | Ported | brain/signals.ts:makeLines local flush helper; existing differential line fixtures |
 | `loud_zscore` (239) | Ported | brain/signals.ts:loudZscore; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 | `retry_wait` (252) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `ask_ai` (269) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
@@ -169,17 +169,17 @@ Source root: See NOTICE for the frozen reference source. . TS targets below are 
 | `find_clips` (411) | Ported | brain.ts:findClips; tests/brain-parity.test.ts and tests/brain-flow.test.ts. Native/provider verification remains separate. |
 | `find_live_clips` (464) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `_items` (483) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `_first` (488) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `_one_prompt` (495) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `describe` (503) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `post_text` (531) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `_first` (488) | Ported | brain/description.ts:firstItem; first object from list or dictionary |
+| `_one_prompt` (495) | Ported | brain/description.ts: prompt assembly; exact frozen Python prompt fixtures |
+| `describe` (503) | Ported | brain/description.ts:describeClip(manual), typed clipDescription RPC; tests/description.test.ts, frozen Python prompts and outputs |
+| `post_text` (531) | Ported | brain/description.ts:describeClip(refresh), typed clipDescription RPC; sparse/empty answers rejected; posting itself remains deferred |
 | `look_for_facecam` (579) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `judge_transcript` (621) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `judge_signals` (641) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `_quiet` (725) | Ported | brain/alignment.ts:quiet; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
 | `_phrase_words` (737) | Ported | brain/alignment.ts:phraseWords; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
-| `_place` (757) | Ported | brain/alignment.ts:placeWords; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
-| `fix_heard` (837) | Ported | brain/proofread.ts:fixHeard; tests/proofread.test.ts (upstream prompts/output). Full milestone/provider verification remains pending. |
+| `_place` (757) | Ported | brain/alignment.ts:placeWords/matchingBlocks; brain/listen.ts; long repetitive token policy and existing anchor fixtures |
+| `fix_heard` (837) | Ported | brain/proofread.ts:fixHeard/applyProofread; pipeline/prepare.ts; frozen passage and Unicode decimal fixtures |
 | `word_times` (907) | Intentionally different | ai/timing.ts: three attempts, one-hour daily-limit cooldown, cancellation-aware delays; omit the pointless final sleep after all attempts fail. |
 | `looks_hinglish` (941) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `can_listen` (952) | Ported | ai.ts:canHear, called by brain/listen.ts and pipeline.ts; protocol capability tests. |
@@ -197,14 +197,14 @@ Source root: See NOTICE for the frozen reference source. . TS targets below are 
 
 | Frozen function (source line) | Status | Target / evidence / remaining work |
 | --- | --- | --- |
-| `set_context` (17) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
-| `record` (22) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+| `set_context` (17) | Ported | usage.ts:usageContext AsyncLocalStorage, worker-scoped attribution |
+| `record` (22) | Ported | usage.ts:UsageLedger.record and AIClient usage accounting |
 | `forget` (35) | Intentionally different | Multi-user account deletion is excluded. |
 | `forget_all` (39) | Intentionally different | Multi-user account deletion is excluded. |
-| `_day` (44) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
-| `_tokens` (48) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
-| `brief` (52) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
-| `summary` (70) | Missing | store.ts: raw usage persists, but creator/day summaries and complete grouping are missing |
+| `_day` (44) | Ported | usage.ts:day, local calendar day in summary |
+| `_tokens` (48) | Ported | usage.ts:input + output aggregation |
+| `brief` (52) | Ported | usage.ts:UsageLedger.brief, maintenance RPC |
+| `summary` (70) | Ported | usage.ts:UsageLedger.summary/overview, maintenance RPC |
 
 ### media.py
 
@@ -521,11 +521,11 @@ Source root: See NOTICE for the frozen reference source. . TS targets below are 
 
 | Frozen function (source line) | Status | Target / evidence / remaining work |
 | --- | --- | --- |
-| `add` (15) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
-| `add.run` (20) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
-| `mine` (39) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
-| `unread` (49) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
-| `read_all` (62) | Missing | store.ts: persistent notifications exist; full notification behavior is incomplete |
+| `add` (15) | Ported | notices.ts:Notices.add, durable notices and ref deduplication |
+| `add.run` (20) | Ported | notices.ts:Notices.add transaction |
+| `mine` (39) | Ported | notices.ts:Notices.mine via maintenance RPC |
+| `unread` (49) | Ported | notices.ts:Notices.unread, direct SQLite count replaces cache |
+| `read_all` (62) | Ported | notices.ts:Notices.readAll via maintenance RPC |
 
 ### config.py
 
