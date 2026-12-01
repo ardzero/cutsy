@@ -326,50 +326,6 @@ button:disabled {
 	overflow: visible;
 	min-height: 0;
 }
-.dialog-panel[data-slot="dialog-content"] {
-	position: fixed;
-	inset: auto;
-	left: 50%;
-	top: calc(50% + 24px);
-	transform: translate(-50%, -50%);
-	translate: none;
-	margin: 0;
-	padding: 0;
-	width: min(640px, calc(100vw - 48px));
-	height: fit-content;
-	max-height: calc(100dvh - 96px);
-	display: grid;
-	grid-template-rows: auto minmax(0, 1fr) auto;
-	gap: 0;
-	overflow: clip;
-}
-.dialog-header {
-	display: flex;
-	justify-content: space-between;
-	gap: 20px;
-	padding: 24px 24px 18px;
-}
-.dialog-body {
-	overflow-y: auto;
-	min-height: 0;
-	padding: 0 24px 24px;
-}
-.dialog-footer {
-	display: flex;
-	justify-content: flex-end;
-	align-items: center;
-	gap: 10px;
-	padding: 16px 24px;
-	border-top: 1px solid var(--line);
-}
-.dialog-header [data-slot="dialog-title"] {
-	font-size: 23px;
-}
-.dialog-header [data-slot="dialog-description"] {
-	margin-top: 10px;
-	font-size: 15px;
-	color: var(--dim);
-}
 .workspace-shell .state-badge,
 .badge,
 .clip-duration {
