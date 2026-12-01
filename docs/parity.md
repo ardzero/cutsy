@@ -21,9 +21,9 @@ Frozen source: `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`. All rows in scope. St
 | P15 | Podcast split, face tracking and shot changes | studio/split.py, facecam.py | Working with differential fixtures | Exact plan/graph/crop/shot fixtures, OpenCV pixel fixtures, rendered split-to-full cut |
 | P16 | Ad segment skipping and relay | studio/adskip.py | Fixture-tested, downloader connected | Exact HLS range/discontinuity output; authenticated loopback relay with mocked upstream; no live Twitch request |
 | P17 | Static-screen/motion quality filtering | studio/quality.py | Working, opt-in | Frozen quality decisions; synthetic static clip rejected; skipStatic defaults false, matching reference |
-| P18 | Durable jobs, progress, cancellation, retry/restart | studio/jobs.py, load.py | Pending | Kill worker, restart, cancelled subprocess, bounded concurrency |
-| P19 | Clip edit, duplicate, trim, captions, restyle/render | studio/jobs.py, server.py | Pending | Edit metadata/words/times and verify new output |
-| P20 | Library, download/open, search, source retention | studio/jobs.py, server.py | Pending | Known files, failed renders, keep posted assets |
+| P18 | Durable jobs, progress, cancellation, retry/restart | studio/jobs.py, load.py | Working locally | Progressive checkpoints, quick/heavy lanes, load admission, leases, cancel/drop/retry and packaged lifecycle verified; external services mocked |
+| P19 | Clip edit, duplicate, trim, captions, restyle/render | studio/jobs.py, server.py | Working locally | Typed edits/duplicate/autosave, correction/translation caches and packaged concurrent remake verified; AI fixtures only |
+| P20 | Library, download/open, search, source retention | studio/jobs.py, server.py | Working locally | Public snapshots, safe owned deletion, opt-in lossless/FFT retention and shrinking; remote previews/download routes fixture-tested |
 | P21 | Creators, channels, language, game and settings | studio/creators.py, profiles.py | Pending | CRUD, normalized channel links, activity log |
 | P22 | Live detection, auto recording and watch rules | studio/live.py, profiles.py | Pending | Online/offline and retry fixtures |
 | P23 | Rolling buffer and recording | studio/live.py, capture.py | Pending | Segment finalization, retention and low disk |

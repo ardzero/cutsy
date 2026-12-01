@@ -1,59 +1,59 @@
-# Backend B2 checkpoint, incomplete
-- Branch pc; main and pc-b4 untouched. UI remains parked. B1 evidence: b1-verification.md.
-- Commits: 63af759 typed jobs, 2f945e8 queue/speech, d29c7d1 routes/media, a19e09d sources.
-- Typed jobs RPC: autosave/draft, postText, duplicate, render/trim, spoken, sources,
-  queue, restyle and opt-in worker housekeeping. See b2-verification.md for limits.
-- Typecheck, 157 backend tests, 12 UI tests, 6 external tests, build/package pass.
-- External tests/generator: /private/tmp/cutsy-b2.test.ts, /private/tmp/cutsy-b2-fixtures.py.
-- No existing expectations edited. Corrected caption overwrite, generator mutation,
-  and request narrowing failures. No new UI/package behavior check or PNGs.
-- B2 still needs the following functions/behaviors before claiming full parity:
-- jobs._FairQueue._room: adaptive concurrency/load admission not ported; one heavy worker.
-- jobs._FairQueue.get: dedicated quick worker not ported; priority applies at next claim.
-- jobs._FairQueue.put: per-user fairness omitted for single-user local mode.
-- jobs._FairQueue.done: no running semaphore; durable job state owns lifecycle.
-- jobs._FairQueue.ahead: multi-user rotation omitted; typed FIFO positions supplied.
-- jobs.queue_epoch: no epoch invalidation API; snapshots and polling remain.
-- jobs.public: reference projection not ported; existing snapshot still exposes internal fields.
-- jobs._put_in_place: JSON retry writer replaced by SQLite WAL transactions.
-- jobs._remap: legacy JSON/moved-workspace path remapping not ported; no JSON import.
-- jobs._load_file: legacy JSON migrations not ported; Store.recover handles current DB.
-- jobs.load_user: multi-user JSON loading outside local SQLite scope.
-- jobs.load_all: multi-user directory loading outside local SQLite scope.
-- jobs.submit: arbitrary function queue omitted; durable render/cleanup jobs replace it.
-- jobs.submit_live: deferred to B3 live worker isolation.
-- jobs._live_worker: deferred to B3.
-- jobs.cancel: unfinished clips are not dropped like reference; existing cancelled state retained.
-- jobs.create: creator/campaign inheritance incomplete; templates/imports exist, B5 supplies rules.
-- jobs.delete: DB deletion exists; owned directory cleanup remains incomplete.
-- jobs.shows: AI gating does not fully account for hidden caption/heading look sections.
-- jobs._speech: detected-language model selection not fully applied to clip listening.
-- jobs._cam_box: creator cam cache persistence deferred to B5; B1 detector works.
-- jobs.sources_of: returns whole-source job IDs only; live buffers/per-clip source list absent.
-- jobs.render_one: remake caption correction/translation caches and emoji quota incomplete.
-- jobs._wait_for_clips: parallel ETA and per-clip timeout not ported; bounded sequential runs.
-- jobs.slim: implemented with exact re-encoding; lossless copy/audio correlation not retained.
-- jobs.shrink_stretches: three-day 1080p downscale not implemented.
-- jobs.housekeep: live buffer cleanup deferred to B3; source cleanup implemented.
-- jobs._housekeeping_loop: periodic scheduling absent; explicit typed worker request only.
-- jobs._fetch_piece: 0/20/60 retry schedule not implemented; downloader retries exist.
-- jobs._fetch_piece_once: initial URL pipeline still downloads whole source; remake sections work.
-- jobs._run_job: no progressive transcript/pick/render overlap, audio-first or whole-download fallback.
-- jobs._worker: dedicated quick/live lanes absent; durable worker runs sequentially.
-- jobs._pick_up_after_restart: SQLite recovery substitutes JSON queue reconstruction.
-- jobs.start: SQLite worker substitutes thread pools; no adaptive or live pool startup.
-- media._biggest: completed filename selection differs; section output extension needs service fixtures.
-- media._oembed: fast fallback preview not ported; existing metadata probe used.
-- media.preview: deep/fast fallback ladder incomplete; import preview uses metadata.
-- media.save_thumb: local thumbnail works; remote artwork fallback not implemented.
-- media.find_offset: FFT correlation absent; exact section encoding supplies deterministic clock.
-- media.load_audio: full-file array loading intentionally replaced by streamed PCM/short clips.
-- transcribe._pool: native per-chunk process isolation replaces Python pools.
-- transcribe.unload: native process exit releases models; no resident pool to unload.
-- transcribe.model_ready: Tools status/path substitutes separate model-readiness API.
-- transcribe._model_files: pinned artifact layout substitutes recursive model discovery.
-- transcribe._sherpa/_load_sherpa/_new: native CLI replaces Python library/GPU loaders.
-- transcribe._take/_take_now/_give_back/_recognizer: pool leasing omitted for isolated CLI.
-- transcribe.decode_pieces: native one-chunk CLI replaces batched recognizer streams.
-- transcribe._remote_ok/_decode_remote: remote ASR explicitly out of scope.
-- Next: finish B2 gaps above before treating B2 complete; B3/B5 remain, B4 separately owned.
+# Backend B2
+- Seven requested follow-up items implemented. pc only; main/pc-b4 and UI untouched.
+- B1 evidence remains in b1-verification.md. B2 details: b2-verification.md.
+- Item commits: e5bd9b6 progressive/audio-first; 81e80a5 worker lanes;
+  1f73184 cancel/delete; 00dc61a remake caches; d2b81da retention/FFT/housekeeping;
+  0fa94c0 preview/artwork; bbfd9e9 public projection/epoch.
+- Follow-ups: 551de81 checkpoint/cancellation regression; c6424e2 camera persistence.
+- Typed jobs RPC: text/postText/draft autosave, render/trim, duplicate, spoken,
+  sources, queue/ETA/epoch, restyle and opt-in worker housekeeping.
+- URL processing: audio-first, short whole-download retry/fallback, initial sections,
+  0/20/60 retry waits, ten-minute progressive blocks and durable restart checkpoints.
+- Quick lane runs beside load-admitted heavy lanes. Clip leases cover all writes;
+  fifteen-minute deadlines abort stalled native work. Renders have bounded concurrency.
+- Cancellation drops unfinished clips; retry revives them. Finished outputs survive.
+- Deletion rejects links, escaped directories, posted assets and in-use references.
+- Remakes reuse correction/translation caches; visibility, detected speech language,
+  requested cuts and initial emoji quotas follow the reference behavior.
+- Source cameras cache success/absence and persist creator cameras. Creator/campaign
+  result options inherit before explicit overrides. Sources helper includes pieces/buffers.
+- CUTSY_TIDY=1 enables lossless retained sections with bounded-window FFT correlation,
+  three-day downscaling, and housekeeping at startup+2min then every six hours.
+- Preview uses cached oEmbed, metadata fallback and bounded public HTTPS artwork.
+- Public job/clip projection removes local paths and private caches from snapshots.
+- Verification: typecheck, 180 backend tests, 12 UI tests, build and stable package pass.
+- Tests are now committed: tests/jobs.test.ts and tests/packaged/jobs.ts.
+- Native lifecycle imports a local fixture, cancels/resumes rendering, edits during
+  another video render, deletes owned directories and preserves the external source.
+- Packaged fixture seeds transcript/pick checkpoints: native ASR accuracy and external
+  AI/downloader services remain unverified. No real accounts, paid calls or posting.
+- No existing expectations edited; only new-path mocks added to the URL pipeline test.
+- Corrected failures: caption overwrite, duplicate English fetch/write, generator
+  input mutation, request narrowing, and progressive shared-policy/checkpoint races.
+- Not retained as standalone reference functions, using accepted substitutions:
+- jobs._FairQueue._room: LoadMonitor/canAdmit replaces condition-variable admission.
+- jobs._FairQueue.put: SQLite queue replaces user lines in single-user mode.
+- jobs._FairQueue.get: typed durable claims replace condition-variable retrieval.
+- jobs._FairQueue.done: active worker tasks replace semaphore bookkeeping.
+- jobs._FairQueue.ahead: single-user FIFO positions replace multi-user rotation.
+- jobs.save: SQLite WAL replaces JSON writes.
+- jobs._put_in_place: SQLite transactions replace JSON rename retries.
+- jobs._load_file: Store.recover replaces legacy JSON loading/migration.
+- jobs._remap: legacy JSON path migration is not applicable to the SQLite store.
+- jobs.load_user: one local store replaces user-directory scanning.
+- jobs.load_all: one local store replaces multi-user loading.
+- transcribe._pool: native process isolation replaces resident recognizer pools.
+- transcribe.unload: process exit unloads the model.
+- transcribe._model_files: pinned artifact layouts replace recursive model discovery.
+- transcribe._sherpa: pinned native executable replaces Python library loading.
+- transcribe._load_sherpa: pinned native executable replaces Python/GPU probing.
+- transcribe._new: native CLI creates its recognizer per process.
+- transcribe._take: isolated native processes replace blocking pool leases.
+- transcribe._take_now: isolated native processes replace nonblocking pool leases.
+- transcribe._give_back: process exit replaces pool return.
+- transcribe._recognizer: native subprocess lifetime replaces Python context manager.
+- transcribe.decode_pieces: bounded native chunk processes replace batched streams.
+- transcribe._remote_ok: remote ASR is explicitly out of scope.
+- transcribe._decode_remote: remote ASR is explicitly out of scope.
+- Other helpers are combined into Jobs, Pipeline, TranscriptSource, Media and worker.
+- Next: B3 live backend and B5 creator/discovery workflows; B4 remains separately owned.
