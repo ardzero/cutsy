@@ -57,6 +57,14 @@ export class LiveSession {
 			elapsed,
 		});
 	}
+	resume() {
+		if (this.task) return this.task;
+		this.state.status = "idle";
+		this.state.failures = 0;
+		this.state.troubleSince = null;
+		this.save();
+		return this.start();
+	}
 	start() {
 		if (this.task) return this.task;
 		if (this.state.status === "finished") throw Error("Recording is finished");
@@ -70,8 +78,10 @@ export class LiveSession {
 		return this.task;
 	}
 	async stop(note = "Stopped by you") {
-		this.state.status = "stopped";
-		this.state.note = note;
+		if (this.state.status !== "finished") {
+			this.state.status = "stopped";
+			this.state.note = note;
+		}
 		this.save();
 		this.controller?.abort();
 		await this.task;
@@ -87,6 +97,10 @@ export class LiveSession {
 		try {
 			let attached = await this.recorder.recover();
 			await audio.follow(this.dependencies.consume);
+			while (audio.part < this.state.part) {
+				audio.beginPart(audio.part + 1);
+				await audio.follow(this.dependencies.consume);
+			}
 			while (!signal.aborted) {
 				let relay: Awaited<ReturnType<SessionDependencies["prepare"]>> | null = null;
 				try {

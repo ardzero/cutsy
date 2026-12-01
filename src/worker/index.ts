@@ -26,6 +26,11 @@ const active = new Map<
 	string,
 	{ controller: AbortController; task: Promise<void>; kind: Job["kind"] }
 >();
+// Reconcile live lanes even when this worker alone was interrupted.
+for (const job of store.jobs()) {
+	if (job.kind !== "live" || job.state !== "running") continue;
+	store.patchJob(job.id, { state: "queued", stage: "Recovering recording" });
+}
 let nextHousekeep = Date.now() + 120000;
 let quitting = false,
 	lastStart = 0;

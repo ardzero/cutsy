@@ -89,7 +89,10 @@ export const runLive = async (
 	signal.addEventListener("abort", handleAbort, { once: true });
 	try {
 		signal.throwIfAborted();
-		await session.start();
+		if (job.checkpoint.resumeLive) {
+			store.patchJob(job.id, { checkpoint: { ...job.checkpoint, resumeLive: false } });
+			await session.resume();
+		} else await session.start();
 		if (!signal.aborted) {
 			await session.finish();
 			store.patchJob(job.id, { state: "succeeded", progress: 100 });
