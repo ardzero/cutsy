@@ -136,7 +136,11 @@ export class Store {
 			.get(id);
 		return r ? (JSON.parse(r.data) as Clip) : undefined;
 	}
-	saveClip(c: Clip) {
+	saveClip(c: Clip, revive = false) {
+		const current = this.clip(c.id);
+		const cancelled = this.job(c.jobId)?.state === "cancelled";
+		if ((cancelled || (!revive && current?.state === "dropped")) && c.state !== "dropped")
+			c = { ...c, state: "dropped", error: null };
 		this.db
 			.query(
 				"INSERT INTO clips VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",

@@ -23,6 +23,7 @@ import type { Tools } from "./tools";
 import { motionMap, staticRanges, rejectStatic } from "./quality";
 
 export class Pipeline {
+	clipTimeoutMs = 900000;
 	readonly ai: AIClient;
 	readonly media: Media;
 	readonly speech: Speech;
@@ -491,8 +492,10 @@ export class Pipeline {
 		work: (signal: AbortSignal) => Promise<void>,
 	) {
 		const owner = crypto.randomUUID();
-		const timeout = AbortSignal.any([signal, AbortSignal.timeout(900000)]);
-		while (!this.store.acquireClip(clip.id, owner, Date.now() + 901000))
+		const timeout = AbortSignal.any([signal, AbortSignal.timeout(this.clipTimeoutMs)]);
+		while (
+			!this.store.acquireClip(clip.id, owner, Date.now() + this.clipTimeoutMs + 1000)
+		)
 			await abortableWait(100, timeout);
 		const began = Date.now();
 		this.store.set(`internal.clipBegan.${clip.id}`, began);
@@ -646,7 +649,10 @@ export class Pipeline {
 			if (current)
 				this.store.saveClip({
 					...current,
-					state: signal.aborted ? "cancelled" : "failed",
+					state:
+						signal.aborted && signal.reason?.name !== "TimeoutError"
+							? "cancelled"
+							: "failed",
 					error: error instanceof Error ? error.message : String(error),
 				});
 			throw error;

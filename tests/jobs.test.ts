@@ -368,3 +368,66 @@ test("independent lanes cannot own the same clip or overwrite the same revision 
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+import { deleteJobFiles } from "../src/bun/backend/job-delete";
+import { symlinkSync } from "node:fs";
+test("job deletion refuses symlinks and in-use assets and removes only the owned directory", () => {
+	const root = mkdtempSync("/private/tmp/cutsy-delete-");
+	const store = new Store(root);
+	try {
+		const job = store.createJob("/outside", "file", optionsSchema.parse({}), "Delete");
+		store.patchJob(job.id, { state: "succeeded" });
+		const folder = `${root}/jobs/${job.id}`;
+		mkdirSync(folder);
+		writeFileSync(`${folder}/source.mp4`, "owned");
+		writeFileSync(`${root}/keep`, "outside");
+		symlinkSync(`${root}/keep`, `${folder}/link`);
+		expect(() => deleteJobFiles(store, job.id)).toThrow("symbolic");
+		expect(existsSync(`${root}/keep`)).toBe(true);
+		rmSync(`${folder}/link`);
+		expect(() => deleteJobFiles(store, "../../outside")).toThrow();
+		deleteJobFiles(store, job.id);
+		expect(existsSync(folder)).toBe(false);
+		expect(existsSync(`${root}/keep`)).toBe(true);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+test("late render completion cannot resurrect a cancelled dropped clip", () => {
+	const root = mkdtempSync("/private/tmp/cutsy-cancel-");
+	const store = new Store(root);
+	try {
+		const job = store.createJob("/source", "file", optionsSchema.parse({}), "Cancel");
+		const clip: Clip = {
+			id: "cancelled",
+			jobId: job.id,
+			start: 0,
+			end: 10,
+			hook: "",
+			title: "",
+			description: "",
+			hashtags: [],
+			highlight_words: [],
+			score: 0,
+			category: "other",
+			reason: "",
+			words: [],
+			style: job.options.style,
+			state: "running",
+			error: null,
+			revision: 1,
+			renderedRevision: 0,
+			file: null,
+		};
+		store.saveClip(clip);
+		store.patchJob(job.id, { state: "cancelled" });
+		store.saveClip({ ...clip, state: "succeeded", file: "/late.mp4" });
+		expect(store.clip(clip.id)!.state).toBe("dropped");
+		store.patchJob(job.id, { state: "queued" });
+		store.saveClip({ ...clip, state: "queued" }, true);
+		expect(store.clip(clip.id)!.state).toBe("queued");
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

@@ -1,3 +1,4 @@
+import { deleteJobFiles } from "./job-delete";
 import { Jobs } from "./jobs";
 import { basename, join } from "node:path";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
@@ -232,6 +233,14 @@ export class AppService {
 			case "cancelJob":
 				const cancelling = this.requireJob(action.id);
 				if (!["queued", "running"].includes(cancelling.state)) return;
+				for (const clip of this.store.clips(
+					cancelling.kind === "render" ? undefined : cancelling.id,
+				)) {
+					if (cancelling.kind === "render" && clip.id !== cancelling.checkpoint.clipId)
+						continue;
+					if (["queued", "running"].includes(clip.state))
+						this.store.saveClip({ ...clip, state: "dropped", error: null });
+				}
 				this.store.patchJob(action.id, {
 					state: "cancelled",
 					stage: cancelling.state === "running" ? "Stopping" : "Cancelled",
@@ -249,6 +258,9 @@ export class AppService {
 					error: null,
 					stage: "Waiting to retry",
 				});
+				for (const clip of this.store.clips(job.id))
+					if (clip.state === "dropped")
+						this.store.saveClip({ ...clip, state: "queued", error: null }, true);
 				return;
 			}
 			case "deleteJob": {
@@ -265,6 +277,7 @@ export class AppService {
 					throw new Error(
 						"This video has queued or posted clips. Keep it to preserve posting history.",
 					);
+				deleteJobFiles(this.store, job.id);
 				this.store.db.transaction(() => {
 					this.store.db.query("DELETE FROM clips WHERE job_id=?").run(job.id);
 					this.store.db.query("DELETE FROM jobs WHERE id=?").run(job.id);
