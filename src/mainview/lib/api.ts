@@ -24,6 +24,12 @@ function rpc() {
 	return connection;
 }
 export const api = {
+	async templateCatalog() {
+		return (await rpc()).request.templateCatalog(undefined);
+	},
+	async styleUrl(id: string) {
+		return (await rpc()).request.mediaUrl({ id, style: true });
+	},
 	async snapshot(): Promise<Snapshot> {
 		return (await rpc()).request.snapshot(undefined);
 	},

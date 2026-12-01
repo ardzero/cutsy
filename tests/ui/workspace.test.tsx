@@ -7,6 +7,9 @@ import { ImportDialog } from "../../src/mainview/components/ImportDialog";
 import { Creators } from "../../src/mainview/components/Creators";
 import { createAgent } from "@ui-sdk/react/agent";
 import { Settings } from "../../src/mainview/components/Settings";
+vi.mock("../../src/mainview/lib/api", () => ({
+	api: { templateCatalog: vi.fn(), action: vi.fn(), styleUrl: vi.fn() },
+}));
 beforeEach(() => resetImportDrafts());
 const importAction = async (action: { type: string; url?: string }) =>
 	action.type === "previewImportUrl"
@@ -202,7 +205,27 @@ test("spoken-language segments support arrow-key selection", async () => {
 
 test("saved style edits preserve identity and reach persistence", async () => {
 	const { Styles } = await import("../../src/mainview/components/Styles");
-	const { styleSchema } = await import("../../src/shared/model");
+	const { api } = await import("../../src/mainview/lib/api");
+	const { cleanLook } = await import("../../src/shared/templates");
+	vi.spyOn(api, "templateCatalog").mockResolvedValue({
+		builtin: [],
+		own: [
+			{
+				id: "fixture-style",
+				name: "My style",
+				look: cleanLook({ cap: { size: 70 } }),
+				builtin: false,
+			},
+		],
+		default: "fixture-style",
+		fonts: {},
+		anims: {},
+		layouts: {},
+		em: {},
+		hk: {},
+	});
+	vi.spyOn(api, "action").mockResolvedValue({});
+	vi.spyOn(api, "styleUrl").mockResolvedValue("/fixture.mp4");
 	const action = vi.fn(async () => undefined);
 	render(
 		<Styles
@@ -211,14 +234,14 @@ test("saved style edits preserve identity and reach persistence", async () => {
 					id: "fixture-style",
 					kind: "template",
 					name: "My style",
-					data: styleSchema.parse({ fontSize: 70 }),
+					data: {},
 					updatedAt: 0,
 				},
 			]}
 			act={action}
 		/>,
 	);
-	await userEvent.click(screen.getByRole("button", { name: "Edit style" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Edit", exact: true }));
 	const name = screen.getByRole("textbox", { name: "Style name" });
 	await userEvent.clear(name);
 	await userEvent.type(name, "Updated style");
@@ -226,12 +249,10 @@ test("saved style edits preserve identity and reach persistence", async () => {
 	await waitFor(() =>
 		expect(action).toHaveBeenCalledWith(
 			expect.objectContaining({
-				type: "saveEntity",
-				entity: expect.objectContaining({
-					id: "fixture-style",
-					name: "Updated style",
-					data: expect.objectContaining({ fontSize: 70 }),
-				}),
+				type: "templateEdit",
+				id: "fixture-style",
+				name: "Updated style",
+				look: expect.objectContaining({ cap: expect.objectContaining({ size: 70 }) }),
 			}),
 		),
 	);
