@@ -1,0 +1,42 @@
+[
+  {
+    "id": "sherpa",
+    "version": "v2.0.3",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-osx-arm64-shared-no-tts.tar.bz2",
+    "sha256": "611aee84500fbc8a1295c05c15afeefa74380602ddc1a212e8a703cfe76981fd",
+    "archive": "tar.bz2",
+    "entry": "sherpa-onnx-v2.0.3-osx-arm64-shared-no-tts/bin/sherpa-onnx-offline",
+    "license": "Apache-2.0",
+    "source": "https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.3"
+  },
+  {
+    "id": "yt-dlp",
+    "version": "2026.11.23",
+    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp_macos",
+    "sha256": "57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb",
+    "archive": "raw",
+    "entry": "yt-dlp",
+    "license": "Unlicense; bundled dependencies have separate licenses",
+    "source": "https://github.com/yt-dlp/yt-dlp/tree/2026.11.23"
+  },
+  {
+    "id": "deno",
+    "version": "v2.9.8",
+    "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-aarch64-apple-darwin.zip",
+    "sha256": "9f0bf660393da2eaff044cdc7444cb08c73f235849b61d224d825a194ce7c98e",
+    "archive": "zip",
+    "entry": "deno",
+    "license": "MIT",
+    "source": "https://github.com/denoland/deno/tree/v2.9.8"
+  },
+  {
+    "id": "speech-en",
+    "version": "parakeet-tdt-v2-int8-2026-11-07",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+    "sha256": "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714",
+    "archive": "tar.bz2",
+    "entry": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt",
+    "license": "CC-BY-4.0",
+    "source": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2"
+  }
+]
