@@ -91,7 +91,7 @@ export class Store {
 		return this.db.transaction(() => {
 			const r = this.db
 				.query<{ data: string }, []>(
-					"SELECT data FROM jobs WHERE state='queued' ORDER BY created LIMIT 1",
+					"SELECT data FROM jobs WHERE state='queued' ORDER BY CASE WHEN json_extract(data,'$.kind')='render' THEN 0 ELSE 1 END, created LIMIT 1",
 				)
 				.get();
 			if (!r) return;

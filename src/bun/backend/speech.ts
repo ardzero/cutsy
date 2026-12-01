@@ -65,7 +65,8 @@ export class Speech {
 		startAt = 0,
 		endAt = duration,
 	): Promise<Word[]> {
-		const modelDir = dirname(this.tools.path(`speech-${language}`));
+		const spoken = ["en", "ar"].includes(language) ? language : "en";
+		const modelDir = dirname(this.tools.path(`speech-${spoken}`));
 		const words = [...existing];
 		const analysis = await this.media.speechFrames(
 			source,
@@ -80,6 +81,20 @@ export class Speech {
 			const boundary = Math.min(endAt, startAt + b / 16000);
 			const length = boundary - offset;
 			if (length <= 0) continue;
+			const firstFrame = Math.floor((offset - startAt) / 0.05);
+			const lastFrame = Math.min(
+				analysis.frames.length,
+				Math.ceil((boundary - startAt) / 0.05),
+			);
+			const levels = analysis.frames.slice(firstFrame, lastFrame);
+			const rms = Math.sqrt(
+				levels.reduce((sum, value) => sum + value * value, 0) /
+					Math.max(1, levels.length),
+			);
+			if (length < 0.3 || rms < 0.003) {
+				onChunk(words, Math.min(duration, boundary));
+				continue;
+			}
 			const wav = join(folder, "speech-chunk.wav");
 			await this.media.audio(source, wav, signal, offset, length);
 			const args = [
@@ -101,6 +116,26 @@ export class Speech {
 			);
 			onChunk(words, Math.min(duration, boundary));
 		}
-		return words;
+		return finishWords(words);
 	}
 }
+
+/** Final transcript policy: repeated model tokens collapse and pauses stay pauses. */
+export const finishWords = (input: Word[]): Word[] => {
+	const words: Word[] = [];
+	for (const word of input) {
+		const previous = words.at(-1);
+		if (previous?.w === word.w && previous.s === word.s) continue;
+		words.push({ ...word });
+	}
+	return words.map((word, index) => {
+		const next = words[index + 1]?.s ?? word.e + 0.4;
+		return {
+			...word,
+			e:
+				Math.round(
+					Math.max(word.s + 0.08, Math.min(next, Math.max(word.e, word.s + 0.6))) * 100,
+				) / 100,
+		};
+	});
+};

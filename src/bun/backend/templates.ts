@@ -1,3 +1,4 @@
+import { Jobs } from "./jobs";
 import { getFont } from "./render-ass";
 import { neededHeight } from "./render-layout";
 import { join } from "node:path";
@@ -110,6 +111,7 @@ export class Templates {
 		if (data.look !== undefined) entity.data.look = cleanLook(data.look);
 		entity.updatedAt = Date.now();
 		this.store.saveEntity(entity);
+		new Jobs(this.store, this).restyle();
 		return this.get(id)!;
 	}
 	duplicate(id: string, name?: string) {
@@ -122,10 +124,12 @@ export class Templates {
 		this.store.db.query("DELETE FROM entities WHERE id=?").run(id);
 		if (this.store.get("templateDefault", "b-bounce") === id)
 			this.store.set("templateDefault", "b-bounce");
+		new Jobs(this.store, this).restyle();
 	}
 	setDefault(id: string) {
 		if (!this.get(id)) throw new Error("No such template");
 		this.store.set("templateDefault", id);
+		new Jobs(this.store, this).restyle();
 	}
 	forLegacy(style: string, layout: string) {
 		const preset = ["bounce", "clean", "hype"].includes(style) ? style : "bounce";

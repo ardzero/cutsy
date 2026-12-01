@@ -209,6 +209,7 @@ export class Pipeline {
 			signal.throwIfAborted();
 		}
 		const words = await this.transcripts.load(job, source, folder, info.duration, signal);
+		job.options = this.store.job(job.id)?.options ?? job.options;
 		if (!job.checkpoint.picked) {
 			this.update(job, "Measuring audio reactions", 55);
 			const loudness = await this.media.loudness(
@@ -375,6 +376,14 @@ export class Pipeline {
 		onProgress: (percent: number) => void,
 	) {
 		const revision = clip.revision;
+		const latest = this.store.clip(clip.id);
+		if (latest) {
+			clip.style = latest.style;
+			clip.title = latest.title;
+			clip.description = latest.description;
+			clip.hashtags = latest.hashtags;
+			clip.draft = latest.draft;
+		}
 		clip.state = "running";
 		this.store.saveClip(clip);
 		try {
