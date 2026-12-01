@@ -212,7 +212,7 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | --- | --- | --- |
 | `_routes` (28) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
 | `_yt` (38) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
-| `is_youtube` (84) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `is_youtube` (84) | Ported | media/captions.ts:isYoutube; platform URL tests. |
 | `youtube_paused` (90) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
 | `check_youtube` (94) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
 | `note_refusal` (100) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
@@ -227,11 +227,11 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `_biggest` (146) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
 | `info` (154) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
 | `info.work` (156) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
-| `youtube_words` (165) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `youtube_words` (165) | Ported | media.ts:youtubeWords and media/captions.ts:selectSpokenTrack; frozen track-selection fixtures; real YouTube service unverified. |
 | `youtube_words.work` (171) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
-| `youtube_english_words` (193) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `youtube_english_words` (193) | Ported | media.ts:youtubeWords(english) and selectEnglishTrack; frozen selection fixtures; real YouTube service unverified. |
 | `youtube_english_words.work` (199) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
-| `_caption_words` (215) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
+| `_caption_words` (215) | Ported | media/captions.ts:captionWords; tests/youtube-captions.test.ts (frozen Python output). |
 | `_oembed` (241) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
 | `preview` (258) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
 | `save_thumb` (294) | Missing | media.ts: import/download/probe/audio/thumbnail exist; routes, transcripts, sections and matching are incomplete |
@@ -391,12 +391,12 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `shows` (638) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `_listen` (647) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `can_listen` (683) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
-| `_speech` (692) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_speech` (692) | Missing | Partial: exactYoutubeClip chooses installed spoken-language models; general speech selection still pending. |
 | `_cam_box` (702) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `sources_of` (722) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `render_one` (738) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `_wait_for_clips` (865) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
-| `_english_part` (890) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_english_part` (890) | Ported | pipeline.ts:englishPart; tests/pipeline-captions.test.ts (one fetch per video). |
 | `_source_files` (907) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `tidies_sources` (917) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `slim` (924) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
@@ -406,7 +406,7 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `_piece_again` (1082) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `_fetch_piece` (1106) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `_fetch_piece_once` (1123) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
-| `_covers` (1161) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
+| `_covers` (1161) | Ported | media/captions.ts:covers; used before accepting borrowed transcripts. |
 | `_facecam` (1169) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `_run_job` (1189) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |
 | `_run_job.got` (1253) | Missing | pipeline.ts/service.ts/store.ts: persistent core job flow exists; full upstream function behavior is incomplete |

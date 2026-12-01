@@ -128,3 +128,92 @@ test("a decided clip with no speech is dropped instead of rendered or announced 
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("borrowed YouTube speech and the cached English fallback avoid unrelated ASR", async () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-youtube-flow-"));
+	const store = new Store(root),
+		source = join(root, "source.mp4");
+	writeFileSync(source, "fixture");
+	let speech = 0,
+		spokenFetches = 0,
+		englishFetches = 0;
+	const ai = {
+		async canHear() {
+			return false;
+		},
+		async generate(
+			prompt: string,
+			schema: { parse: (value: unknown) => unknown },
+			purpose: string,
+		) {
+			const slots = [...prompt.matchAll(/^\d+: (.*)$/gm)].map((match) => match[1]);
+			return schema.parse(
+				purpose === "Video: finding clips"
+					? [
+							{ start: 0, end: 7, score: 80, title: "First", hook: "First moment" },
+							{ start: 20, end: 27, score: 70, title: "Second", hook: "Second moment" },
+						]
+					: slots,
+			);
+		},
+	} as unknown as AIClient;
+	const pipeline = new Pipeline(store, new Tools(store, []), ai);
+	pipeline.media.metadata = async () => ({
+		title: "Fixture",
+		uploader: "Fixture channel",
+		duration: 30,
+		live: false,
+		url: "",
+		thumbnail: "",
+	});
+	pipeline.media.download = async () => source;
+	pipeline.media.probe = async () => ({ duration: 30, width: 640, height: 360 });
+	pipeline.media.thumbnail = async () => {};
+	pipeline.media.loudness = async () => Array(30).fill(-20);
+	pipeline.media.youtubeWords = async (_url, _signal, english) => {
+		if (english) englishFetches++;
+		else spokenFetches++;
+		return {
+			language: english ? "en" : "ar",
+			words: Array.from({ length: 30 }, (_, i) => ({
+				w: english ? (i % 5 === 4 ? "ends." : "word") : i % 5 === 4 ? "مرحبا." : "مرحبا",
+				s: i,
+				e: i + 0.8,
+			})),
+		};
+	};
+	pipeline.speech.transcribe = async () => {
+		speech++;
+		throw new Error("Arabic model unavailable");
+	};
+	pipeline.renderer.render = async (_source, clip, folder) => {
+		const file = join(folder, clip.id + ".mp4");
+		writeFileSync(file, "fixture output");
+		return file;
+	};
+	const job = store.createJob(
+		"https://youtube.com/watch?v=fixture",
+		"url",
+		optionsSchema.parse({ minLength: 5, maxLength: 10, maxClips: 2 }),
+		"Fixture",
+	);
+	try {
+		await pipeline.execute(job, new AbortController().signal);
+		expect(store.job(job.id)?.checkpoint).toMatchObject({
+			transcriptFrom: "youtube",
+			spokenLanguage: "ar",
+		});
+		expect(store.clips(job.id)).toHaveLength(2);
+		expect(speech).toBe(0);
+		expect(spokenFetches).toBe(1);
+		expect(englishFetches).toBe(1);
+		expect(
+			store
+				.clips(job.id)
+				.every((clip) => clip.words.every((word) => /[a-z]/i.test(word.w))),
+		).toBe(true);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
