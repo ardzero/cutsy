@@ -70,3 +70,13 @@ Native title-bar clearance, Sora and minimum readable text sizes intentionally d
 | Clip editor | Pending | Upstream layout and full editing behavior | Existing implementation retained |
 | Settings/AI/storage/About | Pending | Upstream layout and remaining backend features | Existing key secrecy test only |
 | First run/updates/notifications | Pending | Full port and native checks | Not verified |
+
+## Packaged evidence, 2026-12-01
+
+The full parity scope remains unfinished. This evidence verifies the core slice only, with a local fixture AI transport, not a real provider.
+
+- Latest stable macOS package imported the synthetic speech file, ran the pinned sherpa model, produced 23 word timestamps, selected one clip through two fixture AI calls and rendered a playable MP4. Evidence: `/private/tmp/cutsy-production-check/core-report.json`.
+- The packaged editor opened the result with video readyState 4. Changing Post title and pressing Save and render produced revision 2 with renderedRevision 2 and a new output file. Evidence: `/private/tmp/cutsy-ui-review/core-edit-report.json`.
+- Shared dialog measurements assert horizontal center and window containment for content, title and footer at minimum/default/large window sizes. The OS caps the requested large height to the available display.
+- Contrast probe composites computed ancestor backgrounds against the declared theme base, checks normal/focus text, icons and input colors, and reports disabled controls separately. Native backdrop, hover/pressed and arbitrary video pixel contrast remain unverified.
+- Glass/vibrancy remains unverified. Source-default tokens and native code match Glassrune; the user should judge the native result by eye. No reference theme preferences were changed.

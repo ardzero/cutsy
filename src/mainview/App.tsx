@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useRef } from "react";
-import { Progress, ProgressIndicator, ProgressTrack } from "@ui-sdk/react/progress";
+
 import { createAgent } from "@ui-sdk/react/agent";
 import { api } from "./lib/api";
 import { Button, Empty } from "./components/controls";
@@ -11,9 +11,9 @@ import { useShellShortcuts } from "./lib/shortcuts";
 import { Icon } from "./components/Icon";
 import { VideoComposer } from "./components/VideoComposer";
 import { LibraryIcon } from "./components/LibraryIcon";
-import { ClipCard, Thumbnail } from "./components/ClipCard";
+import { VideoLibrary } from "./components/VideoLibrary";
 import { Creators } from "./components/Creators";
-import type { Snapshot, Action, Job } from "../shared/model";
+import type { Snapshot, Action } from "../shared/model";
 
 type Page = "workspace" | "library" | "creators" | "settings";
 export const agent = createAgent();
@@ -305,6 +305,14 @@ export function App() {
 						<p id="subtitle">{subtitle}</p>
 					</div>
 					<div className="row" id="actions">
+						<Button
+							className="btn appsbtn"
+							disabled
+							title="Social connections are pending their integration milestone"
+						>
+							<LibraryIcon name="plug" />
+							Connect apps
+						</Button>
 						<a
 							className="icon-btn"
 							href="https://github.com/ardzero/cutsy"
@@ -316,6 +324,19 @@ export function App() {
 						</a>
 					</div>
 				</header>
+				{data &&
+					!data.ai.hasKey &&
+					!["custom", "ollama", "lmstudio"].includes(data.ai.provider) &&
+					page !== "settings" && (
+						<div className="vb" role="status">
+							<LibraryIcon name="bolt" />
+							<span>Add your AI key. Cutsy can't make clips or record until you do.</span>
+							<Button className="btn sm primary" onClick={() => navigate("settings")}>
+								Add AI key
+							</Button>
+						</div>
+					)}
+
 				{page === "workspace" && !clip && (
 					<section className="hero">
 						<h2>What do you want to clip today?</h2>
@@ -358,37 +379,7 @@ export function App() {
 							{page === "library" && (
 								<VideoComposer data={data} act={act} variant="compact" />
 							)}
-							{!jobs.length && (
-								<div className="empty">
-									<LibraryIcon name="film" />
-									<b>No videos yet</b>
-									<p>Paste a link or upload a video above to make your first clips.</p>
-								</div>
-							)}
-							{jobs.map((job) => (
-								<section className="job" key={job.id}>
-									<JobRow
-										job={job}
-										count={data.clips.filter((c) => c.jobId === job.id).length}
-										act={act}
-										onOpen={() => {
-											const first = data.clips.find((c) => c.jobId === job.id);
-											if (first) setSelected(first.id);
-										}}
-									/>
-									<div className="grid">
-										{data.clips
-											.filter((c) => c.jobId === job.id)
-											.map((item) => (
-												<ClipCard
-													key={item.id}
-													clip={item}
-													onOpen={() => setSelected(item.id)}
-												/>
-											))}
-									</div>
-								</section>
-							))}
+							<VideoLibrary data={data} act={act} onOpen={setSelected} />
 						</>
 					)}
 				</div>
@@ -407,49 +398,4 @@ export function App() {
 	);
 }
 
-function JobRow({
-	job,
-	count,
-	act,
-	onOpen,
-}: {
-	job: Job;
-	count: number;
-	act: (action: Action) => Promise<unknown>;
-	onOpen: () => void;
-}) {
-	return (
-		<article className="source-row">
-			<Thumbnail jobId={job.id} className="source-thumbnail" />
-			<div className="source-details">
-				<Button className="text-button" onClick={onOpen}>
-					{job.title}
-				</Button>
-				<p className={job.error ? "error-text" : "muted"}>
-					{job.error ??
-						`${job.stage}${count ? ` · ${count} ${count === 1 ? "clip" : "clips"}` : ""}`}
-				</p>
-				{job.state === "running" && (
-					<Progress value={job.progress} aria-label={`Progress for ${job.title}`}>
-						<ProgressTrack>
-							<ProgressIndicator />
-						</ProgressTrack>
-					</Progress>
-				)}
-			</div>
-			<span className={`state-badge ${job.state}`}>
-				{job.state === "succeeded" ? "Complete" : job.state}
-			</span>
-			{["running", "queued"].includes(job.state) ? (
-				<Button onClick={() => act({ type: "cancelJob", id: job.id })}>Cancel job</Button>
-			) : job.state === "failed" || job.state === "cancelled" ? (
-				<Button onClick={() => act({ type: "retryJob", id: job.id })}>Retry job</Button>
-			) : (
-				<Button className="btn sm" onClick={onOpen}>
-					View clips
-				</Button>
-			)}
-		</article>
-	);
-}
 export default App;

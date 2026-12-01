@@ -78,6 +78,7 @@ export function VideoComposer({
 					<div className="composer-pick">
 						<Choice
 							label="File under streamer"
+							leading={<LibraryIcon name="user" />}
 							value={creator}
 							onChange={setCreator}
 							items={[
@@ -90,10 +91,16 @@ export function VideoComposer({
 						<div className="composer-pick">
 							<Choice
 								label="Style"
+								leading={
+									<span className="style-mini" aria-hidden="true">
+										<b>CLIP</b>
+										<b>THIS</b>
+									</span>
+								}
 								value={template}
 								onChange={setTemplate}
 								items={[
-									["default", "Bounce"],
+									["default", "Style Bounce"],
 									...data.templates.map((item) => [item.id, item.name] as const),
 								]}
 							/>

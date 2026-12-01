@@ -45,11 +45,13 @@ export function Choice({
 	value,
 	onChange,
 	items,
+	leading,
 }: {
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
 	items: readonly (readonly [string, string])[];
+	leading?: ReactNode;
 }) {
 	return (
 		<Field>
@@ -61,6 +63,7 @@ export function Choice({
 				}}
 			>
 				<SelectTrigger>
+					{leading}
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>

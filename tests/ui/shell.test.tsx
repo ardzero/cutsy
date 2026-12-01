@@ -90,7 +90,7 @@ test("Escape closes import without clearing its typed link", async () => {
 	).toBe("https://youtu.be/fixture");
 });
 
-test("source grouped clip exposes preview, edit and download actions", async () => {
+test("source grouped clip exposes preview, posting editor and download actions", async () => {
 	const { ClipCard } = await import("../../src/mainview/components/ClipCard");
 	const { pickSchema, styleSchema } = await import("../../src/shared/model");
 	const open = vi.fn();
@@ -120,8 +120,63 @@ test("source grouped clip exposes preview, edit and download actions", async () 
 	await userEvent.click(
 		screen.getByRole("button", { name: "Preview A full readable title" }),
 	);
-	await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+	await userEvent.click(screen.getByRole("button", { name: "Post" }));
 	expect(open).toHaveBeenCalledTimes(2);
 	await userEvent.click(screen.getByRole("button", { name: "Download" }));
 	expect(mocks.action).toHaveBeenCalledWith({ type: "exportClip", id: "clip" });
+});
+
+test("video selection uses keyboard and deleting requires confirmation", async () => {
+	const { VideoLibrary } = await import("../../src/mainview/components/VideoLibrary");
+	const { pickSchema, styleSchema, optionsSchema } =
+		await import("../../src/shared/model");
+	const state = structuredClone(data);
+	state.jobs.push({
+		id: "source",
+		title: "Fixture source",
+		source: "/fixture.mp4",
+		kind: "file",
+		state: "succeeded",
+		stage: "Ready",
+		progress: 100,
+		options: optionsSchema.parse({}),
+		checkpoint: { duration: 7.4 },
+		error: null,
+		createdAt: 0,
+		updatedAt: 0,
+	});
+	state.clips.push({
+		...pickSchema.parse({
+			start: 0,
+			end: 7,
+			score: 80,
+			title: "Fixture clip",
+			hook: "Watch",
+		}),
+		id: "clip",
+		jobId: "source",
+		words: [],
+		style: styleSchema.parse({}),
+		state: "succeeded",
+		error: null,
+		revision: 1,
+		renderedRevision: 1,
+		file: "/fixture.mp4",
+	});
+	const action = vi.fn(async () => undefined);
+	render(<VideoLibrary data={state} act={action} onOpen={() => {}} />);
+	const selection = screen.getByRole("checkbox", { name: "Select this video" });
+	selection.focus();
+	await userEvent.keyboard(" ");
+	expect(screen.getByText("1 selected")).toBeTruthy();
+	await userEvent.click(screen.getByRole("button", { name: "Delete this clip" }));
+	await screen.findByRole("dialog", { name: "Delete this clip?" });
+	await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(action).not.toHaveBeenCalled();
+	await userEvent.click(screen.getByRole("button", { name: "Delete this clip" }));
+	await userEvent.click(
+		await screen.findByRole("button", { name: "Delete", exact: true }),
+	);
+	expect(action).toHaveBeenCalledWith({ type: "deleteClip", id: "clip" });
 });

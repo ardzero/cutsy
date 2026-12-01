@@ -1,3 +1,4 @@
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { useEffect, useState } from "react";
 import { Button, formatDuration } from "./controls";
 import { LibraryIcon } from "./LibraryIcon";
@@ -29,13 +30,25 @@ export function Thumbnail({
 		</span>
 	);
 }
-export function ClipCard({ clip, onOpen }: { clip: Clip; onOpen: () => void }) {
+export function ClipCard({
+	clip,
+	onOpen,
+	selected = false,
+	onSelect,
+	onDelete,
+}: {
+	clip: Clip;
+	onOpen: () => void;
+	selected?: boolean;
+	onSelect?: (checked: boolean) => void;
+	onDelete?: () => void;
+}) {
 	const [url, setUrl] = useState("");
 	useEffect(() => {
 		if (clip.file) void api.mediaUrl(clip.id).then(setUrl);
 	}, [clip.id, clip.file]);
 	return (
-		<article className="clip">
+		<article className={`clip ${selected ? "picked" : ""}`}>
 			<Button className="shot" aria-label={`Preview ${clip.title}`} onClick={onOpen}>
 				{url ? (
 					<video
@@ -53,25 +66,61 @@ export function ClipCard({ clip, onOpen }: { clip: Clip; onOpen: () => void }) {
 						<LibraryIcon name="play" />
 					</span>
 				</span>
-				<span className="badge l">{formatDuration(clip.end - clip.start)}</span>
-				<span className="badge r">{clip.score}</span>
+				<span className="badge l">Score {clip.score}</span>
+				<span className="badge r">{formatDuration(clip.end - clip.start)}</span>
 			</Button>
 			<div className="clip-body">
-				<p className="hook">{clip.hook}</p>
 				<p className="ttl2">{clip.title}</p>
 				<p className="sub">{clip.state === "succeeded" ? "Ready" : clip.state}</p>
 				<div className="clip-foot">
-					<Button className="btn sm" onClick={onOpen}>
-						<LibraryIcon name="sliders" />
-						Edit
-					</Button>
+					{onSelect && (
+						<Checkbox
+							aria-label="Select this clip"
+							checked={selected}
+							onCheckedChange={(checked) => onSelect(checked === true)}
+						>
+							<CheckboxIndicator>
+								<LibraryIcon name="check" />
+							</CheckboxIndicator>
+						</Checkbox>
+					)}
 					<Button
-						className="btn sm"
+						className="btn sm icon ghost"
+						aria-label="Download"
+						title="Download"
 						disabled={!clip.file}
 						onClick={() => void api.action({ type: "exportClip", id: clip.id })}
 					>
 						<LibraryIcon name="down" />
-						Download
+					</Button>
+					<Button
+						className="btn sm icon ghost"
+						aria-label="Copy post text"
+						title="Copy post text"
+						onClick={() =>
+							void navigator.clipboard.writeText(
+								[clip.title, clip.description, clip.hashtags.join(" ")]
+									.filter(Boolean)
+									.join("\n\n"),
+							)
+						}
+					>
+						<LibraryIcon name="copy" />
+					</Button>
+					{onDelete && (
+						<Button
+							className="btn sm icon ghost"
+							aria-label="Delete this clip"
+							title="Delete this clip"
+							onClick={onDelete}
+						>
+							<LibraryIcon name="trash" />
+						</Button>
+					)}
+					<span className="grow" />
+					<Button className="btn sm primary" onClick={onOpen}>
+						<LibraryIcon name="send" />
+						Post
 					</Button>
 				</div>
 			</div>
