@@ -14,6 +14,7 @@ import { listen, NoSpeech } from "./brain/listen";
 import { fixHeard } from "./brain/proofread";
 import { findClips } from "./brain";
 import type { Tools } from "./tools";
+import { motionMap, staticRanges, rejectStatic } from "./quality";
 
 export class Pipeline {
 	readonly ai: AIClient;
@@ -222,7 +223,19 @@ export class Pipeline {
 					log: (message) => this.store.event("AI window skipped", message),
 				},
 			);
-			const picks = relativePicks.map((pick) => absolutePick(pick, range.start));
+			const statics = this.store.get("skipStatic", false)
+				? staticRanges(await motionMap(this.tools, source, signal))
+				: [];
+			const picks = relativePicks
+				.map((pick) => absolutePick(pick, range.start))
+				.filter((pick) => {
+					if (!rejectStatic(pick.start, pick.end, statics)) return true;
+					this.store.event(
+						"A clip was left out",
+						`A clip from ${Math.round(pick.start)}s sat in an ad break or a static screen.`,
+					);
+					return false;
+				});
 			this.store.db.transaction(() => {
 				for (const pick of picks) {
 					const clip: Clip = {
