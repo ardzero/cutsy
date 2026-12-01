@@ -7,6 +7,7 @@ import { Media } from "./media";
 import { Speech } from "./speech";
 import { Renderer, wordsInRange } from "./render";
 import { englishCaptions, translateCaptions } from "./brain/translation";
+import { WordTiming } from "./ai/timing";
 import { TranscriptSource } from "./pipeline/transcript";
 import { listen, NoSpeech } from "./brain/listen";
 import { fixHeard } from "./brain/proofread";
@@ -19,12 +20,14 @@ export class Pipeline {
 	readonly speech: Speech;
 	readonly renderer: Renderer;
 	readonly transcripts: TranscriptSource;
+	readonly timing: WordTiming;
 	constructor(
 		readonly store: Store,
 		readonly tools: Tools,
 		ai?: AIClient,
 	) {
 		this.ai = ai ?? new AIClient(store);
+		this.timing = new WordTiming(this.ai);
 		this.media = new Media(tools);
 		this.speech = new Speech(tools, this.media);
 		this.renderer = new Renderer(tools);
@@ -107,6 +110,8 @@ export class Pipeline {
 					.map((word) => ({ ...word, s: word.s - start, e: word.e - start }));
 			}
 			const got = await listen(this.ai, {
+				retime: (language) =>
+					this.timing.run(sound.audio, language, { signal, jobId: job.id }),
 				...sound,
 				duration: end - start,
 				start: clip.start - start,

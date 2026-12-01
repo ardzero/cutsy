@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { providers, configSchema, type AIConfig } from "./ai/providers";
 import { obj, arr, redact, parseJSON, eventsJSON } from "./ai/parsing";
-import { AIError, retryDelay } from "./ai/retry";
+import { AIError, retryDelay, abortableDelay } from "./ai/retry";
 import { geminiCall } from "./ai/gemini";
 import { anthropicCall } from "./ai/anthropic";
 import type { GenerateOptions } from "./ai/wire";
@@ -59,11 +59,21 @@ export class AIClient {
 		}
 		this.store.set("ai", c);
 	}
-	async request(path: string, body: unknown, signal?: AbortSignal, method = "POST") {
+	async request(
+		path: string,
+		body: unknown,
+		signal?: AbortSignal,
+		method = "POST",
+		endpoint: "models" | "interactions" = "models",
+	) {
 		const c = this.config(),
 			p = providers[c.provider],
 			key = await this.key();
-		const url = (c.baseUrl || p.url).replace(/\/$/, "") + path;
+		const base = (c.baseUrl || p.url).replace(/\/$/, "");
+		const url =
+			endpoint === "interactions"
+				? base.replace(/\/models$/, "") + "/interactions" + path
+				: base + path;
 		const headers: Record<string, string> = { "Content-Type": "application/json" };
 		if (key) {
 			if (p.wire === "gemini") headers["x-goog-api-key"] = key;
@@ -179,17 +189,7 @@ export class AIClient {
 					last = e;
 					const wait = retryDelay(e, attempt, options.live);
 					if (wait === null) break;
-					await new Promise<void>((resolve, reject) => {
-						const timer = setTimeout(resolve, wait);
-						options.signal?.addEventListener(
-							"abort",
-							() => {
-								clearTimeout(timer);
-								reject(options.signal?.reason);
-							},
-							{ once: true },
-						);
-					});
+					await abortableDelay(wait, options.signal);
 				}
 			}
 		throw new Error(last instanceof Error ? last.message : "No AI model answered");

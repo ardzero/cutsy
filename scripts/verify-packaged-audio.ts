@@ -14,6 +14,9 @@ if (await Bun.secrets.get(keychain)) {
 const store = new Store(root),
 	previous = store.get("ai", {});
 const token = "cutsy-public-synthetic-fixture-token";
+const timingEnabled = process.env.CUTSY_VERIFY_TIMING === "1";
+let timingCalls = 0;
+let timingWords: { w: string; s: number; e: number }[] = [];
 let audioCalls = 0,
 	calls = 0;
 const server = Bun.serve({
@@ -22,6 +25,26 @@ const server = Bun.serve({
 	async fetch(request) {
 		if (request.headers.get("x-goog-api-key") !== token)
 			return new Response("Fixture header missing", { status: 401 });
+		if (new URL(request.url).pathname.endsWith("/interactions")) {
+			timingCalls++;
+			return Response.json({
+				steps: [
+					{
+						content: [
+							{
+								annotations: timingWords.map((word) => ({
+									type: "word_info",
+									text: word.w,
+									start_offset: `${word.s}s`,
+									end_offset: `${word.e}s`,
+								})),
+							},
+						],
+					},
+				],
+				usage: { total_input_tokens: 20, total_output_tokens: 10 },
+			});
+		}
 		const body = (await request.json()) as {
 			contents: {
 				parts: { text?: string; inlineData?: { data: string; mimeType: string } }[];
@@ -38,11 +61,20 @@ const server = Bun.serve({
 			const phrases = [...prompt.matchAll(/^\[([\d.]+)-([\d.]+)\] (.+)$/gm)].map(
 				(match) => ({ start: Number(match[1]), end: Number(match[2]), text: match[3] }),
 			);
+			timingWords = phrases.flatMap((phrase) => {
+				const words = phrase.text.split(/\s+/);
+				const span = (phrase.end - phrase.start) / words.length;
+				return words.map((w, i) => ({
+					w,
+					s: phrase.start + i * span,
+					e: phrase.start + (i + 1) * span,
+				}));
+			});
 			items = {
 				start: 0,
 				end: 7.2,
-				spoken: "en",
-				language: "en",
+				spoken: timingEnabled ? "es" : "en",
+				language: timingEnabled ? "es" : "en",
 				payoff: "Synthetic audio fixture",
 				payoff_end: 7.2,
 				phrases,
@@ -100,6 +132,7 @@ try {
 				error: current.error,
 				calls,
 				audioCalls,
+				timingCalls,
 				clips: clips.map((clip) => ({
 					id: clip.id,
 					state: clip.state,
@@ -117,6 +150,7 @@ try {
 			if (
 				current.state !== "succeeded" ||
 				audioCalls !== 1 ||
+				(timingEnabled && timingCalls !== 1) ||
 				!clips[0]?.heard ||
 				!clips[0].file
 			)

@@ -130,9 +130,9 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `audio_models` (491) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
 | `fix_models` (498) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
 | `fix_thinking` (503) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
-| `timing_model` (508) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `timing_model` (508) | Intentionally different | Optional CUTSY_AI_TIMING_MODEL, Gemini-only and key-required; no model is enabled by default. Desktop Keychain replaces upstream environment-key matching. |
 | `hear` (513) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
-| `word_times` (521) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
+| `word_times` (521) | Ported | ai/timing.ts: Interactions body, validated annotations, token accounting; Python fixture and packaged loopback verified. No live timing-model verification. |
 | `see` (548) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
 | `_gem` (597) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
 | `_media_parts` (602) | Missing | ai.ts and ai/: protocols and retries exist; discovery, availability probes and model-policy details still need porting |
@@ -180,7 +180,7 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `_phrase_words` (737) | Ported | brain/alignment.ts:phraseWords; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
 | `_place` (757) | Ported | brain/alignment.ts:placeWords; tests/alignment.test.ts (frozen Python outputs). Audio-listening pipeline integration remains pending. |
 | `fix_heard` (837) | Ported | brain/proofread.ts:fixHeard; tests/proofread.test.ts (upstream prompts/output). Full milestone/provider verification remains pending. |
-| `word_times` (907) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `word_times` (907) | Intentionally different | ai/timing.ts: three attempts, one-hour daily-limit cooldown, cancellation-aware delays; omit the pointless final sleep after all attempts fail. |
 | `looks_hinglish` (941) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `can_listen` (952) | Ported | ai.ts:canHear, called by brain/listen.ts and pipeline.ts; protocol capability tests. |
 | `listen` (957) | Ported | brain/listen.ts; tests/listen.test.ts (frozen Python prompts/output). Gemini real-service verification and optional word-timing model remain pending. |
@@ -652,3 +652,18 @@ https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy .
 Overlapping word intervals match frozen reference `_place` behavior: only start
 order and minimum duration are normalized; anchored end/start overlap is kept.
 A Python-generated overlap fixture now exercises that behavior in TS.
+
+### Optional timing adapter, packaged fixture verification
+
+`CUTSY_AI_TIMING_MODEL` selects the optional Gemini Interactions transcription
+model. Empty by default, matching reference. Non-English listening can use these
+timings, with local alignment fallback on errors. Native packaged loopback
+fixture a9c84175-e031-4e15-b55c-ff4872f53ca8 exercised listening, one Interactions
+request, proofreading and rendering: three generation requests plus one timing
+request, 23 caption words. This is protocol verification, not live Gemini timing
+or real-language accuracy. Report: /private/tmp/cutsy-production-check/audio-fixture-report.json.
+
+Transcript borrowing/checkpoints now live in pipeline/transcript.ts; a regression
+proves restart uses the committed chunk/offset, and the packaged real-ASR core
+fixture still renders successfully (b9140754-cb65-4bab-973c-11ccf01c67ac, three
+fixture generation calls). 72 backend tests/743 assertions pass.
