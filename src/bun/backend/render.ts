@@ -24,8 +24,8 @@ export function captionsASS(clip: Clip): string {
 		`Dialogue: 0,${assTime(start)},${assTime(end)},${name},,0,0,0,,${text}`;
 	const lines = [
 		`[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding`,
-		`Style: Caption,${style.font.replaceAll(",", "")},${style.fontSize},${assColor(style.color)},${assColor(style.highlight)},&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,5,70,70,0,1`,
-		`Style: Hook,${style.font.replaceAll(",", "")},76,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,8,70,70,230,1`,
+		`Style: Caption,${assText(style.font).replaceAll(",", "")},${style.fontSize},${assColor(style.color)},${assColor(style.highlight)},&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,5,70,70,0,1`,
+		`Style: Hook,${assText(style.font).replaceAll(",", "")},76,&H00FFFFFF,&H00FFFFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,8,70,70,230,1`,
 		"\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
 	];
 	if (style.hook && clip.hook)
