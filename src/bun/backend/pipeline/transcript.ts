@@ -1,0 +1,166 @@
+import { existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+import { wordSchema, type Job, type Clip, type Word } from "../../../shared/model";
+import type { Store } from "../store";
+import type { Media } from "../media";
+import type { Speech } from "../speech";
+import type { Tools } from "../tools";
+import { covers, isYoutube } from "../media/captions";
+
+type Progress = (
+	job: Job,
+	stage: string,
+	progress: number,
+	checkpoint?: Record<string, unknown>,
+) => void;
+/** Transcript sources, caption borrowing and durable speech checkpoints. */
+export class TranscriptSource {
+	constructor(
+		readonly store: Store,
+		readonly tools: Tools,
+		readonly media: Media,
+		readonly speech: Speech,
+		readonly update: Progress,
+	) {}
+	async load(
+		job: Job,
+		source: string,
+		folder: string,
+		duration: number,
+		signal: AbortSignal,
+	): Promise<Word[]> {
+		const transcriptPath = join(folder, "words.json");
+		let words: Word[] = [];
+		if (existsSync(transcriptPath))
+			words = z.array(wordSchema).parse(await Bun.file(transcriptPath).json());
+		if (
+			!job.checkpoint.transcribed &&
+			job.kind === "url" &&
+			isYoutube(job.source) &&
+			!job.options.force &&
+			this.store.get("youtubeTranscript", true)
+		) {
+			try {
+				const borrowed = await this.media.youtubeWords(job.source, signal);
+				if (borrowed && covers(borrowed.words, 0, duration)) {
+					words = borrowed.words;
+					this.store.set(`internal.transcript.${job.id}`, words);
+					await Bun.write(transcriptPath, JSON.stringify(words));
+					this.update(job, "Finding moments", 55, {
+						transcribed: true,
+						transcriptFrom: "youtube",
+						spokenLanguage: borrowed.language,
+					});
+				}
+			} catch (error) {
+				signal.throwIfAborted();
+				if (error instanceof Error && error.name === "AbortError") throw error;
+			}
+		}
+
+		if (!job.checkpoint.transcribed) {
+			const resume = Number(job.checkpoint.speechOffset ?? 0);
+			words = await this.speech.transcribe(
+				source,
+				folder,
+				duration,
+				job.options.language,
+				signal,
+				(chunk, offset) => {
+					// A chunk checkpoint and its transcript commit together before recovery can skip it.
+					this.store.db.transaction(() => {
+						this.store.set(`internal.transcript.${job.id}`, chunk);
+						this.update(job, "Transcribing locally", 20 + (offset / duration) * 35, {
+							speechOffset: offset,
+						});
+					})();
+				},
+				this.store.get(`internal.transcript.${job.id}`, words),
+				resume,
+			);
+			await Bun.write(transcriptPath, JSON.stringify(words));
+			this.update(job, "Finding moments", 55, {
+				transcribed: true,
+				transcriptFrom: "own",
+				spokenLanguage: job.options.language,
+			});
+		}
+		if (!words.length)
+			throw new Error("No speech was found. Try another video or make a manual clip.");
+		return words;
+	}
+	async englishPart(
+		job: Job,
+		clip: Clip,
+		folder: string,
+		signal: AbortSignal,
+	): Promise<Word[] | null> {
+		if (job.kind !== "url" || !isYoutube(job.source)) return null;
+		const path = join(folder, "words_en.json");
+		let english: Word[];
+		if (existsSync(path))
+			english = z.array(wordSchema).parse(await Bun.file(path).json());
+		else {
+			try {
+				english = (await this.media.youtubeWords(job.source, signal, true))?.words ?? [];
+			} catch (error) {
+				signal.throwIfAborted();
+				if (error instanceof Error && error.name === "AbortError") throw error;
+				english = [];
+			}
+			await Bun.write(path, JSON.stringify(english));
+		}
+		return english.filter(
+			(word) => clip.start - 0.5 <= word.s && word.s <= clip.end + 0.5,
+		);
+	}
+	async exactYoutubeClip(
+		job: Job,
+		clip: Clip,
+		source: string,
+		folder: string,
+		signal: AbortSignal,
+	): Promise<void> {
+		if (
+			job.checkpoint.transcriptFrom !== "youtube" ||
+			clip.heard ||
+			clip.style.captions === false
+		)
+			return;
+		const language = String(job.checkpoint.spokenLanguage ?? job.options.language)
+			.toLowerCase()
+			.split("-")[0]!;
+		if (!["en", "ar"].includes(language)) return;
+		try {
+			this.tools.path(`speech-${language}`);
+		} catch {
+			return;
+		}
+		const start = Math.max(0, clip.start - 1.5),
+			end = Math.min(Number(job.checkpoint.duration), clip.end + 1.5);
+		const part = join(folder, `${clip.id}-exact`);
+		mkdirSync(part, { recursive: true });
+		try {
+			const wav = join(part, "source.wav");
+			await this.media.audio(source, wav, signal, start, end - start);
+			const local = await this.speech.transcribe(
+				wav,
+				part,
+				end - start,
+				language,
+				signal,
+				() => {},
+			);
+			if (local.length >= 3)
+				clip.words = local.map((word) => ({
+					...word,
+					s: Math.round((word.s + start) * 100) / 100,
+					e: Math.round((word.e + start) * 100) / 100,
+				}));
+		} catch (error) {
+			signal.throwIfAborted();
+			if (error instanceof Error && error.name === "AbortError") throw error;
+		}
+	}
+}
