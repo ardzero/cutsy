@@ -16,7 +16,7 @@ Frozen source: `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`. All rows in scope. St
 | P10 | Gemini listening, word timing and proofreading | studio/ai.py, brain.py | Pending | Audio/Interactions HTTP fixtures and failure fallback |
 | P11 | Caption cleanup, translation and romanization | studio/brain.py, roman.py | Pending | All CAP_LANGS and KEEP_LANGS with script/time preservation |
 | P12 | ASS captions, three presets, hooks and emoji | studio/render.py | Pending | Compare caption frames and timed highlight fixtures |
-| P13 | Editable caption templates and live previews | studio/templates.py | Pending | Create/update/delete/default/sample source |
+| P13 | Editable caption templates and live previews | studio/templates.py | Partial, fixture-tested | Basic persisted schema CRUD and composer selection; full editor, live previews, default and sample source missing |
 | P14 | Blur/crop/gameplay/facecam layouts | studio/render.py, facecam.py | Pending | Video geometry and cam/no-cam fixtures |
 | P15 | Podcast split, face tracking and shot changes | studio/split.py, facecam.py | Pending | One/two speakers and cut transitions |
 | P16 | Ad segment skipping and relay | studio/adskip.py | Pending | HLS ad discontinuity/range fixtures |

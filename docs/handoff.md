@@ -1,21 +1,39 @@
-# Group 0 handoff
+# Group 1 partial handoff
 
-- Branch remains `pc`; main was not changed. User's AGENTS.md edit remains uncommitted.
-- Installed official project-only Vercel React best practices skill, separate commit a7fe648.
-- 5960354 adds staged native imports, metadata previews, capability media and batch validation.
-- 1003660 connects persistent drafts to composer and import dialog with removable attachments.
-- 660fdbf adds worker cancellation acknowledgement, guarded retry/delete and restart reconciliation.
-- 4b7746c prevents editing or selecting files while an import is being submitted.
-- React draft hook has no useEffect. Complete URL previews start in input handlers; other links validate on submit.
-- Tests: 82 backend tests passed before adding one passing cancellation-recovery test; 11 UI tests passed.
-- Typecheck passed. Stable packaged build passed (missing optional icon source warning).
-- Packaged UI verification attempted twice with direct launcher, once with LaunchServices; bridge timed out.
-- No new PNG: do not treat earlier screenshots as evidence for these changes.
-- Probe: /private/tmp/cutsy-group0-check.ts; logs: /private/tmp/cutsy-ui-review/group0/.
-- Existing native Cutsy process was left alone; test launchers were stopped.
-- Group 0 still needs packaged attachment/cancellation visual and process verification.
-- Existing composer/dialog CSS remains; full Tailwind migration is outstanding.
-- Group 1 not started. Inspected only render layout implementation and editor entry.
-- Group 1 gaps: styles screen, faithful editor, facecam detection, shot-aware podcast split, quality and ad skip.
-- Current podcast is only static half-frame stacking; gameplay only crops. Do not claim parity.
-- Posting remains deferred. No real accounts, AI credentials, push, publish or user data deletion.
+- Work stays on `pc`; main untouched. User's AGENTS.md edit remains uncommitted.
+- 066805d fixes isolated packaged checks, cancelled-job Retry and worker pause handling.
+- d32b5c0 adds basic persisted Styles CRUD and migrates editor layout/lifecycle.
+- Correction to group 0: its launchers were NOT stopped. PIDs 17421 (21:49:24)
+  and 29984 (21:56:15) were still running with the shared fixture markers.
+- Rechecked both start times and CUTSY_DATA / CUTSY_VERIFY_UI_DIRECTORY before
+  SIGTERM. Both exited; later environment scan found no matching old processes.
+- Group 0 did produce report.json and composer.png at 21:50. Its timeout was
+  not evidence of a broken app. Shared command directories made evidence ambiguous.
+- Reusable check: `bun scripts/packaged-check.ts scripts/packaged-attachments.js`.
+- Each invocation gets its own data/commands/report server, records app-written
+  PID and process identity, stops only matching marked processes and checks exit.
+- Fixture native picker is gated by temporary run markers and an exact fixture path.
+- Attachment test uses synthetic non-playable file; link metadata is not live verified.
+- Worker now respects paused setting before claiming work. Packaged lifecycle test
+  pauses processing and checks queued cancel -> acknowledged cancelled -> retry.
+- Retry was invisible for cancelled jobs without error; now shown, disabled at Stopping.
+- Home greeting follows reference: morning before 12, afternoon before 18, evening later.
+- App's four useEffect calls and editor's two migrated to ref cleanup/derived state.
+- Remaining useEffect calls: 3 (shortcuts 1, ClipCard/Thumbnail 2), down from 9.
+- CSS: 4,184 lines across src/mainview/*.css, down from 4,240 (56 editor lines removed).
+- App/shared legacy CSS migration remains incomplete; index.css preserved.
+- Styles: create/edit/delete existing schema, persistence and composer template selection.
+- Styles/editor are NOT 1:1 reference yet. No live style previews, sample source/default,
+  drag placement, full caption/heading controls, renderer template parity or timing UI.
+- Facecam detection, shot-aware split, quality filtering and ad skip remain missing.
+- Renderer still has basic ASS, static half-frame podcast and cropped gameplay.
+- Next: finish clip editor, Styles and renderer parity, then facecam, split, quality, ad skip.
+- Posting remains deferred. No accounts, keys, push, publish or paid API calls used.
+- Verification: 83 backend tests, 12 UI tests and typecheck passed; stable package built.
+- Packaged fixture check passed attachments, cancel/retry, evening greeting, style creation.
+- Evidence directory and final process list are recorded below after the final check.
+- Final evidence: /private/tmp/cutsy-ui-review/run-BqsqSU/report.json and screen.png.
+- Final run stopped marked native PIDs listed in report.json; survivors is empty.
+- Screenshot shows basic Styles list, not a faithful reference preview gallery.
+- Previous successful evidence: /private/tmp/cutsy-ui-review/run-knXtwL/.
+- Build warnings: optional icon source absent and existing large JS chunk.
