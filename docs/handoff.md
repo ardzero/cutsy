@@ -1,45 +1,59 @@
-# Backend B1
-
-- Work only on pc. Main untouched. User's AGENTS.md remains uncommitted.
-- UI is parked for Claude. Prior Styles work remains incomplete and unaccepted.
-- B1 adds offline native face detection, camera selection, shot-aware split plans,
-  render/caption hooks, opt-in static filtering, HLS ad relay and typed analysis RPC.
-- Core commits: 270fdac quality, a5a55ff ads, c3c3194 native detector,
-  d8cbe91 split, 6f6f25d camera borders, 010f87e analysis RPC,
-  ee4fc14 exact OpenCV pixels, f060de7 AI camera, 86d357d sampling/cache,
-  de5bacd packaged scenarios, 7cff376 quality action, db1bf50 relay HTTP test.
-- Naming cleanup: a9a49e8 renamed 14 paths and updated references.
-  No old-name settings/storage keys existed; no saved-key migration was needed.
-  Only license/source attribution and immutable speech download URLs retain it.
-- Detector: BSD-3-Clause libfacedetection, source/weights vendored under native/face.
-  Manifest pins its binary SHA-256. Rebuild script rejects unexpected bytes.
-  NASA public-domain portrait differs from reference boxes by at most 1.34px.
-- OpenCV.js 4.12.0-release.1 runs offline. Exact grayscale/Canny/area/patch fixtures.
-  Python fixture environment is external, OpenCV 4.12.0.88 and NumPy 2.2.6.
-- Camera AI uses mocked tests only. No real accounts, paid calls, posting or push.
-- Quality defaults off. Boolean skipStatic is exposed through saveSettings.
-- Typed videoAnalysis RPC and analyzeVideo action resolve source by stored job ID.
-- Relay uses ephemeral 127.0.0.1 port and random token, closed after each download.
-  Upstream redirects fail closed. Real Twitch service behavior remains unverified.
-- Standalone original helpers not retained, with reasons:
-  facecam._cv2: replaced by pinned native detection and OpenCV.js.
-  facecam._no_window: Windows subprocess flag is outside the macOS target.
-  facecam._faces Haar fallback: native detector is used; absent tools use borders.
-  split._finder: replaced by native detection, preserving thresholds and box shape.
-  adskip.url: replaced by a per-download capability URL, never a fixed shared URL.
-  adskip.prepare: explicit relay lifetime replaces command rewriting/fallback to ads.
-  adskip.ensure: owned per-download server replaces shared-port discovery and ping.
-  adskip._fetch: platform fetch with timeout replaces httpx; redirects disallowed.
-  adskip._Handler.do_GET: Bun fetch handler, same first-ad wait and playlist response.
-  adskip._Handler._send: Bun Response replaces HTTPServer writes.
-  adskip._Handler.log_message: no request logging is installed.
-- Other private helpers are combined into readFrames, camera-borders, camera-ai,
-  vision and existing Media methods rather than retained as Python-shaped APIs.
-- Verification scripts: generate-{quality,ad,split,face}-fixtures.py use REFERENCE_ROOT;
-  verify-layout-analysis.ts renders local fixtures; packaged-layouts.json exercises
-  packaged camera/split renders and static rejection with CUTSY_LAYOUT_FIXTURES=1.
-- Verification: typecheck, 154 backend tests, 12 UI tests and stable package pass.
-- Packaged camera/split renders and static rejection pass; no owned survivors.
-- Frames are soft from the 640x360 sample; gray speaker margins match the fixture.
-- Full results and resolved failures: docs/b1-verification.md.
-- Next group is B2 jobs/media/transcribe. B3-B5 follow; posting remains deferred.
+# Backend B2 checkpoint, incomplete
+- Branch pc; main and pc-b4 untouched. UI remains parked. B1 evidence: b1-verification.md.
+- Commits: 63af759 typed jobs, 2f945e8 queue/speech, d29c7d1 routes/media, a19e09d sources.
+- Typed jobs RPC: autosave/draft, postText, duplicate, render/trim, spoken, sources,
+  queue, restyle and opt-in worker housekeeping. See b2-verification.md for limits.
+- Typecheck, 157 backend tests, 12 UI tests, 6 external tests, build/package pass.
+- External tests/generator: /private/tmp/cutsy-b2.test.ts, /private/tmp/cutsy-b2-fixtures.py.
+- No existing expectations edited. Corrected caption overwrite, generator mutation,
+  and request narrowing failures. No new UI/package behavior check or PNGs.
+- B2 still needs the following functions/behaviors before claiming full parity:
+- jobs._FairQueue._room: adaptive concurrency/load admission not ported; one heavy worker.
+- jobs._FairQueue.get: dedicated quick worker not ported; priority applies at next claim.
+- jobs._FairQueue.put: per-user fairness omitted for single-user local mode.
+- jobs._FairQueue.done: no running semaphore; durable job state owns lifecycle.
+- jobs._FairQueue.ahead: multi-user rotation omitted; typed FIFO positions supplied.
+- jobs.queue_epoch: no epoch invalidation API; snapshots and polling remain.
+- jobs.public: reference projection not ported; existing snapshot still exposes internal fields.
+- jobs._put_in_place: JSON retry writer replaced by SQLite WAL transactions.
+- jobs._remap: legacy JSON/moved-workspace path remapping not ported; no JSON import.
+- jobs._load_file: legacy JSON migrations not ported; Store.recover handles current DB.
+- jobs.load_user: multi-user JSON loading outside local SQLite scope.
+- jobs.load_all: multi-user directory loading outside local SQLite scope.
+- jobs.submit: arbitrary function queue omitted; durable render/cleanup jobs replace it.
+- jobs.submit_live: deferred to B3 live worker isolation.
+- jobs._live_worker: deferred to B3.
+- jobs.cancel: unfinished clips are not dropped like reference; existing cancelled state retained.
+- jobs.create: creator/campaign inheritance incomplete; templates/imports exist, B5 supplies rules.
+- jobs.delete: DB deletion exists; owned directory cleanup remains incomplete.
+- jobs.shows: AI gating does not fully account for hidden caption/heading look sections.
+- jobs._speech: detected-language model selection not fully applied to clip listening.
+- jobs._cam_box: creator cam cache persistence deferred to B5; B1 detector works.
+- jobs.sources_of: returns whole-source job IDs only; live buffers/per-clip source list absent.
+- jobs.render_one: remake caption correction/translation caches and emoji quota incomplete.
+- jobs._wait_for_clips: parallel ETA and per-clip timeout not ported; bounded sequential runs.
+- jobs.slim: implemented with exact re-encoding; lossless copy/audio correlation not retained.
+- jobs.shrink_stretches: three-day 1080p downscale not implemented.
+- jobs.housekeep: live buffer cleanup deferred to B3; source cleanup implemented.
+- jobs._housekeeping_loop: periodic scheduling absent; explicit typed worker request only.
+- jobs._fetch_piece: 0/20/60 retry schedule not implemented; downloader retries exist.
+- jobs._fetch_piece_once: initial URL pipeline still downloads whole source; remake sections work.
+- jobs._run_job: no progressive transcript/pick/render overlap, audio-first or whole-download fallback.
+- jobs._worker: dedicated quick/live lanes absent; durable worker runs sequentially.
+- jobs._pick_up_after_restart: SQLite recovery substitutes JSON queue reconstruction.
+- jobs.start: SQLite worker substitutes thread pools; no adaptive or live pool startup.
+- media._biggest: completed filename selection differs; section output extension needs service fixtures.
+- media._oembed: fast fallback preview not ported; existing metadata probe used.
+- media.preview: deep/fast fallback ladder incomplete; import preview uses metadata.
+- media.save_thumb: local thumbnail works; remote artwork fallback not implemented.
+- media.find_offset: FFT correlation absent; exact section encoding supplies deterministic clock.
+- media.load_audio: full-file array loading intentionally replaced by streamed PCM/short clips.
+- transcribe._pool: native per-chunk process isolation replaces Python pools.
+- transcribe.unload: native process exit releases models; no resident pool to unload.
+- transcribe.model_ready: Tools status/path substitutes separate model-readiness API.
+- transcribe._model_files: pinned artifact layout substitutes recursive model discovery.
+- transcribe._sherpa/_load_sherpa/_new: native CLI replaces Python library/GPU loaders.
+- transcribe._take/_take_now/_give_back/_recognizer: pool leasing omitted for isolated CLI.
+- transcribe.decode_pieces: native one-chunk CLI replaces batched recognizer streams.
+- transcribe._remote_ok/_decode_remote: remote ASR explicitly out of scope.
+- Next: finish B2 gaps above before treating B2 complete; B3/B5 remain, B4 separately owned.
