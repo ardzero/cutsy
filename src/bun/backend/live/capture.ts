@@ -10,6 +10,7 @@ export interface ProcessIdentity {
 export interface CaptureDriver {
 	spawn(command: string[], cwd: string, marker: string): Promise<ProcessIdentity>;
 	inspect(pid: number): Promise<ProcessIdentity | null>;
+	find?(marker: string): Promise<ProcessIdentity[]>;
 	signal(pid: number, signal: "SIGTERM" | "SIGKILL"): void;
 	wait(milliseconds: number): Promise<void>;
 }
@@ -104,6 +105,21 @@ export const nativeCaptureDriver: CaptureDriver = {
 			.trim()
 			.match(/^(.{24})\s+.*(?:^|\s)CUTSY_CAPTURE_MARKER=([a-f0-9-]{36})(?:\s|$)/);
 		return match ? { pid, started: match[1]!, marker: match[2]! } : null;
+	},
+	async find(marker) {
+		if (!/^[a-f0-9-]{36}$/.test(marker)) throw Error("Invalid capture marker");
+		const child = Bun.spawn(["/bin/ps", "-axo", "pid="], {
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const output = await new Response(child.stdout).text();
+		if ((await child.exited) !== 0) throw Error("Cannot enumerate recorder processes");
+		const identities: ProcessIdentity[] = [];
+		for (const value of output.trim().split(/\s+/)) {
+			const identity = await this.inspect(Number(value));
+			if (identity?.marker === marker) identities.push(identity);
+		}
+		return identities;
 	},
 	signal: (pid, signal) => {
 		try {

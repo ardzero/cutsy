@@ -122,3 +122,81 @@ test("low disk stops only the owned recorder before scanning final pieces", asyn
 		rmSync(directory, { recursive: true, force: true });
 	}
 });
+
+test("spawn intent reclaims exactly one marked orphan and persists its identity", async () => {
+	const { LiveRecorder } = await import("../src/bun/backend/live/recorder");
+	const directory = mkdtempSync(join(tmpdir(), "cutsy-orphan-reconcile-"));
+	const marker = crypto.randomUUID();
+	const identity = { pid: 456, started: "original", marker };
+	try {
+		writeFileSync(
+			join(directory, "capture.json"),
+			JSON.stringify({ marker, state: "starting" }),
+		);
+		writeFileSync(join(directory, "p01_00000.ts"), "writer still owns this");
+		const driver: CaptureDriver = {
+			spawn: async () => {
+				throw Error("unexpected spawn");
+			},
+			inspect: async () => identity,
+			find: async (requested) => (requested === marker ? [identity] : []),
+			signal: () => {
+				throw Error("unexpected signal");
+			},
+			wait: async () => {},
+		};
+		expect(await new LiveRecorder(directory, driver, async () => 6).recover()).toBe(true);
+		expect(existsSync(join(directory, "p01_00000.ts"))).toBe(true);
+		expect(
+			await new LiveRecorder(
+				directory,
+				{ ...driver, find: undefined },
+				async () => 6,
+			).recover(),
+		).toBe(true);
+		writeFileSync(
+			join(directory, "capture.json"),
+			JSON.stringify({ marker, state: "starting" }),
+		);
+		await expect(
+			new LiveRecorder(
+				directory,
+				{ ...driver, find: async () => [identity, { ...identity, pid: 789 }] },
+				async () => 6,
+			).recover(),
+		).rejects.toThrow("Ambiguous");
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
+
+test("audio follows whole samples across files and restart, trims only saved closed audio", async () => {
+	const { LiveAudio } = await import("../src/bun/backend/live/audio");
+	const directory = mkdtempSync(join(tmpdir(), "cutsy-audio-"));
+	try {
+		const first = join(directory, "p01_a00000.pcm");
+		writeFileSync(first, Buffer.from([1, 2, 3]));
+		const audio = new LiveAudio(directory);
+		const chunks: number[][] = [];
+		const consume = async (pcm: Buffer) => {
+			chunks.push([...pcm]);
+		};
+		expect(await audio.follow(consume)).toBe(2);
+		writeFileSync(first, Buffer.from([1, 2, 3, 4]));
+		writeFileSync(join(directory, "p01_a00001.pcm"), Buffer.from([5, 6]));
+		const recovered = new LiveAudio(directory);
+		expect(await recovered.follow(consume)).toBe(4);
+		expect(chunks).toEqual([
+			[1, 2],
+			[3, 4],
+			[5, 6],
+		]);
+		recovered.trim(1);
+		expect(existsSync(first)).toBe(true);
+		recovered.trim(2);
+		expect(existsSync(first)).toBe(false);
+		expect(await new LiveAudio(directory).follow(consume)).toBe(0);
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});

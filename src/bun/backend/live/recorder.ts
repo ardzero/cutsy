@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { z } from "zod";
-import { OwnedCapture, readJson, type CaptureDriver } from "./capture";
+import { OwnedCapture, atomicJson, readJson, type CaptureDriver } from "./capture";
 import { RollingBuffer, belowDiskReserve } from "./buffer";
 
 const identitySchema = z.object({
@@ -24,7 +24,23 @@ export class LiveRecorder {
 	}
 	async recover() {
 		const raw = readJson(join(this.directory, "capture.json"));
-		const saved = identitySchema.safeParse(raw);
+		let saved = identitySchema.safeParse(raw);
+		const intent = z
+			.object({ marker: z.string().uuid(), state: z.literal("starting") })
+			.safeParse(raw);
+		if (intent.success && this.driver.find) {
+			const matches = await this.driver.find(intent.data.marker);
+			if (matches.length > 1) throw Error("Ambiguous recorder ownership; preserve files");
+			if (matches.length === 1) {
+				const record = { ...matches[0], state: "recording" };
+				saved = identitySchema.safeParse(record);
+				if (saved.success) atomicJson(join(this.directory, "capture.json"), record);
+			} else {
+				await this.buffer.scan(this.duration);
+				this.buffer.removePartials(true);
+				return false;
+			}
+		}
 		if (raw !== null && !saved.success)
 			throw Error(
 				"Recorder ownership is incomplete; preserve its files for reconciliation",

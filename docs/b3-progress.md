@@ -23,7 +23,7 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - live._Quiet.info: not ported.
 - live._Quiet.warning: not ported.
 - live._Quiet.error: not ported.
-- live.resolve: not ported.
+- live.resolve: resolveLive and liveMetadata, Python differential fixtures; injected bounded yt-dlp runner.
 - live.active: not ported.
 - live.active_mine: not ported.
 - live.active_for: not ported.
@@ -39,9 +39,9 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - live.Session.stop: not ported.
 - live.Session._piece_len: SegmentClock.place, fixture tested only; native duration callback not connected.
 - live.Session._trouble: not ported.
-- live.Session._read_audio: not ported.
+- live.Session._read_audio: LiveAudio.follow, whole-sample reads and durable offsets; session consumer not connected.
 - live.Session._follow: not ported.
-- live.Session._trim_audio: not ported.
+- live.Session._trim_audio: LiveAudio.trim, saved-sample gated deletion, restart tested; session not connected.
 - live.Session._ingest: not ported.
 - live.Session._ingest_loop: not ported.
 - live.Session._scan_segments: not ported.
@@ -131,3 +131,10 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - Typecheck, 237 backend tests and 12 UI tests pass. Logs: /tmp/cutsy-b3-capture-{tests,ui}.log.
 - Step 1 remains incomplete: yt-dlp ownership/resolution, automatic orphan reconciliation for the spawn/persist window, audio retention and packaged capture verification remain.
 - Steps 2 through 6 remain outstanding. No worker/RPC connection or packaged HLS run has been added.
+
+## Capture recovery continuation
+
+- Native process enumeration reconciles exactly one UUID-marked orphan in the spawn/persist window. Ambiguous ownership fails closed.
+- Incremental PCM follower retains odd bytes until paired, resumes durable offsets and deletes only saved closed audio.
+- Resolver uses owned, cancellable, bounded yt-dlp runner and reference-generated metadata fixtures.
+- Focused tests: 9 pass. Session, worker, RPC, chat, signals, watch and packaged HLS remain outstanding.
