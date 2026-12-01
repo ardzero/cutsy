@@ -1,0 +1,26 @@
+Cutsy
+Copyright (C) 2026 Ard Astroid / Farhan Ashhab Nur
+https://github.com/ardzero/cutsy
+
+Cutsy is licensed GPL-3.0-only. See LICENSE.
+
+Behavior port and adaptations from reference:
+Copyright (c) 2026 reference contributors, MIT license.
+the reference app
+Frozen reference: 9bfd8818ed2399b580c5a0d499a5288d94afe7b9
+
+Styling and native window effects adapted from Glassrune:
+Copyright (C) 2026 ardzero, GNU GPL v3.
+https://github.com/ardzero/glassrune
+
+Glassrune is a modified port of Writer Computer, created by joelbqz:
+https://github.com/joelbqz/writer-computer
+Writer Computer is licensed under GNU GPL v3.
+
+Changes on 2026-12-01: TypeScript/Bun desktop implementation of reference's
+single-user workflows; new video-first React/ui-sdk interface; adaptation of
+Glassrune visual tokens and native chrome for video workflows; OS Keychain
+secrets, durable SQLite jobs and isolated native workers.
+
+Third-party fonts, models, binaries and assets retain their own licenses.
+See THIRD_PARTY_NOTICES.md and the corresponding artifact manifests.
