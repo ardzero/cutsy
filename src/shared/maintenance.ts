@@ -7,6 +7,7 @@ export const maintenanceSchema = z.discriminatedUnion("type", [
 	}),
 	z.object({ type: z.literal("readNotices") }),
 	z.object({ type: z.literal("storage") }),
+	z.object({ type: z.literal("storageCleanup") }),
 	z.object({ type: z.literal("storageChoose"), move: z.boolean().default(true) }),
 	z.object({ type: z.literal("storageCancel") }),
 	z.object({ type: z.literal("storageOpen") }),
@@ -39,4 +40,5 @@ export type MaintenanceResult =
 	  }
 	| { path: string; move: boolean }
 	| { problems: string[] }
+	| { removed: number; bytes: number }
 	| null;

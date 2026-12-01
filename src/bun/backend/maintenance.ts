@@ -8,7 +8,7 @@ import type { Store } from "./store";
 import type { NativeServices } from "./service";
 import { UsageLedger } from "./usage";
 import { Notices } from "./notices";
-import { Storage } from "./storage";
+import { Storage, cleanupStorage } from "./storage";
 import { Updates, currentVersion } from "./updates";
 import { Alerts } from "./alerts";
 
@@ -26,7 +26,7 @@ export class Maintenance {
 		this.notices = new Notices(store);
 		this.storage = new Storage(
 			store.root,
-			join(dirname(store.root), "cutsy-storage.json"),
+			process.env.CUTSY_STORAGE_FILE ?? join(dirname(store.root), "cutsy-storage.json"),
 			Boolean(process.env.CUTSY_DATA),
 		);
 		this.updates = new Updates(
@@ -63,6 +63,8 @@ export class Maintenance {
 			case "readNotices":
 				this.notices.readAll();
 				return null;
+			case "storageCleanup":
+				return cleanupStorage(this.store);
 			case "storage":
 				return this.storage.info();
 			case "storageOpen":

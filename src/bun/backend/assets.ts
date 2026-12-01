@@ -1,3 +1,4 @@
+import { leaseMedia } from "./storage";
 import { existsSync, statSync } from "node:fs";
 import { Store } from "./store";
 export function rangeResponse(path: string, request: Request): Response {
@@ -91,6 +92,7 @@ export function startAssetServer(
 						? `${store.root}/jobs/${job.id}/thumbnail.jpg`
 						: undefined);
 			if (typeof path !== "string") return new Response("Not found", { status: 404 });
+			leaseMedia(store, path);
 			return rangeResponse(path, request);
 		},
 	});

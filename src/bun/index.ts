@@ -1,3 +1,4 @@
+import { startStorage } from "./backend/storage-migration";
 import Electrobun, {
 	ApplicationMenu,
 	BrowserView,
@@ -5,7 +6,7 @@ import Electrobun, {
 	PATHS,
 	Utils,
 } from "electrobun/main";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { mkdirSync, existsSync, copyFileSync } from "node:fs";
 import type { AppRPC } from "../shared/rpc";
@@ -18,9 +19,10 @@ import { startVerificationBridge } from "./verification";
 import { applyVibrancy, setHasShadow, setContentMinSize } from "./window-effects";
 
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
-const root =
-	process.env.CUTSY_DATA ??
-	join(homedir(), "Library", "Application Support", "com.ardzero.cutsy");
+const defaultRoot = join(homedir(), "Library", "Application Support", "com.ardzero.cutsy");
+const choiceFile = join(dirname(defaultRoot), "cutsy-storage.json");
+process.env.CUTSY_STORAGE_FILE = choiceFile;
+const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
 mkdirSync(root, { recursive: true });
 const store = new Store(root);
 for await (const font of new Bun.Glob("*.ttf").scan(join(resources, "assets/fonts"))) {

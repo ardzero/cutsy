@@ -1,3 +1,6 @@
+import { atomicJSON, validateDestination } from "./storage-migration";
+import type { Store } from "./store";
+import { rmSync, existsSync } from "node:fs";
 import {
 	lstatSync,
 	realpathSync,
@@ -5,7 +8,6 @@ import {
 	mkdirSync,
 	statfsSync,
 	writeFileSync,
-	renameSync,
 	readFileSync,
 	unlinkSync,
 } from "node:fs";
@@ -106,22 +108,120 @@ export class Storage {
 		writeFileSync(probe, "ok", { flag: "wx" });
 		unlinkSync(probe);
 		const s = statfsSync(target);
-		const need =
-			lstatSync(target).dev !== lstatSync(old).dev && move ? this.usedBytes() : 0;
+		const need = move ? this.usedBytes() : 0;
+		validateDestination(old, target, this.minFreeGB * 1e9, need);
+		if (move && readdirSync(target).length)
+			throw new Error("The destination must be empty before migration");
 		if (s.bavail * s.bsize < need + this.minFreeGB * 1e9)
 			throw new Error("There is not enough room in that folder.");
 		mkdirSync(dirname(this.choiceFile), { recursive: true });
-		const tmp = this.choiceFile + "." + crypto.randomUUID() + ".tmp";
-		writeFileSync(
-			tmp,
-			JSON.stringify({ path: target, ...(move ? { move_from: old } : {}) }),
-		);
-		renameSync(tmp, this.choiceFile);
+		atomicJSON(this.choiceFile, { path: target, ...(move ? { move_from: old } : {}) });
 		return { path: target, move };
 	}
 	cancelChange() {
 		if (this.pending()) {
-			writeFileSync(this.choiceFile, JSON.stringify({ path: realpathSync(this.root) }));
+			atomicJSON(this.choiceFile, { path: realpathSync(this.root) });
 		}
 	}
 }
+
+// Cleanup is conservative: any active job blocks deletion, and all retained clips,
+// posts, entities, path references and active media leases protect their assets.
+export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.now()) => {
+	const jobs = store.jobs();
+	if (jobs.some((j) => j.state === "running" || j.state === "queued"))
+		return { removed: 0, bytes: 0 };
+	const protectedPaths = new Set<string>();
+	const collect = (value: unknown) => {
+		if (typeof value === "string" && isAbsolute(value))
+			protectedPaths.add(resolve(value));
+		else if (Array.isArray(value)) value.forEach(collect);
+		else if (value && typeof value === "object") Object.values(value).forEach(collect);
+	};
+	const clips = store.clips(),
+		posts = store.posts();
+	const protectedJobs = new Set(
+		clips
+			.filter((c) => c.state !== "dropped" || posts.some((p) => p.clipId === c.id))
+			.map((c) => c.jobId),
+	);
+	for (const c of clips)
+		if (c.state !== "dropped" || posts.some((p) => p.clipId === c.id)) collect(c);
+	for (const p of posts) collect(p);
+	for (const kind of ["creator", "template", "campaign", "account"])
+		for (const entity of store.entities(kind)) collect(entity);
+	collect(store.settings());
+	for (const j of jobs)
+		if (protectedJobs.has(j.id)) {
+			collect(j);
+			protectedPaths.add(join(store.root, "jobs", j.id));
+		}
+	store.db.exec(
+		"CREATE TABLE IF NOT EXISTS media_leases(path TEXT PRIMARY KEY,expires INTEGER)",
+	);
+	for (const row of store.db
+		.query<{ path: string }, [number]>("SELECT path FROM media_leases WHERE expires>?")
+		.all(now))
+		protectedPaths.add(resolve(row.path));
+	const candidates: { path: string; time: number; bytes: number }[] = [];
+	for (const folder of ["tmp", "jobs", "clips"]) {
+		const base = join(store.root, folder);
+		if (!existsSync(base)) continue;
+		for (const name of readdirSync(base)) {
+			const path = join(base, name),
+				stat = lstatSync(path);
+			if (stat.isSymbolicLink() || now - stat.mtimeMs < 86400000) continue;
+			if (
+				[...protectedPaths].some(
+					(p) => p === path || p.startsWith(path + "/") || path.startsWith(p + "/"),
+				)
+			)
+				continue;
+			candidates.push({
+				path,
+				time: stat.mtimeMs,
+				bytes: stat.isDirectory() ? folderBytes(path) : stat.size,
+			});
+		}
+	}
+	let removed = 0,
+		bytes = 0;
+	for (const c of candidates.sort((a, b) => a.time - b.time)) {
+		const disk = statfsSync(store.root);
+		if (disk.bavail * disk.bsize >= targetFreeBytes) break;
+		store.db
+			.transaction(() => {
+				if (store.jobs().some((j) => j.state === "running" || j.state === "queued"))
+					return;
+				const leased = store.db
+					.query<{ path: string }, [number]>(
+						"SELECT path FROM media_leases WHERE expires>?",
+					)
+					.all(now);
+				if (
+					leased.some(
+						({ path }) =>
+							path === c.path ||
+							path.startsWith(c.path + "/") ||
+							c.path.startsWith(path + "/"),
+					)
+				)
+					return;
+				rmSync(c.path, { recursive: true, force: true });
+				removed++;
+				bytes += c.bytes;
+			})
+			.immediate();
+	}
+	return { removed, bytes };
+};
+export const leaseMedia = (store: Store, path: string, until = Date.now() + 3600000) => {
+	store.db.exec(
+		"CREATE TABLE IF NOT EXISTS media_leases(path TEXT PRIMARY KEY,expires INTEGER)",
+	);
+	store.db
+		.query(
+			"INSERT INTO media_leases VALUES(?,?) ON CONFLICT(path) DO UPDATE SET expires=max(expires,excluded.expires)",
+		)
+		.run(resolve(path), until);
+};
