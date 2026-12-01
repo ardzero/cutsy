@@ -119,3 +119,15 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - Build/package ran before the final policy-only tests; policies are not yet reachable.
 - No packaged HLS recording, segment-boundary clip, recorder kill/recovery or frame inspection has run.
 - No live services, real streams, UI changes, posting or push.
+
+## Capture foundation continuation
+
+- Added OwnedCapture with PID, kernel start time and per-run UUID metadata marker checks before each signal.
+- Native macOS ps inspection verified against a synthetic local ffmpeg process. Environment inspection was insufficient, so identity uses output metadata in argv.
+- Added atomic recording intent/identity files and a durable rolling-buffer checkpoint.
+- Only completed CSV lines finalize segments. Restart scanning is idempotent; clip leases pin boundary-spanning pieces against retention.
+- Added LiveRecorder stop/recover/tick orchestration and low-disk stopping. Incomplete spawn ownership preserves files and refuses automatic cleanup.
+- Five focused capture tests cover PID reuse, escalation, restart, partial pieces, leases, malformed lists and low-disk stop.
+- Typecheck, 237 backend tests and 12 UI tests pass. Logs: /tmp/cutsy-b3-capture-{tests,ui}.log.
+- Step 1 remains incomplete: yt-dlp ownership/resolution, automatic orphan reconciliation for the spawn/persist window, audio retention and packaged capture verification remain.
+- Steps 2 through 6 remain outstanding. No worker/RPC connection or packaged HLS run has been added.

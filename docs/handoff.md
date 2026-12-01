@@ -25,3 +25,7 @@
 - Existing missing-icon and unset-release-URL package warnings remain.
 - No UI, posting, push, real stream, paid calls or real accounts used.
 - Never move main or touch pc-b4/worktree: B5 is independently in progress there.
+- Capture foundation now adds identity-checked OwnedCapture, LiveRecorder and durable RollingBuffer.
+- Native metadata marker identity verified locally; five capture tests pass (237 backend, 12 UI, typecheck).
+- Step 1 still needs yt-dlp ownership, incomplete-spawn orphan reconciliation and audio retention.
+- Latest detail: docs/b3-progress.md, capture foundation continuation. Remaining B3 steps unchanged.
