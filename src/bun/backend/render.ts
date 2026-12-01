@@ -56,7 +56,10 @@ export const layoutFilter = (layout: string): string => {
 	return videoFilter(geo.layout, geo.fg).replace("[v0];", "[layout]");
 };
 export class Renderer {
-	constructor(readonly tools: Tools) {}
+	constructor(
+		readonly tools: Tools,
+		readonly runner: typeof run = run,
+	) {}
 	async render(
 		source: string,
 		clip: Clip,
@@ -69,12 +72,24 @@ export class Renderer {
 			logo?: Logo;
 		} = {},
 	): Promise<string> {
+		signal.throwIfAborted();
+		if (
+			!Number.isFinite(clip.start) ||
+			!Number.isFinite(clip.end) ||
+			clip.start < 0 ||
+			clip.end <= clip.start
+		)
+			throw new Error("Invalid clip range");
 		const ass = join(folder, `${clip.id}-${clip.revision}.ass`);
 		const fonts = join(this.tools.store.root, "fonts");
 		const look = cleanLook(
 			clip.style.look || legacyLook(clip.style.preset, clip.style.layout),
 		);
-		const sourceInfo = await new Media(this.tools).probe(source, signal, false);
+		const sourceInfo = await new Media(this.tools, this.runner).probe(
+			source,
+			signal,
+			false,
+		);
 		const gs = look.game_src;
 		const sx = gs?.x ? even(sourceInfo.width * gs.x) : 0,
 			sy = gs?.y ? even(sourceInfo.height * gs.y) : 0;
@@ -150,6 +165,8 @@ export class Renderer {
 		);
 		const output = join(folder, `${clip.id}-${clip.revision}.mp4`);
 		const temporary = output + ".partial.mp4";
+		const cover = output.replace(/\.mp4$/, ".jpg");
+		const temporaryCover = cover + ".partial.jpg";
 		const more: string[] = [];
 		let inputIndex = 1;
 		const frame: { mask?: number; border?: number } = {};
@@ -238,7 +255,7 @@ export class Renderer {
 		};
 		try {
 			try {
-				await run(
+				await this.runner(
 					[
 						...common,
 						"-c:v",
@@ -254,15 +271,14 @@ export class Renderer {
 			} catch (error) {
 				signal.throwIfAborted();
 				rmSync(temporary, { force: true });
-				await run(
+				await this.runner(
 					[...common, "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", temporary],
 					{ signal, onLine: progress, timeout: 600000 },
 				);
 			}
 			signal.throwIfAborted();
 			if (!existsSync(temporary)) throw new Error("Renderer produced no clip");
-			renameSync(temporary, output);
-			await run(
+			await this.runner(
 				[
 					this.tools.path("ffmpeg"),
 					"-y",
@@ -271,17 +287,22 @@ export class Renderer {
 					"-ss",
 					Math.min(1.2, (clip.end - clip.start) / 2).toFixed(2),
 					"-i",
-					output,
+					temporary,
 					"-frames:v",
 					"1",
 					"-q:v",
 					"3",
-					output.replace(/\.mp4$/, ".jpg"),
+					temporaryCover,
 				],
 				{ signal, timeout: 60000 },
 			);
+			signal.throwIfAborted();
+			if (!existsSync(temporaryCover)) throw new Error("Renderer produced no cover");
+			renameSync(temporaryCover, cover);
+			renameSync(temporary, output);
 			return output;
 		} finally {
+			rmSync(temporaryCover, { force: true });
 			rmSync(temporary, { force: true });
 		}
 	}

@@ -28,3 +28,9 @@
 - Fixed cancellation swallowed when frame analysis returned empty audio. Checks run before/after analysis and before returning.
 - Verified Arabic selection and unknown-language English fallback with audible input and missing-model tests. Chunk/token offsets already have exact speech-reference fixtures.
 - Unchecked: native recognizer outputs across multiple real audio pieces; remote ASR remains excluded.
+
+## Render findings
+- Fixed final MP4 publication before cover creation. Both outputs are prepared first, cancellation checked, then promoted. Failed/cancelled cover generation removes temporary MP4 and cover, leaving no final MP4.
+- Invalid/nonfinite/empty clip ranges fail before probing or writing captions.
+- Mocked subprocess regression covers 0.1-second odd-sized video without audio, hardware failure followed by software success, cover failure and cancellation.
+- Unchecked: native FFmpeg rendering of these inputs; HDR tone mapping is not implemented or verified; display rotation now affects geometry through media probe. Two-file promotion is not a filesystem transaction.
