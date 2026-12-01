@@ -1,0 +1,175 @@
+import { z } from "zod";
+import { join } from "node:path";
+import { run } from "./process";
+import { obj } from "./ai";
+import type { Tools } from "./tools";
+
+export function validateSourceUrl(value: string): string {
+	const url = new URL(value);
+	const host = url.hostname.toLowerCase();
+	const allowed = ["youtube.com", "youtu.be", "twitch.tv", "kick.com"];
+	if (
+		url.protocol !== "https:" ||
+		url.username ||
+		url.password ||
+		url.port ||
+		!allowed.some((domain) => host === domain || host.endsWith(`.${domain}`))
+	) {
+		throw new Error("Use a YouTube, Twitch or Kick HTTPS link");
+	}
+	return url.toString();
+}
+export const probeSchema = z.object({
+	streams: z.array(
+		z.object({
+			codec_type: z.string().optional(),
+			width: z.number().optional(),
+			height: z.number().optional(),
+		}),
+	),
+	format: z.object({ duration: z.coerce.number().positive() }),
+});
+export class Media {
+	constructor(readonly tools: Tools) {}
+	async probe(path: string, signal?: AbortSignal) {
+		const { stdout } = await run(
+			[
+				this.tools.path("ffprobe"),
+				"-v",
+				"error",
+				"-show_format",
+				"-show_streams",
+				"-of",
+				"json",
+				path,
+			],
+			{ signal, timeout: 60000 },
+		);
+		const result = probeSchema.parse(JSON.parse(stdout));
+		const video = result.streams.find((stream) => stream.codec_type === "video");
+		if (!video?.width || !video.height)
+			throw new Error("This file has no playable video stream");
+		return { duration: result.format.duration, width: video.width, height: video.height };
+	}
+	downloaderArgs(): string[] {
+		return [
+			this.tools.path("yt-dlp"),
+			"--ignore-config",
+			"--no-playlist",
+			"--js-runtimes",
+			`deno:${this.tools.path("deno")}`,
+			"--ffmpeg-location",
+			this.tools.path("ffmpeg"),
+			"--socket-timeout",
+			"20",
+			"--retries",
+			"3",
+		];
+	}
+	async metadata(url: string, signal?: AbortSignal) {
+		const { stdout } = await run(
+			[
+				...this.downloaderArgs(),
+				"--skip-download",
+				"--dump-single-json",
+				validateSourceUrl(url),
+			],
+			{ signal, timeout: 120000 },
+		);
+		const data = obj(JSON.parse(stdout));
+		return {
+			title: String(data.title ?? "Imported video").slice(0, 200),
+			uploader: String(data.uploader ?? "").slice(0, 200),
+			duration: Number(data.duration ?? 0),
+			live: Boolean(data.is_live),
+			url: String(data.url ?? ""),
+			thumbnail: String(data.thumbnail ?? ""),
+		};
+	}
+	async download(
+		url: string,
+		folder: string,
+		signal: AbortSignal,
+		onProgress: (percent: number) => void,
+	): Promise<string> {
+		await run(
+			[
+				...this.downloaderArgs(),
+				"--newline",
+				"--progress-template",
+				"download:%(progress._percent_str)s",
+				"--merge-output-format",
+				"mp4",
+				"-f",
+				"bv*[height<=1080]+ba/b[height<=1080]",
+				"-o",
+				join(folder, "source.%(ext)s"),
+				validateSourceUrl(url),
+			],
+			{
+				signal,
+				log: join(folder, "download.log"),
+				onLine(line) {
+					const match = line.match(/download:\s*([\d.]+)%/);
+					if (match) onProgress(Number(match[1]));
+				},
+			},
+		);
+		const { readdirSync } = await import("node:fs");
+		const file = readdirSync(folder).find((file) =>
+			/^source\.(mp4|mkv|webm|mov)$/.test(file),
+		);
+		if (!file) throw new Error("The download completed without a video file");
+		return join(folder, file);
+	}
+	async audio(
+		source: string,
+		destination: string,
+		signal: AbortSignal,
+		start?: number,
+		duration?: number,
+	): Promise<void> {
+		await run(
+			[
+				this.tools.path("ffmpeg"),
+				"-hide_banner",
+				"-y",
+				...(start !== undefined ? ["-ss", String(start)] : []),
+				"-i",
+				source,
+				...(duration !== undefined ? ["-t", String(duration)] : []),
+				"-vn",
+				"-ar",
+				"16000",
+				"-ac",
+				"1",
+				"-c:a",
+				"pcm_s16le",
+				destination,
+			],
+			{ signal },
+		);
+	}
+	async thumbnail(
+		source: string,
+		destination: string,
+		signal: AbortSignal,
+	): Promise<void> {
+		await run(
+			[
+				this.tools.path("ffmpeg"),
+				"-y",
+				"-ss",
+				"1",
+				"-i",
+				source,
+				"-frames:v",
+				"1",
+				"-vf",
+				"scale=640:-2",
+				destination,
+			],
+			{ signal, timeout: 60000 },
+		);
+	}
+}
