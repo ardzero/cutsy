@@ -1,3 +1,5 @@
+import { Profiles } from "./profiles";
+import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
 import { Maintenance } from "./maintenance";
 import { basename, join } from "node:path";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
@@ -27,6 +29,13 @@ export interface NativeServices {
 	openPath(path: string): void;
 }
 export class AppService {
+	readonly profiles = new Profiles();
+	async profile(raw: unknown): Promise<ProfileResult> {
+		const request = profileRequestSchema.parse(raw);
+		return request.action === "refresh"
+			? this.profiles.refresh(this.store, request.creatorId, request.force)
+			: this.profiles.handle(request);
+	}
 	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
 	readonly templates: Templates;
