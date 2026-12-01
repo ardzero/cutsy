@@ -7,6 +7,7 @@ export async function run(
 		cwd?: string;
 		timeout?: number;
 		log?: string;
+		outputLimit?: number;
 		onLine?: (line: string) => void;
 		onStdoutBytes?: (bytes: Uint8Array) => void;
 	} = {},
@@ -52,7 +53,7 @@ export async function run(
 			}
 			const text = decoder.decode(b, { stream: true });
 			if (fd !== undefined) writeSync(fd, text);
-			out = (out + text).slice(-2000000);
+			out = (out + text).slice(-(options.outputLimit ?? 2000000));
 			pending += text;
 			const lines = pending.split(/[\r\n]/);
 			pending = lines.pop() ?? "";

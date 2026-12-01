@@ -4,6 +4,15 @@ import { run } from "./process";
 import { readPCM16 } from "./brain/wav";
 import { PCMLevels } from "./brain/levels";
 import { obj } from "./ai";
+import {
+	isYoutube,
+	selectSpokenTrack,
+	selectEnglishTrack,
+	captionWords,
+	captionURL,
+	boundedJSON,
+} from "./media/captions";
+import type { Word } from "../../shared/model";
 import type { Tools } from "./tools";
 
 export function validateSourceUrl(value: string): string {
@@ -88,6 +97,33 @@ export class Media {
 			thumbnail: String(data.thumbnail ?? ""),
 		};
 	}
+	async youtubeWords(
+		url: string,
+		signal: AbortSignal,
+		english = false,
+	): Promise<{ words: Word[]; language: string } | null> {
+		if (!isYoutube(url)) return null;
+		const { stdout } = await run(
+			[
+				...this.downloaderArgs(),
+				"--skip-download",
+				"--dump-single-json",
+				validateSourceUrl(url),
+			],
+			{ signal, timeout: 120000, outputLimit: 16000000 },
+		);
+		const metadata: unknown = JSON.parse(stdout);
+		const spoken = english ? null : selectSpokenTrack(metadata);
+		const track = english ? selectEnglishTrack(metadata) : spoken?.url;
+		if (!track) return null;
+		const response = await fetch(captionURL(track), {
+			signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
+			redirect: "error",
+		});
+		const words = captionWords(await boundedJSON(response));
+		return words.length ? { words, language: english ? "en" : spoken!.language } : null;
+	}
+
 	async download(
 		url: string,
 		folder: string,

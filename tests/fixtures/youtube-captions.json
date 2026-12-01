@@ -1,0 +1,186 @@
+{
+	"captions": [
+		{
+			"input": {
+				"events": [
+					{
+						"tStartMs": 0,
+						"dDurationMs": 2000,
+						"segs": [
+							{
+								"utf8": "Hello world [Music] __"
+							}
+						]
+					},
+					{
+						"tStartMs": 2500,
+						"dDurationMs": 2000,
+						"segs": [
+							{
+								"utf8": "Timed",
+								"tOffsetMs": 0
+							},
+							{
+								"utf8": "words.",
+								"tOffsetMs": 600
+							}
+						]
+					}
+				]
+			},
+			"output": [
+				{
+					"w": "Hello",
+					"s": 0.0,
+					"e": 0.5
+				},
+				{
+					"w": "world",
+					"s": 0.5,
+					"e": 1.1
+				},
+				{
+					"w": "Timed",
+					"s": 2.5,
+					"e": 3.1
+				},
+				{
+					"w": "words.",
+					"s": 3.1,
+					"e": 3.5
+				}
+			]
+		},
+		{
+			"input": {
+				"events": [
+					{
+						"tStartMs": 1000,
+						"dDurationMs": 1000,
+						"segs": [
+							{
+								"utf8": "[Applause]"
+							}
+						]
+					},
+					{
+						"tStartMs": 0,
+						"dDurationMs": 1500,
+						"segs": [
+							{
+								"utf8": "one two three"
+							}
+						]
+					}
+				]
+			},
+			"output": [
+				{
+					"w": "one",
+					"s": 0.0,
+					"e": 0.5
+				},
+				{
+					"w": "two",
+					"s": 0.5,
+					"e": 1.0
+				},
+				{
+					"w": "three",
+					"s": 1.0,
+					"e": 1.4
+				}
+			]
+		},
+		{
+			"input": {
+				"events": []
+			},
+			"output": []
+		}
+	],
+	"tracks": [
+		{
+			"metadata": {
+				"language": "ar",
+				"automatic_captions": {
+					"ar-orig": [
+						{
+							"ext": "json3",
+							"url": "https://www.youtube.com/api/timedtext?lang=ar"
+						}
+					],
+					"en": [
+						{
+							"ext": "json3",
+							"url": "https://www.youtube.com/api/timedtext?lang=en"
+						}
+					]
+				},
+				"subtitles": {
+					"en": [
+						{
+							"ext": "json3",
+							"url": "https://www.youtube.com/api/timedtext?lang=written-en"
+						}
+					]
+				}
+			},
+			"spoken": {
+				"url": "https://www.youtube.com/api/timedtext?lang=ar",
+				"language": "ar"
+			},
+			"english": "https://www.youtube.com/api/timedtext?lang=written-en"
+		},
+		{
+			"metadata": {
+				"language": "en-US",
+				"automatic_captions": {
+					"en-orig": [
+						{
+							"ext": "json3",
+							"url": "https://www.youtube.com/api/timedtext?lang=en"
+						}
+					],
+					"es": [
+						{
+							"ext": "json3",
+							"url": "https://www.youtube.com/api/timedtext?lang=es"
+						}
+					]
+				}
+			},
+			"spoken": {
+				"url": "https://www.youtube.com/api/timedtext?lang=en",
+				"language": "en"
+			},
+			"english": null
+		},
+		{
+			"metadata": {
+				"automatic_captions": {
+					"fr-orig": [
+						{
+							"ext": "json3",
+							"url": "https://www.youtube.com/api/timedtext?lang=fr"
+						}
+					]
+				}
+			},
+			"spoken": {
+				"url": "https://www.youtube.com/api/timedtext?lang=fr",
+				"language": "fr"
+			},
+			"english": null
+		},
+		{
+			"metadata": {
+				"language": "en",
+				"automatic_captions": {},
+				"subtitles": {}
+			},
+			"spoken": null,
+			"english": null
+		}
+	]
+}
