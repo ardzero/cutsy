@@ -300,3 +300,120 @@ button:disabled {
 	background: var(--line-2);
 	border-color: transparent;
 }
+.btn {
+	background: var(--muted);
+	color: var(--text);
+}
+.btn.primary {
+	background: var(--fg-base);
+	color: var(--bg-base);
+}
+.shot video {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.badge {
+	background: var(--panel);
+	color: var(--text);
+}
+.clip :is(.hook, .ttl2, .badge, .sub) {
+	font-size: 15px;
+}
+.clip-body .ttl2 {
+	-webkit-line-clamp: unset;
+	overflow: visible;
+	min-height: 0;
+}
+.dialog-panel[data-slot="dialog-content"] {
+	position: fixed;
+	inset: auto;
+	left: 50%;
+	top: calc(50% + 24px);
+	transform: translate(-50%, -50%);
+	translate: none;
+	margin: 0;
+	padding: 0;
+	width: min(640px, calc(100vw - 48px));
+	height: fit-content;
+	max-height: calc(100dvh - 96px);
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: 0;
+	overflow: hidden;
+}
+.dialog-header {
+	display: flex;
+	justify-content: space-between;
+	gap: 20px;
+	padding: 24px 24px 18px;
+}
+.dialog-body {
+	overflow-y: auto;
+	min-height: 0;
+	padding: 0 24px 24px;
+}
+.dialog-footer {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 10px;
+	padding: 16px 24px;
+	border-top: 1px solid var(--line);
+}
+.dialog-header [data-slot="dialog-title"] {
+	font-size: 23px;
+}
+.dialog-header [data-slot="dialog-description"] {
+	margin-top: 10px;
+	font-size: 15px;
+	color: var(--dim);
+}
+.workspace-shell .state-badge,
+.badge,
+.clip-duration {
+	padding: 2px 8px;
+	border-radius: 8px;
+}
+.dotn {
+	min-width: 18px;
+	height: 18px;
+	padding: 0 4px;
+	display: grid;
+	place-items: center;
+	font-size: 15px;
+}
+main#main {
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	background: var(--muted);
+}
+.composer .chip,
+.composer.compact .chip {
+	background: var(--muted);
+}
+.btn:not(.primary) {
+	color: var(--text);
+	background: var(--muted);
+}
+input:not([type="checkbox"]),
+textarea,
+[data-slot="select-trigger"] {
+	background: var(--input);
+	color: var(--text);
+	border-color: var(--line-2);
+}
+input::placeholder,
+textarea::placeholder {
+	color: var(--dim);
+	opacity: 1;
+}
+.shot {
+	background: #111;
+	color: #fff;
+}
+.topbar {
+	backdrop-filter: blur(32px);
+	background: color-mix(in srgb, var(--bg-base) 88%, transparent);
+}

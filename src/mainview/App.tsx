@@ -289,7 +289,11 @@ export function App() {
 							}}
 						>
 							<LibraryIcon name="bell" />
-							{data?.events.some((e) => !e.read) && <span className="dotn">●</span>}
+							{data?.events.some((e) => !e.read) && (
+								<span className="dotn">
+									{data.events.filter((event) => !event.read).length}
+								</span>
+							)}
 						</Button>
 					</div>
 				</div>

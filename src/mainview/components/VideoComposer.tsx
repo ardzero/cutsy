@@ -86,7 +86,7 @@ export function VideoComposer({
 							]}
 						/>
 					</div>
-					{data.templates.length > 0 && (
+					{
 						<div className="composer-pick">
 							<Choice
 								label="Style"
@@ -98,7 +98,7 @@ export function VideoComposer({
 								]}
 							/>
 						</div>
-					)}
+					}
 					<span className="grow" />
 					<CollapsibleTrigger
 						className="chip chip-ic"

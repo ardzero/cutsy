@@ -89,3 +89,39 @@ test("Escape closes import without clearing its typed link", async () => {
 		).value,
 	).toBe("https://youtu.be/fixture");
 });
+
+test("source grouped clip exposes preview, edit and download actions", async () => {
+	const { ClipCard } = await import("../../src/mainview/components/ClipCard");
+	const { pickSchema, styleSchema } = await import("../../src/shared/model");
+	const open = vi.fn();
+	render(
+		<ClipCard
+			clip={{
+				...pickSchema.parse({
+					start: 0,
+					end: 7,
+					score: 80,
+					title: "A full readable title",
+					hook: "Watch this",
+				}),
+				id: "clip",
+				jobId: "source",
+				words: [],
+				style: styleSchema.parse({}),
+				state: "succeeded",
+				error: null,
+				revision: 1,
+				renderedRevision: 1,
+				file: "/fixture.mp4",
+			}}
+			onOpen={open}
+		/>,
+	);
+	await userEvent.click(
+		screen.getByRole("button", { name: "Preview A full readable title" }),
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+	expect(open).toHaveBeenCalledTimes(2);
+	await userEvent.click(screen.getByRole("button", { name: "Download" }));
+	expect(mocks.action).toHaveBeenCalledWith({ type: "exportClip", id: "clip" });
+});

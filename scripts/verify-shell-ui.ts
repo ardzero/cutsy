@@ -1,3 +1,4 @@
+import { contrastProbe } from "./ui-contrast";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "../src/bun/backend/process";
@@ -78,6 +79,25 @@ try {
 	await capture("cutsy-home-reference-port");
 	await evaluate(click("All videos"));
 	await capture("cutsy-videos-reference-port");
+	for (const theme of ["dark", "light"]) {
+		await evaluate(
+			`document.documentElement.dataset.theme=${JSON.stringify(theme)};return true;`,
+		);
+		const contrast = (await evaluate(contrastProbe)) as {
+			label: string;
+			ratio: number;
+			disabled: boolean;
+		}[];
+		reports[theme + "Contrast"] = contrast;
+		if (contrast.some((item) => !item.disabled && item.ratio < 4.5))
+			throw new Error("Button contrast fails in " + theme);
+		await evaluate(
+			"document.activeElement?.blur();document.querySelector('main').scrollTop=0;return true;",
+		);
+		await capture("cutsy-videos-" + theme);
+	}
+	await evaluate("document.documentElement.dataset.theme='dark';return true;");
+
 	reports.collapse = await evaluate(
 		"document.querySelector('.sidebar-control').click();await new Promise(r=>setTimeout(r,300));return {collapsed:document.querySelector('.app').classList.contains('collapsed'),focus:document.activeElement?.getAttribute('aria-label')};",
 	);
@@ -109,6 +129,13 @@ try {
 			)
 		)
 			throw new Error("Dialog out of bounds at " + name);
+		if (
+			Math.abs(
+				(result.bounds[0]!.x + result.bounds[0]!.right) / 2 - result.viewport[0]! / 2,
+			) > 2
+		)
+			throw new Error("Dialog is not horizontally centered at " + name);
+
 		await capture("cutsy-import-" + name);
 	}
 } finally {

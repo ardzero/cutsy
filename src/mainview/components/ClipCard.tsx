@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, formatDuration } from "./controls";
+import { LibraryIcon } from "./LibraryIcon";
 import { Icon } from "./Icon";
 import { api } from "../lib/api";
 import type { Clip } from "../../shared/model";
@@ -34,8 +35,8 @@ export function ClipCard({ clip, onOpen }: { clip: Clip; onOpen: () => void }) {
 		if (clip.file) void api.mediaUrl(clip.id).then(setUrl);
 	}, [clip.id, clip.file]);
 	return (
-		<Button className="clip-card" onClick={onOpen}>
-			<div className="clip-poster">
+		<article className="clip">
+			<Button className="shot" aria-label={`Preview ${clip.title}`} onClick={onOpen}>
 				{url ? (
 					<video
 						src={`${url}#t=0.1`}
@@ -47,18 +48,33 @@ export function ClipCard({ clip, onOpen }: { clip: Clip; onOpen: () => void }) {
 				) : (
 					<Thumbnail jobId={clip.jobId} />
 				)}
-				<span className="play-symbol">
-					<Icon name="play" size={28} />
+				<span className="veil">
+					<span>
+						<LibraryIcon name="play" />
+					</span>
 				</span>
-				<span className="clip-duration">{formatDuration(clip.end - clip.start)}</span>
-			</div>
-			<div className="clip-meta">
-				<strong>{clip.title}</strong>
-				<div>
-					<span>{clip.state === "succeeded" ? "Ready to export" : clip.state}</span>
-					<span>{clip.score}/100</span>
+				<span className="badge l">{formatDuration(clip.end - clip.start)}</span>
+				<span className="badge r">{clip.score}</span>
+			</Button>
+			<div className="clip-body">
+				<p className="hook">{clip.hook}</p>
+				<p className="ttl2">{clip.title}</p>
+				<p className="sub">{clip.state === "succeeded" ? "Ready" : clip.state}</p>
+				<div className="clip-foot">
+					<Button className="btn sm" onClick={onOpen}>
+						<LibraryIcon name="sliders" />
+						Edit
+					</Button>
+					<Button
+						className="btn sm"
+						disabled={!clip.file}
+						onClick={() => void api.action({ type: "exportClip", id: clip.id })}
+					>
+						<LibraryIcon name="down" />
+						Download
+					</Button>
 				</div>
 			</div>
-		</Button>
+		</article>
 	);
 }
