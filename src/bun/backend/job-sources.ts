@@ -1,3 +1,5 @@
+import { youtubeRoutes } from "./media/routes";
+import { abortableWait } from "./pipeline/wait";
 import { neededHeight } from "./render-layout";
 import { legacyLook } from "../../shared/templates";
 import { existsSync, readdirSync, rmSync, statSync, realpathSync } from "node:fs";
@@ -14,8 +16,9 @@ export class JobSources {
 	constructor(
 		readonly store: Store,
 		readonly tools: Tools,
+		media?: Media,
 	) {
-		this.media = new Media(tools);
+		this.media = media ?? new Media(tools);
 	}
 	private owned(job: Job, path: string) {
 		if (!existsSync(path)) return false;
@@ -69,6 +72,24 @@ export class JobSources {
 		this.store.saveClip(clip);
 		return { source, offset: start };
 	}
+	async fetch(job: Job, clip: Clip, signal: AbortSignal) {
+		let failure: unknown;
+		for (const wait of [0, 20000, 60000]) {
+			if (wait) {
+				await abortableWait(wait, signal);
+				youtubeRoutes.reset();
+			}
+			signal.throwIfAborted();
+			try {
+				return await this.resolve(job, clip, signal);
+			} catch (error) {
+				signal.throwIfAborted();
+				failure = error;
+			}
+		}
+		throw failure;
+	}
+
 	async slim(job: Job, signal: AbortSignal): Promise<number> {
 		if (
 			process.env.CUTSY_TIDY !== "1" ||

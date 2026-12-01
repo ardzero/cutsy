@@ -17,6 +17,7 @@ type Progress = (
 ) => void;
 /** Transcript sources, caption borrowing and durable speech checkpoints. */
 export class TranscriptSource {
+	private english = new Map<string, Promise<Word[]>>();
 	constructor(
 		readonly store: Store,
 		readonly tools: Tools,
@@ -46,9 +47,14 @@ export class TranscriptSource {
 			try {
 				const borrowed = await this.media.youtubeWords(job.source, signal);
 				if (borrowed && covers(borrowed.words, range.start, range.end)) {
-					words = borrowed.words.filter(
-						(word) => range.start <= word.s && word.s < range.end,
-					);
+					words = [
+						...this.store
+							.get<Word[]>(`internal.transcript.${job.id}`, [])
+							.filter((word) => word.s < range.start),
+						...borrowed.words.filter(
+							(word) => range.start <= word.s && word.s < range.end,
+						),
+					];
 					this.store.set(`internal.transcript.${job.id}`, words);
 					await Bun.write(transcriptPath, JSON.stringify(words));
 					this.update(job, "Finding moments", 55, {
@@ -115,7 +121,15 @@ export class TranscriptSource {
 			english = z.array(wordSchema).parse(await Bun.file(path).json());
 		else {
 			try {
-				english = (await this.media.youtubeWords(job.source, signal, true))?.words ?? [];
+				let pending = this.english.get(job.id);
+				if (!pending) {
+					pending = this.media
+						.youtubeWords(job.source, signal, true)
+						.then((value) => value?.words ?? []);
+					this.english.set(job.id, pending);
+				}
+				english = await pending;
+				signal.throwIfAborted();
 			} catch (error) {
 				signal.throwIfAborted();
 				if (error instanceof Error && error.name === "AbortError") throw error;

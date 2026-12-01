@@ -27,6 +27,10 @@ export class YoutubeRoutes {
 				if (signal?.aborted) abort();
 			}),
 	) {}
+	reset() {
+		this.refused.clear();
+		this.pausedUntil = 0;
+	}
 	paused() {
 		return this.now() < this.pausedUntil;
 	}

@@ -1,3 +1,5 @@
+import { neededHeight } from "./render-layout";
+import { legacyLook } from "../../shared/templates";
 import { JobSources } from "./job-sources";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -172,7 +174,20 @@ export class Pipeline {
 		}
 	}
 
-	async execute(job: Job, signal: AbortSignal): Promise<void> {
+	async execute(job: Job, parentSignal: AbortSignal): Promise<void> {
+		const lifetime = new AbortController();
+		const signal = AbortSignal.any([parentSignal, lifetime.signal]);
+		try {
+			await this.run(job, signal, lifetime);
+		} finally {
+			lifetime.abort();
+		}
+	}
+	private async run(
+		job: Job,
+		signal: AbortSignal,
+		lifetime: AbortController,
+	): Promise<void> {
 		const folder = join(this.store.root, "jobs", job.id);
 		mkdirSync(folder, { recursive: true });
 		if (job.kind === "render") {
@@ -192,174 +207,258 @@ export class Pipeline {
 			this.store.patchJob(job.id, { state: "succeeded" });
 			return;
 		}
-		const source = await this.source(job, folder, signal);
-		if (!job.options.game) {
-			const game = detect(job.title)[0] ?? "";
-			if (game) {
-				job.options = { ...job.options, game };
-				this.store.patchJob(job.id, { options: job.options });
+
+		signal.throwIfAborted();
+		let source: string;
+		let duration: number;
+		let wholePromise: Promise<string | null> = Promise.resolve(null);
+		const height = neededHeight(
+			job.options.style.look ??
+				legacyLook(job.options.style.preset, job.options.style.layout),
+		);
+		if (job.kind === "url") {
+			const metadata = await this.media.metadata(job.source, signal);
+			signal.throwIfAborted();
+			if (metadata.live)
+				throw new Error("This link is live. Record it from the creator instead.");
+			job.title = metadata.title;
+			duration = metadata.duration;
+			this.store.patchJob(job.id, { title: job.title });
+			this.update(job, "Downloading audio", 1, { duration, uploader: metadata.uploader });
+			const cached = job.checkpoint.audio;
+			source =
+				typeof cached === "string" && existsSync(cached)
+					? cached
+					: await this.media.downloadAudio(job.source, folder, signal, (p) =>
+							this.update(job, "Downloading audio", p * 0.1),
+						);
+			signal.throwIfAborted();
+			if (!duration) duration = await this.media.audioDuration(source, signal);
+			this.update(job, "Preparing transcript", 14, { audio: source, duration });
+			const span = sourceRange(job.options, duration).duration;
+			if (span <= 2400 && height <= 1080) {
+				wholePromise = (async () => {
+					const cached = job.checkpoint.source;
+					if (typeof cached === "string" && existsSync(cached)) return cached;
+					for (let attempt = 0; attempt < 2; attempt++) {
+						try {
+							const video = await this.media.download(
+								job.source,
+								folder,
+								signal,
+								() => {},
+							);
+							signal.throwIfAborted();
+							const info = await this.media.probe(video, signal);
+							signal.throwIfAborted();
+							this.update(job, job.stage, job.progress, {
+								source: video,
+								width: info.width,
+								height: info.height,
+							});
+							return video;
+						} catch (error) {
+							signal.throwIfAborted();
+							this.store.event("Whole video retry", String(error));
+						}
+					}
+					return null;
+				})();
+				// Observe rejection immediately even while transcription is using the audio.
+				void wholePromise.catch(() => {});
+			}
+		} else {
+			source = await this.source(job, folder, signal);
+			signal.throwIfAborted();
+			const info = await this.media.probe(source, signal);
+			signal.throwIfAborted();
+			duration = info.duration;
+			this.update(job, "Preparing transcript", 14, {
+				source,
+				duration,
+				width: info.width,
+				height: info.height,
+			});
+			wholePromise = Promise.resolve(source);
+			try {
+				await this.media.thumbnail(source, join(folder, "thumbnail.jpg"), signal);
+			} catch {
+				signal.throwIfAborted();
 			}
 		}
-		const info = await this.media.probe(source, signal);
-		const range = sourceRange(job.options, info.duration);
-		this.update(job, "Preparing transcript", 20, {
-			source,
-			duration: info.duration,
-			width: info.width,
-			height: info.height,
-		});
-		try {
-			await this.media.thumbnail(source, join(folder, "thumbnail.jpg"), signal);
-		} catch {
-			signal.throwIfAborted();
+		if (!job.options.game) {
+			job.options = { ...job.options, game: detect(job.title)[0] ?? "" };
+			this.store.patchJob(job.id, { options: job.options });
 		}
-		const words = await this.transcripts.load(job, source, folder, info.duration, signal);
-		job.options = this.store.job(job.id)?.options ?? job.options;
-		if (!job.checkpoint.picked) {
-			this.update(job, "Measuring audio reactions", 55);
-			const loudness = await this.media.loudness(
+		const fullRange = sourceRange(job.options, duration);
+		const blocks: Array<{ start: number; end: number; duration: number }> = [];
+		const step = fullRange.duration > 1200 ? 600 : fullRange.duration;
+		for (let start = fullRange.start; start < fullRange.end; start += step)
+			blocks.push({
+				start,
+				end: Math.min(fullRange.end, start + step),
+				duration: Math.min(step, fullRange.end - start),
+			});
+		const pending: Promise<void>[] = [];
+		const scheduled = new Set<string>();
+		let failure: unknown;
+		const schedule = (clip: Clip, words: Word[]) => {
+			if (
+				scheduled.has(clip.id) ||
+				clip.state === "dropped" ||
+				(clip.state === "succeeded" &&
+					clip.renderedRevision === clip.revision &&
+					clip.file &&
+					existsSync(clip.file))
+			)
+				return;
+			scheduled.add(clip.id);
+			const task = this.make(
+				job,
+				clip,
 				source,
+				folder,
+				words,
 				signal,
-				range.start,
-				range.duration,
-			);
-			const relativePicks = await findClips(
-				this.ai,
-				relativeWords(words, range.start, range.end),
-				range.duration,
-				job.title,
-				job.options,
-				signal,
-				job.id,
-				{
-					loudness,
-					uploader: String(job.checkpoint.uploader ?? ""),
-					onNote: (note) => this.update(job, "Finding moments", 60, { aiNote: note }),
-					log: (message) => this.store.event("AI window skipped", message),
-				},
-			);
-			const statics = this.store.get("skipStatic", false)
-				? staticRanges(await motionMap(this.tools, source, signal))
-				: [];
-			const picks = relativePicks
-				.map((pick) => absolutePick(pick, range.start))
-				.filter((pick) => {
-					if (!rejectStatic(pick.start, pick.end, statics)) return true;
-					this.store.event(
-						"A clip was left out",
-						`A clip from ${Math.round(pick.start)}s sat in an ad break or a static screen.`,
-					);
-					return false;
-				});
-			this.store.db.transaction(() => {
-				for (const pick of picks) {
-					const clip: Clip = {
-						...pick,
-						...(job.options.hookText ? { hook: job.options.hookText } : {}),
-						...(job.options.descriptionText
-							? { description: job.options.descriptionText, fixedDescription: true }
-							: {}),
-						id: crypto.randomUUID(),
-						jobId: job.id,
-						words: wordsInRange(words, pick.start, pick.end),
-						style: {
-							...job.options.style,
-							captions:
-								job.options.captions !== false && job.options.style.captions !== false,
-						},
-						state: "queued",
-						error: null,
-						revision: 1,
-						renderedRevision: 0,
-						file: null,
-					};
-					if (!clip.fixedDescription)
-						applyHashtags(
-							clip,
-							words,
-							job.title,
-							String(job.checkpoint.uploader ?? ""),
-							job.options.game,
-						);
-					this.store.saveClip(clip);
+				() => wholePromise,
+			).catch((error) => {
+				if (signal.aborted) failure = error;
+				else {
+					this.store.saveClip({
+						...this.store.clip(clip.id)!,
+						state: "failed",
+						error: String(error),
+					});
+					this.store.event("Clip failed", String(error));
 				}
-				this.update(job, "Rendering moments", 65, { picked: true });
-			})();
+			});
+			pending.push(task);
+		};
+		try {
+			for (let blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+				signal.throwIfAborted();
+				const range = blocks[blockIndex]!;
+				if (Number(job.checkpoint.doneBlocks ?? 0) > blockIndex) {
+					for (const clip of this.store.clips(job.id))
+						schedule(clip, this.store.get<Word[]>(`internal.transcript.${job.id}`, []));
+					continue;
+				}
+				const originalOptions = job.options;
+				job.options = {
+					...originalOptions,
+					rangeStart: range.start,
+					rangeEnd: range.end,
+				};
+				let words: Word[];
+				try {
+					words = await this.transcripts.load(job, source, folder, duration, signal);
+				} finally {
+					job.options = originalOptions;
+				}
+				signal.throwIfAborted();
+				job.options = this.store.job(job.id)?.options ?? originalOptions;
+				if (Number(job.checkpoint.doneBlocks ?? 0) <= blockIndex) {
+					this.update(job, "Measuring audio reactions", 55);
+					const loudness = await this.media.loudness(
+						source,
+						signal,
+						range.start,
+						range.duration,
+					);
+					const relativePicks =
+						this.store.clips(job.id).length >= job.options.maxClips
+							? []
+							: await findClips(
+									this.ai,
+									relativeWords(words, range.start, range.end),
+									range.duration,
+									job.title,
+									{
+										...job.options,
+										maxClips: Math.max(
+											1,
+											Math.ceil(
+												(job.options.maxClips - this.store.clips(job.id).length) /
+													(blocks.length - blockIndex),
+											),
+										),
+									},
+									signal,
+									job.id,
+									{
+										loudness,
+										uploader: String(job.checkpoint.uploader ?? ""),
+										onNote: (note) =>
+											this.update(job, "Finding moments", 60, { aiNote: note }),
+										log: (message) => this.store.event("AI window skipped", message),
+									},
+								);
+					const statics = this.store.get("skipStatic", false)
+						? staticRanges(await motionMap(this.tools, source, signal))
+						: [];
+					const picks = relativePicks
+						.map((pick) => absolutePick(pick, range.start))
+						.filter((pick) => {
+							if (!rejectStatic(pick.start, pick.end, statics)) return true;
+							this.store.event(
+								"A clip was left out",
+								`A clip from ${Math.round(pick.start)}s sat in an ad break or a static screen.`,
+							);
+							return false;
+						});
+					this.store.db.transaction(() => {
+						for (const pick of picks) {
+							const clip: Clip = {
+								...pick,
+								...(job.options.hookText ? { hook: job.options.hookText } : {}),
+								...(job.options.descriptionText
+									? { description: job.options.descriptionText, fixedDescription: true }
+									: {}),
+								id: crypto.randomUUID(),
+								jobId: job.id,
+								words: wordsInRange(words, pick.start, pick.end),
+								style: {
+									...job.options.style,
+									captions:
+										job.options.captions !== false &&
+										job.options.style.captions !== false,
+								},
+								state: "queued",
+								error: null,
+								revision: 1,
+								renderedRevision: 0,
+								file: null,
+							};
+							if (!clip.fixedDescription)
+								applyHashtags(
+									clip,
+									words,
+									job.title,
+									String(job.checkpoint.uploader ?? ""),
+									job.options.game,
+								);
+							this.store.saveClip(clip);
+						}
+						this.update(job, "Rendering moments", 65, {
+							doneBlocks: blockIndex + 1,
+							transcribed: false,
+							speechOffset: range.end,
+						});
+					})();
+				}
+				for (const clip of this.store.clips(job.id)) schedule(clip, words);
+			}
+			await Promise.all(pending);
+			signal.throwIfAborted();
+			if (failure) throw failure;
+		} catch (error) {
+			lifetime.abort(error);
+			throw error;
+		} finally {
+			await Promise.allSettled([wholePromise, ...pending]);
 		}
 		const clips = this.store.clips(job.id);
-		for (let index = 0; index < clips.length; index++) {
-			const clip = clips[index]!;
-			if (clip.state === "dropped") continue;
-			if (
-				clip.state === "succeeded" &&
-				clip.renderedRevision === clip.revision &&
-				clip.file &&
-				existsSync(clip.file)
-			)
-				continue;
-			this.update(
-				job,
-				`Rendering clip ${index + 1} of ${clips.length}`,
-				65 + (index / clips.length) * 34,
-			);
-			await this.transcripts.exactYoutubeClip(job, clip, source, folder, signal);
-			if (!(await this.hearClip(job, clip, source, folder, words, signal))) continue;
-			if (clip.style.captions !== false) {
-				const context = { signal, jobId: job.id };
-				if (!clip.heard)
-					clip.words = await englishCaptions(
-						this.ai,
-						clip.words,
-						String(job.checkpoint.spokenLanguage ?? job.options.language),
-						job.title,
-						context,
-						() => this.transcripts.englishPart(job, clip, folder, signal),
-					);
-				try {
-					const talk = words
-						.filter((word) => clip.start - 150 <= word.s && word.s < clip.start)
-						.map((word) => word.w)
-						.join(" ");
-					if (!clip.heard?.proofread)
-						clip.words = await fixHeard(this.ai, clip.words, talk, job.title, context);
-					if (clip.heard) {
-						clip.heard.words = clip.words;
-						clip.heard.proofread = true;
-						clip.heard.raw = false;
-					}
-				} catch (error) {
-					signal.throwIfAborted();
-					if (error instanceof Error && error.name === "AbortError") throw error;
-				}
-				const language = job.options.captionLanguage;
-				clip.script = ["ur", "hi"].includes(language) ? language : "";
-				if (language && language !== "auto") {
-					try {
-						clip.words = (
-							await translateCaptions(
-								this.ai,
-								clip.words,
-								language,
-								job.title,
-								"",
-								context,
-							)
-						).words;
-					} catch (error) {
-						signal.throwIfAborted();
-						if (error instanceof Error && error.name === "AbortError") throw error;
-					}
-				}
-			}
 
-			await this.renderClip(source, clip, folder, signal, (p) =>
-				this.update(
-					job,
-					`Rendering clip ${index + 1} of ${clips.length}`,
-					65 + ((index + p / 100) / clips.length) * 34,
-				),
-			);
-		}
 		signal.throwIfAborted();
 		this.update(job, "Finishing", 100);
 		const made = clips.filter((clip) => clip.state !== "dropped");
@@ -373,6 +472,75 @@ export class Pipeline {
 			`${job.title}: ${made.length} clips`,
 		);
 	}
+	private async make(
+		job: Job,
+		clip: Clip,
+		source: string,
+		folder: string,
+		words: Word[],
+		signal: AbortSignal,
+		whole: () => Promise<string | null>,
+	) {
+		const cached = await whole();
+		signal.throwIfAborted();
+		let video = cached;
+		if (!video) {
+			const resolved = await new JobSources(this.store, this.tools, this.media).fetch(
+				job,
+				clip,
+				signal,
+			);
+			signal.throwIfAborted();
+			video = resolved.source;
+		}
+		await this.transcripts.exactYoutubeClip(job, clip, source, folder, signal);
+		if (!(await this.hearClip(job, clip, source, folder, words, signal))) return;
+		if (clip.style.captions !== false) {
+			const context = { signal, jobId: job.id };
+			if (!clip.heard)
+				clip.words = await englishCaptions(
+					this.ai,
+					clip.words,
+					String(job.checkpoint.spokenLanguage ?? job.options.language),
+					job.title,
+					context,
+					() => this.transcripts.englishPart(job, clip, folder, signal),
+				);
+			try {
+				const talk = words
+					.filter((word) => clip.start - 150 <= word.s && word.s < clip.start)
+					.map((word) => word.w)
+					.join(" ");
+				if (!clip.heard?.proofread)
+					clip.words = await fixHeard(this.ai, clip.words, talk, job.title, context);
+				if (clip.heard) {
+					clip.heard.words = clip.words;
+					clip.heard.proofread = true;
+					clip.heard.raw = false;
+				}
+			} catch (error) {
+				signal.throwIfAborted();
+				if (error instanceof Error && error.name === "AbortError") throw error;
+			}
+			const language = job.options.captionLanguage;
+			clip.script = ["ur", "hi"].includes(language) ? language : "";
+			if (language && language !== "auto") {
+				try {
+					clip.words = (
+						await translateCaptions(this.ai, clip.words, language, job.title, "", context)
+					).words;
+				} catch (error) {
+					signal.throwIfAborted();
+					if (error instanceof Error && error.name === "AbortError") throw error;
+				}
+			}
+		}
+
+		await this.renderClip(video, clip, folder, signal, (p) =>
+			this.update(job, `Rendering clip ${clip.title}`, 65 + p * 0.34),
+		);
+	}
+
 	private async renderClip(
 		source: string,
 		clip: Clip,

@@ -129,6 +129,26 @@ export class Media {
 		);
 		return output;
 	}
+	async audioDuration(path: string, signal: AbortSignal) {
+		const { stdout } = await run(
+			[
+				this.tools.path("ffprobe"),
+				"-v",
+				"error",
+				"-show_entries",
+				"format=duration",
+				"-of",
+				"default=nw=1:nk=1",
+				path,
+			],
+			{ signal },
+		);
+		signal.throwIfAborted();
+		const duration = Number(stdout.trim());
+		if (!Number.isFinite(duration) || duration <= 0)
+			throw new Error("Audio duration unavailable");
+		return duration;
+	}
 	async probe(path: string, signal?: AbortSignal) {
 		const { stdout } = await run(
 			[

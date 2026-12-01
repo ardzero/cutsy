@@ -167,6 +167,7 @@ test("borrowed YouTube speech and the cached English fallback avoid unrelated AS
 		thumbnail: "",
 	});
 	pipeline.media.download = async () => source;
+	pipeline.media.downloadAudio = async () => source;
 	pipeline.media.probe = async () => ({ duration: 30, width: 640, height: 360 });
 	pipeline.media.thumbnail = async () => {};
 	pipeline.media.loudness = async () => Array(30).fill(-20);

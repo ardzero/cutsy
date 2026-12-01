@@ -1,0 +1,293 @@
+import { test, expect } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { Store } from "../src/bun/backend/store";
+import { Templates } from "../src/bun/backend/templates";
+import { Jobs, textTags } from "../src/bun/backend/jobs";
+import { optionsSchema, type Clip } from "../src/shared/model";
+import fixtures from "./fixtures/job-tags.json";
+test("tags match frozen reference", () => {
+	for (const fixture of fixtures)
+		expect(textTags(fixture.input)).toEqual(fixture.expected);
+});
+test("autosave preserves render and duplicate is transactional", () => {
+	const root = mkdtempSync("/private/tmp/cutsy-b2-");
+	const store = new Store(root);
+	try {
+		const jobs = new Jobs(store, new Templates(store));
+		const parent = store.createJob(
+			"/missing.mp4",
+			"file",
+			optionsSchema.parse({}),
+			"Fixture",
+		);
+		store.patchJob(parent.id, { state: "succeeded", checkpoint: { duration: 100 } });
+		const clip: Clip = {
+			id: "clip",
+			jobId: parent.id,
+			start: 10,
+			end: 25,
+			hook: "Hi",
+			title: "Original",
+			description: "",
+			hashtags: [],
+			highlight_words: [],
+			score: 1,
+			category: "other",
+			reason: "",
+			words: [],
+			style: parent.options.style,
+			state: "succeeded",
+			error: null,
+			revision: 1,
+			renderedRevision: 1,
+			file: "/old.mp4",
+		};
+		store.saveClip(clip);
+		const saved = jobs.handle({
+			type: "text",
+			id: "clip",
+			changes: {
+				title: "New",
+				hashtags: "#hello HELLO",
+				draft: { start: 12, end: "bad", hook: "draft" },
+			},
+		}).clip!;
+		expect(saved.revision).toBe(1);
+		expect(saved.file).toBe("/old.mp4");
+		expect(saved.draft).toEqual({ start: 12, hook: "draft" });
+		expect(() =>
+			jobs.handle({ type: "duplicate", id: "clip", changes: { start: 10, end: 11 } }),
+		).toThrow();
+		expect(store.clips().length).toBe(1);
+		const copy = jobs.handle({
+			type: "duplicate",
+			id: "clip",
+			changes: { start: 12, end: 20 },
+		}).clip!;
+		expect(copy.id).not.toBe("clip");
+		expect(copy.file).toBeNull();
+		expect(copy.draft).toBeUndefined();
+		expect(store.clip("clip")!.start).toBe(10);
+		expect(store.jobs().filter((j) => j.kind === "render")).toHaveLength(1);
+		expect(() => jobs.handle({ type: "render", id: copy.id, changes: {} })).toThrow(
+			"current work",
+		);
+	} finally {
+		store.db.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+import { finishWords } from "../src/bun/backend/speech";
+import speechFixtures from "./fixtures/speech-final.json";
+import { YoutubeRoutes } from "../src/bun/backend/media/routes";
+test("final speech words match reference", () => {
+	for (const fixture of speechFixtures)
+		expect(finishWords(fixture.input)).toEqual(fixture.expected);
+});
+test("YouTube refusal tries apps and remembers the route", async () => {
+	const routes = new YoutubeRoutes(
+		[],
+		() => 1000,
+		async () => {},
+	);
+	const args: string[][] = [];
+	const work = async (extra: string[]) => {
+		args.push(extra);
+		if (!extra.length) throw new Error("confirm you are not a bot");
+		return "ok";
+	};
+	expect(await routes.run("https://youtube.com/watch?v=x", work)).toBe("ok");
+	expect(args).toHaveLength(2);
+	args.length = 0;
+	await routes.run("https://youtube.com/watch?v=x", work);
+	expect(args).toHaveLength(1);
+	expect(args[0]).toContain("--extractor-args");
+});
+test("YouTube cooldown and cancellation never loop", async () => {
+	let now = 1000;
+	const routes = new YoutubeRoutes(
+		[],
+		() => now,
+		async () => {},
+	);
+	let calls = 0;
+	const work = async () => {
+		calls++;
+		throw new Error("HTTP Error 403");
+	};
+	await expect(routes.run("https://youtu.be/x", work)).rejects.toThrow("refusing");
+	expect(calls).toBe(4);
+	expect(routes.paused()).toBe(true);
+	await expect(routes.run("https://youtu.be/x", work)).rejects.toThrow("refusing");
+	expect(calls).toBe(4);
+	now += 600001;
+	expect(routes.paused()).toBe(false);
+	const controller = new AbortController();
+	controller.abort();
+	await expect(
+		routes.run("https://youtu.be/x", work, controller.signal),
+	).rejects.toThrow();
+	expect(calls).toBe(4);
+});
+import { JobSources } from "../src/bun/backend/job-sources";
+import { Tools } from "../src/bun/backend/tools";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+test("source cleanup is opt-in, retains every clip before deletion and preserves external imports", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-b2-source-");
+	const store = new Store(root);
+	const before = process.env.CUTSY_TIDY;
+	const tools = { path: (id: string) => Bun.which(id)! } as Tools;
+	try {
+		const job = store.createJob(
+			"/external.mp4",
+			"file",
+			optionsSchema.parse({}),
+			"Source",
+		);
+		const folder = `${root}/jobs/${job.id}`;
+		mkdirSync(folder, { recursive: true });
+		const source = `${folder}/source.mp4`;
+		const proc = Bun.spawn([
+			Bun.which("ffmpeg")!,
+			"-v",
+			"error",
+			"-y",
+			"-f",
+			"lavfi",
+			"-i",
+			"testsrc2=s=160x90:r=10:d=5",
+			"-f",
+			"lavfi",
+			"-i",
+			"sine=frequency=440:duration=5",
+			"-c:v",
+			"libx264",
+			"-pix_fmt",
+			"yuv420p",
+			"-c:a",
+			"aac",
+			source,
+		]);
+		expect(await proc.exited).toBe(0);
+		store.patchJob(job.id, { state: "succeeded", checkpoint: { source, duration: 5 } });
+		store.saveClip({
+			id: "keep",
+			jobId: job.id,
+			start: 1,
+			end: 4,
+			hook: "",
+			title: "",
+			description: "",
+			hashtags: [],
+			highlight_words: [],
+			score: 1,
+			category: "other",
+			reason: "",
+			words: [],
+			style: job.options.style,
+			state: "succeeded",
+			error: null,
+			revision: 1,
+			renderedRevision: 1,
+			file: "/render.mp4",
+		});
+		const sources = new JobSources(store, tools);
+		delete process.env.CUTSY_TIDY;
+		expect(await sources.slim(store.job(job.id)!, AbortSignal.timeout(10000))).toBe(0);
+		expect(existsSync(source)).toBe(true);
+		process.env.CUTSY_TIDY = "1";
+		expect(
+			await sources.slim(store.job(job.id)!, AbortSignal.timeout(10000)),
+		).toBeGreaterThan(0);
+		expect(existsSync(source)).toBe(false);
+		const kept = store.clip("keep")!.retainedSource!;
+		expect(existsSync(kept.path)).toBe(true);
+		expect(kept.start).toBe(0);
+		expect(kept.end).toBeGreaterThanOrEqual(4);
+		const resolved = await sources.resolve(
+			store.job(job.id)!,
+			store.clip("keep")!,
+			AbortSignal.timeout(10000),
+		);
+		expect(resolved.source).toBe(kept.path);
+		const external = `${root}/external.mp4`;
+		writeFileSync(external, "keep");
+		store.patchJob(job.id, { checkpoint: { source: external, duration: 5 } });
+		expect(sources.files(store.job(job.id)!)).not.toContain(external);
+		expect(existsSync(external)).toBe(true);
+	} finally {
+		if (before === undefined) delete process.env.CUTSY_TIDY;
+		else process.env.CUTSY_TIDY = before;
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+import { Pipeline } from "../src/bun/backend/pipeline";
+import type { AIClient } from "../src/bun/backend/ai";
+test("progressive blocks render before all transcription and restart reuses finished work", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-progress-");
+	const store = new Store(root);
+	const path = `${root}/source.mp4`;
+	writeFileSync(path, "fixture");
+	let transcribes = 0,
+		renders = 0;
+	const events: string[] = [];
+	const ai = {
+		canHear: async () => false,
+		generate: async (_prompt: string, schema: { parse: (v: unknown) => unknown }) =>
+			schema.parse([{ start: 0, end: 20, score: 80, title: "Moment", hook: "Moment" }]),
+	} as unknown as AIClient;
+	const pipeline = new Pipeline(store, new Tools(store, []), ai);
+	pipeline.media.probe = async () => ({ duration: 1800, width: 640, height: 360 });
+	pipeline.media.thumbnail = async () => {};
+	pipeline.media.loudness = async () => Array(600).fill(-20);
+	pipeline.speech.transcribe = async (
+		_source,
+		_folder,
+		_duration,
+		_language,
+		_signal,
+		_onChunk,
+		existing = [],
+		_resume = 0,
+		start = 0,
+	) => {
+		transcribes++;
+		events.push("transcribe");
+		await Promise.resolve();
+		return [
+			...existing,
+			...Array.from({ length: 40 }, (_, i) => ({
+				w: i % 5 === 4 ? "end." : "word",
+				s: start + i,
+				e: start + i + 0.8,
+			})),
+		];
+	};
+	pipeline.renderer.render = async (_source, clip, folder) => {
+		renders++;
+		events.push("render");
+		const file = `${folder}/${clip.id}.mp4`;
+		writeFileSync(file, "done");
+		return file;
+	};
+	const job = store.createJob(
+		path,
+		"file",
+		optionsSchema.parse({ captions: false, maxClips: 3 }),
+		"Fixture",
+	);
+	try {
+		await pipeline.execute(job, new AbortController().signal);
+		expect(transcribes).toBe(3);
+		expect(renders).toBe(3);
+		expect(events.indexOf("render")).toBeLessThan(events.lastIndexOf("transcribe"));
+		expect(store.job(job.id)!.checkpoint.doneBlocks).toBe(3);
+		await pipeline.execute(store.job(job.id)!, new AbortController().signal);
+		expect(transcribes).toBe(3);
+		expect(renders).toBe(3);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
