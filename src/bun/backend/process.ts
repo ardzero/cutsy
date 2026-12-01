@@ -4,6 +4,7 @@ export async function run(
 	command: string[],
 	options: {
 		signal?: AbortSignal;
+		input?: Uint8Array;
 		cwd?: string;
 		timeout?: number;
 		log?: string;
@@ -15,6 +16,7 @@ export async function run(
 	options.signal?.throwIfAborted();
 	const proc = Bun.spawn(command, {
 		cwd: options.cwd,
+		stdin: options.input ? new Blob([new Uint8Array(options.input)]) : "ignore",
 		stdout: "pipe",
 		stderr: "pipe",
 		detached: true,
@@ -59,6 +61,7 @@ export async function run(
 			pending = lines.pop() ?? "";
 			for (const line of lines) options.onLine?.(line);
 		}
+		if (pending) options.onLine?.(pending);
 		return out;
 	};
 	try {

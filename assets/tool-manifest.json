@@ -68,5 +68,15 @@
     "entry": "sherpa-onnx-nemo-fastconformer-ar-int8/tokens.txt",
     "license": "CC-BY-4.0",
     "source": "https://huggingface.co/nvidia/stt_ar_fastconformer_hybrid_large_pc_v1.0"
+  },
+  {
+    "id": "face-detector",
+    "version": "libfacedetection-cutsy-1",
+    "url": "bundle:face-detector",
+    "sha256": "c9344efe5ae756758988eb6115fd0dd7b1134ab29f4a38d9b07d46e5a10f8653",
+    "archive": "raw",
+    "entry": "face-detector",
+    "license": "BSD-3-Clause",
+    "source": "native/face/vendor; https://github.com/ShiqiYu/libfacedetection"
   }
 ]
