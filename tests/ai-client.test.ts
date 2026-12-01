@@ -189,3 +189,24 @@ test("Gemini receives inline audio through its native protocol", async () => {
 		f.close();
 	}
 });
+
+test("Gemini keeps local length validation after relaxing the serving schema", async () => {
+	const f = fixture("gemini", (body) => {
+		const configuration = body.generationConfig as {
+			responseJsonSchema: { items: Record<string, unknown> };
+		};
+		expect(configuration.responseJsonSchema.items.maxLength).toBeUndefined();
+		return Response.json(answer("gemini", '["too long"]'));
+	});
+	try {
+		await expect(
+			f.client.generate(
+				"test",
+				z.array(z.string().max(2)).max(20000),
+				"Validation fixture",
+			),
+		).rejects.toThrow();
+	} finally {
+		f.close();
+	}
+});

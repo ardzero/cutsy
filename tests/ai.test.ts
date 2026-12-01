@@ -28,3 +28,28 @@ test("retry budgets preserve daily caps and short live timeout", () => {
 	expect(retryDelay(new AIError("busy", 503), 2)).toBeNull();
 	expect(redact("secret secret", "secret")).toBe("[secret] [secret]");
 });
+
+test("Gemini serving schemas relax bounds but preserve properties named like constraints", async () => {
+	const { geminiSchema } = await import("../src/bun/backend/ai/schema");
+	expect(
+		geminiSchema({
+			type: "object",
+			properties: {
+				maxLength: {
+					type: "array",
+					maxItems: 20000,
+					items: { type: "string", maxLength: 500 },
+				},
+				title: { type: "string" },
+			},
+			required: ["maxLength"],
+		}),
+	).toEqual({
+		type: "object",
+		properties: {
+			maxLength: { type: "array", items: { type: "string" } },
+			title: { type: "string" },
+		},
+		required: ["maxLength"],
+	});
+});

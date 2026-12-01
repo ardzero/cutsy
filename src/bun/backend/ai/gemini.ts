@@ -1,3 +1,4 @@
+import { geminiSchema } from "./schema";
 import { obj, arr } from "./parsing";
 import { AIError } from "./retry";
 import type { WireCall } from "./wire";
@@ -33,7 +34,7 @@ export const geminiCall: WireCall = async (
 	const gen: Record<string, unknown> = {
 		temperature: options.temperature ?? 0.4,
 		responseMimeType: "application/json",
-		responseJsonSchema: jsonSchema,
+		responseJsonSchema: geminiSchema(jsonSchema),
 	};
 	if (options.thinking)
 		gen.thinkingConfig = /^\d+$/.test(options.thinking)
