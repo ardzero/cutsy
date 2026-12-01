@@ -1,0 +1,276 @@
+{
+  "games": [
+    [
+      "Grand Theft Auto VI",
+      [
+        "grand theft auto vi",
+        "grand theft auto 6",
+        "gta vi",
+        "gta 6",
+        "gta6"
+      ],
+      [
+        "GTA6",
+        "GTA6Game",
+        "ViceCity",
+        "RockstarGames",
+        "GTA6Launch"
+      ]
+    ],
+    [
+      "Grand Theft Auto V",
+      [
+        "grand theft auto v",
+        "grand theft auto 5",
+        "gta online",
+        "gta v",
+        "gta 5",
+        "gta5",
+        "gtav"
+      ],
+      [
+        "GTA5",
+        "GTAOnline",
+        "RockstarGames",
+        "GTA5RP"
+      ]
+    ],
+    [
+      "Grand Theft Auto IV",
+      [
+        "grand theft auto iv",
+        "gta 4",
+        "gta4"
+      ],
+      [
+        "GTA4",
+        "RockstarGames"
+      ]
+    ],
+    [
+      "Fortnite",
+      [
+        "fortnite"
+      ],
+      [
+        "Fortnite",
+        "FortniteOG",
+        "BattleRoyale"
+      ]
+    ],
+    [
+      "Minecraft",
+      [
+        "minecraft"
+      ],
+      [
+        "Minecraft",
+        "MinecraftGame"
+      ]
+    ],
+    [
+      "Valorant",
+      [
+        "valorant"
+      ],
+      [
+        "Valorant",
+        "ValRadiant"
+      ]
+    ],
+    [
+      "League of Legends",
+      [
+        "league of legends",
+        "league of legend"
+      ],
+      [
+        "LeagueOfLegends",
+        "LoL",
+        "RiotGames"
+      ]
+    ],
+    [
+      "Counter-Strike",
+      [
+        "counter-strike",
+        "counter strike",
+        "cs2",
+        "csgo"
+      ],
+      [
+        "CS2",
+        "CounterStrike",
+        "Esports"
+      ]
+    ],
+    [
+      "Elden Ring",
+      [
+        "elden ring"
+      ],
+      [
+        "EldenRing",
+        "SoulsLike",
+        "FromSoftware"
+      ]
+    ],
+    [
+      "Palworld",
+      [
+        "palworld"
+      ],
+      [
+        "Palworld",
+        "Survival"
+      ]
+    ],
+    [
+      "Call of Duty",
+      [
+        "call of duty",
+        "warzone"
+      ],
+      [
+        "CallOfDuty",
+        "Warzone",
+        "COD"
+      ]
+    ],
+    [
+      "Helldivers 2",
+      [
+        "helldivers 2",
+        "helldivers2"
+      ],
+      [
+        "Helldivers2",
+        "StarshipTroopers",
+        "CoOp"
+      ]
+    ],
+    [
+      "Cyberpunk 2077",
+      [
+        "cyberpunk 2077",
+        "cyberpunk"
+      ],
+      [
+        "Cyberpunk2077",
+        "NightCity"
+      ]
+    ],
+    [
+      "Starfield",
+      [
+        "starfield"
+      ],
+      [
+        "Starfield",
+        "Bethesda"
+      ]
+    ],
+    [
+      "Black Myth Wukong",
+      [
+        "black myth",
+        "wukong"
+      ],
+      [
+        "BlackMythWukong",
+        "ActionRPG"
+      ]
+    ],
+    [
+      "Marvel Rivals",
+      [
+        "marvel rivals"
+      ],
+      [
+        "MarvelRivals",
+        "Heroes"
+      ]
+    ],
+    [
+      "Overwatch 2",
+      [
+        "overwatch 2",
+        "overwatch"
+      ],
+      [
+        "Overwatch2",
+        "OW2",
+        "Blizzard"
+      ]
+    ],
+    [
+      "ARK",
+      [
+        "ark: survival",
+        "ark survival"
+      ],
+      [
+        "ARK",
+        "Survival"
+      ]
+    ],
+    [
+      "Dead by Daylight",
+      [
+        "dead by daylight"
+      ],
+      [
+        "DeadByDaylight",
+        "Asymmetric"
+      ]
+    ],
+    [
+      "Rocket League",
+      [
+        "rocket league"
+      ],
+      [
+        "RocketLeague",
+        "CarSports"
+      ]
+    ],
+    [
+      "Apex Legends",
+      [
+        "apex legends"
+      ],
+      [
+        "ApexLegends",
+        "EApex"
+      ]
+    ],
+    [
+      "PUBG",
+      [
+        "pubg",
+        "playerunknown"
+      ],
+      [
+        "PUBG",
+        "BattleRoyale"
+      ]
+    ],
+    [
+      "Grand Theft Auto: San Andreas",
+      [
+        "grand theft auto san andreas",
+        "gta sa"
+      ],
+      [
+        "GTA",
+        "SanAndreas"
+      ]
+    ]
+  ],
+  "generic": [
+    "Gaming",
+    "Gameplay",
+    "GamingClips",
+    "StreamHighlights"
+  ]
+}
