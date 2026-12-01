@@ -16,7 +16,22 @@ export type WatchData = {
 };
 export type ChannelProfile = Partial<Profile> &
 	Partial<WatchData> & { channel: string; at?: number; live_at?: number };
+export type ChannelVideo = {
+	id: string;
+	title: string;
+	url: string;
+	duration: number;
+	timestamp: number | null;
+	live: boolean;
+	viewers: number | null;
+};
 export const profileRequestSchema = z.discriminatedUnion("action", [
+	z.object({ action: z.literal("videos"), channel: z.string().max(500) }),
+	z.object({
+		action: z.literal("avatar"),
+		creatorId: z.string().max(100),
+		platform: z.string().max(10).default(""),
+	}),
 	z.object({
 		action: z.literal("refresh"),
 		creatorId: z.string().max(100),
@@ -30,4 +45,5 @@ export const profileRequestSchema = z.discriminatedUnion("action", [
 	}),
 ]);
 export type ProfileRequest = z.input<typeof profileRequestSchema>;
-export type ProfileResult = Profile | WatchData | Record<string, ChannelProfile>;
+export type ProfileResult =
+	Profile | WatchData | Record<string, ChannelProfile> | ChannelVideo[] | Picture | null;

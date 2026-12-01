@@ -5,6 +5,14 @@ export class ProviderCache {
 		readonly now = Date.now,
 		readonly capacity = 400,
 	) {}
+	peek<T>(key: string): T | undefined {
+		return structuredClone(this.values.get(key)?.value) as T | undefined;
+	}
+	put(key: string, value: unknown, ttlAge = 0) {
+		this.values.set(key, { at: this.now() - ttlAge, value: structuredClone(value) });
+		while (this.values.size > this.capacity)
+			this.values.delete(this.values.keys().next().value!);
+	}
 	clear(key: string) {
 		this.values.delete(key);
 	}

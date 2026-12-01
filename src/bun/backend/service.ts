@@ -1,3 +1,4 @@
+import { ProfileMetadata } from "./profile-metadata";
 import { Campaigns } from "./campaigns";
 import { Creators } from "./creators";
 import { Discover } from "./discover";
@@ -33,11 +34,13 @@ export interface NativeServices {
 }
 export class AppService {
 	readonly creators: Creators;
-	readonly profiles = new Profiles();
-	readonly discover = new Discover(this.profiles);
-	readonly campaigns = new Campaigns(this.discover);
+	readonly profiles: Profiles;
+	readonly discover: Discover;
+	readonly campaigns: Campaigns;
 	async profile(raw: unknown): Promise<ProfileResult> {
 		const request = profileRequestSchema.parse(raw);
+		if (request.action === "avatar")
+			return this.profiles.avatar(this.store, request.creatorId, request.platform);
 		return request.action === "refresh"
 			? this.profiles.refresh(this.store, request.creatorId, request.force)
 			: this.profiles.handle(request);
@@ -52,6 +55,15 @@ export class AppService {
 		readonly tools: Tools,
 		readonly native: NativeServices,
 	) {
+		const metadata = new ProfileMetadata(tools);
+		this.profiles = new Profiles(
+			undefined,
+			(url) => metadata.read(url),
+			Date.now,
+			(url) => metadata.read(url, true),
+		);
+		this.discover = new Discover(this.profiles);
+		this.campaigns = new Campaigns(this.discover);
 		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);

@@ -230,6 +230,7 @@ const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")],
 	stderr: "inherit",
 });
 service.maintenance.alertRuntime.start();
+service.profiles.start(store);
 // The embedded release URL is build-time configuration, never an arbitrary UI URL.
 let configuredReleaseURL = process.env.CUTSY_RELEASE_URL ?? "";
 try {
@@ -272,6 +273,7 @@ async function shutdown(): Promise<void> {
 	shuttingDown = true;
 	clearInterval(changes);
 	service.maintenance.alertRuntime.stop();
+	service.profiles.stop();
 	service.maintenance.updates.native?.stop();
 	stopVerification();
 	worker.kill("SIGTERM");
@@ -289,6 +291,7 @@ Electrobun.events.on("before-quit", (event) => {
 		shuttingDown = true;
 		clearInterval(changes);
 		service.maintenance.alertRuntime.stop();
+		service.profiles.stop();
 		service.maintenance.updates.native?.stop();
 		stopVerification();
 		worker.kill("SIGTERM");
@@ -299,4 +302,7 @@ Electrobun.events.on("before-quit", (event) => {
 });
 process.on("SIGTERM", () => void shutdown());
 
-process.on("exit", () => service.maintenance.alertRuntime.stop());
+process.on("exit", () => {
+	service.maintenance.alertRuntime.stop();
+	service.profiles.stop();
+});

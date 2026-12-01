@@ -107,6 +107,9 @@ const offline = (): WatchData => ({
 	embed: "",
 });
 export class Profiles {
+	private liveFailures = new Map<string, number>();
+	private stopped = false;
+	private timer: ReturnType<typeof setInterval> | undefined;
 	private failed = new Map<string, number>();
 	private refreshing = new Map<string, Promise<Record<string, ChannelProfile>>>();
 	readonly cache: ProviderCache;
@@ -115,12 +118,15 @@ export class Profiles {
 		readonly http = new ProviderHTTP(),
 		readonly info?: (url: string) => Promise<Record<string, any>>,
 		readonly now = Date.now,
+		readonly listingInfo?: (url: string) => Promise<Record<string, any>>,
 	) {
 		this.cache = new ProviderCache(now, 3000);
 		this.liveCache = new ProviderCache(now, 5000);
 	}
 	async handle(raw: unknown): Promise<ProfileResult> {
 		const request = profileRequestSchema.parse(raw);
+		if (request.action === "videos") return this.videos(request.channel);
+		if (request.action === "avatar") throw new Error("Use creator avatar handler");
 		if (request.action === "refresh")
 			throw new Error("Use the creator profile refresh handler");
 		return request.action === "preview"
@@ -240,6 +246,7 @@ export class Profiles {
 			const current = store.entity(creatorId);
 			const output = Object.fromEntries(entries);
 			if (
+				!this.stopped &&
 				current &&
 				JSON.stringify(current.data.channels || {}) === JSON.stringify(channels)
 			) {
@@ -338,14 +345,90 @@ export class Profiles {
 			return offline();
 		}
 	}
+	needsRefresh(data: Record<string, unknown>): boolean {
+		const profiles = (data.profiles || {}) as Record<string, ChannelProfile>;
+		return Object.entries((data.channels || {}) as Record<string, string>).some(
+			([key, url]) =>
+				profiles[key]?.channel !== url ||
+				this.now() / 1000 - (profiles[key]?.at || 0) > 86400 ||
+				this.now() / 1000 - (profiles[key]?.live_at || 0) > 120,
+		);
+	}
+	start(store: Store, every = 30_000) {
+		if (this.timer) return;
+		this.stopped = false;
+		const tick = () => {
+			if (this.stopped) return;
+			for (const entity of store.entities("creator"))
+				if (this.needsRefresh(entity.data))
+					void this.refresh(store, entity.id).catch(() => {});
+		};
+		this.timer = setInterval(tick, every);
+		this.timer.unref();
+		tick();
+	}
+	stop() {
+		this.stopped = true;
+		if (this.timer) clearInterval(this.timer);
+		this.timer = undefined;
+	}
+	avatar(store: Store, id: string, platform = "") {
+		const creator = store.entity(id);
+		if (creator?.kind !== "creator") throw Error("Creator not found");
+		const key = ["youtube", "twitch", "kick"].includes(platform)
+			? platform
+			: platformOf(String(creator.data.channel || "")).toLowerCase();
+		return (
+			((creator.data.profiles || {}) as Record<string, ChannelProfile>)[key]?.pic || null
+		);
+	}
+	async videos(channel: string) {
+		if (!this.listingInfo) throw Error("Video listing adapter unavailable");
+		const base = channelLink(channel),
+			platform = platformOf(base);
+		if (!platform) throw Error("Unsupported channel");
+		const url = platform === "YouTube" ? `${base}/streams` : `${base}/videos`;
+		return this.cache.shared(`videos:${base}`, 120_000, async () => {
+			const info = await this.listingInfo!(url);
+			const entries = Array.isArray(info.entries) ? info.entries : [];
+			return entries
+				.slice(0, 30)
+				.filter((entry: any) => entry && entry.id)
+				.map((entry: any) => ({
+					id: String(entry.id).slice(0, 120),
+					title: String(entry.title || "").slice(0, 200),
+					url:
+						typeof entry.webpage_url === "string"
+							? entry.webpage_url
+							: typeof entry.url === "string" && entry.url.startsWith("https://")
+								? entry.url
+								: platform === "YouTube"
+									? `https://www.youtube.com/watch?v=${encodeURIComponent(entry.id)}`
+									: "",
+					duration: Number(entry.duration) || 0,
+					timestamp: Number(entry.timestamp || entry.release_timestamp) || null,
+					live: !!entry.is_live,
+					viewers: Number(entry.concurrent_view_count) || null,
+				}));
+		});
+	}
 	async liveShared(channel: string, force = false): Promise<WatchData> {
-		const key = channelLink(channel).toLowerCase();
-		if (force) this.liveCache.clear(key);
+		const key = channelLink(channel).toLowerCase(),
+			failure = this.liveFailures.get(key);
+		if (force || (failure !== undefined && this.now() >= failure)) {
+			this.liveCache.clear(key);
+			this.liveFailures.delete(key);
+		}
 		return this.liveCache.shared(key, 75_000, async () => {
 			try {
-				return await this.liveNow(channel);
+				const result = await this.liveNow(channel);
+				this.liveFailures.delete(key);
+				return result;
 			} catch {
-				throw new Error("Live lookup unavailable");
+				this.liveFailures.set(key, this.now() + 45_000);
+				if (this.liveFailures.size > 5000)
+					this.liveFailures.delete(this.liveFailures.keys().next().value!);
+				return this.liveCache.peek<WatchData>(key) || offline();
 			}
 		});
 	}

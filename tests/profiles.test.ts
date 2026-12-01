@@ -119,3 +119,116 @@ test("cache coalesces, clones results and retains stale answer on error", async 
 		}),
 	).toEqual({ value: 1 });
 });
+test("failed live refresh keeps old answer for exactly 45 seconds", async () => {
+	let now = 0,
+		calls = 0,
+		fail = false;
+	const profiles = new Profiles(
+		http(() => {
+			calls++;
+			if (fail) throw Error("offline");
+			return Response.json({ livestream: { session_title: "Old", viewer_count: 1 } });
+		}),
+		undefined,
+		() => now,
+	);
+	expect((await profiles.liveShared("kick.com/example")).live).toBe(true);
+	now = 75001;
+	fail = true;
+	expect((await profiles.liveShared("kick.com/example")).title).toBe("Old");
+	const failedCalls = calls;
+	now += 44999;
+	await profiles.liveShared("kick.com/example");
+	expect(calls).toBe(failedCalls);
+	now += 1;
+	await profiles.liveShared("kick.com/example");
+	expect(calls).toBe(failedCalls + 1);
+});
+test("first live failure is offline, coalesced and retried after 45 seconds", async () => {
+	let now = 0,
+		calls = 0;
+	const profiles = new Profiles(
+		http(() => {
+			calls++;
+			throw Error("down");
+		}),
+		undefined,
+		() => now,
+	);
+	const results = await Promise.all([
+		profiles.liveShared("kick.com/example"),
+		profiles.liveShared("kick.com/example"),
+	]);
+	expect(results[0]?.live).toBe(false);
+	expect(calls).toBe(1);
+	now = 45000;
+	await profiles.liveShared("kick.com/example");
+	expect(calls).toBe(2);
+});
+test("metadata adapter supplies YouTube watch details and bounded VOD rows", async () => {
+	const profiles = new Profiles(
+		http(() => new Response('"isLiveNow":true')),
+		async () => ({
+			id: "abcdefghijk",
+			title: "Hello (live) 2026-12-01 12:00",
+			concurrent_view_count: 5,
+			release_timestamp: 10,
+		}),
+		Date.now,
+		async () => ({ entries: [{ id: "abcdefghijk", title: "VOD", duration: 30 }] }),
+	);
+	expect(await profiles.liveNow("youtube.com/@example")).toEqual({
+		live: true,
+		title: "Hello",
+		embed: "abcdefghijk",
+		viewers: 5,
+		started: 10,
+	});
+	expect(await profiles.videos("youtube.com/@example")).toEqual([
+		{
+			id: "abcdefghijk",
+			title: "VOD",
+			url: "https://www.youtube.com/watch?v=abcdefghijk",
+			duration: 30,
+			timestamp: null,
+			live: false,
+			viewers: null,
+		},
+	]);
+});
+test("periodic profile refresh stops with the application", async () => {
+	const { Store } = await import("../src/bun/backend/store");
+	const { mkdtempSync, rmSync } = await import("node:fs");
+	const { tmpdir } = await import("node:os");
+	const { join } = await import("node:path");
+	const root = mkdtempSync(join(tmpdir(), "cutsy-profile-runner-")),
+		store = new Store(root);
+	const profiles = new Profiles(
+		http(() => Response.json({ user: { username: "Example" } })),
+	);
+	let refreshes = 0;
+	profiles.refresh = async () => {
+		refreshes++;
+		return {};
+	};
+	store.saveEntity({
+		id: "example",
+		kind: "creator",
+		name: "Example",
+		data: { channels: { kick: "https://kick.com/example" } },
+		updatedAt: 0,
+	});
+	try {
+		profiles.start(store, 5);
+		await Bun.sleep(15);
+		profiles.stop();
+		const stopped = refreshes;
+		await Bun.sleep(15);
+		expect(stopped).toBeGreaterThan(0);
+		expect(refreshes).toBe(stopped);
+	} finally {
+		profiles.stop();
+		store.db.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
