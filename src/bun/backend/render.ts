@@ -74,7 +74,7 @@ export class Renderer {
 		const look = cleanLook(
 			clip.style.look || legacyLook(clip.style.preset, clip.style.layout),
 		);
-		const sourceInfo = await new Media(this.tools).probe(source, signal);
+		const sourceInfo = await new Media(this.tools).probe(source, signal, false);
 		const gs = look.game_src;
 		const sx = gs?.x ? even(sourceInfo.width * gs.x) : 0,
 			sy = gs?.y ? even(sourceInfo.height * gs.y) : 0;

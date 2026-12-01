@@ -41,13 +41,22 @@ export const probeSchema = z.object({
 			codec_type: z.string().optional(),
 			width: z.number().optional(),
 			height: z.number().optional(),
+			side_data_list: z
+				.array(z.object({ rotation: z.coerce.number().optional() }))
+				.optional(),
+			tags: z.object({ rotate: z.coerce.number().optional() }).optional(),
 		}),
 	),
 	format: z.object({ duration: z.coerce.number().positive() }),
 });
 export const biggest = (folder: string, stem: string) => {
 	const files = readdirSync(folder)
-		.filter((name) => name.startsWith(`${stem}.`) && !/\.(part|ytdl)$/i.test(name))
+		.filter(
+			(name) =>
+				name.startsWith(`${stem}.`) &&
+				/\.(mp4|mkv|webm|mov|m4v|ts|flv)$/i.test(name) &&
+				!/\.(part|ytdl)\./i.test(name),
+		)
 		.map((name) => join(folder, name))
 		.filter((path) => !lstatSync(path).isSymbolicLink() && statSync(path).isFile())
 		.sort((a, b) => statSync(b).size - statSync(a).size);
@@ -56,7 +65,10 @@ export const biggest = (folder: string, stem: string) => {
 };
 export class Media {
 	private previews = new Map<string, Awaited<ReturnType<Media["metadata"]>>>();
-	constructor(readonly tools: Tools) {}
+	constructor(
+		readonly tools: Tools,
+		readonly runner: typeof run = run,
+	) {}
 	async oembed(url: string, signal: AbortSignal) {
 		if (!isYoutube(url)) return null;
 		try {
@@ -83,6 +95,7 @@ export class Media {
 	}
 	async preview(url: string, signal = AbortSignal.timeout(20000), deep = true) {
 		url = validateSourceUrl(url.trim());
+		signal.throwIfAborted();
 		const cached = this.previews.get(url);
 		if (cached) return cached;
 		let data = await this.oembed(url, signal);
@@ -136,7 +149,7 @@ export class Media {
 	) {
 		return youtubeRoutes.run(
 			url,
-			(extra) => run([command[0]!, ...extra, ...command.slice(1)], options),
+			(extra) => this.runner([command[0]!, ...extra, ...command.slice(1)], options),
 			options.signal,
 		);
 	}
@@ -214,7 +227,7 @@ export class Media {
 		return biggest(folder, stem);
 	}
 	async audioDuration(path: string, signal: AbortSignal) {
-		const { stdout } = await run(
+		const { stdout } = await this.runner(
 			[
 				this.tools.path("ffprobe"),
 				"-v",
@@ -233,8 +246,8 @@ export class Media {
 			throw new Error("Audio duration unavailable");
 		return duration;
 	}
-	async probe(path: string, signal?: AbortSignal) {
-		const { stdout } = await run(
+	async probe(path: string, signal?: AbortSignal, requireAudio = true) {
+		const { stdout } = await this.runner(
 			[
 				this.tools.path("ffprobe"),
 				"-v",
@@ -251,7 +264,20 @@ export class Media {
 		const video = result.streams.find((stream) => stream.codec_type === "video");
 		if (!video?.width || !video.height)
 			throw new Error("This file has no playable video stream");
-		return { duration: result.format.duration, width: video.width, height: video.height };
+		if (requireAudio && !result.streams.some((stream) => stream.codec_type === "audio"))
+			throw new Error("This file has no audio track, so there is nothing to transcribe.");
+		if (video.width < 16 || video.height < 16 || video.width * video.height > 3840 * 2160)
+			throw new Error("This video's resolution isn't supported (4K is the largest).");
+		const rotation =
+			video.side_data_list?.find((data) => data.rotation !== undefined)?.rotation ??
+			video.tags?.rotate ??
+			0;
+		const rotated = Math.abs(rotation % 180) === 90;
+		return {
+			duration: result.format.duration,
+			width: rotated ? video.height : video.width,
+			height: rotated ? video.width : video.height,
+		};
 	}
 	downloaderArgs(): string[] {
 		return [
@@ -280,6 +306,11 @@ export class Media {
 			{ signal, timeout: 120000 },
 		);
 		const data = obj(JSON.parse(stdout));
+		if (
+			["playlist", "multi_video"].includes(String(data._type)) ||
+			!String(data.title ?? "").trim()
+		)
+			throw new Error("That link is a channel or playlist, not a single video.");
 		return {
 			title: String(data.title ?? "Imported video").slice(0, 200),
 			uploader: String(data.uploader ?? "").slice(0, 200),
@@ -374,7 +405,7 @@ export class Media {
 		const relay = startAdRelay(url, signal);
 		const output = join(folder, "source.mp4");
 		try {
-			await run(
+			await this.runner(
 				[
 					this.tools.path("ffmpeg"),
 					"-hide_banner",
@@ -399,7 +430,7 @@ export class Media {
 		start?: number,
 		duration?: number,
 	): Promise<void> {
-		await run(
+		await this.runner(
 			[
 				this.tools.path("ffmpeg"),
 				"-hide_banner",
@@ -436,7 +467,7 @@ export class Media {
 		let file = wav,
 			mime = "audio/wav";
 		try {
-			await run(
+			await this.runner(
 				[
 					this.tools.path("ffmpeg"),
 					"-v",
@@ -471,7 +502,7 @@ export class Media {
 		start: number,
 		length?: number,
 	): Promise<void> {
-		await run(
+		await this.runner(
 			[
 				this.tools.path("ffmpeg"),
 				"-v",
@@ -519,7 +550,7 @@ export class Media {
 	): Promise<void> {
 		const info = await this.probe(source, signal);
 		signal.throwIfAborted();
-		await run(
+		await this.runner(
 			[
 				this.tools.path("ffmpeg"),
 				"-y",

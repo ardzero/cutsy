@@ -15,3 +15,10 @@
 - Remaining unfixtured _snap, caption correction and listening edges.
 - media download/routes/probe/preview; transcribe orchestration; render orchestration; fetch_model/tools install failures and concurrency.
 - Pre-start probe for automated creator jobs and live recording is outside the import RPC wiring reviewed here.
+
+## Media findings
+- Fixed probe ignoring display rotation, audio-track absence and unsupported resolutions. Rendering explicitly permits video-only sources. Mocked probe regression in media.test.ts.
+- Fixed completed-download selection accepting source.log and partial intermediate files. Regression uses temporary files.
+- Fixed preview accepting channel/playlist metadata and ignoring cancellation on a cached result. Mocked regression.
+- Route ladder compared to reference: refusal retry, alternate clients/proxies, remembered route and cooldown already covered in jobs.test.ts. No new fixture.
+- Unchecked: real provider/download behavior and rotation/HDR render output with native tools.

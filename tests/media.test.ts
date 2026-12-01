@@ -81,3 +81,69 @@ test("sentence grouping and clip snap stay within video duration", () => {
 	);
 	expect(snapped === null || snapped.end <= 6).toBe(true);
 });
+
+test("probe rotates display dimensions and rejects unusable imports", async () => {
+	const { Media } = await import("../src/bun/backend/media");
+	const tools = { path: () => "fixture-probe" } as never;
+	const probe = (streams: unknown[]) =>
+		new Media(tools, (async () => ({
+			stdout: JSON.stringify({ streams, format: { duration: "2" } }),
+		})) as never).probe("fixture");
+	const video = {
+		codec_type: "video",
+		width: 1920,
+		height: 1080,
+		side_data_list: [{ rotation: -90 }],
+	};
+	expect(await probe([video, { codec_type: "audio" }])).toEqual({
+		width: 1080,
+		height: 1920,
+		duration: 2,
+	});
+	await expect(probe([video])).rejects.toThrow("no audio track");
+	await expect(
+		probe([{ ...video, width: 10000 }, { codec_type: "audio" }]),
+	).rejects.toThrow("resolution");
+});
+
+test("download selection never returns logs or intermediate files", async () => {
+	const { mkdtempSync, rmSync } = await import("node:fs");
+	const { biggest } = await import("../src/bun/backend/media");
+	const folder = mkdtempSync("/tmp/cutsy-download-selection-");
+	try {
+		await Bun.write(`${folder}/source.log`, "large log");
+		await Bun.write(`${folder}/source.part.mp4`, "partial");
+		expect(() => biggest(folder, "source")).toThrow("without a video");
+		await Bun.write(`${folder}/source.mp4`, "video");
+		expect(biggest(folder, "source")).toBe(`${folder}/source.mp4`);
+	} finally {
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
+
+test("preview rejects playlist metadata and cached preview honors cancellation", async () => {
+	const { Media } = await import("../src/bun/backend/media");
+	const media = new Media(
+		{ path: () => "fixture" } as never,
+		(async () => ({
+			stdout: JSON.stringify({ _type: "playlist", title: "A channel" }),
+		})) as never,
+	);
+	await expect(media.preview("https://kick.com/example")).rejects.toThrow(
+		"channel or playlist",
+	);
+	media.oembed = async (url) => ({
+		title: "Video",
+		uploader: "",
+		duration: 1,
+		live: false,
+		thumbnail: "",
+		url,
+	});
+	await media.preview("https://youtu.be/example");
+	const controller = new AbortController();
+	controller.abort();
+	await expect(
+		media.preview("https://youtu.be/example", controller.signal),
+	).rejects.toThrow();
+});
