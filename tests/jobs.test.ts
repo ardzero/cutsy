@@ -503,3 +503,21 @@ test("unchanged remake reuses corrected captions without a second provider call"
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+import { findOffset } from "../src/bun/backend/media/offset";
+import offsetFixtures from "./fixtures/audio-offset.json";
+test("FFT audio correlation matches frozen reference offsets and short or silent fallback", () => {
+	let seed = 42;
+	const full = Int16Array.from({ length: 80000 }, () => {
+		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+		return (seed >>> 16) - 32768;
+	});
+	for (const fixture of offsetFixtures)
+		expect(
+			findOffset(
+				full,
+				full.slice(fixture.start, fixture.start + fixture.length),
+				fixture.expectedTime,
+			),
+		).toBe(fixture.result);
+	expect(findOffset(full, new Int16Array(20000), 1.5)).toBe(1.5);
+});

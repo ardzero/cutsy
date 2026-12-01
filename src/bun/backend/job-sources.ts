@@ -1,8 +1,17 @@
+import { findOffset } from "./media/offset";
+import { readPCM16 } from "./brain/wav";
 import { youtubeRoutes } from "./media/routes";
 import { abortableWait } from "./pipeline/wait";
 import { neededHeight } from "./render-layout";
 import { legacyLook } from "../../shared/templates";
-import { existsSync, readdirSync, rmSync, statSync, realpathSync } from "node:fs";
+import {
+	existsSync,
+	readdirSync,
+	rmSync,
+	statSync,
+	realpathSync,
+	renameSync,
+} from "node:fs";
 import { join, dirname } from "node:path";
 import { run } from "./process";
 import { Media } from "./media";
@@ -50,8 +59,17 @@ export class JobSources {
 			return { source: job.source, offset: 0 };
 		if (job.kind !== "url")
 			throw new Error("The original video is no longer available. Import it again.");
+		const audio =
+			clip.revision === 1 &&
+			typeof job.checkpoint.audio === "string" &&
+			existsSync(job.checkpoint.audio)
+				? job.checkpoint.audio
+				: undefined;
 		const start = Math.max(0, clip.start - 8);
-		const end = Math.min(Number(job.checkpoint.duration) || clip.end + 8, clip.end + 8);
+		const end = Math.min(
+			Number(job.checkpoint.duration) || clip.end + 8,
+			clip.end + (audio ? 22 : 8),
+		);
 		const source = await this.media.downloadSection(
 			job.source,
 			join(this.store.root, "jobs", job.id),
@@ -63,14 +81,18 @@ export class JobSources {
 				job.options.style.look ??
 					legacyLook(job.options.style.preset, job.options.style.layout),
 			),
-			true,
+			!audio,
 		);
 		const info = await this.media.probe(source, signal);
 		if (start + info.duration < clip.end - 0.1)
 			throw new Error("The fetched source section is too short");
-		clip.retainedSource = { path: source, start, end: start + info.duration };
+		const offset = audio ? await this.match(audio, source, start, signal) : start;
+		signal.throwIfAborted();
+		clip.retainedSource = { path: source, start: offset, end: offset + info.duration };
+		clip.start = Math.max(clip.start, offset);
+		clip.end = Math.min(clip.end, offset + info.duration);
 		this.store.saveClip(clip);
-		return { source, offset: start };
+		return { source, offset };
 	}
 	async fetch(job: Job, clip: Clip, signal: AbortSignal) {
 		let failure: unknown;
@@ -118,36 +140,36 @@ export class JobSources {
 				const start = Math.max(0, clip.start - 8),
 					end = Math.min(Number(job.checkpoint.duration) || clip.end + 8, clip.end + 8);
 				const path = join(this.store.root, "jobs", job.id, `${clip.id}.retained.mp4`);
-				// Exact cuts trade encoding time for stable clocks and avoid retaining full audio for correlation.
 				made.push({ clip, path, start, end });
 				await run(
 					[
 						this.tools.path("ffmpeg"),
+						"-y",
 						"-v",
 						"error",
-						"-y",
 						"-ss",
 						String(start),
-						"-i",
-						source,
 						"-t",
 						String(end - start),
-						"-c:v",
-						"libx264",
-						"-preset",
-						"veryfast",
-						"-crf",
-						"18",
-						"-c:a",
-						"aac",
+						"-i",
+						source,
+						"-c",
+						"copy",
+						"-avoid_negative_ts",
+						"make_zero",
 						path,
 					],
 					{ signal, timeout: 900000 },
 				);
+				signal.throwIfAborted();
+				const offset = await this.match(source, path, start, signal);
+				signal.throwIfAborted();
+				made.at(-1)!.start = offset;
+
 				const info = await this.media.probe(path, signal);
 				if (info.duration < clip.end - start - 0.1)
 					throw new Error("Retained source section is too short");
-				made.at(-1)!.end = start + info.duration;
+				made.at(-1)!.end = made.at(-1)!.start + info.duration;
 			}
 			signal.throwIfAborted();
 			this.store.db.transaction(() => {
@@ -171,6 +193,90 @@ export class JobSources {
 		}
 		return freed;
 	}
+	async match(full: string, part: string, expected: number, signal: AbortSignal) {
+		const folder = join(this.store.root, "tmp", `match-${crypto.randomUUID()}`);
+		const { mkdirSync } = await import("node:fs");
+		mkdirSync(folder);
+		const base = Math.max(0, expected - 20);
+		try {
+			await this.media.audio(full, join(folder, "full.wav"), signal, base, 70);
+			signal.throwIfAborted();
+			await this.media.audio(part, join(folder, "part.wav"), signal, 0, 30);
+			signal.throwIfAborted();
+			const hay = readPCM16(await Bun.file(join(folder, "full.wav")).arrayBuffer());
+			signal.throwIfAborted();
+			const needle = readPCM16(await Bun.file(join(folder, "part.wav")).arrayBuffer());
+			signal.throwIfAborted();
+			return base + findOffset(hay, needle, expected - base);
+		} finally {
+			rmSync(folder, { recursive: true, force: true });
+		}
+	}
+	async shrinkStretches(job: Job, signal: AbortSignal): Promise<number> {
+		if (
+			process.env.CUTSY_TIDY !== "1" ||
+			Date.now() - job.createdAt < 3 * 86400000 ||
+			["queued", "running"].includes(job.state)
+		)
+			return 0;
+		let freed = 0;
+		for (const clip of this.store.clips(job.id)) {
+			const source = clip.retainedSource;
+			if (
+				!source ||
+				source.shrunk ||
+				!existsSync(source.path) ||
+				this.store.clipInUse(clip.id)
+			)
+				continue;
+			const info = await this.media.probe(source.path, signal);
+			signal.throwIfAborted();
+			if (info.height <= 1080) {
+				this.store.saveClip({ ...clip, retainedSource: { ...source, shrunk: true } });
+				continue;
+			}
+			const target = source.path.replace(/\.mp4$/, ".1080.mp4");
+			try {
+				await run(
+					[
+						this.tools.path("ffmpeg"),
+						"-y",
+						"-v",
+						"error",
+						"-i",
+						source.path,
+						"-map",
+						"0",
+						"-vf",
+						"scale=-2:1080",
+						"-c:v",
+						"libx264",
+						"-preset",
+						"veryfast",
+						"-crf",
+						"20",
+						"-c:a",
+						"copy",
+						target,
+					],
+					{ signal, timeout: 1800000 },
+				);
+				signal.throwIfAborted();
+				const after = await this.media.probe(target, signal);
+				signal.throwIfAborted();
+				if (Math.abs(after.duration - info.duration) > 0.1)
+					throw new Error("Shrunk section changed duration");
+				const bytes = statSync(source.path).size;
+				renameSync(target, source.path);
+				freed += Math.max(0, bytes - statSync(source.path).size);
+				this.store.saveClip({ ...clip, retainedSource: { ...source, shrunk: true } });
+			} finally {
+				rmSync(target, { force: true });
+			}
+		}
+		return freed;
+	}
+
 	async housekeep(signal: AbortSignal) {
 		const out = { videos: 0, bytes: 0 };
 		if (process.env.CUTSY_TIDY !== "1") return out;
@@ -188,6 +294,7 @@ export class JobSources {
 			)
 				continue;
 			try {
+				out.bytes += await this.shrinkStretches(job, signal);
 				const bytes = await this.slim(job, signal);
 				if (bytes) {
 					out.bytes += bytes;

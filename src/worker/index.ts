@@ -5,6 +5,7 @@ import { Store } from "../bun/backend/store";
 import { Tools, loadManifest } from "../bun/backend/tools";
 import { Pipeline } from "../bun/backend/pipeline";
 import { LoadMonitor, canAdmit } from "../bun/backend/load";
+import { optionsSchema } from "../shared/model";
 import type { Job } from "../shared/model";
 const root = process.env.CUTSY_DATA,
 	manifest = process.env.CUTSY_MANIFEST;
@@ -17,6 +18,7 @@ const active = new Map<
 	string,
 	{ controller: AbortController; task: Promise<void>; kind: Job["kind"] }
 >();
+let nextHousekeep = Date.now() + 120000;
 let quitting = false,
 	lastStart = 0;
 const stop = () => {
@@ -60,6 +62,17 @@ const launch = (job: Job) => {
 	active.set(job.id, { controller, task, kind: job.kind });
 };
 while (!quitting) {
+	if (process.env.CUTSY_TIDY === "1" && Date.now() >= nextHousekeep) {
+		if (
+			!store
+				.jobs()
+				.some(
+					(job) => job.kind === "cleanup" && ["queued", "running"].includes(job.state),
+				)
+		)
+			store.createJob("", "cleanup", optionsSchema.parse({}), "Source housekeeping");
+		nextHousekeep = Date.now() + 6 * 3600000;
+	}
 	for (const [id, item] of active)
 		if (store.job(id)?.state === "cancelled")
 			item.controller.abort(new DOMException("Cancelled", "AbortError"));

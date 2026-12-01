@@ -95,7 +95,7 @@ export interface Clip extends Pick {
 	asked?: boolean;
 	captionCache?: { key: string; words: Word[] };
 	translationCache?: { key: string; words: Word[] };
-	retainedSource?: { path: string; start: number; end: number };
+	retainedSource?: { path: string; start: number; end: number; shrunk?: boolean };
 	draft?: Record<string, string | number>;
 	fixedDescription?: boolean;
 	hashtags_in_description?: boolean;
