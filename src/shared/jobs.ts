@@ -48,6 +48,7 @@ export type JobResponse = {
 		busy: number;
 		waiting: number;
 		running: number;
+		etaSeconds?: number;
 		ahead: Record<string, number>;
 	};
 };

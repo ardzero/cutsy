@@ -1,3 +1,4 @@
+import { abortableWait } from "./pipeline/wait";
 import { neededHeight } from "./render-layout";
 import { legacyLook } from "../../shared/templates";
 import { JobSources } from "./job-sources";
@@ -195,14 +196,26 @@ export class Pipeline {
 			if (!clip) throw new Error("Clip is missing");
 			const parent = this.store.job(clip.jobId);
 			if (!parent) throw new Error("The source video is no longer available");
-			const resolved = await new JobSources(this.store, this.tools).resolve(
-				parent,
-				clip,
-				signal,
-			);
-			await this.renderClip(resolved.source, clip, folder, signal, (p) =>
-				this.update(job, "Rendering clip", p),
-			);
+			await this.exclusive(clip, signal, async (bounded) => {
+				const current = this.store.clip(clip.id);
+				if (!current) throw new Error("Clip is missing");
+				if (
+					current.state === "succeeded" &&
+					current.renderedRevision === current.revision &&
+					current.file &&
+					existsSync(current.file)
+				)
+					return;
+				const resolved = await new JobSources(this.store, this.tools, this.media).resolve(
+					parent,
+					current,
+					bounded,
+				);
+				bounded.throwIfAborted();
+				await this.renderClip(resolved.source, current, folder, bounded, (p) =>
+					this.update(job, "Rendering clip", p),
+				);
+			});
 			this.update(job, "Ready", 100);
 			this.store.patchJob(job.id, { state: "succeeded" });
 			return;
@@ -472,7 +485,52 @@ export class Pipeline {
 			`${job.title}: ${made.length} clips`,
 		);
 	}
+	private async exclusive(
+		clip: Clip,
+		signal: AbortSignal,
+		work: (signal: AbortSignal) => Promise<void>,
+	) {
+		const owner = crypto.randomUUID();
+		const timeout = AbortSignal.any([signal, AbortSignal.timeout(900000)]);
+		while (!this.store.acquireClip(clip.id, owner, Date.now() + 901000))
+			await abortableWait(100, timeout);
+		const began = Date.now();
+		this.store.set(`internal.clipBegan.${clip.id}`, began);
+		try {
+			timeout.throwIfAborted();
+			await work(timeout);
+			timeout.throwIfAborted();
+		} finally {
+			this.store.releaseClip(clip.id, owner);
+			this.store.set(`internal.clipBegan.${clip.id}`, 0);
+			this.store.set(`internal.clipSeconds.${clip.id}`, (Date.now() - began) / 1000);
+		}
+	}
 	private async make(
+		job: Job,
+		clip: Clip,
+		source: string,
+		folder: string,
+		words: Word[],
+		signal: AbortSignal,
+		whole: () => Promise<string | null>,
+	) {
+		await this.exclusive(clip, signal, async (bounded) => {
+			const current = this.store.clip(clip.id);
+			if (
+				!current ||
+				current.state === "dropped" ||
+				(current.state === "succeeded" &&
+					current.renderedRevision === current.revision &&
+					current.file &&
+					existsSync(current.file))
+			)
+				return;
+			await this.makeUnlocked(job, current, source, folder, words, bounded, whole);
+		});
+	}
+
+	private async makeUnlocked(
 		job: Job,
 		clip: Clip,
 		source: string,

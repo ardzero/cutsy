@@ -162,6 +162,23 @@ export class Jobs {
 					busy: waiting.length + running,
 					waiting: waiting.length,
 					running,
+					etaSeconds: Math.round(
+						this.store
+							.clips()
+							.filter((clip) => clip.state === "queued" || clip.state === "running")
+							.length *
+							(this.store
+								.clips()
+								.reduce(
+									(out, clip) =>
+										out + this.store.get<number>(`internal.clipSeconds.${clip.id}`, 0),
+									0,
+								) /
+								Math.max(
+									1,
+									this.store.clips().filter((clip) => clip.state === "succeeded").length,
+								)),
+					),
 					ahead: Object.fromEntries(waiting.map((job, index) => [job.id, index])),
 				},
 			};

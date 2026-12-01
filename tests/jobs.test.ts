@@ -291,3 +291,80 @@ test("progressive blocks render before all transcription and restart reuses fini
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+import { canAdmit } from "../src/bun/backend/load";
+test("adaptive admission starts one, then spaces additional jobs and respects pressure", () => {
+	expect(canAdmit(0, 100, true, 100, 2)).toBe(true);
+	expect(canAdmit(1, 100, false, 6000, 2)).toBe(false);
+	expect(canAdmit(1, 100, false, 6101, 2)).toBe(true);
+	expect(canAdmit(1, 100, true, 10000, 2)).toBe(false);
+	expect(canAdmit(2, 100, false, 10000, 2)).toBe(false);
+});
+test("independent lanes cannot own the same clip or overwrite the same revision concurrently", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-lanes-");
+	const first = new Store(root),
+		second = new Store(root);
+	const source = `${root}/source.mp4`;
+	writeFileSync(source, "fixture");
+	try {
+		const parent = first.createJob(source, "file", optionsSchema.parse({}), "Parent");
+		first.patchJob(parent.id, {
+			state: "succeeded",
+			checkpoint: { source, duration: 30 },
+		});
+		first.saveClip({
+			id: "shared",
+			jobId: parent.id,
+			start: 0,
+			end: 10,
+			hook: "",
+			title: "",
+			description: "",
+			hashtags: [],
+			highlight_words: [],
+			score: 1,
+			category: "other",
+			reason: "",
+			words: [],
+			style: parent.options.style,
+			state: "queued",
+			error: null,
+			revision: 1,
+			renderedRevision: 0,
+			file: null,
+		});
+		const jobs = [first, second].map((store) => {
+			const job = store.createJob(source, "render", parent.options, "Render");
+			store.patchJob(job.id, { checkpoint: { clipId: "shared" } });
+			return store.job(job.id)!;
+		});
+		let writing = 0,
+			maximum = 0,
+			renders = 0;
+		const pipelines = [first, second].map((store) => {
+			const pipeline = new Pipeline(store, new Tools(store, []));
+			pipeline.renderer.render = async (_source, clip, folder) => {
+				writing++;
+				renders++;
+				maximum = Math.max(maximum, writing);
+				await new Promise((resolve) => setTimeout(resolve, 20));
+				const file = `${folder}/${clip.id}.mp4`;
+				writeFileSync(file, "done");
+				writing--;
+				return file;
+			};
+			return pipeline;
+		});
+		await Promise.all(
+			pipelines.map((pipeline, index) =>
+				pipeline.execute(jobs[index]!, AbortSignal.timeout(5000)),
+			),
+		);
+		expect(maximum).toBe(1);
+		expect(renders).toBe(1);
+		expect(first.clipInUse("shared")).toBe(false);
+	} finally {
+		first.close();
+		second.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
