@@ -156,3 +156,20 @@ test("render words clamp to cut and omit starts in the final 50ms", () => {
 	expect(wordsInRange(words, 0, 5)).toEqual([{ w: "crossing", s: 4, e: 5 }]);
 	expect(words[0]!.e).toBe(6);
 });
+
+test("recorded link without artwork derives YouTube thumbnail without a request", async () => {
+	const { metadataThumbnail } = await import("../src/bun/backend/media");
+	expect(
+		metadataThumbnail(
+			{ title: "Fixture", thumbnail: "" },
+			"https://youtu.be/jI25v3pp5aY",
+		),
+	).toBe("https://i.ytimg.com/vi/jI25v3pp5aY/hqdefault.jpg");
+	expect(
+		metadataThumbnail(
+			{ thumbnails: [{ url: "https://example.com/image.jpg" }] },
+			"https://kick.com/example",
+		),
+	).toBe("https://example.com/image.jpg");
+	expect(metadataThumbnail({}, "https://youtube.com/playlist?list=fixture")).toBe("");
+});

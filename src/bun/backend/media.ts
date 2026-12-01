@@ -35,6 +35,27 @@ export function validateSourceUrl(value: string): string {
 	}
 	return url.toString();
 }
+export const metadataThumbnail = (
+	data: Record<string, unknown>,
+	source: string,
+): string => {
+	if (typeof data.thumbnail === "string" && data.thumbnail) return data.thumbnail;
+	const thumbnails = Array.isArray(data.thumbnails) ? data.thumbnails : [];
+	for (const item of [...thumbnails].reverse()) {
+		const value = obj(item).url;
+		if (typeof value === "string" && value) return value;
+	}
+	if (!isYoutube(source)) return "";
+	const url = new URL(source);
+	const id =
+		url.hostname === "youtu.be"
+			? url.pathname.slice(1)
+			: (url.searchParams.get("v") ??
+				url.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]);
+	return id && /^[a-zA-Z0-9_-]{11}$/.test(id)
+		? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+		: "";
+};
 export const probeSchema = z.object({
 	streams: z.array(
 		z.object({
@@ -319,7 +340,7 @@ export class Media {
 				data.is_live || data.is_upcoming || data.live_status === "is_upcoming",
 			),
 			url: String(data.url ?? ""),
-			thumbnail: String(data.thumbnail ?? ""),
+			thumbnail: metadataThumbnail(data, url),
 		};
 	}
 	async youtubeWords(
