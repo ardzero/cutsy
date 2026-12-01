@@ -1,3 +1,4 @@
+import { modelPolicy, ModelProbes } from "./ai/discovery";
 import { z } from "zod";
 import { providers, configSchema, type AIConfig } from "./ai/providers";
 import { obj, arr, redact, parseJSON, eventsJSON } from "./ai/parsing";
@@ -12,6 +13,7 @@ export { AIError, retryDelay } from "./ai/retry";
 import type { Store } from "./store";
 
 export class AIClient {
+	private probes = new ModelProbes((...args) => this.fetcher(...args));
 	constructor(
 		readonly store: Store,
 		readonly fetcher: typeof fetch = fetch,
@@ -116,29 +118,20 @@ export class AIClient {
 			signal,
 			"GET",
 		);
-		return arr(gem ? d.models : d.data)
-			.map(obj)
-			.filter(
-				(m) => !gem || arr(m.supportedGenerationMethods).includes("generateContent"),
-			)
-			.map((m) => String(gem ? m.name : m.id).replace(/^models\//, ""))
-			.filter(
-				(m) =>
-					!/(whisper|tts|transcribe|speech|audio|realtime|image|imagen|veo-|embed|moderation|guard|rerank)/i.test(
-						m,
-					),
-			)
-			.sort((a, b) => {
-				const score = (s: string) =>
-					/mini|haiku|nano|small|lite|8b/.test(s)
-						? 0
-						: /flash|fast|turbo/.test(s)
-							? 1
-							: 2;
-				return score(a) - score(b) || b.localeCompare(a);
-			})
-			.slice(0, 400);
+		const found = modelPolicy(
+			arr(gem ? d.models : d.data)
+				.map(obj)
+				.filter(
+					(m) => !gem || arr(m.supportedGenerationMethods).includes("generateContent"),
+				)
+				.map((m) => String((gem ? m.name : m.id) ?? "").replace(/^models\//, "")),
+		);
+		const key = await this.key();
+		return gem && key
+			? this.probes.usable(found, c.baseUrl || providers[c.provider].url, key, signal)
+			: found;
 	}
+
 	async generate<T>(
 		prompt: string,
 		schema: z.ZodType<T>,
