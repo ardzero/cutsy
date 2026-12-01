@@ -34,3 +34,8 @@ test("border peaks and measured rectangle scoring equal reference", () => {
 	);
 	expect(boxes).toEqual(fixtures.local.output);
 });
+
+import { parseCameraAnswer } from "../src/bun/backend/camera-ai";
+test("AI camera answer parsing equals frozen reference", () => {
+	for (const x of fixtures.answers) expect(parseCameraAnswer(x.input)).toEqual(x.output);
+});

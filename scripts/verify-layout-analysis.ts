@@ -3,6 +3,10 @@ import { resolve, join } from "node:path";
 import { Store } from "../src/bun/backend/store";
 import { Tools, loadManifest } from "../src/bun/backend/tools";
 import { run } from "../src/bun/backend/process";
+import { findAI } from "../src/bun/backend/camera-ai";
+import { AIClient } from "../src/bun/backend/ai";
+import { z } from "zod";
+import { planSplit } from "../src/bun/backend/split-plan";
 import { Renderer } from "../src/bun/backend/render";
 import { cleanLook } from "../src/shared/templates";
 import { styleSchema, type Clip } from "../src/shared/model";
@@ -114,6 +118,16 @@ await run(
 );
 const ranges = staticRanges(await motionMap(tools, still, signal));
 if (!rejectStatic(0, 10, ranges)) throw new Error("Static clip was not rejected");
+
+const speakerPlan = await planSplit(tools, source, 0, 4, 1280, 720, signal);
+if (speakerPlan?.segments.map((segment) => segment.mode).join(",") !== "split,full")
+	throw new Error("Speaker fixture did not exercise split-to-full transition");
+const mockAI = new AIClient(store);
+mockAI.generate = async <T>(_prompt: string, schema: z.ZodType<T>): Promise<T> =>
+	schema.parse({ found: true, box_2d: [0, 0, 389, 219] });
+const aiCamera = await findAI(tools, [camera], signal, mockAI);
+if (!aiCamera.looked || !aiCamera.box || Math.abs(aiCamera.box.w - 280 / 1280) > 0.02)
+	throw new Error("Mocked AI camera did not snap to the source border");
 const renderer = new Renderer(tools);
 for (const [id, path, layout] of [
 	["speakers", source, "podcast"],

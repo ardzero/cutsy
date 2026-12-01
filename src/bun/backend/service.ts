@@ -11,7 +11,7 @@ import {
 import { Renderer } from "./render";
 import { analysisRequestSchema, type AnalysisResult } from "../../shared/analysis";
 import { planSplit } from "./split-plan";
-import { findLocal } from "./facecam";
+import { findCamera } from "./camera-ai";
 import { motionMap, staticRanges, rejectStatic } from "./quality";
 import { StyleSample } from "./style-sample";
 import { Templates } from "./templates";
@@ -56,7 +56,7 @@ export class AppService {
 		const info = await media.probe(source, signal);
 		if (input.end > info.duration) throw new Error("Range exceeds source duration");
 		if (input.mode === "camera")
-			return { camera: await findLocal(this.tools, [source], signal) };
+			return { camera: await findCamera(this.tools, [source], signal) };
 		if (input.mode === "speakers")
 			return {
 				speakers: await planSplit(

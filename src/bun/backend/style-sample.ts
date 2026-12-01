@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Tools } from "./tools";
 import { run } from "./process";
 import { Media } from "./media";
-import { findLocal } from "./facecam";
+import { findCamera } from "./camera-ai";
 
 export class StyleSample {
 	private pending?: Promise<{
@@ -224,7 +224,7 @@ export class StyleSample {
 				"styleSampleCam",
 				key === "synthetic-v2"
 					? null
-					: await findLocal(this.tools, [video], AbortSignal.timeout(120000)),
+					: await findCamera(this.tools, [video], AbortSignal.timeout(120000)),
 			);
 		} catch (error) {
 			this.tools.store.set("styleSampleCam", null);

@@ -14,7 +14,7 @@ import {
 import { camFrame, emojiFile, emojiPNG } from "./render-images";
 import { Media } from "./media";
 import { planSplit } from "./split-plan";
-import { findLocal } from "./facecam";
+import { findCamera } from "./camera-ai";
 import { detectCamera } from "./camera-borders";
 import { graph as splitGraph, capPlaces } from "./split";
 import { run } from "./process";
@@ -93,7 +93,7 @@ export class Renderer {
 			look.cam,
 			look.cam_src ||
 				extras.cam ||
-				(look.cam ? await findLocal(this.tools, [source], signal) : null),
+				(look.cam ? await findCamera(this.tools, [source], signal) : null),
 			sourceInfo.width,
 			sourceInfo.height,
 		);
