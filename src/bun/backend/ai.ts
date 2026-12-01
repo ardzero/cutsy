@@ -318,7 +318,7 @@ export class AIClient {
 			try {
 				const { text, input, output } = await call(
 					(path, body, signal, method) =>
-						this.request(path, body, signal, method, "models", purpose),
+						this.request(path, body, signal, method, "models", "availability"),
 					model,
 					prompt,
 					wrapped,
