@@ -128,6 +128,7 @@ export class Storage {
 // Cleanup is conservative: any active job blocks deletion, and all retained clips,
 // posts, entities, path references and active media leases protect their assets.
 export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.now()) => {
+	if (store.get("internal.storageMigrating", false)) return { removed: 0, bytes: 0 };
 	const disk = statfsSync(store.root);
 	if (disk.bavail * disk.bsize >= targetFreeBytes) return { removed: 0, bytes: 0 };
 	const jobs = store.jobs();

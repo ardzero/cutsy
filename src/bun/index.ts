@@ -33,6 +33,7 @@ process.env.CUTSY_STORAGE_FILE = choiceFile;
 const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
 mkdirSync(root, { recursive: true });
 const store = new Store(root);
+store.set("internal.appPid", process.pid);
 for await (const font of new Bun.Glob("*.ttf").scan(join(resources, "assets/fonts"))) {
 	const target = join(root, "fonts", font);
 	if (!existsSync(target)) copyFileSync(join(resources, "assets/fonts", font), target);

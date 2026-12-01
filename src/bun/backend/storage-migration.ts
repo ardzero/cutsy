@@ -222,6 +222,21 @@ export const resolveStorage = (
 				const db = new Database(dbPath);
 				try {
 					db.transaction(() => {
+						const owner = db
+							.query<{ value: string }, []>(
+								"SELECT value FROM settings WHERE key='internal.appPid'",
+							)
+							.get();
+						const pid = owner ? Number(JSON.parse(owner.value)) : 0;
+						if (Number.isInteger(pid) && pid > 0) {
+							let alive = true;
+							try {
+								process.kill(pid, 0);
+							} catch (error) {
+								if ((error as NodeJS.ErrnoException).code === "ESRCH") alive = false;
+							}
+							if (alive) throw Error("The workspace is still in use");
+						}
 						if (db.query("SELECT 1 FROM jobs WHERE state='running' LIMIT 1").get())
 							throw Error("The workspace is still in use");
 						db.query(

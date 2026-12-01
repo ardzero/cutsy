@@ -234,3 +234,18 @@ test("migration blocks worker claims until destination publication or fallback",
 		rmSync(f.dir, { recursive: true, force: true });
 	}
 });
+
+test("startup migration refuses a workspace still owned by a live app process", () => {
+	const f = fixture(),
+		s = new Store(f.old);
+	try {
+		s.set("internal.appPid", process.pid);
+		expect(() => resolveStorage(f.old, f.choice, { minFreeBytes: 0 })).toThrow(
+			"still in use",
+		);
+		expect(existsSync(join(f.old, "jobs", "video", "video.mp4"))).toBe(true);
+	} finally {
+		s.close();
+		rmSync(f.dir, { recursive: true, force: true });
+	}
+});
