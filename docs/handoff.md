@@ -1,36 +1,32 @@
-# Current state: group 1b partial, not accepted
+# Current state: 1b-i Styles remains incomplete, not accepted
 
-- Work stays on pc. User's AGENTS.md edit remains uncommitted; main untouched.
-- 1a backend remains intact. Do not advance to 1c yet.
-- Commits: dcf4754 effects, e97d3dd synthetic sample, a7f4624 Styles,
-  778827a clip canonical Look and word timing.
-- Styles now reads the typed catalog: built-ins, saved styles, create/edit/copy,
-  duplicate/delete/default and preview source selection use 1a operations.
-- LookControls exposes every canonical caption/heading/layout/camera field.
-- Preview videos use backend rendering, serialized in the view. They are NOT
-  the required immediate browser-side live previews. Queued unmounted previews skip.
-- Clip editor exposes canonical Look, word text/start/end, busy/dirty/save/discard.
-- Posting remains disabled. No providers, accounts, pushes or paid calls used.
-- Three remaining useEffect calls replaced by subscriptions: now zero in mainview.
-- CSS is still 4,184 lines. Required CSS reduction is NOT complete.
-- Synthetic fallback now uses moving testsrc2 plus off-center camera-like shapes.
-  Marker synthetic-v2 invalidates the old gradient sample. Not real footage.
-- Verification: typecheck, 140 backend tests, 12 UI tests passed.
-- Stable packaged build passed; last small preview lifecycle/default selection
-  edits followed that build and have typecheck coverage only.
-- Packaged Styles navigation smoke: /private/tmp/cutsy-ui-review/run-xC9sfA.
-- Required 12-screen size/theme PNG comparison has NOT been performed.
-- Frozen source read: Styles 5340-5635, editor 6010-6160, assorted action searches.
-  This is not the required complete function-by-function source read or port.
-- Still missing source behaviors: tplCap/tplAnim/tplPrev live browser geometry,
-  tplWatch/tplLoop shared clock and visibility; tplChip/hover/picker;
-  CAP_PRESETS/HOOK_PRESETS/LAYOUT_PRESETS tiles; tplDraft/Route recovery;
-  tplPaint incremental preview; tplCtl exact control layout; source/cam/heading
-  drag/resize/snap handlers; creator style selection; deletion/leave confirmations.
-- Editor still lacks drawClipDlg exact layout, cdPrev/live overlays, cdPaint,
-  cdView, vpWire custom player, trim scrubbing, duplicate, restyle picker and
-  post-text autosave behavior. Posting calendar/actions remain intentionally deferred.
-- Next: finish 1b source ranges and missing functions; replace temporary rendered
-  preview gallery, migrate CSS, add Motion where reference animates, validate
-  packaged gallery/style editor/clip editor at 1000x680 and 1320x880, both themes.
-- Do not claim 1b parity from passing tests or the packaged navigation smoke.
+- Stay on pc. AGENTS.md is the user's uncommitted edit. Main untouched.
+- New commits: de13140 preview tools/failure reporting; 3153d65 browser preview
+  foundation and geometry oracle; af8b6ce preset tiles; 2b3b5e6 drafts,
+  confirmations and text dragging; 9b16093 camera dragging/resizing.
+- Diagnosed original packaged failure: run-xC9sfA/data/tools is empty.
+  packaged-check installed ffmpeg only for JSON scenarios, not JS scenarios.
+  All scenarios now install verified ffmpeg. StyleSample checks availability
+  before its fallback and retains subprocess failures in its error message.
+- Preview missing-tools UI provides an Install preview tools action.
+- StylePreview now uses one sample, browser video/caption/heading/camera layers,
+  bundled caption fonts, shared animation clock, visibility observer, source
+  crops, pop/fill/box animation. No backend card renders or Preview changes.
+- Gallery grid begins matching 148px minimum reference cards, with clickable previews.
+- Exact frozen CAP_PRESETS, HOOK_PRESETS and LAYOUT_PRESETS values are ported.
+- Draft edits persist locally and recover on remount. Delete and leave confirm.
+- Captions/heading drag to reference snap lines; camera moves/resizes with
+  reference edge snapping. Source crop drag UI is still missing.
+- Verification: 141 backend tests and 12 UI tests passed before final camera
+  changes. Latest typecheck passes. Geometry oracle has 252 assertions against
+  actual frozen JS campGeo/tplGeo/tplDest/tplFit, vendored under tests/fixtures.
+- Caption differential oracle is NOT implemented. Exact tplCap output remains
+  unverified. Picker/chip/hover, creator selection, route recovery and exact
+  editor control layout remain incomplete. Current preset tiles are preliminary.
+- CSS cleanup has NOT been done. legacy.css currently has 545 lines.
+- Packaged run-EInWMF reported 11 videos, first readyState 4, no alerts and no
+  surviving processes. PNG showed blurred fill, not discernible video: FAILED
+  visual check. Poster fallback was added afterward, not visually verified yet.
+- Latest source build passes. The last stable package predates camera handlers.
+- Required 8 gallery/editor size/theme PNGs and reference comparison NOT done.
+- Do not advance to 1b-ii or claim Styles parity from these checks.
