@@ -29,3 +29,8 @@
 - Native metadata marker identity verified locally; five capture tests pass (237 backend, 12 UI, typecheck).
 - Step 1 still needs yt-dlp ownership, incomplete-spawn orphan reconciliation and audio retention.
 - Latest detail: docs/b3-progress.md, capture foundation continuation. Remaining B3 steps unchanged.
+
+- Further B3 commits: fee2e34 orphan/PCM/resolver, 149350b session foundation, 03aab27 injected chat.
+- Native orphan enumeration, PCM durable offsets, metadata differential fixtures, session stop-resolution race and chat reconnect tested.
+- Watch foundation follows B5 interface with skip/offline/backoff checks. No live worker/RPC or packaged HLS acceptance yet.
+- Latest verification: 246 backend tests, 12 UI tests, typecheck pass; continuation logs in /tmp/cutsy-b3-continuation-{tests,ui}.log.

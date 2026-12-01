@@ -79,7 +79,7 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - live._full: not ported.
 - live._watch_user: not ported.
 - live.check_now: not ported.
-- live._watch_one: not ported.
+- live._watch_one: LiveWatcher.check over B5 interface, skip/offline/backoff tests; scheduler not connected.
 - live.watch_loop: not ported.
 - live._resume_recordings: not ported.
 - live._stopped_for_good: not ported.
@@ -150,3 +150,10 @@ B3 is incomplete. No live worker or UI RPC is connected.
 
 - Twitch IRC and Kick/YouTube recent-page orchestration over injected transports. Reconnect, cancellation, bounded frames, deduplication and backlog suppression tested without networks.
 - YouTube is an explicit extension: reference supplies no YouTube chat signal. No native provider transport or session integration is claimed.
+
+## Watch continuation
+
+- LiveWatcher checks preferred channel first, suppresses duplicate checks, respects active/resuming/capacity, clears manual-stop skip only after every channel is offline, and backs off failed starts.
+- Injected watch test covers offline reset and retry suppression. No scheduler or B5 runtime wiring yet.
+- Latest full checks: 246 backend tests, 12 UI tests and typecheck pass.
+- None of the six requested acceptance steps is fully complete. Native provider chat, worker/RPC, analysis/judges/clips, campaign following and packaged HLS acceptance remain outstanding.
