@@ -1,3 +1,4 @@
+import { usageContext } from "../bun/backend/usage";
 import { cpus } from "node:os";
 import { JobSources } from "../bun/backend/job-sources";
 import { AIClient } from "../bun/backend/ai";
@@ -50,7 +51,11 @@ const launch = (job: Job) => {
 				await new JobSources(store, tools).housekeep(controller.signal);
 				controller.signal.throwIfAborted();
 				store.patchJob(job.id, { state: "succeeded", stage: "Ready", progress: 100 });
-			} else await pipeline.execute(job, controller.signal);
+			} else
+				await usageContext.run(
+					{ creator: job.options.creatorId ?? undefined, where: job.title },
+					() => pipeline.execute(job, controller.signal),
+				);
 		} catch (error) {
 			const cancelled = store.job(job.id)?.state === "cancelled";
 			store.patchJob(job.id, {

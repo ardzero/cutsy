@@ -40,8 +40,21 @@ export const providers = {
 	custom: { label: "Custom OpenAI-compatible", url: "", wire: "openai" },
 } as const;
 export type Provider = keyof typeof providers;
+export const providerAliases: Record<string, Provider> = {
+	google: "gemini",
+	grok: "xai",
+	claude: "anthropic",
+	local: "ollama",
+};
+export const normalizeProvider = (value: string) => {
+	const id = value.trim().toLowerCase();
+	return providerAliases[id] ?? id;
+};
 export const configSchema = z.object({
-	provider: z.enum(Object.keys(providers) as [Provider, ...Provider[]]),
+	provider: z.preprocess(
+		(value) => (typeof value === "string" ? normalizeProvider(value) : value),
+		z.enum(Object.keys(providers) as [Provider, ...Provider[]]),
+	),
 	models: z.array(z.string()).min(1).max(5),
 	baseUrl: z.string().default(""),
 });

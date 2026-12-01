@@ -1,12 +1,16 @@
 import { publicResult } from "./backend/job-public";
+import { NativeUpdates } from "./backend/native-updates";
+import { ElectrobunUpdater } from "./backend/electrobun-updater";
+import { startStorage } from "./backend/storage-migration";
 import Electrobun, {
 	ApplicationMenu,
 	BrowserView,
 	BrowserWindow,
 	PATHS,
 	Utils,
+	Updater,
 } from "electrobun/main";
-import { join } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
 import { mkdirSync, existsSync, copyFileSync } from "node:fs";
 import type { AppRPC } from "../shared/rpc";
@@ -19,11 +23,18 @@ import { startVerificationBridge } from "./verification";
 import { applyVibrancy, setHasShadow, setContentMinSize } from "./window-effects";
 
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
-const root =
-	process.env.CUTSY_DATA ??
-	join(homedir(), "Library", "Application Support", "com.ardzero.cutsy");
+const defaultRoot = join(
+	homedir(),
+	"Library",
+	"Application Support",
+	"com.ardzero.cutsy",
+);
+const choiceFile = join(dirname(defaultRoot), "cutsy-storage.json");
+process.env.CUTSY_STORAGE_FILE = choiceFile;
+const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
 mkdirSync(root, { recursive: true });
 const store = new Store(root);
+store.set("internal.appPid", process.pid);
 for await (const font of new Bun.Glob("*.ttf").scan(join(resources, "assets/fonts"))) {
 	const target = join(root, "fonts", font);
 	if (!existsSync(target)) copyFileSync(join(resources, "assets/fonts", font), target);
@@ -69,6 +80,8 @@ const service = new AppService(store, tools, {
 	},
 });
 const media = startAssetServer(store, (id) => service.imports.path(id));
+let uiReady = false;
+let confirmNativeBoot: (() => Promise<void>) | undefined;
 const rpc = BrowserView.defineRPC<AppRPC>({
 	maxRequestTime: 600000,
 	handlers: {
@@ -76,6 +89,7 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 			snapshot: () => service.snapshot(),
 			jobs: (params) =>
 				publicResult(service.jobs.handle(params)) as import("../shared/jobs").JobResponse,
+			maintenance: (params) => service.maintenance.handle(params),
 			videoAnalysis: (params) => service.videoAnalysis(params),
 			templateCatalog: async () => ({
 				...service.templates.all(),
@@ -107,6 +121,8 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 		},
 		messages: {
 			ready: () => {
+				uiReady = true;
+				void confirmNativeBoot?.().catch(() => {});
 				window.show();
 				if (process.env.CUTSY_SMOKE_REPORT)
 					void Bun.write(
@@ -212,12 +228,50 @@ const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")],
 	stdout: "inherit",
 	stderr: "inherit",
 });
+service.maintenance.alertRuntime.start();
+// The embedded release URL is build-time configuration, never an arbitrary UI URL.
+let configuredReleaseURL = process.env.CUTSY_RELEASE_URL ?? "";
+try {
+	const version = await Bun.file(join(PATHS.RESOURCES_FOLDER, "version.json")).json();
+	configuredReleaseURL ||= typeof version.baseUrl === "string" ? version.baseUrl : "";
+} catch {}
+if (configuredReleaseURL) {
+	const nativeUpdater = new ElectrobunUpdater(
+		Updater,
+		configuredReleaseURL,
+		resolve(PATHS.RESOURCES_FOLDER, "../.."),
+		join(root, "updates"),
+		join(resources, "worker/update-watchdog.js"),
+	);
+	try {
+		await nativeUpdater.started();
+		service.maintenance.updates.native = new NativeUpdates(
+			store,
+			nativeUpdater,
+			configuredReleaseURL,
+			() => !store.hasActiveWork(),
+		);
+		confirmNativeBoot = async () => {
+			if (worker.exitCode !== null) throw Error("The worker did not start");
+			await nativeUpdater.bootReady();
+			service.maintenance.updates.native?.start();
+		};
+		if (uiReady) await confirmNativeBoot();
+	} catch {
+		store.event(
+			"Updates unavailable",
+			"The native release configuration could not be verified.",
+		);
+	}
+}
 const changes = setInterval(() => rpc.send.changed(undefined), 1000);
 let shuttingDown = false;
 async function shutdown(): Promise<void> {
 	if (shuttingDown) return;
 	shuttingDown = true;
 	clearInterval(changes);
+	service.maintenance.alertRuntime.stop();
+	service.maintenance.updates.native?.stop();
 	stopVerification();
 	worker.kill("SIGTERM");
 	await Promise.race([worker.exited, Bun.sleep(5000)]);
@@ -225,7 +279,20 @@ async function shutdown(): Promise<void> {
 }
 Electrobun.events.on("before-quit", (event) => {
 	if (shuttingDown) return;
+	if (store.get("internal.updateApplying", false) && !store.hasActiveWork(false)) {
+		// Electrobun has requested approval for its native apply/relaunch transaction.
+		// The durable claim barrier keeps the worker idle until this approved shutdown.
+		shuttingDown = true;
+		clearInterval(changes);
+		service.maintenance.alertRuntime.stop();
+		service.maintenance.updates.native?.stop();
+		stopVerification();
+		worker.kill("SIGTERM");
+		return;
+	}
 	event.response = { allow: false };
 	void shutdown();
 });
 process.on("SIGTERM", () => void shutdown());
+
+process.on("exit", () => service.maintenance.alertRuntime.stop());

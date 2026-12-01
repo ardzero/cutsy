@@ -1,3 +1,5 @@
+import { AlertOutbox } from "./alert-runtime";
+import { Notices } from "./notices";
 import { Database } from "bun:sqlite";
 import { mkdirSync, statfsSync } from "node:fs";
 import { join } from "node:path";
@@ -63,14 +65,35 @@ export class Store {
 		this.set("internal.queueEpoch", this.queueEpoch() + 1);
 	}
 	saveJob(j: Job) {
-		const previous = this.job(j.id);
-		if (!previous || previous.state !== j.state) this.bumpQueue();
+		const before = this.job(j.id);
+		if (!before || before.state !== j.state) this.bumpQueue();
 		j.updatedAt = Date.now();
 		this.db
 			.query(
 				"INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
 			)
 			.run(j.id, j.state, j.createdAt, JSON.stringify(j));
+		if (
+			before &&
+			before.state !== j.state &&
+			["running", "succeeded", "failed", "cancelled"].includes(j.state)
+		) {
+			const kind = j.kind === "live" ? "Recording" : "Video";
+			this.event(
+				kind +
+					" " +
+					(
+						{
+							running: "started",
+							succeeded: "finished",
+							failed: "failed",
+							cancelled: "cancelled",
+						} as Record<string, string>
+					)[j.state],
+				j.title + (j.error ? ": " + j.error : ""),
+				"job:" + j.id + ":" + j.state,
+			);
+		}
 	}
 	patchJob(id: string, patch: Partial<Job>) {
 		const j = this.job(id);
@@ -97,6 +120,11 @@ export class Store {
 	}
 	claim(lane?: "quick" | "heavy"): Job | undefined {
 		return this.db.transaction(() => {
+			if (
+				this.get("internal.updateApplying", false) ||
+				this.get("internal.storageMigrating", false)
+			)
+				return;
 			const r = this.db
 				.query<{ data: string }, []>(
 					`SELECT data FROM jobs WHERE state='queued' ${lane === "quick" ? "AND json_extract(data,'$.kind')='render'" : lane === "heavy" ? "AND json_extract(data,'$.kind')!='render'" : ""} ORDER BY CASE WHEN json_extract(data,'$.kind')='render' THEN 0 ELSE 1 END, created LIMIT 1`,
@@ -128,6 +156,14 @@ export class Store {
 		return !!this.db
 			.query("SELECT key FROM leases WHERE key=? AND expires>?")
 			.get(`clip:${id}`, Date.now());
+	}
+
+	hasActiveWork(includeQueued = true) {
+		return (
+			this.jobs().some(
+				(job) => job.state === "running" || (includeQueued && job.state === "queued"),
+			) || !!this.db.query("SELECT 1 FROM leases WHERE expires>? LIMIT 1").get(Date.now())
+		);
 	}
 
 	clips(jobId?: string): Clip[] {
@@ -174,11 +210,18 @@ export class Store {
 			)
 			.run(e.id, e.kind, JSON.stringify(e));
 	}
-	event(title: string, detail = "") {
-		this.db
-			.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)")
-			.run(Date.now(), title, detail);
+	event(title: string, detail = "", ref?: string) {
+		try {
+			new Notices(this).add("activity", title, detail, "", ref);
+			new AlertOutbox(this).enqueue(title, detail, ref);
+			this.db
+				.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)")
+				.run(Date.now(), title, detail);
+		} catch {
+			/* Activity delivery must never fail a job. */
+		}
 	}
+
 	events(): Event[] {
 		return this.db
 			.query<Event, []>("SELECT * FROM events ORDER BY id DESC LIMIT 100")
@@ -202,8 +245,8 @@ export class Store {
 				provider,
 				model,
 				purpose,
-				Math.max(0, input),
-				Math.max(0, output),
+				Math.max(0, Math.trunc(input)),
+				Math.max(0, Math.trunc(output)),
 				jobId,
 			);
 	}

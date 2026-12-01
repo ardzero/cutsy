@@ -1,6 +1,7 @@
 import { publicClip, publicJob, publicResult } from "./job-public";
 import { deleteJobFiles } from "./job-delete";
 import { Jobs } from "./jobs";
+import { Maintenance } from "./maintenance";
 import { basename, join } from "node:path";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import {
@@ -30,6 +31,7 @@ export interface NativeServices {
 }
 export class AppService {
 	readonly jobs: Jobs;
+	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
 	readonly templates: Templates;
 	readonly styleSample: StyleSample;
@@ -39,6 +41,7 @@ export class AppService {
 		readonly tools: Tools,
 		readonly native: NativeServices,
 	) {
+		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);
 		this.templates = new Templates(store);
 		this.jobs = new Jobs(store, this.templates);
@@ -412,6 +415,7 @@ export class AppService {
 					"theme",
 					"setupDone",
 					"notifications",
+					"keepAwake",
 					"reduceTransparency",
 					"skipStatic",
 					"sidebarCollapsed",
@@ -427,7 +431,7 @@ export class AppService {
 				]);
 				for (const [key, value] of Object.entries(action.settings)) {
 					if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
-					if (key === "skipStatic" && typeof value !== "boolean")
+					if (["skipStatic", "keepAwake"].includes(key) && typeof value !== "boolean")
 						throw new Error("skipStatic must be a boolean");
 					this.store.set(key, value);
 				}

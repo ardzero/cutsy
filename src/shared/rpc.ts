@@ -8,6 +8,10 @@ export type AppRPC = {
 				params: import("./jobs").JobRequest;
 				response: import("./jobs").JobResponse;
 			};
+			maintenance: {
+				params: import("./maintenance").MaintenanceRequest;
+				response: import("./maintenance").MaintenanceResult;
+			};
 			snapshot: { params: undefined; response: Snapshot };
 			videoAnalysis: {
 				params: import("./analysis").AnalysisRequest;
