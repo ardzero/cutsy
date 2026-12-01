@@ -1,4 +1,4 @@
-# External reference runtime only.
+# External reference runtime only. OpenCV 4.12.0.88 and NumPy 2.2.6.
 import ast,json,os
 from pathlib import Path
 p=Path(os.environ['REFERENCE_ROOT'])/'studio/facecam.py'
@@ -27,3 +27,22 @@ vertical=[(80,8.)];horizontal=[(60,7.)]
 boxes=ns['_local'](vertical,horizontal,still,light)
 out['local']=dict(vertical=vertical,horizontal=horizontal,output=boxes)
 Path('tests/fixtures/facecam.json').write_text(json.dumps(out,indent=2)+'\n')
+import sys,types
+studio=types.ModuleType('studio');studio.ai=types.SimpleNamespace(see=lambda *a:(current,0,0));studio.usage=types.SimpleNamespace(record=lambda *a:None)
+sys.modules['studio']=studio
+node=next(n for n in module.body if isinstance(n,ast.FunctionDef) and n.name=='_ask_cam')
+exec(compile(ast.Module(body=[node],type_ignores=[]),str(p),'exec'),ns)
+ns['AI_CAM']='{w} {h}'
+ns['__name__']='studio.facecam'
+ns['__package__']='studio'
+out['answers']=[]
+for answer in [None,{},dict(found=False),dict(found=True,box_2d=[100,100,400,400]),dict(found=True,box_2d=[-5,200,1400,800]),dict(found=True,box_2d=[1,2,3])]:
+ current=json.dumps(answer)
+ looked,box=ns['_ask_cam'](b'fixture')
+ out['answers'].append(dict(input=answer,output=dict(looked=looked,box=box)))
+Path('tests/fixtures/facecam.json').write_text(json.dumps(out,indent=2)+'\n')
+import hashlib
+bgr=np.fromfunction(lambda y,x,c:(x*19+y*37+c*43)%256,(36,64,3),dtype=int).astype(np.uint8)
+gray=cv2.cvtColor(bgr,cv2.COLOR_BGR2GRAY)
+vision=dict(bgr=bgr.flatten().tolist(),gray=hashlib.sha256(gray.tobytes()).hexdigest(),edges=hashlib.sha256((cv2.Canny(gray,60,160)>0).astype(np.uint8).tobytes()).hexdigest(),area=cv2.resize(gray,(13,7),interpolation=cv2.INTER_AREA).flatten().tolist(),linear=cv2.resize(gray[4:22,5:30],(24,24)).flatten().tolist())
+Path('tests/fixtures/vision.json').write_text(json.dumps(vision,separators=(',',':'))+'\n')

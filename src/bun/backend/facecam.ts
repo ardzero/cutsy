@@ -1,4 +1,5 @@
 import { Media } from "./media";
+import { grayFrame, persistentEdges } from "./vision";
 import { readFrames, detectFaces } from "./face-detector";
 import type { Tools } from "./tools";
 import type { Box } from "../../shared/templates";
@@ -153,6 +154,7 @@ export const findLocal = async (
 	if (frames.length < 3) return null;
 	let groups = groupFaces(faces);
 	if (!groups?.length) return byBorders(tools, paths, signal);
+	const grays = frames.map((frame) => grayFrame(frame, FW, FH));
 	for (const g of groups) {
 		const r = Math.max(4, Math.trunc(g.w * 0.5)),
 			x0 = Math.trunc(Math.max(0, g.cx - r)),
@@ -163,10 +165,8 @@ export const findLocal = async (
 			count = 0;
 		for (let y = y0; y < y1; y++)
 			for (let x = x0; x < x1; x++) {
-				const i = (y * FW + x) * 3,
-					values = frames.map((f) =>
-						Math.round(f[i]! * 0.114 + f[i + 1]! * 0.587 + f[i + 2]! * 0.299),
-					),
+				const i = y * FW + x,
+					values = grays.map((f) => f[i]!),
 					mean = values.reduce((a, b) => a + b, 0) / values.length;
 				sum += values.reduce((a, b) => a + Math.abs(b - mean), 0);
 				count += values.length;
@@ -180,19 +180,7 @@ export const findLocal = async (
 		.filter((g) => g.n >= most * 0.6)
 		.sort((a, b) => b.n - a.n || b.w - a.w)
 		.slice(0, 4);
-	const edges = new Float32Array(FW * FH);
-	for (const frame of frames) {
-		for (let y = 1; y < FH - 1; y++)
-			for (let x = 1; x < FW - 1; x++) {
-				const at = (y * FW + x) * 3;
-				const gray = (i: number) =>
-					Math.round(frame[i]! * 0.114 + frame[i + 1]! * 0.587 + frame[i + 2]! * 0.299);
-				const gradient =
-					Math.abs(gray(at + 3) - gray(at - 3)) +
-					Math.abs(gray(at + FW * 3) - gray(at - FW * 3));
-				if (gradient > 100) edges[y * FW + x]! += 1 / frames.length;
-			}
-	}
+	const edges = persistentEdges(frames, FW, FH);
 	const col = (c: number, a: number, b: number) => {
 		if (c <= 1 || c >= FW - 2) return 0.8;
 		let sum = 0,

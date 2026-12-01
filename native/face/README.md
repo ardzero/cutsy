@@ -11,6 +11,8 @@ and has permissive source and weights. Confidence is quantized to integer percen
 coordinates are integer pixels. On the bundled NASA portrait, maximum coordinate
 difference from the reference OpenCV YuNet output is 1.34 pixels. One portrait is
 not a recall/precision study. Thresholds are 75 for webcam and 70 for split analysis.
-The current edge fallback uses persistent gradients instead of OpenCV Canny and
-area luma resize uses integer bins instead of OpenCV INTER_AREA. These can change
-border choice and cut detection. Exact image-processing parity is not established.
+Image processing uses the pinned OpenCV.js 4.12 runtime. Grayscale conversion,
+Canny 60/160, area resize and linear patch resize match Python OpenCV 4.12
+through deterministic fixtures, including SHA-256 comparisons for pixel outputs.
+The external fixture environment uses opencv-python-headless 4.12.0.88 and
+numpy 2.2.6; neither is shipped. OpenCV.js uses embedded WebAssembly offline.

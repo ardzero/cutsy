@@ -1,3 +1,4 @@
+import { grayFrame, resizeGray } from "./vision";
 export type Face = [number, number, number, number];
 export type CropBox = { x: number; y: number; w: number; h: number };
 export type LayoutMode = "full" | "split" | "fit";
@@ -313,37 +314,20 @@ export const build = (
 	return { fps, frames: diffs.length, w: width, h: height, segments };
 };
 
-// Area-average luma used for shot changes and face patches. Analysis stays bounded to one frame.
 export const grayPatch = (
 	bgr: Uint8Array,
 	width: number,
 	height: number,
 	outputWidth: number,
 	outputHeight: number,
-	box = { x: 0, y: 0, w: width, h: height },
-): number[] => {
-	const result: number[] = [];
-	for (let y = 0; y < outputHeight; y++)
-		for (let x = 0; x < outputWidth; x++) {
-			const x0 = Math.max(0, Math.floor(box.x + (x * box.w) / outputWidth)),
-				x1 = Math.min(
-					width,
-					Math.max(x0 + 1, Math.ceil(box.x + ((x + 1) * box.w) / outputWidth)),
-				);
-			const y0 = Math.max(0, Math.floor(box.y + (y * box.h) / outputHeight)),
-				y1 = Math.min(
-					height,
-					Math.max(y0 + 1, Math.ceil(box.y + ((y + 1) * box.h) / outputHeight)),
-				);
-			let sum = 0,
-				count = 0;
-			for (let yy = y0; yy < y1; yy++)
-				for (let xx = x0; xx < x1; xx++) {
-					const i = (yy * width + xx) * 3;
-					sum += Math.round(bgr[i]! * 0.114 + bgr[i + 1]! * 0.587 + bgr[i + 2]! * 0.299);
-					count++;
-				}
-			result.push(count ? Math.round(sum / count) : 0);
-		}
-	return result;
-};
+	box?: { x: number; y: number; w: number; h: number },
+): number[] =>
+	resizeGray(
+		grayFrame(bgr, width, height),
+		width,
+		height,
+		outputWidth,
+		outputHeight,
+		box,
+		!box,
+	);

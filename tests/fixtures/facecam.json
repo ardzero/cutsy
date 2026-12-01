@@ -165,5 +165,84 @@
         "moving": 2.0
       }
     ]
-  }
+  },
+  "answers": [
+    {
+      "input": null,
+      "output": {
+        "looked": false,
+        "box": null
+      }
+    },
+    {
+      "input": {},
+      "output": {
+        "looked": true,
+        "box": null
+      }
+    },
+    {
+      "input": {
+        "found": false
+      },
+      "output": {
+        "looked": true,
+        "box": null
+      }
+    },
+    {
+      "input": {
+        "found": true,
+        "box_2d": [
+          100,
+          100,
+          400,
+          400
+        ]
+      },
+      "output": {
+        "looked": true,
+        "box": [
+          128.0,
+          72.0,
+          512.0,
+          288.0
+        ]
+      }
+    },
+    {
+      "input": {
+        "found": true,
+        "box_2d": [
+          -5,
+          200,
+          1400,
+          800
+        ]
+      },
+      "output": {
+        "looked": true,
+        "box": [
+          256.0,
+          0.0,
+          1024.0,
+          720.0
+        ]
+      }
+    },
+    {
+      "input": {
+        "found": true,
+        "box_2d": [
+          1,
+          2,
+          3
+        ]
+      },
+      "output": {
+        "looked": false,
+        "box": null
+      }
+    }
+  ]
 }

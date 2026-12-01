@@ -1,3 +1,4 @@
+import { grayFrame } from "./vision";
 import type { Tools } from "./tools";
 import { Media } from "./media";
 import { readFrames } from "./face-detector";
@@ -153,11 +154,7 @@ export const detectCamera = async (
 		info.duration,
 		Number(rate.toFixed(4)),
 	)) {
-		const gray = new Uint8Array(W * H);
-		for (let i = 0; i < gray.length; i++)
-			gray[i] = Math.round(
-				frame[i * 3]! * 0.114 + frame[i * 3 + 1]! * 0.587 + frame[i * 3 + 2]! * 0.299,
-			);
+		const gray = grayFrame(frame, W, H);
 		frames.push(gray);
 		if (frames.length >= 24) break;
 	}
@@ -205,8 +202,8 @@ export const detectCamera = async (
 	if (!full) return null;
 	const columns = new Float64Array(info.width - 1),
 		rows = new Float64Array(info.height - 1);
-	const gray = (i: number) =>
-		Math.round(full![i]! * 0.114 + full![i + 1]! * 0.587 + full![i + 2]! * 0.299);
+	const fullGray = grayFrame(full, info.width, info.height);
+	const gray = (i: number) => fullGray[i / 3]!;
 	for (let yy = 0; yy < info.height; yy++)
 		for (let xx = 0; xx < info.width; xx++) {
 			const i = (yy * info.width + xx) * 3,
