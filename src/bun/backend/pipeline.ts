@@ -13,6 +13,8 @@ import { TranscriptSource } from "./pipeline/transcript";
 import { listen, NoSpeech } from "./brain/listen";
 import { fixHeard } from "./brain/proofread";
 import { findClips } from "./brain";
+import { detect } from "./games";
+import { apply as applyHashtags } from "./hashtags";
 import type { Tools } from "./tools";
 import { motionMap, staticRanges, rejectStatic } from "./quality";
 
@@ -186,6 +188,13 @@ export class Pipeline {
 			return;
 		}
 		const source = await this.source(job, folder, signal);
+		if (!job.options.game) {
+			const game = detect(job.title)[0] ?? "";
+			if (game) {
+				job.options = { ...job.options, game };
+				this.store.patchJob(job.id, { options: job.options });
+			}
+		}
 		const info = await this.media.probe(source, signal);
 		const range = sourceRange(job.options, info.duration);
 		this.update(job, "Preparing transcript", 20, {
@@ -258,6 +267,14 @@ export class Pipeline {
 						renderedRevision: 0,
 						file: null,
 					};
+					if (!clip.fixedDescription)
+						applyHashtags(
+							clip,
+							words,
+							job.title,
+							String(job.checkpoint.uploader ?? ""),
+							job.options.game,
+						);
 					this.store.saveClip(clip);
 				}
 				this.update(job, "Rendering moments", 65, { picked: true });

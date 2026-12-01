@@ -58,7 +58,7 @@ test("35-minute picker crosses overlapping windows and survives a failed middle 
 	expect(prompts).toEqual(upstream.prompts);
 	expect(result).toHaveLength(2);
 	expect(result[0]?.score).toBe(100);
-	expect(result[0]?.hashtags).toContain("gta6");
+	expect(result[0]?.hashtags).toContain("GTA6");
 	expect(result[1]!.start).toBeGreaterThan(1600);
 	expect(notes.at(-1)).toContain("Part of the video was skipped");
 });

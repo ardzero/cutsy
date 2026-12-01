@@ -1,7 +1,5 @@
 // Adapted from the frozen reference; attribution and MIT terms in NOTICE.
 import { z } from "zod";
-import { detect } from "./games";
-import { apply as applyHashtags } from "./hashtags";
 import prompts from "../../../assets/reference-prompts.json";
 import { type Pick, type Word, type Options } from "../../shared/model";
 import type { AIClient } from "./ai";
@@ -74,7 +72,6 @@ export async function findClips(
 	jobId: string,
 	context: PickingContext = {},
 ): Promise<Pick[]> {
-	options = { ...options, game: options.game || detect(title)[0] || "" };
 	const lines = makeLines(words, loudZscore(context.loudness ?? []));
 	if (!lines.length) {
 		context.onNote?.("No speech found.");
@@ -157,15 +154,7 @@ export async function findClips(
 		)
 			continue;
 		try {
-			clips.push(
-				applyHashtags(
-					tidy(candidate, start, end, options.game),
-					words,
-					title,
-					context.uploader ?? "",
-					options.game,
-				),
-			);
+			clips.push(tidy(candidate, start, end, options.game));
 		} catch {
 			continue;
 		}
