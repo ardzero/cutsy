@@ -1,3 +1,4 @@
+import { ImportOptions, useImportOptions } from "./ImportOptions";
 import { useState } from "react";
 import { Dialog, DialogBackdrop, DialogClose } from "@ui-sdk/react/dialog";
 import {
@@ -5,7 +6,7 @@ import {
 	CollapsiblePanel,
 	CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import { optionsSchema, type Action, type Entity } from "../../shared/model";
+import { type Action, type Entity } from "../../shared/model";
 import { Button, TextField, Choice } from "./controls";
 import { DialogFrame } from "./DialogFrame";
 import { Icon } from "./Icon";
@@ -24,20 +25,13 @@ export function ImportDialog({
 	creators: Entity[];
 }) {
 	const [url, setUrl] = useState("");
-	const [language, setLanguage] = useState("en");
+	const form = useImportOptions();
 	const [creator, setCreator] = useState("none");
 	const [template, setTemplate] = useState("default");
-	const [minimum, setMinimum] = useState("15");
-	const [maximum, setMaximum] = useState("60");
-	const [count, setCount] = useState("6");
 	const [error, setError] = useState("");
 	function options() {
 		const style = templates.find((item) => item.id === template)?.data;
-		return optionsSchema.parse({
-			language,
-			minLength: Number(minimum),
-			maxLength: Number(maximum),
-			maxClips: Number(count),
+		return form.options({
 			creatorId: creator === "none" ? null : creator,
 			templateId: template === "default" ? null : template,
 			...(style ? { style } : {}),
@@ -87,20 +81,12 @@ export function ImportDialog({
 				</Button>
 				<Collapsible className="import-options" aria-label="Import options">
 					<CollapsibleTrigger>
-						Options · {language === "en" ? "English" : "Arabic"} · {minimum}–{maximum}{" "}
-						seconds · {count} clips
+						Options · {form.values.language === "en" ? "English" : "Arabic"} ·{" "}
+						{form.values.minimum}–{form.values.maximum} seconds · {form.values.count}{" "}
+						clips
 					</CollapsibleTrigger>
 					<CollapsiblePanel>
 						<div className="form-grid">
-							<Choice
-								label="Spoken language"
-								value={language}
-								onChange={setLanguage}
-								items={[
-									["en", "English"],
-									["ar", "Arabic"],
-								]}
-							/>
 							<Choice
 								label="Creator"
 								value={creator}
@@ -119,25 +105,8 @@ export function ImportDialog({
 									...templates.map((template) => [template.id, template.name] as const),
 								]}
 							/>
-							<TextField
-								label="Number of clips"
-								type="number"
-								value={count}
-								onChange={setCount}
-							/>
-							<TextField
-								label="Minimum seconds"
-								type="number"
-								value={minimum}
-								onChange={setMinimum}
-							/>
-							<TextField
-								label="Maximum seconds"
-								type="number"
-								value={maximum}
-								onChange={setMaximum}
-							/>
 						</div>
+						<ImportOptions form={form} />
 					</CollapsiblePanel>
 				</Collapsible>
 				{error && (

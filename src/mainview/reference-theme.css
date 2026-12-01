@@ -537,3 +537,37 @@ main#main,
 	width: 14px;
 	height: 14px;
 }
+
+.composer-options .ot,
+.composer-options [data-slot="field-label"],
+.composer-options .range {
+	font-size: 15px;
+}
+.composer-options .nst [data-slot="number-input-control"] {
+	min-width: 0;
+	width: 100%;
+	text-align: center;
+}
+.composer-options .nst {
+	display: flex;
+	align-items: center;
+}
+.composer-options .range input {
+	min-width: 0;
+	width: 62px;
+}
+.composer-options .range label {
+	font-size: 15px;
+	padding-inline: 2px;
+	gap: 2px;
+}
+.composer-options .range input[data-slot="input"] {
+	min-width: 4ch;
+	width: 4ch;
+	padding: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.composer-options .range {
+	gap: 2px;
+}

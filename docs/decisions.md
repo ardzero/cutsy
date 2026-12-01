@@ -58,3 +58,21 @@ never clamps a word end to the next start. The local `_words` 120 ms token tail
 can produce these overlaps. A Python-generated `_place` regression fixture with
 "I / don't / wish" overlapping intervals confirms the TS port matches. Keep this
 behavior rather than silently changing caption timing policy.
+
+### 2026-12-01: import options and dialog scrolling
+
+Port reference's option groups and copy with ui-sdk NumberInput, Checkbox, Field,
+Textarea and Select. UI labels stay at 15 px; range-pill padding is reduced so
+Sora labels and start/end placeholders remain readable without shrinking text.
+Manual text follows upstream Unicode cleanup and preserves links and mentions.
+Native step controls clamp to upstream limits; typed RPC rejects invalid option
+values rather than silently clamping them.
+
+Dialog overflow must be `clip`, not `hidden`: WebKit can programmatically scroll
+an overflow-hidden container when focusing a deeply nested select. This moved
+both the header and footer despite correct outer bounds. The shared frame now
+clips its chrome and scrolls only its body. Packaged tests open every import
+select with keyboard events including their physical code, assert nonzero popup
+bounds, then verify that the title/footer and container scroll position stay
+fixed across resizing. Earlier zero-size hidden popup measurements are not valid
+evidence and have been replaced by the open-popup assertions.

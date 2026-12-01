@@ -1,12 +1,13 @@
+import { ImportOptions, useImportOptions } from "./ImportOptions";
 import { useState } from "react";
 import {
 	Collapsible,
 	CollapsibleTrigger,
 	CollapsiblePanel,
 } from "@ui-sdk/react/collapsible";
-import { Input, Button, Choice, TextField } from "./controls";
+import { Input, Button, Choice } from "./controls";
 import { LibraryIcon } from "./LibraryIcon";
-import { optionsSchema, type Action, type Snapshot } from "../../shared/model";
+import { type Action, type Snapshot } from "../../shared/model";
 
 export function VideoComposer({
 	data,
@@ -20,10 +21,7 @@ export function VideoComposer({
 	const [url, setUrl] = useState("");
 	const [creator, setCreator] = useState("none");
 	const [template, setTemplate] = useState("default");
-	const [language, setLanguage] = useState("en");
-	const [minimum, setMinimum] = useState("15");
-	const [maximum, setMaximum] = useState("60");
-	const [count, setCount] = useState("6");
+	const form = useImportOptions();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	async function submit(files: boolean) {
@@ -31,11 +29,7 @@ export function VideoComposer({
 		setError("");
 		try {
 			const style = data.templates.find((item) => item.id === template)?.data;
-			const options = optionsSchema.parse({
-				language,
-				minLength: Number(minimum),
-				maxLength: Number(maximum),
-				maxClips: Number(count),
+			const options = form.options({
 				creatorId: creator === "none" ? null : creator,
 				templateId: template === "default" ? null : template,
 				...(style ? { style } : {}),
@@ -120,30 +114,7 @@ export function VideoComposer({
 					</Button>
 				</div>
 				<CollapsiblePanel>
-					<div className="og composer-options">
-						<Choice
-							label="Spoken language"
-							value={language}
-							onChange={setLanguage}
-							items={[
-								["en", "English"],
-								["ar", "Arabic · العربية"],
-							]}
-						/>
-						<TextField label="How many" type="number" value={count} onChange={setCount} />
-						<TextField
-							label="Shortest (s)"
-							type="number"
-							value={minimum}
-							onChange={setMinimum}
-						/>
-						<TextField
-							label="Longest (s)"
-							type="number"
-							value={maximum}
-							onChange={setMaximum}
-						/>
-					</div>
+					<ImportOptions form={form} />
 				</CollapsiblePanel>
 			</Collapsible>
 			{error && (

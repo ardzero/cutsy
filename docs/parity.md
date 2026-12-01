@@ -61,7 +61,7 @@ Native title-bar clearance, Sora and minimum readable text sizes intentionally d
 | Screen | Status | Remaining | Verification |
 | --- | --- | --- | --- |
 | Shell/sidebar | In progress | Discover suggestions, More menu, connect-apps dialog | Unit collapse/shortcuts; first packaged screenshots in /private/tmp/cutsy-ui-review |
-| All videos | In progress | Full options, clip actions, selection and filters | Real fixture source/clip thumbnails and inline imports; packaged dialog bounds |
+| All videos | In progress | Attachment drafts, creator/campaign defaults, filters and remaining bulk actions | Real fixture source/clip thumbnails and inline imports; packaged dialog bounds |
 | Home | In progress | Live feeds, campaigns and activity tiles | Hero/composer ported, packaged capture |
 | Streamers | Pending | Upstream layout, discover and details | Existing creator form tests only |
 | Campaigns | Pending | Full port and data integration | Not verified |
@@ -677,3 +677,23 @@ absolute. Empty/out-of-source portions fail clearly. Packaged local-file fixture
 c1405759-70dc-4747-912c-57dd6e2c91bf selected 10–30 seconds and rendered one clip at
 10.09–19.79 with three fixture AI calls. This does not complete progressive
 multi-block processing or the remaining import UI controls.
+
+### Import option controls and shared dialog regression
+
+Composer and import dialog share working controls for spoken/caption language,
+clip count/length steppers, per-video hook/description, captions and minute ranges.
+Creator/campaign default resolution and attachment drafts remain unfinished.
+The packaged loopback fixture b27ffb3e-e319-4fea-8ade-f723436ec5d1 verified that
+listening cannot overwrite a manual heading and that a manual description keeps
+its URL, mention and newline through rendering. No real service was involved.
+
+Packaged WebKit checks pass with options expanded at 1000×680, 1320×880 and
+1600×949 (OS-capped height). All four selects really open with nonzero bounds
+inside the window; title/footer remain pinned after focus-driven scrolling.
+Normal/focus foreground contrast, composited against declared theme backgrounds,
+is at least 8.78 dark / 7.88 light for enabled measured controls. This is not a
+native-backdrop or hover/pressed contrast guarantee. Native PNGs and report:
+/private/tmp/cutsy-ui-review/cutsy-import-minimum.png,
+cutsy-import-default.png, cutsy-import-large.png and shell-report.json.
+76 backend tests/764 assertions and 10 UI tests pass; typecheck, format and stable
+packaged build pass. The test app is closed afterward.

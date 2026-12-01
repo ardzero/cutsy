@@ -59,7 +59,7 @@ test("import dialog has named agent controls and imports with validated options"
 		expect(action).toHaveBeenCalledWith({
 			type: "importUrl",
 			url: "https://youtu.be/fixture",
-			options: optionsSchema.parse({}),
+			options: optionsSchema.parse({ hookText: "", descriptionText: "" }),
 		}),
 	);
 });
@@ -110,8 +110,8 @@ test("reference composer validates options and exposes named agent controls", as
 		"https://youtu.be/fixture",
 	);
 	await userEvent.click(screen.getByRole("button", { name: "Options" }));
-	await userEvent.clear(screen.getByRole("spinbutton", { name: "How many" }));
-	await userEvent.type(screen.getByRole("spinbutton", { name: "How many" }), "3");
+	await userEvent.clear(screen.getByRole("textbox", { name: "How many" }));
+	await userEvent.type(screen.getByRole("textbox", { name: "How many" }), "3");
 	const entries = bridge
 		.snapshot()
 		.filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component));
@@ -121,10 +121,50 @@ test("reference composer validates options and exposes named agent controls", as
 		expect(action).toHaveBeenCalledWith({
 			type: "importUrl",
 			url: "https://youtu.be/fixture",
-			options: optionsSchema.parse({ maxClips: 3 }),
+			options: optionsSchema.parse({ maxClips: 3, hookText: "", descriptionText: "" }),
 		}),
 	);
 	expect(
 		(screen.getByRole("textbox", { name: "Video link" }) as HTMLInputElement).value,
 	).toBe("");
+});
+
+test("composer submits ranges, manual text and caption controls without losing links", async () => {
+	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
+	const action = vi.fn(async () => undefined);
+	render(<VideoComposer data={data} act={action} variant="compact" />);
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Video link" }),
+		"https://youtu.be/fixture",
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Options" }));
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Big text on every clip (optional)" }),
+		"Visit @creator https://example.com",
+	);
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Description for every clip (optional)" }),
+		"@creator\nhttps://example.com #campaign",
+	);
+	await userEvent.type(screen.getByRole("spinbutton", { name: "From minute" }), "0.25");
+	await userEvent.type(screen.getByRole("spinbutton", { name: "Up to minute" }), "1.5");
+	await userEvent.click(screen.getByRole("button", { name: "Increase How many" }));
+	screen.getByRole("checkbox", { name: "Generate captions" }).focus();
+	await userEvent.keyboard(" ");
+	await userEvent.click(screen.getByRole("button", { name: "Make clips" }));
+	await waitFor(() =>
+		expect(action).toHaveBeenCalledWith(
+			expect.objectContaining({
+				options: expect.objectContaining({
+					rangeStart: 15,
+					rangeEnd: 90,
+					maxClips: 7,
+					captions: false,
+					hookText: "Visit @creator https://example.com",
+					descriptionText: "@creator\nhttps://example.com #campaign",
+					style: expect.objectContaining({ captions: false }),
+				}),
+			}),
+		),
+	);
 });
