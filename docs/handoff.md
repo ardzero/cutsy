@@ -1,40 +1,47 @@
-# Group 1 partial handoff
+# Current state: group 1a backend
 
-- Work stays on `pc`; main untouched. User's AGENTS.md edit remains uncommitted.
-- 066805d fixes isolated packaged checks, cancelled-job Retry and worker pause handling.
-- d32b5c0 adds basic persisted Styles CRUD and migrates editor layout/lifecycle.
-- Correction to group 0: its launchers were NOT stopped. PIDs 17421 (21:49:24)
-  and 29984 (21:56:15) were still running with the shared fixture markers.
-- Rechecked both start times and CUTSY_DATA / CUTSY_VERIFY_UI_DIRECTORY before
-  SIGTERM. Both exited; later environment scan found no matching old processes.
-- Group 0 did produce report.json and composer.png at 21:50. Its timeout was
-  not evidence of a broken app. Shared command directories made evidence ambiguous.
-- Reusable check: `bun scripts/packaged-check.ts scripts/packaged-attachments.js`.
-- Each invocation gets its own data/commands/report server, records app-written
-  PID and process identity, stops only matching marked processes and checks exit.
-- Fixture native picker is gated by temporary run markers and an exact fixture path.
-- Attachment test uses synthetic non-playable file; link metadata is not live verified.
-- Worker now respects paused setting before claiming work. Packaged lifecycle test
-  pauses processing and checks queued cancel -> acknowledged cancelled -> retry.
-- Retry was invisible for cancelled jobs without error; now shown, disabled at Stopping.
-- Home greeting follows reference: morning before 12, afternoon before 18, evening later.
-- App's four useEffect calls and editor's two migrated to ref cleanup/derived state.
-- Remaining useEffect calls: 3 (shortcuts 1, ClipCard/Thumbnail 2), down from 9.
-- CSS: 4,184 lines across src/mainview/*.css, down from 4,240 (56 editor lines removed).
-- App/shared legacy CSS migration remains incomplete; index.css preserved.
-- Styles: create/edit/delete existing schema, persistence and composer template selection.
-- Styles/editor are NOT 1:1 reference yet. No live style previews, sample source/default,
-  drag placement, full caption/heading controls, renderer template parity or timing UI.
-- Facecam detection, shot-aware split, quality filtering and ad skip remain missing.
-- Renderer still has basic ASS, static half-frame podcast and cropped gameplay.
-- Next: finish clip editor, Styles and renderer parity, then facecam, split, quality, ad skip.
-- Posting remains deferred. No accounts, keys, push, publish or paid API calls used.
-- Verification: 83 backend tests, 12 UI tests and typecheck passed; stable package built.
-- Packaged fixture check passed attachments, cancel/retry, evening greeting, style creation.
-- Evidence directory and final process list are recorded below after the final check.
-- Final evidence: /private/tmp/cutsy-ui-review/run-KirmDW/report.json and screen.png.
-- Final run stopped marked native PIDs listed in report.json; survivors is empty.
-- Screenshot shows basic Styles list, not a faithful reference preview gallery.
-- Previous successful evidence: /private/tmp/cutsy-ui-review/run-knXtwL/.
-- Build warnings: optional icon source absent and existing large JS chunk.
-- Follow-up fixes: wrap narrow Styles actions; verifier creates its parent directory.
+- Work stays on `pc`; main untouched. User's AGENTS.md edit stays uncommitted.
+- Read frozen templates.py (442 lines) and render.py (796 lines) fully before porting.
+- Full canonical Look model: captions, heading, destination/source camera boxes,
+  game crop, cam radius/border, nine layouts and ten immutable presets.
+- Legacy saved template entities migrate to normalized Look snapshots, preserving
+  their explicit font size, colors, placement and caption/heading switches.
+- CRUD, duplicate, default, creator/default selection, legacy reuse, 30-style limit.
+- Existing action RPC has validated inputs; dedicated templateCatalog and
+  templateMutation RPC also give typed catalog and mutation responses.
+- Import resolves a template snapshot; later template edits/deletion leave clips alone.
+- Renderer now measures fonts, balances rounded headings, groups/times/positions
+  captions, implements pop/box/fill/plain, emphasis, caption boxes, script/fallback
+  lines, notes, logos, PNG emoji, game crops, all base layouts and supplied cameras.
+- Camera stacking, rounded masks/borders, source boxes, quality-height calculation.
+- Reference preview sample generation, video selection/list, thumbnails, persistent
+  sample, blurred still and rendered previews; capability URLs serve style media.
+- Portrait sources follow source geometry. Podcast without a shot plan uses blur.
+- Font metrics record the external Pillow BASIC reference at 200px. Fontkit reads
+  TTF geometry and shapes characters outside that measured set; these are not
+  claims of pixel equality with a different Pillow/RAQM installation.
+- Cam/emoji raster operations use TS plus ffmpeg Lanczos instead of Pillow.
+  Mask edges have visual coverage, not pixel-differential coverage.
+- macOS VideoToolbox with x264 fallback replaces source Intel QSV probing.
+- Template storage is SQLite instead of per-account JSON/memory locks.
+- Still intentionally unported branches: templates.sample_cam automatic detection;
+  render.render_clip split.plan/graph/cap_places shot planning. Both belong to 1c.
+- No entirely omitted source functions beyond that detection entry; file/context
+  accessors map to Store and source helper closures map to TS implementations.
+- Emoji system-font fallback for Linux/Windows is not ported: macOS uses the
+  original bundled MIT Fluent PNG set. Missing PNGs are omitted as in the source.
+- Verification: 140 backend tests, 12 UI tests, typecheck and stable build.
+- One Python-generated fixture set covers normalization, all presets' ASS, script
+  captions, fallback text, all layout filters, supplied cam plans and needed height.
+- Packaged render checks exercise 20 cases: ten presets, nine layouts, rounded cam.
+- Build includes unicode-properties/data.trie in app and worker: fontkit needs it.
+- Renderer checks use the reference's gradient fallback, no real services/accounts.
+- Next: 1b only, Styles and clip editor 1:1 from frozen web/index.html with Tailwind.
+- Do not count the existing generic Styles list as completed UI parity.
+- 1c follows: detection, shot-aware split, quality filtering, ad skip.
+- Posting stays deferred. No pushes, releases, paid calls or real accounts used.
+- Implementation commit: e4d71ec. Final typecheck rerun passed after commit.
+- Final packaged evidence: /private/tmp/cutsy-ui-review/run-q2plC5/report.json;
+  20 successful backend render actions, no surviving marked processes.
+- Frame PNGs and manifest: /private/tmp/cutsy-ui-review/run-q2plC5/data/style-previews/
+  contact-sheet.png and frames.json list all 20 individual PNG paths.

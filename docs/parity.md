@@ -15,9 +15,9 @@ Frozen source: `9bfd8818ed2399b580c5a0d499a5288d94afe7b9`. All rows in scope. St
 | P09 | Loudness/chat and independent live judges | studio/brain.py, live.py | Pending | Synthetic signal/transcript fixtures |
 | P10 | Gemini listening, word timing and proofreading | studio/ai.py, brain.py | Pending | Audio/Interactions HTTP fixtures and failure fallback |
 | P11 | Caption cleanup, translation and romanization | studio/brain.py, roman.py | Pending | All CAP_LANGS and KEEP_LANGS with script/time preservation |
-| P12 | ASS captions, three presets, hooks and emoji | studio/render.py | Pending | Compare caption frames and timed highlight fixtures |
-| P13 | Editable caption templates and live previews | studio/templates.py | Partial, fixture-tested | Basic persisted schema CRUD and composer selection; full editor, live previews, default and sample source missing |
-| P14 | Blur/crop/gameplay/facecam layouts | studio/render.py, facecam.py | Pending | Video geometry and cam/no-cam fixtures |
+| P12 | ASS captions, templates, hooks and emoji | studio/render.py | Working, fixture-tested | Python differential ASS and packaged preset frames; bundled Fluent emoji; system-font emoji fallback omitted on macOS |
+| P13 | Editable caption templates and live previews | studio/templates.py | Backend working; UI missing | Full Look schema, presets, migration, CRUD/default/duplicate, sample sources and rendered previews; Styles/editor 1:1 UI is group 1b |
+| P14 | Blur/crop/gameplay/facecam layouts | studio/render.py, facecam.py | Supplied boxes working; detection missing | Base layout and camera filter differential fixtures; packaged layout/rounded-camera frames; shot-aware podcast and detection in 1c |
 | P15 | Podcast split, face tracking and shot changes | studio/split.py, facecam.py | Pending | One/two speakers and cut transitions |
 | P16 | Ad segment skipping and relay | studio/adskip.py | Pending | HLS ad discontinuity/range fixtures |
 | P17 | Static-screen/motion quality filtering | studio/quality.py | Pending | Static and moving video fixtures |
@@ -733,3 +733,10 @@ reference-dialogs.css, and unused shell/library selectors were deleted.
 | --- | --- | --- |
 | Attachment drafts and batch import | Fixture-tested only | Native selections stay staged until confirmation; composer and dialog expose removable attachments, URL previews, validation, deduplication and five-video limits. Six backend fixtures and updated ui-sdk interaction tests pass. No real provider calls. Packaged UI bridge timed out, so visual parity is unverified. |
 | Job cancellation, retry and restart | Fixture-tested only | Persist cancellation before abort; block retry/delete until worker acknowledgement; reconcile interrupted cancellation on restart; check cancellation before success. Store restart fixture passes. Full packaged process cancellation/restart regression remains needed. |
+
+### Group 1a current feature state
+
+The P12 to P14 feature rows supersede earlier function-level renderer/template
+"Missing" audit entries. Group 1b still owns the Styles/clip editor UI. Automatic
+sample-camera detection and shot-aware podcast planning remain in 1c. Camera
+mask edges and PNG resampling are visually checked, not pixel-differential tested.
