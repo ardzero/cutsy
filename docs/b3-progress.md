@@ -60,9 +60,9 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - live.Session._add_clip: not ported.
 - live.Session._render: not ported.
 - live.Session._cut: not ported.
-- live.Session._cut_once: not ported.
+- live.Session._cut_once: retainLiveClip atomic concat with buffer leases; native synthetic boundary copy verified, alignment/waiting not connected.
 - live.Session._align: not ported.
-- live.Session.clip_last: not ported.
+- live.Session.clip_last: manualSpan tested; submission/session integration remains.
 - live.Session._save_state: not ported.
 - live.Session._publish: not ported.
 - live.Session._analyze: not ported.
@@ -157,3 +157,9 @@ B3 is incomplete. No live worker or UI RPC is connected.
 - Injected watch test covers offline reset and retry suppression. No scheduler or B5 runtime wiring yet.
 - Latest full checks: 246 backend tests, 12 UI tests and typecheck pass.
 - None of the six requested acceptance steps is fully complete. Native provider chat, worker/RPC, analysis/judges/clips, campaign following and packaged HLS acceptance remain outstanding.
+
+## Manual source continuation
+
+- Boundary-spanning retained source copy pins all selected finalized segments until atomic output publication; cancellation/error releases pins and removes temporary files.
+- Local native ffmpeg synthetic 18-second video produced a 0..12.064-second retained source for requested 4..10 seconds. Frames inspected at seconds 4 and 8.
+- Evidence: /tmp/cutsy-b3-native-clip/{retained.ts,before.png,after.png}. This is not the packaged growing-HLS acceptance run.
