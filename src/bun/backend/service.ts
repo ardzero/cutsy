@@ -29,7 +29,7 @@ export class AppService {
 	async snapshot(): Promise<Snapshot> {
 		return {
 			jobs: this.store.jobs(),
-			clips: this.store.clips(),
+			clips: this.store.clips().filter((clip) => clip.state !== "dropped"),
 			creators: this.store.entities("creator"),
 			templates: this.store.entities("template"),
 			campaigns: this.store.entities("campaign"),

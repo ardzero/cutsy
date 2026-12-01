@@ -182,8 +182,8 @@ Source root: the reference app . TS targets below are relative to `src/bun/backe
 | `fix_heard` (837) | Ported | brain/proofread.ts:fixHeard; tests/proofread.test.ts (upstream prompts/output). Full milestone/provider verification remains pending. |
 | `word_times` (907) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
 | `looks_hinglish` (941) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `can_listen` (952) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
-| `listen` (957) | Missing | No equivalent complete behavior yet; implement in its parity milestone. |
+| `can_listen` (952) | Ported | ai.ts:canHear, called by brain/listen.ts and pipeline.ts; protocol capability tests. |
+| `listen` (957) | Ported | brain/listen.ts; tests/listen.test.ts (frozen Python prompts/output). Gemini real-service verification and optional word-timing model remain pending. |
 | `needs_translation` (1033) | Ported | brain/translation.ts:needsTranslation; tests/translation.test.ts. Full milestone/provider verification remains pending. |
 | `_spread` (1039) | Ported | brain/translation.ts:spread; tests/translation.test.ts (upstream outputs). Full milestone/provider verification remains pending. |
 | `_spread_by_length` (1079) | Ported | brain/translation.ts:spreadByLength; tests/translation.test.ts (upstream outputs). Full milestone/provider verification remains pending. |

@@ -84,7 +84,15 @@ export interface Clip extends Pick {
 	jobId: string;
 	words: Word[];
 	style: Style;
-	state: JobState;
+	state: JobState | "dropped";
+	heard?: {
+		start: number;
+		end: number;
+		lang: string;
+		words: Word[];
+		raw?: boolean;
+		proofread?: boolean;
+	};
 	error: string | null;
 	revision: number;
 	renderedRevision: number;

@@ -8,6 +8,7 @@ import { Media } from "./media";
 import { Speech } from "./speech";
 import { Renderer, wordsInRange } from "./render";
 import { englishCaptions, translateCaptions } from "./brain/translation";
+import { listen, NoSpeech } from "./brain/listen";
 import { fixHeard } from "./brain/proofread";
 import { findClips } from "./brain";
 import type { Tools } from "./tools";
@@ -62,6 +63,91 @@ export class Pipeline {
 			this.update(job, "Downloading video", p * 0.18),
 		);
 	}
+	private async hearClip(
+		job: Job,
+		clip: Clip,
+		source: string,
+		folder: string,
+		words: Word[],
+		signal: AbortSignal,
+	): Promise<boolean> {
+		if (clip.heard || !this.store.get("listen", true) || !(await this.ai.canHear()))
+			return true;
+		const start = Math.max(0, clip.start - 8),
+			end = Math.min(Number(job.checkpoint.duration), clip.end + 20);
+		if (end - start < 3 || end - start > 240) return true;
+		const soundFolder = join(folder, `${clip.id}-listening`);
+		mkdirSync(soundFolder, { recursive: true });
+		try {
+			const sound = await this.media.clipSound(source, soundFolder, start, end, signal);
+			let local: Word[];
+			try {
+				local = await this.speech.transcribe(
+					sound.wav,
+					soundFolder,
+					end - start,
+					job.options.language,
+					signal,
+					() => {},
+				);
+			} catch (error) {
+				signal.throwIfAborted();
+				if (error instanceof Error && error.name === "AbortError") throw error;
+				local = words
+					.filter((word) => start <= word.s && word.s <= end)
+					.map((word) => ({ ...word, s: word.s - start, e: word.e - start }));
+			}
+			const got = await listen(this.ai, {
+				...sound,
+				duration: end - start,
+				start: clip.start - start,
+				end: clip.end - start,
+				minLength: job.options.minLength,
+				maxLength: job.options.maxLength,
+				local,
+				title: job.title,
+				why: clip.reason,
+				hook: clip.hook,
+				spoken: job.options.language,
+				heading: clip.style.hook,
+				signal,
+				jobId: job.id,
+			});
+			clip.start = Math.round((start + got.start) * 100) / 100;
+			clip.end = Math.round((start + got.end) * 100) / 100;
+			clip.words = got.words.map((word) => ({
+				...word,
+				s: Math.round((word.s + start) * 100) / 100,
+				e: Math.round((word.e + start) * 100) / 100,
+			}));
+			if (got.hook && clip.style.hook) clip.hook = got.hook;
+			clip.heard = {
+				start: clip.start,
+				end: clip.end,
+				lang: got.lang,
+				words: clip.words,
+				raw: clip.style.captions === false,
+			};
+			this.store.saveClip(clip);
+			return true;
+		} catch (error) {
+			signal.throwIfAborted();
+			if (error instanceof Error && error.name === "AbortError") throw error;
+			if (error instanceof NoSpeech) {
+				clip.state = "dropped";
+				clip.error = error.message;
+				this.store.saveClip(clip);
+				this.store.event("A clip was left out", "Nobody talks in this clip.");
+				return false;
+			}
+			this.store.event(
+				"Clip audio unavailable",
+				error instanceof Error ? error.message : String(error),
+			);
+			return true;
+		}
+	}
+
 	async execute(job: Job, signal: AbortSignal): Promise<void> {
 		const folder = join(this.store.root, "jobs", job.id);
 		mkdirSync(folder, { recursive: true });
@@ -163,6 +249,7 @@ export class Pipeline {
 		const clips = this.store.clips(job.id);
 		for (let index = 0; index < clips.length; index++) {
 			const clip = clips[index]!;
+			if (clip.state === "dropped") continue;
 			if (
 				clip.state === "succeeded" &&
 				clip.renderedRevision === clip.revision &&
@@ -175,21 +262,29 @@ export class Pipeline {
 				`Rendering clip ${index + 1} of ${clips.length}`,
 				65 + (index / clips.length) * 34,
 			);
+			if (!(await this.hearClip(job, clip, source, folder, words, signal))) continue;
 			if (clip.style.captions !== false) {
 				const context = { signal, jobId: job.id };
-				clip.words = await englishCaptions(
-					this.ai,
-					clip.words,
-					job.options.language,
-					job.title,
-					context,
-				);
+				if (!clip.heard)
+					clip.words = await englishCaptions(
+						this.ai,
+						clip.words,
+						job.options.language,
+						job.title,
+						context,
+					);
 				try {
 					const talk = words
 						.filter((word) => clip.start - 150 <= word.s && word.s < clip.start)
 						.map((word) => word.w)
 						.join(" ");
-					clip.words = await fixHeard(this.ai, clip.words, talk, job.title, context);
+					if (!clip.heard?.proofread)
+						clip.words = await fixHeard(this.ai, clip.words, talk, job.title, context);
+					if (clip.heard) {
+						clip.heard.words = clip.words;
+						clip.heard.proofread = true;
+						clip.heard.raw = false;
+					}
 				} catch (error) {
 					signal.throwIfAborted();
 					if (error instanceof Error && error.name === "AbortError") throw error;
@@ -222,14 +317,15 @@ export class Pipeline {
 				),
 			);
 		}
+		const made = clips.filter((clip) => clip.state !== "dropped");
 		this.store.patchJob(job.id, {
 			state: "succeeded",
-			stage: clips.length ? "Ready" : "No strong moments found",
+			stage: made.length ? "Ready" : "No strong moments found",
 			progress: 100,
 		});
 		this.store.event(
-			clips.length ? "Your clips are ready" : "No strong moments found",
-			`${job.title}: ${clips.length} clips`,
+			made.length ? "Your clips are ready" : "No strong moments found",
+			`${job.title}: ${made.length} clips`,
 		);
 	}
 	private async renderClip(
