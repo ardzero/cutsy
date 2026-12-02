@@ -79,14 +79,18 @@ export class LiveAnalysis {
 				.run(id, this.job.id, pick.end - pick.start);
 		})();
 	}
-	tick = async () => {
+	finish = async () => {
+		while (Buffer.from(this.state.pending, "base64").length >= 32000)
+			await this.tick(true);
+	};
+	tick = async (hurry = false) => {
 		const st = this.settings();
 		let pending = Buffer.from(this.state.pending, "base64");
-		if (pending.length < 160000) return;
+		if (pending.length < (hurry ? 32000 : 160000)) return;
 		// Quietest 50ms frame between 2.5 and 4.5 seconds avoids splitting speech.
-		let cut = 144000,
+		let cut = Math.min(144000, pending.length),
 			quiet = Infinity;
-		for (let at = 80000; at <= 144000; at += 1600) {
+		for (let at = 80000; at <= Math.min(144000, pending.length - 1600); at += 1600) {
 			let sum = 0;
 			for (let i = at; i < at + 1600; i += 2) sum += pending.readInt16LE(i) ** 2;
 			if (sum < quiet) {
@@ -190,6 +194,7 @@ export class LiveAnalysis {
 			}
 		}
 		atomicJson(this.path, this.state);
+		if (hurry) return;
 		let start = Math.max(0, now - Math.max(st.ai_every_min, 3) * 60 - 90),
 			end = now;
 		if (this.state.said !== null && now >= this.state.said + 15) {
@@ -259,7 +264,14 @@ export class LiveAnalysis {
 			end,
 			this.signal,
 			this.job.id,
-		);
+		).catch((error) => {
+			this.signal.throwIfAborted();
+			this.store.set(
+				`internal.liveAnalysisError.${this.job.id}`,
+				String(error).slice(-300),
+			);
+			return [];
+		});
 		for (const pick of picks) {
 			if (
 				!eligible(pick) ||

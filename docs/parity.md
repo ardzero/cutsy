@@ -740,3 +740,5 @@ The P12 to P14 feature rows supersede earlier function-level renderer/template
 "Missing" audit entries. Group 1b still owns the Styles/clip editor UI. Automatic
 sample-camera detection and shot-aware podcast planning remain in 1c. Camera
 mask edges and PNG resampling are visually checked, not pixel-differential tested.
+
+- Live chat/automatic clips/watch: working through real worker/service with dev growing-HLS acceptance; transcript/chat/AI selection fixture-tested only. Twitch anonymous chat real-verified; native Kick/YouTube unverified. See docs/b3-progress.md for fidelity limits.

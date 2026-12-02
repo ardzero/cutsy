@@ -530,6 +530,15 @@ export class AppService {
 				const job = this.requireJob(action.id);
 				if (job.kind !== "live" || !["queued", "running"].includes(job.state))
 					throw Error("Recording is not active");
+				if (action.type === "stopLive" && job.options.creatorId) {
+					const creator = this.store.entity(job.options.creatorId);
+					if (creator)
+						this.store.saveEntity({
+							...creator,
+							data: { ...creator.data, skip_stream: true },
+							updatedAt: Date.now(),
+						});
+				}
 				const id = crypto.randomUUID();
 				this.store.db
 					.query("INSERT INTO live_commands(id,job_id,kind,seconds) VALUES(?,?,?,?)")

@@ -15,6 +15,7 @@ export const submitLiveClip = async (
 	job: Job,
 	recorder: LiveRecorder,
 	signal: AbortSignal,
+	finished = false,
 ) => {
 	const command = store.db
 		.query<{ id: string; seconds: number }, [string]>(
@@ -32,7 +33,10 @@ export const submitLiveClip = async (
 				recorder.buffer.clock.state.clock,
 				command.seconds,
 			);
-		if (pick && pick.end > recorder.buffer.clock.state.clock) return;
+		if (pick && pick.end > recorder.buffer.clock.state.clock) {
+			if (!finished) return;
+			pick.end = recorder.buffer.clock.state.clock;
+		}
 		const effective = job.options.creatorId
 			? new Jobs(store, new Templates(store)).options({
 					creatorId: job.options.creatorId,

@@ -5,7 +5,7 @@ import { verificationFetch } from "../ai/verification";
 import { followChat } from "./chat";
 import { ChatSignals } from "./chat-signals";
 import { nativeChatTransport, chatTarget } from "./chat-transport";
-import { verificationLiveSource } from "./verification";
+import { verificationLiveSource, verificationLiveAutomation } from "./verification";
 import { submitLiveClip } from "./manual";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -36,7 +36,12 @@ export const runLive = async (
 	let chatOnline = false;
 	let audioSeconds = 0;
 	const startChat = (videoId?: string) => {
-		if (chatTask || chatController.signal.aborted) return;
+		if (
+			chatTask ||
+			chatController.signal.aborted ||
+			verificationLiveAutomation(store, job.source)
+		)
+			return;
 		const target = chatTarget(job.source, videoId);
 		if (!target) return;
 		chatTask = followChat(
@@ -56,11 +61,38 @@ export const runLive = async (
 		nativeCaptureDriver,
 		async (path) => (await media.probe(path, signal)).duration,
 	);
+	const automate = verificationLiveAutomation(store, job.source);
+	if (automate) {
+		for (let second = 0; second < 30; second++) chat.add(second, "fixture-person");
+	}
+	const fixtureSpeech = {
+		transcribe: async (_source: string, _folder: string, duration: number) =>
+			Array.from({ length: 12 }, (_, i) => ({
+				w: i === 0 ? "clip" : i % 4 === 3 ? "fixture." : "fixture",
+				s: (i * duration) / 12,
+				e: ((i + 1) * duration) / 12,
+			})),
+	} as unknown as Speech;
+	const fixtureAI = {
+		generate: async (_prompt: string, _schema: unknown, purpose: string) =>
+			purpose.includes("reaction")
+				? [{ start: 0, end: 15, score: 95, reason: "Fixture reaction" }]
+				: [
+						{
+							start: 0,
+							end: 15,
+							score: 95,
+							title: "Fixture automatic clip",
+							category: "other",
+							reason: "Fixture words",
+						},
+					],
+	} as unknown as AIClient;
 	const analysis = new LiveAnalysis(
 		store,
 		job,
-		new Speech(tools, media),
-		new AIClient(store, verificationFetch(store.root) ?? fetch),
+		automate ? fixtureSpeech : new Speech(tools, media),
+		automate ? fixtureAI : new AIClient(store, verificationFetch(store.root) ?? fetch),
 		chat,
 		directory,
 		signal,
@@ -154,11 +186,25 @@ export const runLive = async (
 	signal.addEventListener("abort", handleAbort, { once: true });
 	try {
 		signal.throwIfAborted();
+		startChat();
 		if (job.checkpoint.resumeLive) {
 			store.patchJob(job.id, { checkpoint: { ...job.checkpoint, resumeLive: false } });
 			await session.resume();
 		} else await session.start();
 		if (!signal.aborted) {
+			try {
+				await analysis.finish();
+			} catch (error) {
+				store.set(`internal.liveAnalysisError.${job.id}`, String(error).slice(-300));
+			}
+			const waiting =
+				store.db
+					.query<{ count: number }, [string]>(
+						"SELECT COUNT(*) AS count FROM live_commands WHERE job_id=? AND kind='clip' AND state='queued'",
+					)
+					.get(job.id)?.count ?? 0;
+			for (let index = 0; index < waiting; index++)
+				await submitLiveClip(store, tools, job, recorder, signal, true);
 			await session.finish();
 			store.patchJob(job.id, { state: "succeeded", progress: 100 });
 		}

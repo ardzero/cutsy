@@ -296,20 +296,28 @@ export const judgeSignals = async (
 	signal: AbortSignal,
 	jobId: string,
 ) => {
-	const lines = levels
-		.map(
-			(level, i) =>
-				`[${start + i}] loudness ${level.toFixed(2)}${chat ? ` people ${chat[i] ?? 0}` : ""}`,
-		)
-		.join("\n");
+	const hasChat = chat !== null && chat.some((value) => value > 0);
+	const rows: string[] = [];
+	for (let i = 0; i < levels.length; i += 2) {
+		const level = Math.max(...levels.slice(i, i + 2));
+		rows.push(
+			`[${start + i}] L=${level >= 0 ? "+" : ""}${level.toFixed(1)}${hasChat ? ` C=${chat!.slice(i, i + 2).reduce((sum, value) => sum + value, 0)}` : ""}`,
+		);
+	}
+	if (rows.length < 5) return [];
+	const average = hasChat
+		? (chat!.reduce((sum, value) => sum + value, 0) / Math.max(1, chat!.length)) * 2
+		: 0;
 	const prompt = formatPrompt(prompts.SIGNAL_JUDGE, {
 		start,
 		now,
-		lines,
-		chat_hint: chat ? "a burst of people" : "",
-		chat_note: chat ? "People counts" : "No chat",
-		chat_hint2: "",
-		chat_unit: "people",
+		lines: rows.join("\n"),
+		chat_hint: hasChat
+			? "a burst of people talking right after something happened, "
+			: "",
+		chat_note: hasChat
+			? `\nC=people talking in that slice (usual is about ${average.toFixed(1)}).`
+			: "\nChat is not available for this stream.",
 	});
 	return ai.generate(prompt, reactionSchema, "Live: reaction judge", { signal, jobId });
 };

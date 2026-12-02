@@ -6,7 +6,7 @@ import { Store } from "../src/bun/backend/store";
 import { optionsSchema } from "../src/shared/model";
 import { LiveAnalysis } from "../src/bun/backend/live/analysis";
 import { ChatSignals } from "../src/bun/backend/live/chat-signals";
-import { judgeSignals } from "../src/bun/backend/brain";
+import { judgeTranscript, judgeSignals } from "../src/bun/backend/brain";
 import type { AIClient } from "../src/bun/backend/ai";
 import type { Speech } from "../src/bun/backend/speech";
 
@@ -63,8 +63,8 @@ test("reaction judge prompt receives signals independently", async () => {
 	expect(
 		await judgeSignals(
 			ai,
-			[0, 1, 3],
-			[1, 4, 8],
+			[0, 1, 3, 0, 1, 0, 1, 0, 1, 0],
+			[1, 4, 8, 0, 0, 0, 0, 0, 0, 0],
 			20,
 			23,
 			new AbortController().signal,
@@ -72,6 +72,39 @@ test("reaction judge prompt receives signals independently", async () => {
 		),
 	).toEqual([]);
 	expect(prompt).toContain("20");
-	expect(prompt).toContain("people 8");
+	expect(prompt).toContain("C=8");
 	expect(prompt).not.toContain("{lines}");
+});
+
+test("words judge accepts a complete fixture moment across sentence boundaries", async () => {
+	const words = Array.from({ length: 60 }, (_, i) => ({
+		w: i % 4 === 3 ? "fixture." : "fixture",
+		s: i / 4,
+		e: (i + 1) / 4,
+	}));
+	const ai = {
+		generate: async () => [
+			{
+				start: 0,
+				end: 15,
+				score: 95,
+				title: "Fixture",
+				category: "other",
+				reason: "Fixture",
+			},
+		],
+	} as unknown as AIClient;
+	const picks = await judgeTranscript(
+		ai,
+		words,
+		0,
+		15,
+		"Fixture",
+		optionsSchema.parse({ minLength: 10, maxLength: 30 }),
+		[],
+		new AbortController().signal,
+		"fixture",
+	);
+	expect(picks).toHaveLength(1);
+	expect(picks[0]!.score).toBe(95);
 });

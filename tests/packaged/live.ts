@@ -1,3 +1,5 @@
+import { Creators } from "../../src/bun/backend/creators";
+import { CreatorSignals } from "../../src/bun/backend/creator-signals";
 import { join } from "node:path";
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { Store } from "../../src/bun/backend/store";
@@ -73,6 +75,22 @@ export const setupLive = async (root: string) => {
 	}
 	const source = `http://127.0.0.1:${server.port}/live.m3u8`;
 	store.set("internal.verificationLiveSource", source);
+	if (process.env.CUTSY_LIVE_AUTOMATION === "1") {
+		store.set("internal.verificationLiveAutomation", true);
+		store.set("internal.verificationLiveChannel", "https://www.twitch.tv/fixture");
+		const creator = new Creators(store).create({
+			name: "Automatic fixture",
+			channels: { twitch: "https://www.twitch.tv/fixture" },
+			channel: "https://www.twitch.tv/fixture",
+			auto_watch: true,
+			captions: false,
+			trigger_words: "",
+			min_len: 10,
+			max_len: 30,
+			min_gap_min: 0,
+		});
+		new CreatorSignals(store).publish(creator.id, true);
+	}
 	store.close();
 	return {
 		source,
@@ -109,6 +127,35 @@ export const checkLive = async (
 		throw Error(`Timed out: ${note}`);
 	};
 	try {
+		if (store.get("internal.verificationLiveAutomation", false)) {
+			await wait(
+				() => store.jobs().some((j) => j.kind === "live"),
+				"watch started recording",
+			);
+			const job = store.jobs().find((j) => j.kind === "live")!;
+			await wait(
+				() => store.clips(job.id).some((c) => c.score > 0),
+				"automatic judges clip",
+			);
+			const clip = store.clips(job.id).find((c) => c.score > 0)!;
+			await wait(() => store.clip(clip.id)?.state === "succeeded", "automatic render");
+			store.set("internal.verificationLiveOnline", false);
+			await wait(
+				() => store.job(job.id)?.state === "succeeded",
+				"watch stopped recording",
+			);
+			return {
+				passed: true,
+				automatic: true,
+				watchStarted: true,
+				watchStopped: true,
+				clipId: clip.id,
+				score: clip.score,
+				fixtureTranscript: true,
+				fixtureChat: true,
+				mockedAI: true,
+			};
+		}
 		const job = await action({
 			type: "startLive",
 			url: fixture.source,

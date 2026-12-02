@@ -10,8 +10,9 @@ export const verificationLiveSource = (store: Store, source: string) => {
 	)
 		return null;
 	const expected = store.get<string>("internal.verificationLiveSource", "");
-	if (source !== expected) return null;
-	const url = new URL(source);
+	if (source !== expected && source !== store.get("internal.verificationLiveChannel", ""))
+		return null;
+	const url = new URL(expected);
 	if (
 		url.protocol !== "http:" ||
 		url.hostname !== "127.0.0.1" ||
@@ -20,5 +21,10 @@ export const verificationLiveSource = (store: Store, source: string) => {
 		url.password
 	)
 		return null;
-	return source;
+	return expected;
 };
+
+/** Deterministic analysis inputs restricted to the isolated local HLS verifier. */
+export const verificationLiveAutomation = (store: Store, source: string) =>
+	!!verificationLiveSource(store, source) &&
+	store.get("internal.verificationLiveAutomation", false);

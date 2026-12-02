@@ -1,39 +1,21 @@
-# Backend merge and B3 progress
-- Branch pc. B2 accepted baseline preserved; docs/b2-verification.md has prior evidence.
-- Accepted B4 commit 6974aec merged as ab151f5, before subsequent B3 work.
-- Both sides of four conflicts retained. Existing tests unchanged.
-- Job transitions preserve queue epochs and maintenance alert events.
-- Both worker lanes use durable job state for alerts, keep-awake and updates.
-- Active clip leases now block pressure cleanup, migration and update application.
-- Retained section references remain protected through retained clip/job collection.
-- Worker executions carry isolated creator/title usage context.
-- 8744993 extracts pipeline hearing, caption preparation and rendering stages.
-- 7944ccc adds live policy foundations in src/bun/backend/live/.
-- Segment clocks preserve lost-piece gaps and collapse invalid stream-clock jumps.
-- Python-generated differential fixture verifies placement; fake clock verifies backoff.
-- Buffer retention and clip-coverage guards, chat counters and backlog policy tested.
-- LiveWatchData defines the B5 boundary; profiles wiring deliberately deferred.
-- B3 IS NOT COMPLETE. Worker still rejects live recording jobs explicitly.
-- Function-by-function outstanding list: docs/b3-progress.md.
-- Next: capture/recorder, durable segment indexing, retained clip assembly and worker.
-- Then: mocked detection/watch/chat reconnect, transcript/loudness and independent judges.
-- Then: stop/resume/finish, identity-safe crash recovery, ad relay and typed live RPC.
-- Finally: packaged growing local HLS, manual cross-boundary clip, kill/recover/finish/delete.
-- Inspect produced clip frames. No packaged live run has occurred yet.
-- Verification: typecheck, 232 backend tests, 12 UI tests, build and stable package pass.
-- Logs: /tmp/cutsy-b3-{tests,ui,build,package}.log.
-- Existing missing-icon and unset-release-URL package warnings remain.
-- No UI, posting, push, real stream, paid calls or real accounts used.
-- Never move main or touch pc-b4/worktree: B5 is independently in progress there.
-- Capture foundation now adds identity-checked OwnedCapture, LiveRecorder and durable RollingBuffer.
-- Native metadata marker identity verified locally; five capture tests pass (237 backend, 12 UI, typecheck).
-- Step 1 still needs yt-dlp ownership, incomplete-spawn orphan reconciliation and audio retention.
-- Latest detail: docs/b3-progress.md, capture foundation continuation. Remaining B3 steps unchanged.
+# Backend B3b handoff
 
-- Further B3 commits: fee2e34 orphan/PCM/resolver, 149350b session foundation, 03aab27 injected chat.
-- Native orphan enumeration, PCM durable offsets, metadata differential fixtures, session stop-resolution race and chat reconnect tested.
-- Watch foundation follows B5 interface with skip/offline/backoff checks. No live worker/RPC or packaged HLS acceptance yet.
-- Latest verification: 246 backend tests, 12 UI tests, typecheck pass; continuation logs in /tmp/cutsy-b3-continuation-{tests,ui}.log.
-- Additional commits: 1e2a031 watch boundary; 9c5d6ee atomic retained live source copy.
-- Latest full verification: 247 backend tests, 12 UI tests, typecheck pass.
-- Native synthetic boundary copy and frames verified under /tmp/cutsy-b3-native-clip; not packaged growing-HLS acceptance.
+- Branch pc. B3a and profiles/creators/campaigns merge retained. Main untouched.
+- B3b now runs native anonymous chat, durable speech, spike/phrase checks and independent judges in runLive.
+- Automatic retained clips use the existing normal worker render lane and current creator/campaign options.
+- WatchRuntime runs in the worker and consumes CreatorSignals across the service process boundary.
+- Profiles drive automatic recording starts and offline stops; manual skip clears after all channels go offline.
+- Twitch real check: tarik live, anonymous chat connected 20 seconds, 8 messages counted, no chat sent.
+- Kick and YouTube native transports remain externally unverified; deterministic parser/reconnect tests pass.
+- Dev HLS baseline: /private/tmp/cutsy-ui-review/run-9rsGKb/report.json.
+- Automatic dev acceptance: /private/tmp/cutsy-ui-review/run-0kQlTz/report.json.
+- Automatic acceptance uses fixture transcript/chat and mocked AI over real capture/worker/render processes.
+- Watch started recording, score-95 automatic clip rendered, offline transition stopped recording, zero survivors.
+- Full checks: 320 backend tests, 12 UI tests, typecheck and touched-file Prettier pass.
+- Logs: /tmp/cutsy-b3b-{tests,ui,build}.log and /tmp/cutsy-b3b-auto-final.log.
+- Existing missing-icon warning remains. No stable bundle run, UI edits, push, posting or paid AI calls.
+- Remaining fidelity limits and function inventory: docs/b3-progress.md.
+- Limits: one automatic candidate per check, approximate chunk-boundary loudness, no published verdict history.
+- Legacy combined-evidence find_live_clips is superseded by independent judges, not separately ported.
+- Historical recovery-window and maximum-recording-hours policies remain outstanding.
+- Real local-ASR automatic selection is unverified; native Kick/YouTube chat needs provider checks when authorized.

@@ -1,3 +1,4 @@
+import { WatchRuntime } from "../bun/backend/live/watch-runtime";
 import { runLive } from "../bun/backend/live/lane";
 import { usageContext } from "../bun/backend/usage";
 import { cpus } from "node:os";
@@ -22,6 +23,9 @@ const maxWorkers =
 	Number.isInteger(configuredWorkers) && configuredWorkers > 0
 		? configuredWorkers
 		: Math.max(2, cpus().length);
+const watchController = new AbortController();
+const watch = new WatchRuntime(store, tools);
+let watchTask: Promise<void> | null = null;
 const active = new Map<
 	string,
 	{ controller: AbortController; task: Promise<void>; kind: Job["kind"] }
@@ -36,6 +40,7 @@ let quitting = false,
 	lastStart = 0;
 const stop = () => {
 	quitting = true;
+	watchController.abort();
 	for (const item of active.values())
 		item.controller.abort(new DOMException("App is quitting", "AbortError"));
 };
@@ -80,6 +85,16 @@ const launch = (job: Job) => {
 	active.set(job.id, { controller, task, kind: job.kind });
 };
 while (!quitting) {
+	if (!watchTask && !store.get("paused", false))
+		watchTask = watch
+			.tick(watchController.signal)
+			.catch((error) => {
+				if (!watchController.signal.aborted)
+					store.set("internal.watchError", String(error).slice(-300));
+			})
+			.finally(() => {
+				watchTask = null;
+			});
 	const busy = load.busy();
 	if (store.get("internal.loadBusy", false) !== busy) {
 		store.set("internal.loadBusy", busy);
@@ -126,4 +141,5 @@ while (!quitting) {
 	await Bun.sleep(200);
 }
 await Promise.allSettled([...active.values()].map((item) => item.task));
+await watchTask;
 store.close();
