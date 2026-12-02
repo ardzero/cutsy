@@ -106,3 +106,55 @@ test("expired historical recording drains without resolving a new stream", async
 		rmSync(directory, { recursive: true, force: true });
 	}
 });
+
+test("seven short recorder deaths exhaust six delayed restarts on a fake clock", async () => {
+	const directory = mkdtempSync(join(tmpdir(), "cutsy-restarts-"));
+	try {
+		let now = 0;
+		let starts = 0;
+		const waits: number[] = [];
+		const recorder = {
+			directory,
+			buffer: { clock: { state: { clock: 0 } } },
+			recover: async () => false,
+			start: async () => {
+				starts++;
+			},
+			tick: async () => "ended",
+			stop: async () => {},
+		} as unknown as LiveRecorder;
+		const session = new LiveSession(recorder, "ffmpeg", {
+			resolve: async () => ({
+				urls: ["https://local.test/video"],
+				title: "fixture",
+				id: "1",
+				uploader: "fixture",
+			}),
+			consume: async () => {},
+			prepare: async (urls) => ({ urls, close: async () => {} }),
+			wait: async (milliseconds) => {
+				waits.push(milliseconds);
+				now += milliseconds;
+			},
+			now: () => now,
+			publish: () => {},
+		});
+		await session.start();
+		expect(starts).toBe(7);
+		expect(waits).toEqual(Array(6).fill(30000));
+		expect(session.recovery.exhausted).toBe(true);
+		const rebuilt = new LiveSession(recorder, "ffmpeg", {
+			resolve: async () => {
+				throw Error("unexpected");
+			},
+			consume: async () => {},
+			prepare: async (urls) => ({ urls, close: async () => {} }),
+			wait: async () => {},
+			now: () => now,
+			publish: () => {},
+		});
+		expect(rebuilt.recovery.exhausted).toBe(true);
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
