@@ -230,6 +230,7 @@ export const judgeTranscript = async (
 	signal: AbortSignal,
 	jobId: string,
 	must = false,
+	count = 1,
 ): Promise<Pick[]> => {
 	const lines = makeLines(words);
 	if (lines.length < 3) return [];
@@ -237,7 +238,7 @@ export const judgeTranscript = async (
 		formatPrompt(prompts.TRANSCRIPT_JUDGE, {
 			title: safeText(title),
 			uploader: "",
-			n: 1,
+			n: count,
 			start,
 			now,
 			must: must ? "Find the strongest real moment." : "",

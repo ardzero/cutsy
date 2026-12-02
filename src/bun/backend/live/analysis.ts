@@ -214,21 +214,30 @@ export class LiveAnalysis {
 		} else if (now - this.state.checked < (st.ai_every_min || 1) * 60) return;
 		this.state.checked = now;
 		atomicJson(this.path, this.state);
-		const existing = this.store.clips(this.job.id),
+		const pendingPicks = this.store.db
+			.query<{ id: string }, [string]>(
+				"SELECT id FROM live_commands WHERE job_id=? AND kind='clip' AND state IN ('queued','running')",
+			)
+			.all(this.job.id)
+			.map(({ id }) => this.store.get<Pick | null>(`internal.livePick.${id}`, null))
+			.filter((p): p is Pick => !!p);
+		const existing = [...this.store.clips(this.job.id), ...pendingPicks],
 			win = this.state.words.filter((w) => w.s >= start && w.s <= end);
 		if (win.length < 8) return;
-		const must =
+		let must =
 			st.must_clip_min > 0 &&
 			Date.now() -
 				this.store.get(`internal.liveLastClip.${this.job.id}`, this.job.createdAt) >=
 				st.must_clip_min * 60000;
-		const recent = existing.filter(
-			(c) =>
-				c.score > 0 &&
-				!["failed", "cancelled", "dropped"].includes(c.state) &&
-				Date.now() - this.store.get(`internal.liveMadeAt.${c.id}`, this.job.createdAt) <
-					3600000,
-		);
+		const recent = this.store
+			.clips(this.job.id)
+			.filter(
+				(c) =>
+					c.score > 0 &&
+					!["failed", "cancelled", "dropped"].includes(c.state) &&
+					Date.now() - this.store.get(`internal.liveMadeAt.${c.id}`, this.job.createdAt) <
+						3600000,
+			);
 		if (recent.length >= st.live_per_hour && !must) return;
 		const options = {
 			...(this.store.job(this.job.id)?.options ?? this.job.options),
@@ -247,6 +256,7 @@ export class LiveAnalysis {
 			this.signal,
 			this.job.id,
 			must,
+			st.ai_every_min <= 2 ? 1 : 2,
 		);
 		const eligible = (c: Pick) =>
 			c.score >= st.min_score ||
@@ -278,6 +288,7 @@ export class LiveAnalysis {
 			);
 			return [];
 		});
+		let added = 0;
 		for (const pick of picks) {
 			if (
 				!eligible(pick) ||
@@ -296,7 +307,10 @@ export class LiveAnalysis {
 							? "Forced: no clip for a while"
 							: "Words judge was very sure",
 				);
-				break;
+				existing.push(pick);
+				must = false;
+				added++;
+				if (added >= (st.ai_every_min <= 2 ? 1 : 2)) break;
 			}
 		}
 	};
