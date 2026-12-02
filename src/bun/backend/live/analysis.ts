@@ -50,6 +50,12 @@ export class LiveAnalysis {
 		};
 	}
 	private settings() {
+		const persisted = this.store.job(this.job.id)?.checkpoint.liveSettings;
+		if (persisted)
+			return {
+				...defaults.DEFAULTS,
+				...(persisted as object),
+			} as typeof defaults.DEFAULTS;
 		const creators = new Creators(this.store);
 		const creator = this.job.options.creatorId
 			? creators.get(this.job.options.creatorId)
@@ -225,7 +231,7 @@ export class LiveAnalysis {
 		);
 		if (recent.length >= st.live_per_hour && !must) return;
 		const options = {
-			...this.job.options,
+			...(this.store.job(this.job.id)?.options ?? this.job.options),
 			minLength: st.min_len,
 			maxLength: st.max_len,
 			minScore: st.min_score,

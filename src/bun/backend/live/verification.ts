@@ -16,6 +16,12 @@ export const verificationLiveSource = (store: Store, source: string) => {
 	if (
 		url.protocol !== "http:" ||
 		url.hostname !== "127.0.0.1" ||
+		url.pathname !== "/live.m3u8"
+	)
+		return null;
+	if (
+		url.protocol !== "http:" ||
+		url.hostname !== "127.0.0.1" ||
 		url.pathname !== "/live.m3u8" ||
 		url.username ||
 		url.password

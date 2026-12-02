@@ -1,3 +1,4 @@
+import { liveClipSettings } from "../live/settings";
 import { Creators } from "../creators";
 import { writeClipMetadata } from "../clip-metadata";
 import type { Clip } from "../../../shared/model";
@@ -45,7 +46,8 @@ export const renderClip = async (
 			folder,
 			signal,
 			onProgress,
-			new Creators(stage.store).clipExtras(key),
+			liveClipSettings(stage.store, clip.id)?.extras ??
+				new Creators(stage.store).clipExtras(key),
 		);
 		const current = stage.store.clip(clip.id);
 		if (current && current.revision === revision) {

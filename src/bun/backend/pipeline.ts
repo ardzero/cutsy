@@ -1,3 +1,4 @@
+import { liveClipSettings } from "./live/settings";
 import { Creators } from "./creators";
 import { Jobs } from "./jobs";
 import { Templates } from "./templates";
@@ -152,8 +153,10 @@ export class Pipeline {
 		if (job.kind === "render") {
 			const clip = this.store.clip(String(job.checkpoint.clipId));
 			if (!clip) throw new Error("Clip is missing");
-			const parent = this.store.job(clip.jobId);
+			let parent = this.store.job(clip.jobId);
 			if (!parent) throw new Error("The source video is no longer available");
+			const snapshot = liveClipSettings(this.store, clip.id);
+			if (snapshot) parent = { ...parent, options: snapshot.options };
 			await this.exclusive(clip, signal, async (bounded) => {
 				const current = this.store.clip(clip.id);
 				if (!current) throw new Error("Clip is missing");

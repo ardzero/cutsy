@@ -1,3 +1,4 @@
+import { activeFor, followCampaign } from "./settings";
 import { verificationLiveAutomation } from "./verification";
 import { AIClient } from "../ai";
 import { Creators } from "../creators";
@@ -54,15 +55,7 @@ export class WatchRuntime {
 				},
 			},
 			{
-				active: (id) =>
-					store
-						.jobs()
-						.some(
-							(j) =>
-								j.kind === "live" &&
-								j.options.creatorId === id &&
-								["queued", "running"].includes(j.state),
-						),
+				active: (id) => !!activeFor(store, id),
 				resuming: () => false,
 				full: (url) =>
 					store
@@ -117,6 +110,8 @@ export class WatchRuntime {
 		this.busy = true;
 		try {
 			for (const change of changes) {
+				if (change.settingsChanged && !change.deleted)
+					followCampaign(this.store, change.creatorId);
 				const p = this.profile(change.creatorId);
 				if (change.checkLive && p) await this.watcher.check(p, signal);
 				this.signals.acknowledge(change);

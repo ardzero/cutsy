@@ -1,6 +1,4 @@
-import { Jobs } from "../jobs";
-import { Templates } from "../templates";
-import { Creators } from "../creators";
+import { captureLiveClipSettings, saveLiveClipSettings } from "./settings";
 import { join } from "node:path";
 import type { Clip, Job, Pick } from "../../../shared/model";
 import type { Store } from "../store";
@@ -37,12 +35,13 @@ export const submitLiveClip = async (
 			if (!finished) return;
 			pick.end = recorder.buffer.clock.state.clock;
 		}
-		const effective = job.options.creatorId
-			? new Jobs(store, new Templates(store)).options({
-					creatorId: job.options.creatorId,
-				})
-			: job.options;
-		const creators = new Creators(store);
+		const settings = captureLiveClipSettings(
+			store,
+			job,
+			pick?.hashtags ?? [],
+			command.id,
+		);
+		const effective = settings.options;
 		const source = await retainLiveClip(
 			recorder.buffer,
 			span.start,
@@ -66,7 +65,7 @@ export const submitLiveClip = async (
 			hook: effective.hookText || pick?.hook || "",
 			title: pick?.title ?? `Clip from ${job.title}`,
 			description: effective.descriptionText || pick?.description || "",
-			hashtags: creators.withTags(pick?.hashtags ?? [], effective.campaignId ?? ""),
+			hashtags: settings.hashtags,
 			highlight_words: pick?.highlight_words ?? [],
 			reason: pick?.reason ?? "Clipped by hand",
 			asked: !pick,
@@ -80,6 +79,7 @@ export const submitLiveClip = async (
 		};
 		store.db.transaction(() => {
 			store.saveClip(clip);
+			saveLiveClipSettings(store, clip.id, settings);
 			store.set(`internal.liveMadeAt.${clip.id}`, Date.now());
 			store.set(`internal.liveLastClip.${job.id}`, Date.now());
 			const render = store.createJob(job.source, "render", effective, clip.title);
