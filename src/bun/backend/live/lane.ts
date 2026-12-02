@@ -1,3 +1,6 @@
+import { followChat } from "./chat";
+import { ChatSignals } from "./chat-signals";
+import { nativeChatTransport, chatTarget } from "./chat-transport";
 import { verificationLiveSource } from "./verification";
 import { submitLiveClip } from "./manual";
 import { join } from "node:path";
@@ -23,6 +26,27 @@ export const runLive = async (
 	const directory = join(store.root, "jobs", job.id, "buffer");
 	mkdirSync(directory, { recursive: true });
 	const media = new Media(tools);
+	const chat = new ChatSignals();
+	const chatController = new AbortController();
+	let chatTask: Promise<void> | undefined;
+	let chatOnline = false;
+	let audioSeconds = 0;
+	const startChat = (videoId?: string) => {
+		if (chatTask || chatController.signal.aborted) return;
+		const target = chatTarget(job.source, videoId);
+		if (!target) return;
+		chatTask = followChat(
+			target.platform,
+			target.channel,
+			chat,
+			nativeChatTransport(),
+			() => audioSeconds,
+			chatController.signal,
+			(connected) => {
+				chatOnline = connected;
+			},
+		);
+	};
 	const recorder = new LiveRecorder(
 		directory,
 		nativeCaptureDriver,
@@ -39,12 +63,14 @@ export const runLive = async (
 						uploader: "Verifier",
 					}
 				: await resolveLive(media, job.source, 720, recordingSignal);
+			startChat(info.id);
 			store.patchJob(job.id, { title: info.title || job.title });
 			return info;
 		},
 		// Manual clips hear the retained source through Pipeline.prepare. Persist the
 		// audio clock before LiveAudio advances its durable read position.
 		consume: async (pcm, sampleStart) => {
+			audioSeconds = (sampleStart + pcm.length / 2) / 16000;
 			let sum = 0;
 			for (let offset = 0; offset < pcm.length; offset += 2)
 				sum += (pcm.readInt16LE(offset) / 32768) ** 2;
@@ -90,6 +116,8 @@ export const runLive = async (
 					duration: state.elapsed,
 					live: {
 						...state,
+						chatOnline,
+						chatMessages: chat.total,
 						segments: segments.length,
 						videoClock: recorder.buffer.clock.state.clock,
 						bufferSeconds: segments.length
@@ -115,6 +143,8 @@ export const runLive = async (
 			store.patchJob(job.id, { state: "succeeded", progress: 100 });
 		}
 	} finally {
+		chatController.abort();
+		await chatTask;
 		signal.removeEventListener("abort", handleAbort);
 		await session.stop(signal.aborted ? "Paused for restart" : "Recording finished");
 	}
