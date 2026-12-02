@@ -12,6 +12,8 @@ const stateSchema = z.object({
 	note: z.string(),
 	failures: z.number().int().nonnegative(),
 	troubleSince: z.number().nullable(),
+	startedAt: z.number().optional(),
+	savedAt: z.number().optional(),
 });
 export interface SessionDependencies {
 	resolve(signal: AbortSignal): Promise<ReturnType<typeof liveMetadata>>;
@@ -24,6 +26,8 @@ export interface SessionDependencies {
 	now(): number;
 	tick?(): Promise<void>;
 	bufferMinutes?: number;
+	maxHours?: number;
+	waiting?(): { start: number; hasSource: boolean }[];
 	publish(state: { status: string; note: string; elapsed: number }): void;
 }
 
@@ -50,6 +54,7 @@ export class LiveSession {
 		}
 	}
 	private save(elapsed = this.recorder.buffer.clock.state.clock) {
+		this.state.savedAt = this.dependencies.now();
 		atomicJson(join(this.recorder.directory, "session.json"), this.state);
 		this.dependencies.publish({
 			status: this.state.status,
@@ -68,11 +73,15 @@ export class LiveSession {
 	start() {
 		if (this.task) return this.task;
 		if (this.state.status === "finished") throw Error("Recording is finished");
+		const expired =
+			this.state.savedAt !== undefined &&
+			this.dependencies.now() - this.state.savedAt >= 30 * 60000;
+		this.state.startedAt ??= this.dependencies.now();
 		this.controller = new AbortController();
 		this.state.status = "recording";
 		this.state.note = "Recording";
 		this.save();
-		this.task = this.ingest(this.controller.signal).finally(() => {
+		this.task = this.ingest(this.controller.signal, expired).finally(() => {
 			this.task = null;
 		});
 		return this.task;
@@ -92,7 +101,7 @@ export class LiveSession {
 		this.state.status = "finished";
 		this.save();
 	}
-	private async ingest(signal: AbortSignal) {
+	private async ingest(signal: AbortSignal, expired = false) {
 		const audio = new LiveAudio(this.recorder.directory, Math.max(1, this.state.part));
 		try {
 			let attached = await this.recorder.recover();
@@ -100,6 +109,12 @@ export class LiveSession {
 			while (audio.part < this.state.part) {
 				audio.beginPart(audio.part + 1);
 				await audio.follow(this.dependencies.consume);
+			}
+			if (expired) {
+				await this.recorder.stop();
+				this.state.note = "Recording recovery window expired";
+				this.state.status = "stopped";
+				return;
 			}
 			while (!signal.aborted) {
 				let relay: Awaited<ReturnType<SessionDependencies["prepare"]>> | null = null;
@@ -123,9 +138,18 @@ export class LiveSession {
 					attached = false;
 					let bytes = 0;
 					while (!signal.aborted) {
+						if (
+							this.dependencies.now() - this.state.startedAt! >
+							(this.dependencies.maxHours ?? Infinity) * 3600000
+						) {
+							this.state.status = "stopped";
+							this.state.note = "Maximum recording hours reached";
+							return;
+						}
 						bytes += await audio.follow(this.dependencies.consume);
 						const status = await this.recorder.tick(
-							this.dependencies.bufferMinutes ?? 30,
+							this.dependencies.bufferMinutes ?? 20,
+							this.dependencies.waiting?.() ?? [],
 						);
 						await this.dependencies.tick?.();
 						audio.trim(

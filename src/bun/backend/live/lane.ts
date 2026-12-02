@@ -155,6 +155,24 @@ export const runLive = async (
 				.run(command.id);
 			void session.stop();
 		},
+		bufferMinutes:
+			(store.job(job.id)?.checkpoint.liveSettings as { buffer_min?: number } | undefined)
+				?.buffer_min ?? 20,
+		maxHours:
+			store.get<number>("live.maxHours", 0) > 0
+				? store.get<number>("live.maxHours", 0)
+				: Infinity,
+		waiting: () =>
+			store.db
+				.query<{ id: string }, [string]>(
+					"SELECT id FROM live_commands WHERE job_id=? AND kind='clip' AND state='queued'",
+				)
+				.all(job.id)
+				.map(({ id }) => ({
+					start: store.get<{ start: number }>(`internal.livePick.${id}`, { start: 0 })
+						.start,
+					hasSource: false,
+				})),
 		now: Date.now,
 		wait: abortableWait,
 		publish: (state) => {
