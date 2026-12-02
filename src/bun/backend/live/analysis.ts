@@ -24,6 +24,7 @@ export class LiveAnalysis {
 		lastSaid?: number;
 		lastSpike: number;
 		spike: number | null;
+		spikeWhy?: string;
 		said: number | null;
 	};
 	readonly path: string;
@@ -104,10 +105,11 @@ export class LiveAnalysis {
 		transcript: number | null,
 		reaction: number | null,
 		result: string,
+		trigger: string | null = null,
 	) {
 		const key = `internal.liveVerdicts.${this.job.id}`;
 		const history = this.store.get<object[]>(key, []);
-		history.push({ t: Math.round(t), transcript, reaction, trigger: null, result });
+		history.push({ t: Math.round(t), transcript, reaction, trigger, result });
 		this.store.set(key, history.slice(-6));
 	}
 	finish = async () => {
@@ -213,6 +215,15 @@ export class LiveAnalysis {
 				average(counts.slice(-8)) >=
 					Math.max(1.5, average(counts.slice(0, -10)) * (1 + pct))
 			) {
+				const why: string[] = [];
+				if (loud >= pct) why.push(`loudness +${Math.round(loud * 100)}%`);
+				const chatBase = average(counts.slice(0, -10));
+				const chatNow = average(counts.slice(-8));
+				if (chatNow >= Math.max(1.5, chatBase * (1 + pct)))
+					why.push(
+						`chat +${Math.round((chatNow / Math.max(chatBase, 0.01) - 1) * 100)}%`,
+					);
+				this.state.spikeWhy = why.join(", ");
 				this.state.spike = n - 3;
 				this.state.lastSpike = n;
 			}
@@ -221,11 +232,14 @@ export class LiveAnalysis {
 		if (hurry) return;
 		let start = Math.max(0, now - Math.max(st.ai_every_min, 3) * 60 - 90),
 			end = now;
+		let trigger: string | null = null;
 		if (this.state.said !== null && now >= this.state.said + 15) {
+			trigger = 'Someone said "clip"';
 			start = Math.max(0, this.state.said - 60);
 			end = this.state.said + 15;
 			this.state.said = null;
 		} else if (this.state.spike !== null && now >= this.state.spike + 20) {
+			trigger = this.state.spikeWhy ?? null;
 			start = Math.max(0, this.state.spike - 30);
 			end = this.state.spike + 20;
 			this.state.spike = null;
@@ -241,7 +255,8 @@ export class LiveAnalysis {
 			.filter((p): p is Pick => !!p);
 		const existing = [...this.store.clips(this.job.id), ...pendingPicks],
 			win = this.state.words.filter((w) => w.s >= start && w.s <= end);
-		if (win.length < 8) return this.verdict(end, null, null, "Skipped: nobody talking");
+		if (win.length < 8)
+			return this.verdict(end, null, null, "Skipped: nobody talking", trigger);
 		let must =
 			st.must_clip_min > 0 &&
 			Date.now() -
@@ -262,6 +277,7 @@ export class LiveAnalysis {
 				null,
 				null,
 				`Skipped: ${st.live_per_hour} clips this hour already`,
+				trigger,
 			);
 		const options = {
 			...(this.store.job(this.job.id)?.options ?? this.job.options),
@@ -269,19 +285,27 @@ export class LiveAnalysis {
 			maxLength: st.max_len,
 			minScore: st.min_score,
 		};
-		const picks = await judgeTranscript(
-			this.ai,
-			win,
-			start,
-			end,
-			this.job.title,
-			options,
-			existing,
-			this.signal,
-			this.job.id,
-			must,
-			st.ai_every_min <= 2 ? 1 : 2,
-		);
+		let picks: Pick[];
+		try {
+			picks = await judgeTranscript(
+				this.ai,
+				win,
+				start,
+				end,
+				this.job.title,
+				options,
+				existing,
+				this.signal,
+				this.job.id,
+				must,
+				st.ai_every_min <= 2 ? 1 : 2,
+			);
+		} catch (error) {
+			this.signal.throwIfAborted();
+			const message = error instanceof Error ? error.message : String(error);
+			this.store.set(`internal.liveAnalysisError.${this.job.id}`, message.slice(-200));
+			return this.verdict(end, null, null, "AI error: " + message.slice(-80), trigger);
+		}
 		const eligible = (c: Pick) =>
 			c.score >= st.min_score ||
 			(must &&
@@ -293,9 +317,10 @@ export class LiveAnalysis {
 				Math.max(0, ...picks.map((p) => p.score)),
 				null,
 				"Words judge: nothing clip-worthy",
+				trigger,
 			);
 		const lo = Math.floor(start),
-			hi = Math.ceil(end);
+			hi = Math.floor(end) + 1;
 		const reactions = await judgeSignals(
 			this.ai,
 			loudZscore(this.state.levels).slice(lo, hi),
@@ -319,40 +344,42 @@ export class LiveAnalysis {
 			return [];
 		});
 		let added = 0;
-		for (const pick of picks) {
-			if (
-				!eligible(pick) ||
-				existing.some((c) => Math.abs(c.start - pick.start) < st.min_gap_min * 60)
-			)
-				continue;
-			const both = reactions.some(
+		const transcript = Math.max(0, ...picks.map((p) => p.score));
+		for (const pick of picks.filter(eligible)) {
+			const matches = reactions.filter(
 				(r) => r.score >= 50 && r.end >= pick.start - 10 && r.start <= pick.end + 10,
 			);
-			if (both || must || (st.decide_mode === "either" && pick.score >= 90)) {
-				this.queue(
-					pick,
-					both
-						? "Both judges agreed"
-						: must
-							? "Forced: no clip for a while"
-							: "Words judge was very sure",
-				);
+			const reaction = Math.max(0, ...matches.map((r) => r.score));
+			const both = matches.length > 0;
+			const ok =
+				both ||
+				(st.decide_mode === "either" && pick.score >= 90) ||
+				(must && added === 0);
+			if (!ok) {
 				this.verdict(
 					end,
-					pick.score,
-					Math.max(
-						0,
-						...reactions
-							.filter((r) => r.end >= pick.start - 10 && r.start <= pick.end + 10)
-							.map((r) => r.score),
-					),
-					"Clipped",
+					transcript,
+					reaction,
+					"Reaction judge said no, not clipped",
+					trigger,
 				);
-				existing.push(pick);
-				must = false;
-				added++;
-				if (added >= (st.ai_every_min <= 2 ? 1 : 2)) break;
-			} else this.verdict(end, pick.score, 0, "Reaction judge said no, not clipped");
+				continue;
+			}
+			if (existing.some((c) => Math.abs(c.start - pick.start) < st.min_gap_min * 60)) {
+				this.verdict(end, transcript, reaction, "Too close to the last clip", trigger);
+				continue;
+			}
+			const why = both
+				? "Both judges agreed"
+				: st.decide_mode === "either" && pick.score >= 90
+					? "Words judge was very sure"
+					: "Forced: no clip for a while";
+			this.queue(pick, `${pick.reason} (${why.toLowerCase()}.)`);
+			this.verdict(end, transcript, reaction, "Clipped: " + why.toLowerCase(), trigger);
+			existing.push(pick);
+			must = false;
+			added++;
+			if (added >= (st.ai_every_min <= 2 ? 1 : 2)) break;
 		}
 	};
 }

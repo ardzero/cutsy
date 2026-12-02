@@ -212,3 +212,110 @@ test("long-interval check queues two nonoverlapping candidates and publishes ver
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("verdict history covers triggers, gaps, AI errors and retains the newest six", async () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-verdicts-"));
+	const store = new Store(root);
+	try {
+		const { atomicJson } = await import("../src/bun/backend/live/capture");
+		const job = store.createJob(
+			"https://twitch.tv/fixture",
+			"live",
+			optionsSchema.parse({}),
+			"Fixture",
+		);
+		store.patchJob(job.id, {
+			checkpoint: {
+				liveSettings: { ai_every_min: 3, min_len: 10, max_len: 30, min_gap_min: 1 },
+			},
+		});
+		const words = Array.from({ length: 120 }, (_, i) => ({
+			w: i % 4 === 3 ? "fixture." : "fixture",
+			s: 150 + i / 4,
+			e: 150 + (i + 1) / 4,
+		}));
+		let failure = false;
+		const ai = {
+			generate: async (_prompt: string, _schema: unknown, purpose: string) => {
+				if (failure) throw Error("fixture judge failed");
+				return purpose.includes("reaction")
+					? [{ start: 150, end: 180, score: 95 }]
+					: [
+							{
+								start: 150,
+								end: 162,
+								score: 95,
+								title: "Fixture",
+								category: "other",
+								reason: "Fixture",
+							},
+						];
+			},
+		} as unknown as AIClient;
+		const check = async () => {
+			atomicJson(join(root, "analysis.json"), {
+				samples: 184 * 16000,
+				pending: Buffer.alloc(160000).toString("base64"),
+				base: 179 * 16000,
+				words,
+				levels: Array(184).fill(-20),
+				checked: 0,
+				lastTrigger: -60,
+				lastSpike: -60,
+				spike: null,
+				said: 166.5,
+			});
+			await new LiveAnalysis(
+				store,
+				job,
+				{ transcribe: async () => [] } as unknown as Speech,
+				ai,
+				new ChatSignals(),
+				root,
+				new AbortController().signal,
+			).tick();
+			return store.get<
+				{
+					t: number;
+					transcript: number | null;
+					reaction: number | null;
+					trigger: string | null;
+					result: string;
+				}[]
+			>(`internal.liveVerdicts.${job.id}`, []);
+		};
+		let history = await check();
+		expect(history[0]).toEqual({
+			t: 182,
+			transcript: 95,
+			reaction: 95,
+			trigger: 'Someone said "clip"',
+			result: "Clipped: both judges agreed",
+		});
+		// A pending nonoverlapping pick is still subject to the configured start-time gap.
+		store.db.query("DELETE FROM live_commands WHERE job_id=?").run(job.id);
+		store.set("internal.livePick.gap", { start: 140, end: 142, score: 95 });
+		store.db
+			.query(
+				"INSERT INTO live_commands(id,job_id,kind,seconds,state) VALUES('gap',?,'clip',2,'queued')",
+			)
+			.run(job.id);
+		history = await check();
+		expect(history.at(-1)?.result).toBe("Too close to the last clip");
+		failure = true;
+		for (let i = 0; i < 7; i++) history = await check();
+		expect(history).toHaveLength(6);
+		expect(
+			history.every(
+				(v) =>
+					v.result === "AI error: fixture judge failed" &&
+					v.trigger === 'Someone said "clip"' &&
+					v.transcript === null &&
+					v.reaction === null,
+			),
+		).toBe(true);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

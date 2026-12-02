@@ -200,6 +200,10 @@ export const runLive = async (
 					duration: state.elapsed,
 					live: {
 						...state,
+						verdicts: store
+							.get<object[]>(`internal.liveVerdicts.${job.id}`, [])
+							.slice()
+							.reverse(),
 						chatOnline,
 						chatMessages: chat.total,
 						segments: segments.length,
