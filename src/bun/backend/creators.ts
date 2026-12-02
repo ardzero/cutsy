@@ -36,7 +36,9 @@ const number = (value: unknown, lo: number, hi: number, fallback: number): numbe
 export const tagList = (text: string): string[] => {
 	const output: string[] = [];
 	for (const token of text.split(/[\s,]+/)) {
-		const clean = token.replace(/[^\p{L}\p{N}_]/gu, "").slice(0, 30);
+		const clean = Array.from(token.replace(/[^\p{L}\p{N}_]/gu, ""))
+			.slice(0, 30)
+			.join("");
 		if (clean && !output.some((t) => t.toLowerCase() === clean.toLowerCase()))
 			output.push(clean);
 		if (output.length === 12) break;
@@ -50,19 +52,25 @@ export const briefTags = (text: string): string[] =>
 			.join(" "),
 	).filter((t) => !/^\d+$/.test(t));
 export const cleanHook = (value: unknown): string =>
-	String(value || "")
-		.replace(/[\p{C}\p{Z}]/gu, " ")
-		.replace(/\s+/g, " ")
-		.trim()
-		.slice(0, 60);
+	Array.from(
+		String(value || "")
+			.replace(/[\p{C}\p{Z}]/gu, " ")
+			.replace(/\s+/g, " ")
+			.trim(),
+	)
+		.slice(0, 60)
+		.join("");
 export const cleanDescription = (value: unknown): string =>
-	String(value || "")
-		.replace(/\r\n?/g, "\n")
-		.split("\n")
-		.map((line) => line.replace(/[^\P{C}\t]/gu, " ").trimEnd())
-		.join("\n")
-		.trim()
-		.slice(0, 2000);
+	Array.from(
+		String(value || "")
+			.replace(/\r\n?/g, "\n")
+			.split("\n")
+			.map((line) => line.replace(/[^\P{C}\t]/gu, " ").trimEnd())
+			.join("\n")
+			.trim(),
+	)
+		.slice(0, 2000)
+		.join("");
 export const campaignRules = (
 	raw: unknown,
 	base: Record<string, any> = defaults.DEFAULTS,
