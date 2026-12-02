@@ -16,7 +16,13 @@ import { homedir } from "node:os";
 
 export const folderBytes = (folder: string): number => {
 	let total = 0;
-	for (const name of readdirSync(folder)) {
+	let names: string[];
+	try {
+		names = readdirSync(folder);
+	} catch {
+		return 0;
+	}
+	for (const name of names) {
 		try {
 			const path = join(folder, name),
 				s = lstatSync(path);
@@ -50,13 +56,20 @@ export class Storage {
 		}
 	}
 	info() {
-		const s = statfsSync(this.root),
+		let free = 0,
+			total = 0;
+		try {
+			const s = statfsSync(this.root);
 			free = (s.bavail * s.bsize) / 1e9;
+			total = (s.blocks * s.bsize) / 1e9;
+		} catch {
+			// Unavailable drives report full so callers can show storage recovery.
+		}
 		return {
-			path: realpathSync(this.root),
+			path: resolve(this.root),
 			drive: parse(resolve(this.root)).root,
 			free_gb: Math.round(free * 10) / 10,
-			total_gb: Math.round((s.blocks * s.bsize) / 1e8) / 10,
+			total_gb: Math.round(total * 10) / 10,
 			used_gb: Math.round(this.usedBytes() / 1e7) / 100,
 			min_free_gb: this.minFreeGB,
 			full: free < this.minFreeGB,
