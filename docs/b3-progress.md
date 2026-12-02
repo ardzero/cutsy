@@ -2,8 +2,8 @@
 
 - Native Kick and YouTube chat are parser/reconnect fixture tested; real-provider checks remain unverified.
 - Automatic dev checks use actual local growing HLS, capture and rendering with mocked speech and judges. Real-stream local-ASR automatic selection accuracy remains unverified.
-- Retained clips use the finalized video-piece clock; reference audio-to-transcript voting alignment and second-cut drift correction are not implemented.
-- Manual clips retain and render normally, but do not run the reference's AI description step.
+- Retained clips now use local audio-to-transcript voting alignment and one second-cut drift correction attempt. Accuracy on actual drifting streams is not yet verified.
+- Manual clips retain/render and run the existing AI description step, with mocked AI coverage and safe manual fallback.
 - Capture uses owned local subprocesses. Remote recorder daemon, multi-user capacity and remote ASR are outside the single-user local scope.
 - Legacy combined-evidence find_live_clips has no caller here; independent words/signals judges implement the active live selection path.
 - The exhaustive function audit and extra differential fixtures were explicitly skipped by the user.

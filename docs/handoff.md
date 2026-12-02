@@ -1,16 +1,31 @@
-# Backend B3c handoff
+# Backend handoff
 
-- Branch pc, main untouched. B3c continuation follows 5db3c62.
-- 564f45e: six delayed restart-recovery rounds, finish-old-before-fresh fallback, durable exhaustion after seven short recorder deaths.
-- 5adae0d: complete verdict trigger/gap/error/rejection/clipped history, newest six exposed by liveState and live checkpoints.
-- Fake-clock tests cover six attempts, temporary-network recovery, offline/competing creator suppression, fresh fallback ordering and seven short recorder deaths across reconstruction.
-- Verdict regression covers spoken trigger, successful clip, pending-pick gap rejection, AI error and six-entry retention.
-- Full validation: 339 backend tests, 12 UI tests, typecheck and touched-file Prettier pass.
-- Logs: /tmp/cutsy-b3c-complete-{tests,ui}.log; /tmp/cutsy-b3c-seven-kills.log.
-- Dev acceptance passed: /private/tmp/cutsy-ui-review/run-Trw1rs/report.json, exit 0, no owned survivors.
-- Seven identity-checked recorder kills exhausted the old recording, which finished before a new recording started.
-- Replacement rendered two automatic clips and stopped when the fixture reported offline.
-- HLS capture and rendering are real local processes; speech and judges are mocked. No new PNGs are generated in this scenario.
-- Known remaining limits are listed briefly in docs/b3-progress.md.
-- User explicitly skipped the per-function audit and extra differential fixtures.
-- No UI edits, stable package, push, posting, paid AI or new real-service requests.
+- Branch `pc`; `main` untouched. Backend sessions are complete; UI implementation is postponed.
+- Live retention now votes local speech words against the live transcript (90-second search, four votes, one-second cluster), persists clock drift, and retries the cut once when the moment is outside the measured source.
+- Incoming picture waits up to 150 seconds, stopping after 20 seconds without progress. Missing ASR falls back to the piece-clock estimate; real-stream drift accuracy remains unverified.
+- Manual live clips use `describeClip` with manual fallback behavior. Explicit hook/description settings win. Tests mock AI.
+- Six delayed recovery rounds, finish-old-before-fresh fallback, durable short-failure exhaustion and newest-six verdict history remain implemented.
+- All five Python fixture helpers are deleted. JSON fixtures were generated once from the frozen reference and remain as data; no tracked Python files remain. `looseBool` is a name-only change.
+- Repository formatting uses the existing Prettier style. Generated/ignored outputs and installed skills/instructions are excluded.
+
+## Verification
+
+- 341 backend tests, 12 UI tests, typecheck, repository format check and production build pass.
+- Real content: dev import of cached video, range 120 to 240 seconds, local ASR, mocked AI and clip render passed. No new real-service requests.
+- Dev import evidence: `/private/tmp/cutsy-ui-review/run-X0Sptu/report.json`; shutdown left zero owned survivors.
+- Growing local HLS: automatic clipping/rendering and graceful owned-process shutdown passed, with speech and judges mocked.
+- HLS evidence: `/private/tmp/cutsy-ui-review/run-zMXNOU/report.json`; zero owned survivors.
+- One stable build/launch passed: cached-video import, local ASR, mocked AI, clip render and clean exit. Evidence: `/private/tmp/cutsy-ui-review/run-wdCrGs/report.json`; zero owned survivors.
+- Fixture-only: clock voting/drift retry, provider chat parsing/reconnect, AI/provider protocols, recovery failure sequences, discovery and campaign integrations.
+- Known limits: native Kick/YouTube chat and real-stream automatic selection accuracy are unverified. Remote daemons, multi-user capacity and remote ASR are outside scope. Posting remains deferred.
+- Build warning: macOS icon source is missing. Physical Command-Q, signing and distribution are unverified.
+
+## UI RPC map
+
+- Shared: `snapshot`, `mediaUrl`, `changed` event; typed contracts live in `src/shared/rpc.ts` and its imported schemas.
+- Import: `action` pickImportFiles/discardImportFile/previewImportUrl/importBatch/importFiles/importUrl; `videoAnalysis`.
+- Library/editor: `action` job/clip lifecycle, saveClip/manualClip/exportClips; `jobs` text/postText/render/duplicate/spoken/sources/queue/restyle; `clipDescription`.
+- Styles: `templateCatalog`, `templateMutation`, `action` template sample/preview actions.
+- Creators/live: `creator`, `profile`, `campaign`; `action` startLive/clipLast/clipLive/stopLive/liveState.
+- Discovery: `discovery`. Settings/tools: `action` saveSettings/saveAI/saveSecret and tool actions; `maintenance` usage/notices/storage/updates/alerts.
+- UI work should connect these contracts screen by screen. Posting/OAuth/scheduling UI stays disabled; do not infer completion from existing navigation.
