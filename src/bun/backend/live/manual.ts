@@ -39,10 +39,6 @@ export const submitLiveClip = async (
 				recorder.buffer.clock.state.clock,
 				command.seconds,
 			);
-		if (pick && pick.end > recorder.buffer.clock.state.clock) {
-			if (!finished) return;
-			pick.end = recorder.buffer.clock.state.clock;
-		}
 		const settings = captureLiveClipSettings(
 			store,
 			job,
