@@ -1,0 +1,285 @@
+import { join } from "node:path";
+import { writeFileSync } from "node:fs";
+import type { Store } from "../store";
+import type { Job, Word, Pick } from "../../../shared/model";
+import { AIClient } from "../ai";
+import { Speech } from "../speech";
+import type { ChatSignals } from "./chat-signals";
+import { judgeTranscript, judgeSignals } from "../brain";
+import { loudZscore } from "../brain/signals";
+import { atomicJson, readJson } from "./capture";
+import defaults from "../creator-defaults.json";
+import { Creators } from "../creators";
+
+export class LiveAnalysis {
+	private state: {
+		samples: number;
+		pending: string;
+		base: number;
+		words: Word[];
+		levels: number[];
+		checked: number;
+		lastTrigger: number;
+		lastSaid?: number;
+		lastSpike: number;
+		spike: number | null;
+		said: number | null;
+	};
+	readonly path: string;
+	constructor(
+		readonly store: Store,
+		readonly job: Job,
+		readonly speech: Speech,
+		readonly ai: AIClient,
+		readonly chat: ChatSignals,
+		readonly directory: string,
+		readonly signal: AbortSignal,
+	) {
+		this.path = join(directory, "analysis.json");
+		this.state = (readJson(this.path) as typeof this.state | null) ?? {
+			samples: 0,
+			pending: "",
+			base: 0,
+			words: [],
+			levels: [],
+			checked: 0,
+			lastTrigger: -60,
+			lastSpike: -60,
+			spike: null,
+			said: null,
+		};
+	}
+	private settings() {
+		const creators = new Creators(this.store);
+		const creator = this.job.options.creatorId
+			? creators.get(this.job.options.creatorId)
+			: null;
+		return {
+			...defaults.DEFAULTS,
+			...(creator ? creators.settingsFor(creator.id, creator.campaign_use) : {}),
+		} as typeof defaults.DEFAULTS;
+	}
+	consume = async (pcm: Buffer, start: number) => {
+		const skip = Math.max(0, this.state.samples - start) * 2;
+		if (skip >= pcm.length) return;
+		pcm = pcm.subarray(skip);
+		const pending = Buffer.concat([Buffer.from(this.state.pending, "base64"), pcm]);
+		this.state.samples = start + skip / 2 + pcm.length / 2;
+		this.state.pending = pending.toString("base64");
+		atomicJson(this.path, this.state);
+	};
+	private queue(pick: Partial<Pick> & { start: number; end: number }, reason: string) {
+		const id = crypto.randomUUID();
+		this.store.db.transaction(() => {
+			this.store.set(`internal.livePick.${id}`, { ...pick, reason });
+			this.store.db
+				.query(
+					"INSERT INTO live_commands(id,job_id,kind,seconds,state) VALUES(?,?,'clip',?,'queued')",
+				)
+				.run(id, this.job.id, pick.end - pick.start);
+		})();
+	}
+	tick = async () => {
+		const st = this.settings();
+		let pending = Buffer.from(this.state.pending, "base64");
+		if (pending.length < 160000) return;
+		// Quietest 50ms frame between 2.5 and 4.5 seconds avoids splitting speech.
+		let cut = 144000,
+			quiet = Infinity;
+		for (let at = 80000; at <= 144000; at += 1600) {
+			let sum = 0;
+			for (let i = at; i < at + 1600; i += 2) sum += pending.readInt16LE(i) ** 2;
+			if (sum < quiet) {
+				quiet = sum;
+				cut = at;
+			}
+		}
+		const pcm = pending.subarray(0, cut),
+			duration = pcm.length / 32000,
+			base = this.state.base / 16000;
+		const header = Buffer.alloc(44);
+		header.write("RIFF");
+		header.writeUInt32LE(36 + pcm.length, 4);
+		header.write("WAVEfmt ", 8);
+		header.writeUInt32LE(16, 16);
+		header.writeUInt16LE(1, 20);
+		header.writeUInt16LE(1, 22);
+		header.writeUInt32LE(16000, 24);
+		header.writeUInt32LE(32000, 28);
+		header.writeUInt16LE(2, 32);
+		header.writeUInt16LE(16, 34);
+		header.write("data", 36);
+		header.writeUInt32LE(pcm.length, 40);
+		const path = join(this.directory, "analysis.wav");
+		writeFileSync(path, Buffer.concat([header, pcm]));
+		const words = await this.speech.transcribe(
+			path,
+			this.directory,
+			duration,
+			st.lang,
+			this.signal,
+			() => {},
+		);
+		const shifted = words.map((w) => ({ ...w, s: w.s + base, e: w.e + base }));
+		this.state.words.push(...shifted);
+		this.store.set(`internal.transcript.${this.job.id}`, this.state.words);
+		for (let at = 0; at < pcm.length; at += 32000) {
+			const end = Math.min(pcm.length, at + 32000);
+			let sum = 0;
+			for (let i = at; i < end; i += 2) sum += (pcm.readInt16LE(i) / 32768) ** 2;
+			this.state.levels[Math.floor(base + at / 32000)] =
+				20 * Math.log10(Math.max(1e-6, Math.sqrt(sum / ((end - at) / 2))));
+		}
+		this.state.base += cut / 2;
+		this.state.pending = pending.subarray(cut).toString("base64");
+		const now = this.state.base / 16000;
+		for (const word of shifted) {
+			if (
+				/\bclip\b/i.test(word.w) &&
+				word.s - (this.state.lastSaid ?? -60) > 45 &&
+				this.state.said === null
+			) {
+				this.state.said = word.s;
+				this.state.lastSaid = word.s;
+			}
+		}
+		const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+		const keys = shifted.map((w) => plain(w.w));
+		for (const phrase of st.trigger_words
+			.split(",")
+			.map((s) => s.trim())
+			.filter(Boolean)) {
+			const parts = phrase.split(/\s+/).map(plain);
+			for (let i = 0; i <= keys.length - parts.length; i++)
+				if (
+					parts.every((p, j) => p === keys[i + j]) &&
+					shifted[i]!.s - this.state.lastTrigger > 45
+				) {
+					const t = shifted[i]!.s;
+					this.queue(
+						{ start: Math.max(0, t - 30), end: t + 2 },
+						`Someone said "${phrase}"`,
+					);
+					this.state.lastTrigger = t;
+				}
+		}
+		const n = this.state.levels.length;
+		if (n >= 60 && this.state.spike === null && n - this.state.lastSpike >= 60) {
+			const values = this.state.levels
+				.slice(Math.max(0, n - 190))
+				.map((x) => 10 ** (x / 20));
+			const average = (a: number[]) =>
+				a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
+			const pct = st.auto_jump_pct / 100;
+			const loud =
+				average(values.slice(-5)) / Math.max(1e-6, average(values.slice(0, -10))) - 1;
+			const counts = Array.from(
+				{ length: Math.min(n, 190) },
+				(_, i) =>
+					this.chat.people.get(n - Math.min(n, 190) + i)?.size ??
+					this.chat.messages.get(n - Math.min(n, 190) + i) ??
+					0,
+			);
+			if (
+				loud >= pct ||
+				average(counts.slice(-8)) >=
+					Math.max(1.5, average(counts.slice(0, -10)) * (1 + pct))
+			) {
+				this.state.spike = n - 3;
+				this.state.lastSpike = n;
+			}
+		}
+		atomicJson(this.path, this.state);
+		let start = Math.max(0, now - Math.max(st.ai_every_min, 3) * 60 - 90),
+			end = now;
+		if (this.state.said !== null && now >= this.state.said + 15) {
+			start = Math.max(0, this.state.said - 60);
+			end = this.state.said + 15;
+			this.state.said = null;
+		} else if (this.state.spike !== null && now >= this.state.spike + 20) {
+			start = Math.max(0, this.state.spike - 30);
+			end = this.state.spike + 20;
+			this.state.spike = null;
+		} else if (now - this.state.checked < (st.ai_every_min || 1) * 60) return;
+		this.state.checked = now;
+		atomicJson(this.path, this.state);
+		const existing = this.store.clips(this.job.id),
+			win = this.state.words.filter((w) => w.s >= start && w.s <= end);
+		if (win.length < 8) return;
+		const must =
+			st.must_clip_min > 0 &&
+			Date.now() -
+				this.store.get(`internal.liveLastClip.${this.job.id}`, this.job.createdAt) >=
+				st.must_clip_min * 60000;
+		const recent = existing.filter(
+			(c) =>
+				c.score > 0 &&
+				!["failed", "cancelled", "dropped"].includes(c.state) &&
+				Date.now() - this.store.get(`internal.liveMadeAt.${c.id}`, this.job.createdAt) <
+					3600000,
+		);
+		if (recent.length >= st.live_per_hour && !must) return;
+		const options = {
+			...this.job.options,
+			minLength: st.min_len,
+			maxLength: st.max_len,
+			minScore: st.min_score,
+		};
+		const picks = await judgeTranscript(
+			this.ai,
+			win,
+			start,
+			end,
+			this.job.title,
+			options,
+			existing,
+			this.signal,
+			this.job.id,
+			must,
+		);
+		const eligible = (c: Pick) =>
+			c.score >= st.min_score ||
+			(must &&
+				c.score >= 60 &&
+				win.filter((w) => w.s >= c.start && w.s <= c.end).length >= 20);
+		if (!picks.some(eligible)) return;
+		const lo = Math.floor(start),
+			hi = Math.ceil(end);
+		const reactions = await judgeSignals(
+			this.ai,
+			loudZscore(this.state.levels).slice(lo, hi),
+			this.chat.total
+				? Array.from(
+						{ length: hi - lo },
+						(_, i) =>
+							this.chat.people.get(lo + i)?.size ?? this.chat.messages.get(lo + i) ?? 0,
+					)
+				: null,
+			lo,
+			end,
+			this.signal,
+			this.job.id,
+		);
+		for (const pick of picks) {
+			if (
+				!eligible(pick) ||
+				existing.some((c) => Math.abs(c.start - pick.start) < st.min_gap_min * 60)
+			)
+				continue;
+			const both = reactions.some(
+				(r) => r.score >= 50 && r.end >= pick.start - 10 && r.start <= pick.end + 10,
+			);
+			if (both || must || (st.decide_mode === "either" && pick.score >= 90)) {
+				this.queue(
+					pick,
+					both
+						? "Both judges agreed"
+						: must
+							? "Forced: no clip for a while"
+							: "Words judge was very sure",
+				);
+				break;
+			}
+		}
+	};
+}

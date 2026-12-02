@@ -1,3 +1,7 @@
+import { LiveAnalysis } from "./analysis";
+import { Speech } from "../speech";
+import { AIClient } from "../ai";
+import { verificationFetch } from "../ai/verification";
 import { followChat } from "./chat";
 import { ChatSignals } from "./chat-signals";
 import { nativeChatTransport, chatTarget } from "./chat-transport";
@@ -52,6 +56,15 @@ export const runLive = async (
 		nativeCaptureDriver,
 		async (path) => (await media.probe(path, signal)).duration,
 	);
+	const analysis = new LiveAnalysis(
+		store,
+		job,
+		new Speech(tools, media),
+		new AIClient(store, verificationFetch(store.root) ?? fetch),
+		chat,
+		directory,
+		signal,
+	);
 	const session = new LiveSession(recorder, tools.path("ffmpeg"), {
 		resolve: async (recordingSignal) => {
 			const local = verificationLiveSource(store, job.source);
@@ -70,6 +83,7 @@ export const runLive = async (
 		// Manual clips hear the retained source through Pipeline.prepare. Persist the
 		// audio clock before LiveAudio advances its durable read position.
 		consume: async (pcm, sampleStart) => {
+			await analysis.consume(pcm, sampleStart);
 			audioSeconds = (sampleStart + pcm.length / 2) / 16000;
 			let sum = 0;
 			for (let offset = 0; offset < pcm.length; offset += 2)
@@ -91,6 +105,12 @@ export const runLive = async (
 			};
 		},
 		tick: async () => {
+			try {
+				await analysis.tick();
+			} catch (error) {
+				if (signal.aborted) throw error;
+				store.set(`internal.liveAnalysisError.${job.id}`, String(error).slice(-300));
+			}
 			await submitLiveClip(store, tools, job, recorder, signal);
 			const command = store.db
 				.query<{ id: string }, [string]>(

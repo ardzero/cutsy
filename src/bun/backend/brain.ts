@@ -217,3 +217,99 @@ export async function cleanCaptions(
 	}
 	return romanWords(fixed.length ? fixed : words);
 }
+
+/** Live judges receive independent evidence. The reaction prompt contains no transcript. */
+export const judgeTranscript = async (
+	ai: AIClient,
+	words: Word[],
+	start: number,
+	now: number,
+	title: string,
+	options: Options,
+	existing: Pick[],
+	signal: AbortSignal,
+	jobId: string,
+	must = false,
+): Promise<Pick[]> => {
+	const lines = makeLines(words);
+	if (lines.length < 3) return [];
+	const prompt =
+		formatPrompt(prompts.TRANSCRIPT_JUDGE, {
+			title: safeText(title),
+			uploader: "",
+			n: 1,
+			start,
+			now,
+			must: must ? "Find the strongest real moment." : "",
+		}) +
+		gameRules(options.game) +
+		focusNote(options.focus) +
+		rules(options, formattedLines(lines));
+	const output = await ai.generate(prompt, candidatesSchema, "Live: words judge", {
+		signal,
+		jobId,
+	});
+	const found: Pick[] = [];
+	for (const value of Array.isArray(output) ? output : [output]) {
+		if (!value || typeof value !== "object") continue;
+		try {
+			const [s, e] = snapTimes(
+				value as Record<string, unknown>,
+				lines,
+				words,
+				options.minLength,
+				options.maxLength,
+				now,
+			);
+			if (
+				s < start ||
+				e > now ||
+				e - s < options.minLength - 1 ||
+				[...existing, ...found].some(
+					(c) => Math.min(e, c.end) - Math.max(s, c.start) > 0.3 * (e - s),
+				)
+			)
+				continue;
+			found.push(tidy(value as Record<string, unknown>, s, e, options.game));
+		} catch {
+			continue;
+		}
+	}
+	return found.sort((a, b) => b.score - a.score);
+};
+const reactionSchema = z
+	.array(
+		z.object({
+			start: z.number().nonnegative(),
+			end: z.number().positive(),
+			score: z.number().min(0).max(100),
+			reason: z.string().max(2000),
+		}),
+	)
+	.max(100);
+export const judgeSignals = async (
+	ai: AIClient,
+	levels: number[],
+	chat: number[] | null,
+	start: number,
+	now: number,
+	signal: AbortSignal,
+	jobId: string,
+) => {
+	const lines = levels
+		.map(
+			(level, i) =>
+				`[${start + i}] loudness ${level.toFixed(2)}${chat ? ` people ${chat[i] ?? 0}` : ""}`,
+		)
+		.join("\n");
+	const prompt = formatPrompt(prompts.SIGNAL_JUDGE, {
+		start,
+		now,
+		lines,
+		chat_hint: chat ? "a burst of people" : "",
+		chat_note: chat ? "People counts" : "No chat",
+		chat_hint2: "",
+		chat_unit: "people",
+	});
+	return ai.generate(prompt, reactionSchema, "Live: reaction judge", { signal, jobId });
+};
