@@ -75,3 +75,76 @@ test("audio alignment votes ignore punctuation and require four agreeing matches
 	expect(result.start).toBe(40);
 	expect(result.end).toBe(50);
 });
+
+test("manual live clips use mocked AI through the existing description step", async () => {
+	const { Store } = await import("../src/bun/backend/store");
+	const { optionsSchema } = await import("../src/shared/model");
+	const { submitLiveClip } = await import("../src/bun/backend/live/manual");
+	const { chmodSync, mkdirSync } = await import("node:fs");
+	const root = mkdtempSync(join(tmpdir(), "cutsy-manual-description-"));
+	const store = new Store(root);
+	try {
+		const bufferFolder = join(root, "buffer");
+		mkdirSync(bufferFolder);
+		writeFileSync(join(bufferFolder, "p01_00000.ts"), "fixture");
+		writeFileSync(join(bufferFolder, "p01.csv"), "p01_00000.ts,0,12\n");
+		const buffer = new RollingBuffer(bufferFolder);
+		await buffer.scan(async () => 12);
+		const ffmpeg = join(root, "copy-fixture");
+		writeFileSync(
+			ffmpeg,
+			'#!/bin/sh\nfor arg do target="$arg"; done\nprintf fixture > "$target"\n',
+		);
+		chmodSync(ffmpeg, 0o755);
+		const job = store.createJob(
+			"fixture",
+			"live",
+			optionsSchema.parse({}),
+			"Live fixture",
+		);
+		store.patchJob(job.id, { checkpoint: { live: { elapsed: 12 } } });
+		store.set(
+			`internal.transcript.${job.id}`,
+			["Four", "spoken", "words", "here"].map((w, s) => ({ w, s: s + 2, e: s + 3 })),
+		);
+		const id = crypto.randomUUID();
+		store.db
+			.query(
+				"INSERT INTO live_commands(id,job_id,kind,seconds,state) VALUES(?,?,'clip',12,'queued')",
+			)
+			.run(id, job.id);
+		let called = 0;
+		await submitLiveClip(
+			store,
+			{ path: () => ffmpeg } as never,
+			job,
+			{ buffer } as never,
+			new AbortController().signal,
+			true,
+			{
+				speech: { transcribe: async () => [] } as never,
+				ai: {
+					generate: async () => {
+						called++;
+						return [
+							{
+								title: "Described manual moment",
+								hook: "A useful hook",
+								description: "Mocked description",
+								score: 80,
+								category: "other",
+							},
+						];
+					},
+				} as never,
+			},
+		);
+		expect(called).toBe(1);
+		expect(store.clip(id)?.title).toBe("Described manual moment");
+		expect(store.clip(id)?.description).toBe("Mocked description");
+		expect(store.clip(id)?.asked).toBe(true);
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
