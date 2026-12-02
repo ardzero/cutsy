@@ -161,3 +161,18 @@ test("imports never queue when the AI setup preflight fails", async () => {
 		f.close();
 	}
 });
+
+test("rejected settings batches preserve all previous values", async () => {
+	const f = fixture();
+	try {
+		f.store.set("theme", "dark");
+		const result = await f.service.action({
+			type: "saveSettings",
+			settings: { theme: "light", "internal.bad": true },
+		});
+		expect(result.ok).toBe(false);
+		expect(f.store.get("theme", "")).toBe("dark");
+	} finally {
+		f.close();
+	}
+});

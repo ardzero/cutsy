@@ -621,8 +621,11 @@ export class AppService {
 					if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
 					if (["skipStatic", "keepAwake"].includes(key) && typeof value !== "boolean")
 						throw new Error("skipStatic must be a boolean");
-					this.store.set(key, value);
 				}
+				this.store.db.transaction(() => {
+					for (const [key, value] of Object.entries(action.settings))
+						this.store.set(key, value);
+				})();
 				return;
 			}
 			case "saveAI":
