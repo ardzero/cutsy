@@ -99,6 +99,17 @@ export class LiveAnalysis {
 				.run(id, this.job.id, pick.end - pick.start);
 		})();
 	}
+	private verdict(
+		t: number,
+		transcript: number | null,
+		reaction: number | null,
+		result: string,
+	) {
+		const key = `internal.liveVerdicts.${this.job.id}`;
+		const history = this.store.get<object[]>(key, []);
+		history.push({ t: Math.round(t), transcript, reaction, trigger: null, result });
+		this.store.set(key, history.slice(-6));
+	}
 	finish = async () => {
 		while (Buffer.from(this.state.pending, "base64").length >= 32000)
 			await this.tick(true);
@@ -230,7 +241,7 @@ export class LiveAnalysis {
 			.filter((p): p is Pick => !!p);
 		const existing = [...this.store.clips(this.job.id), ...pendingPicks],
 			win = this.state.words.filter((w) => w.s >= start && w.s <= end);
-		if (win.length < 8) return;
+		if (win.length < 8) return this.verdict(end, null, null, "Skipped: nobody talking");
 		let must =
 			st.must_clip_min > 0 &&
 			Date.now() -
@@ -245,7 +256,13 @@ export class LiveAnalysis {
 					Date.now() - this.store.get(`internal.liveMadeAt.${c.id}`, this.job.createdAt) <
 						3600000,
 			);
-		if (recent.length >= st.live_per_hour && !must) return;
+		if (recent.length >= st.live_per_hour && !must)
+			return this.verdict(
+				end,
+				null,
+				null,
+				`Skipped: ${st.live_per_hour} clips this hour already`,
+			);
 		const options = {
 			...(this.store.job(this.job.id)?.options ?? this.job.options),
 			minLength: st.min_len,
@@ -270,7 +287,13 @@ export class LiveAnalysis {
 			(must &&
 				c.score >= 60 &&
 				win.filter((w) => w.s >= c.start && w.s <= c.end).length >= 20);
-		if (!picks.some(eligible)) return;
+		if (!picks.some(eligible))
+			return this.verdict(
+				end,
+				Math.max(0, ...picks.map((p) => p.score)),
+				null,
+				"Words judge: nothing clip-worthy",
+			);
 		const lo = Math.floor(start),
 			hi = Math.ceil(end);
 		const reactions = await judgeSignals(
@@ -314,11 +337,22 @@ export class LiveAnalysis {
 							? "Forced: no clip for a while"
 							: "Words judge was very sure",
 				);
+				this.verdict(
+					end,
+					pick.score,
+					Math.max(
+						0,
+						...reactions
+							.filter((r) => r.end >= pick.start - 10 && r.start <= pick.end + 10)
+							.map((r) => r.score),
+					),
+					"Clipped",
+				);
 				existing.push(pick);
 				must = false;
 				added++;
 				if (added >= (st.ai_every_min <= 2 ? 1 : 2)) break;
-			}
+			} else this.verdict(end, pick.score, 0, "Reaction judge said no, not clipped");
 		}
 	};
 }

@@ -522,7 +522,15 @@ export class AppService {
 			case "liveState": {
 				const job = this.requireJob(action.id);
 				if (job.kind !== "live") throw Error("Recording not found");
-				return { id: job.id, state: job.state, ...(job.checkpoint.live as object) };
+				return {
+					id: job.id,
+					state: job.state,
+					...(job.checkpoint.live as object),
+					verdicts: this.store
+						.get<object[]>(`internal.liveVerdicts.${job.id}`, [])
+						.slice()
+						.reverse(),
+				};
 			}
 			case "stopLive":
 			case "clipLast":
