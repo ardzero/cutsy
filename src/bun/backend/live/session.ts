@@ -14,6 +14,7 @@ const stateSchema = z.object({
 	troubleSince: z.number().nullable(),
 	startedAt: z.number().optional(),
 	savedAt: z.number().optional(),
+	restarts: z.number().int().nonnegative().default(0),
 });
 export interface SessionDependencies {
 	resolve(signal: AbortSignal): Promise<ReturnType<typeof liveMetadata>>;
@@ -45,7 +46,14 @@ export class LiveSession {
 		const raw = readJson(join(recorder.directory, "session.json"));
 		this.state =
 			raw === null
-				? { part: 0, status: "idle", note: "Ready", failures: 0, troubleSince: null }
+				? {
+						part: 0,
+						status: "idle",
+						note: "Ready",
+						failures: 0,
+						troubleSince: null,
+						restarts: 0,
+					}
 				: stateSchema.parse(raw);
 		// A committed spawn intent can be ahead of the session checkpoint after a crash.
 		for (const name of readdirSync(recorder.directory)) {
@@ -61,6 +69,18 @@ export class LiveSession {
 			note: this.state.note,
 			elapsed,
 		});
+	}
+	get recovery() {
+		return {
+			historical: this.state.savedAt !== undefined,
+			recent:
+				this.state.savedAt !== undefined &&
+				this.dependencies.now() - this.state.savedAt < 30 * 60000,
+			rebuildable:
+				this.state.part > 0 &&
+				readJson(join(this.recorder.directory, "audio.json")) !== null,
+			exhausted: this.state.restarts > 6,
+		};
 	}
 	resume() {
 		if (this.task) return this.task;
@@ -110,7 +130,7 @@ export class LiveSession {
 				audio.beginPart(audio.part + 1);
 				await audio.follow(this.dependencies.consume);
 			}
-			if (expired) {
+			if (expired && !attached) {
 				await this.recorder.stop();
 				this.state.note = "Recording recovery window expired";
 				this.state.status = "stopped";
@@ -168,7 +188,13 @@ export class LiveSession {
 					await this.recorder.stop();
 					bytes += await audio.follow(this.dependencies.consume);
 					this.state.failures = bytes > 640000 ? 0 : this.state.failures + 1;
-					if (this.state.failures >= 3) break;
+					if (!signal.aborted)
+						this.state.restarts = bytes > 1920000 ? 0 : this.state.restarts + 1;
+					if (this.state.restarts > 6) {
+						this.state.note = "Recorder recovery exhausted";
+						this.state.status = "stopped";
+						break;
+					}
 				} catch (error) {
 					if (signal.aborted) break;
 					this.state.failures++;
@@ -185,7 +211,7 @@ export class LiveSession {
 					await this.recorder.stop();
 					await relay?.close();
 				}
-				await this.dependencies.wait(3000, signal);
+				await this.dependencies.wait(this.state.restarts > 0 ? 30000 : 3000, signal);
 			}
 		} catch (error) {
 			if (!signal.aborted) throw error;

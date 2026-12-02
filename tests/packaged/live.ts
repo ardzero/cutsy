@@ -133,7 +133,36 @@ export const checkLive = async (
 				() => store.jobs().some((j) => j.kind === "live"),
 				"watch started recording",
 			);
-			const job = store.jobs().find((j) => j.kind === "live")!;
+			let job = store.jobs().find((j) => j.kind === "live")!;
+			const killed: number[] = [];
+			if (process.env.CUTSY_LIVE_RECOVERY === "1") {
+				const original = job.id;
+				const capturePath = join(root, "jobs", original, "buffer", "capture.json");
+				for (let attempt = 0; attempt < 7; attempt++) {
+					await wait(
+						() => {
+							if (!existsSync(capturePath)) return false;
+							const next = JSON.parse(readFileSync(capturePath, "utf8"));
+							return next.state === "recording" && !killed.includes(next.pid);
+						},
+						`recorder for kill ${attempt + 1}`,
+					);
+					const identity = JSON.parse(readFileSync(capturePath, "utf8"));
+					const actual = await nativeCaptureDriver.inspect(identity.pid);
+					if (actual?.marker !== identity.marker || actual.started !== identity.started)
+						throw Error("Recorder identity mismatch");
+					process.kill(identity.pid, "SIGKILL");
+					killed.push(identity.pid);
+				}
+				await wait(
+					() => !!store.job(original)?.checkpoint.replacementLive,
+					"fresh recording fallback after seven kills",
+				);
+				if (store.job(original)?.state !== "succeeded")
+					throw Error("Old recording did not finish before replacement");
+				job = store.job(String(store.job(original)!.checkpoint.replacementLive))!;
+				if (!job || job.id === original) throw Error("Replacement recording missing");
+			}
 			await wait(
 				() => store.clips(job.id).filter((c) => c.score > 0).length >= 2,
 				"automatic judges clip",
@@ -153,6 +182,8 @@ export const checkLive = async (
 			return {
 				passed: true,
 				automatic: true,
+				recorderKills: killed,
+				freshFallback: killed.length === 7,
 				watchStarted: true,
 				watchStopped: true,
 				clipId: clip.id,
