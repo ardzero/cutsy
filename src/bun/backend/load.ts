@@ -41,8 +41,12 @@ export class LoadMonitor {
 			}
 		}
 		if (now - this.diskAt > 15000) {
-			const info = statfsSync(this.root);
-			this.state.diskFree = (info.bavail * info.bsize) / 1e9;
+			try {
+				const info = statfsSync(this.root);
+				this.state.diskFree = (info.bavail * info.bsize) / 1e9;
+			} catch {
+				// A disconnected drive must not crash the worker's admission loop.
+			}
 			this.diskAt = now;
 		}
 		return this.state;
