@@ -18,6 +18,7 @@ export class LiveAnalysis {
 		base: number;
 		words: Word[];
 		levels: number[];
+		levelPending?: string;
 		checked: number;
 		lastTrigger: number;
 		lastSaid?: number;
@@ -72,6 +73,19 @@ export class LiveAnalysis {
 		const pending = Buffer.concat([Buffer.from(this.state.pending, "base64"), pcm]);
 		this.state.samples = start + skip / 2 + pcm.length / 2;
 		this.state.pending = pending.toString("base64");
+		const levelBuffer = Buffer.concat([
+			Buffer.from(this.state.levelPending ?? "", "base64"),
+			pcm,
+		]);
+		let levelOffset = 0;
+		while (levelOffset + 32000 <= levelBuffer.length) {
+			let sum = 0;
+			for (let i = levelOffset; i < levelOffset + 32000; i += 2)
+				sum += Math.fround(Math.fround(levelBuffer.readInt16LE(i) / 32768) ** 2);
+			this.state.levels.push(20 * Math.log10(Math.sqrt(sum / 16000 + 1e-10)));
+			levelOffset += 32000;
+		}
+		this.state.levelPending = levelBuffer.subarray(levelOffset).toString("base64");
 		atomicJson(this.path, this.state);
 	};
 	private queue(pick: Partial<Pick> & { start: number; end: number }, reason: string) {
@@ -133,13 +147,6 @@ export class LiveAnalysis {
 		const shifted = words.map((w) => ({ ...w, s: w.s + base, e: w.e + base }));
 		this.state.words.push(...shifted);
 		this.store.set(`internal.transcript.${this.job.id}`, this.state.words);
-		for (let at = 0; at < pcm.length; at += 32000) {
-			const end = Math.min(pcm.length, at + 32000);
-			let sum = 0;
-			for (let i = at; i < end; i += 2) sum += (pcm.readInt16LE(i) / 32768) ** 2;
-			this.state.levels[Math.floor(base + at / 32000)] =
-				20 * Math.log10(Math.max(1e-6, Math.sqrt(sum / ((end - at) / 2))));
-		}
 		this.state.base += cut / 2;
 		this.state.pending = pending.subarray(cut).toString("base64");
 		const now = this.state.base / 16000;
@@ -180,7 +187,7 @@ export class LiveAnalysis {
 				.map((x) => 10 ** (x / 20));
 			const average = (a: number[]) =>
 				a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
-			const pct = st.auto_jump_pct / 100;
+			const pct = Math.max(0.2, Math.min(3, (st.auto_jump_pct || 60) / 100));
 			const loud =
 				average(values.slice(-5)) / Math.max(1e-6, average(values.slice(0, -10))) - 1;
 			const counts = Array.from(
