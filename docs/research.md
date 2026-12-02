@@ -41,6 +41,7 @@ AI SDK supports direct Google and OpenAI-compatible providers without a required
 - Sora upstream copyright 2019 The Sora Project Authors, SIL OFL 1.1; bundle unchanged font and OFL. reference MIT copyright 2026 reference contributors. Glassrune and Writer Computer GPL notices must be preserved. Caption fonts, Fluent emoji, YuNet, speech models, native dependencies and final ffmpeg build each need artifact-specific notice/checksum/source review before shipping.
 
 Sources:
+
 - See NOTICE for the frozen reference source.
 - https://ai-sdk.dev/providers/ai-sdk-providers/google
 - https://ai-sdk.dev/providers/openai-compatible-providers

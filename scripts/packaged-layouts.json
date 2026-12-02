@@ -1,51 +1,51 @@
 [
-  {
-    "type": "templateSamplePick",
-    "jobId": "analysis-camera"
-  },
-  {
-    "type": "templatePreview",
-    "id": "analysis-camera",
-    "look": {
-      "layout": "blur",
-      "cap": {
-        "show": false
-      },
-      "hook": {
-        "show": false
-      },
-      "cam": {
-        "x": 0,
-        "y": 0,
-        "w": 100,
-        "h": 35
-      }
-    },
-    "duration": 4
-  },
-  {
-    "type": "templateSamplePick",
-    "jobId": "analysis-speakers"
-  },
-  {
-    "type": "templatePreview",
-    "id": "analysis-speakers",
-    "look": {
-      "layout": "podcast",
-      "cap": {
-        "show": false
-      },
-      "hook": {
-        "show": false
-      }
-    },
-    "duration": 4
-  },
-  {
-    "type": "analyzeVideo",
-    "jobId": "analysis-static",
-    "start": 0,
-    "end": 10,
-    "mode": "quality"
-  }
+	{
+		"type": "templateSamplePick",
+		"jobId": "analysis-camera"
+	},
+	{
+		"type": "templatePreview",
+		"id": "analysis-camera",
+		"look": {
+			"layout": "blur",
+			"cap": {
+				"show": false
+			},
+			"hook": {
+				"show": false
+			},
+			"cam": {
+				"x": 0,
+				"y": 0,
+				"w": 100,
+				"h": 35
+			}
+		},
+		"duration": 4
+	},
+	{
+		"type": "templateSamplePick",
+		"jobId": "analysis-speakers"
+	},
+	{
+		"type": "templatePreview",
+		"id": "analysis-speakers",
+		"look": {
+			"layout": "podcast",
+			"cap": {
+				"show": false
+			},
+			"hook": {
+				"show": false
+			}
+		},
+		"duration": 4
+	},
+	{
+		"type": "analyzeVideo",
+		"jobId": "analysis-static",
+		"start": 0,
+		"end": 10,
+		"mode": "quality"
+	}
 ]

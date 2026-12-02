@@ -1,2510 +1,2490 @@
 {
-  "clean": [
-    {
-      "input": {},
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": null,
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "size": 999,
-          "per": 0,
-          "y": 2,
-          "hi": "#abcabc",
-          "anim": "invalid"
-        },
-        "hook": {
-          "bg": false
-        },
-        "cam": {
-          "x": 99,
-          "y": -5,
-          "w": 30,
-          "h": 20
-        },
-        "cam_src": {
-          "x": 0.9,
-          "y": 0,
-          "w": 0.7,
-          "h": 0.2
-        }
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "ABCABC",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 200,
-          "per": 1,
-          "upper": true,
-          "pop": 112,
-          "y": 5.0,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": false,
-          "bgc": "FFFFFF",
-          "outline": 6,
-          "size": 96,
-          "upper": false
-        },
-        "cam": {
-          "x": 70.0,
-          "y": 0.0,
-          "w": 30.0,
-          "h": 20.0
-        },
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": {
-          "x": 0.9,
-          "y": 0.0,
-          "w": 0.1,
-          "h": 0.2
-        },
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "blur",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "blur",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFD76B",
-          "key": "FFFFFF",
-          "outline": 5,
-          "shadow": false,
-          "size": 100,
-          "per": 4,
-          "upper": false,
-          "pop": 106,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "blur",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFD76B",
-          "key": "FFFFFF",
-          "outline": 5,
-          "shadow": false,
-          "size": 100,
-          "per": 4,
-          "upper": false,
-          "pop": 106,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "box",
-          "font": "Poppins Black",
-          "color": "FFFFFF",
-          "hi": "FF2E63",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 118,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "blur",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "box",
-          "font": "Poppins Black",
-          "color": "FFFFFF",
-          "hi": "FF2E63",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 118,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "fill",
-          "font": "Titan One",
-          "color": "FFFFFF",
-          "hi": "4ADE80",
-          "key": "FFFFFF",
-          "outline": 8,
-          "shadow": false,
-          "size": 112,
-          "per": 4,
-          "upper": false,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "blur",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "fill",
-          "font": "Titan One",
-          "color": "FFFFFF",
-          "hi": "4ADE80",
-          "key": "FFFFFF",
-          "outline": 8,
-          "shadow": false,
-          "size": 112,
-          "per": 4,
-          "upper": false,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Luckiest Guy",
-          "color": "FFFFFF",
-          "hi": "FFE600",
-          "key": "FFFFFF",
-          "outline": 9,
-          "shadow": false,
-          "size": 172,
-          "per": 1,
-          "upper": true,
-          "pop": 108,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "blur",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Luckiest Guy",
-          "color": "FFFFFF",
-          "hi": "FFE600",
-          "key": "FFFFFF",
-          "outline": 9,
-          "shadow": false,
-          "size": 172,
-          "per": 1,
-          "upper": true,
-          "pop": 108,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "none",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 80,
-          "per": 5,
-          "upper": false,
-          "pop": 112,
-          "y": 76,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": false,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "blur",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "none",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 80,
-          "per": 5,
-          "upper": false,
-          "pop": 112,
-          "y": 76.0,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": false,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "crop",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "crop"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "podcast",
-        "cam": null,
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "podcast"
-      }
-    },
-    {
-      "input": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF"
-        },
-        "layout": "crop",
-        "cam": {
-          "x": 0,
-          "y": 0,
-          "w": 100,
-          "h": 40
-        },
-        "cam_src": null,
-        "game_src": null
-      },
-      "output": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": {
-          "x": 0.0,
-          "y": 0.0,
-          "w": 100.0,
-          "h": 40.0
-        },
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "crop"
-      }
-    }
-  ],
-  "ass": [
-    {
-      "id": "b-bounce",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1444,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(347,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(347,1452)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(501,1452)\\fs132\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(501,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(501,1452)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(694,1452)\\fs132\\c&HFFFFFF&}GREAT\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(694,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(198,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(198,1452)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(614,1452)\\fs132\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(614,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}MOMENT!\n"
-    },
-    {
-      "id": "b-hype",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1444,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Anton,152,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(490,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}THIS\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(490,1435)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(630,1435)\\fs152\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(630,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}IS\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx111\\fscy111)\\t(90,200,\\fscx106\\fscy106)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(264,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(264,1435)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(603,1435)\\fs152\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(603,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx107\\fscy107)\\t(90,200,\\fscx102\\fscy102)}MOMENT!\n"
-    },
-    {
-      "id": "b-clean",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFD76B",
-          "key": "FFFFFF",
-          "outline": 5,
-          "shadow": false,
-          "size": 100,
-          "per": 4,
-          "upper": false,
-          "pop": 106,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1444,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,100,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,5,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(407,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}This\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(407,1450)\\fs100\\c&HFFFFFF&\\fscx101\\fscy101\\t(0,90,\\fscx100\\fscy100)}This\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(521,1450)\\fs100\\c&HFFFFFF&}is\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(521,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}is\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(521,1450)\\fs100\\c&HFFFFFF&\\fscx101\\fscy101\\t(0,90,\\fscx100\\fscy100)}is\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(653,1450)\\fs100\\c&HFFFFFF&}great\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(653,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}great\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(318,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}An\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(318,1450)\\fs100\\c&HFFFFFF&\\fscx101\\fscy101\\t(0,90,\\fscx100\\fscy100)}An\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(594,1450)\\fs100\\c&HFFFFFF&}extraordinary\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(594,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}extraordinary\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}moment!\n"
-    },
-    {
-      "id": "b-box",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "box",
-          "font": "Poppins Black",
-          "color": "FFFFFF",
-          "hi": "FF2E63",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 118,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1444,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins Black,118,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,0,4,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 0,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 277 1400 l 432 1400 b 451 1400 451 1400 451 1419 l 451 1469 b 451 1488 451 1488 432 1488 l 277 1488 b 258 1488 258 1488 258 1469 l 258 1419 b 258 1400 258 1400 277 1400{\\p0}\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(354,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(354,1451)\\fs118\\c&HFFFFFF&}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(505,1451)\\fs118\\c&HFFFFFF&}IS\nDialogue: 0,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 473 1400 l 537 1400 b 556 1400 556 1400 556 1419 l 556 1469 b 556 1488 556 1488 537 1488 l 473 1488 b 454 1488 454 1488 454 1469 l 454 1419 b 454 1400 454 1400 473 1400{\\p0}\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(505,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(505,1451)\\fs118\\c&HFFFFFF&}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(691,1451)\\fs118\\c&HFFFFFF&}GREAT\nDialogue: 0,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 578 1400 l 803 1400 b 822 1400 822 1400 822 1419 l 822 1469 b 822 1488 822 1488 803 1488 l 578 1488 b 559 1488 559 1488 559 1469 l 559 1419 b 559 1400 559 1400 578 1400{\\p0}\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(691,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}GREAT\nDialogue: 0,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 170 1400 l 275 1400 b 293 1400 293 1400 293 1419 l 293 1469 b 293 1488 293 1488 275 1488 l 170 1488 b 152 1488 152 1488 152 1469 l 152 1419 b 152 1400 152 1400 170 1400{\\p0}\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(222,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(222,1451)\\fs118\\c&HFFFFFF&}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(613,1451)\\fs118\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 0,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 316 1400 l 910 1400 b 928 1400 928 1400 928 1419 l 928 1469 b 928 1488 928 1488 910 1488 l 316 1488 b 297 1488 297 1488 297 1469 l 297 1419 b 297 1400 297 1400 316 1400{\\p0}\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(613,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 0,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 369 1400 l 711 1400 b 729 1400 729 1400 729 1419 l 729 1469 b 729 1488 729 1488 711 1488 l 369 1488 b 351 1488 351 1488 351 1469 l 351 1419 b 351 1400 351 1400 369 1400{\\p0}\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}MOMENT!\n"
-    },
-    {
-      "id": "b-fill",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "fill",
-          "font": "Titan One",
-          "color": "FFFFFF",
-          "hi": "4ADE80",
-          "key": "FFFFFF",
-          "outline": 8,
-          "shadow": false,
-          "size": 112,
-          "per": 4,
-          "upper": false,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1444,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Titan One,112,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,8,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(301,1440)\\fs112\\c&H80DE4A&}This\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(301,1440)\\fs112\\c&H80DE4A&}This\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(503,1440)\\fs112\\c&HFFFFFF&}is\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(503,1440)\\fs112\\c&H80DE4A&}is\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(503,1440)\\fs112\\c&H80DE4A&}is\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(742,1440)\\fs112\\c&HFFFFFF&}great\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(742,1440)\\fs112\\c&H80DE4A&}great\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(131,1440)\\fs112\\c&H80DE4A&}An\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(131,1440)\\fs112\\c&H80DE4A&}An\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(631,1440)\\fs112\\c&HFFFFFF&}extraordinary\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(631,1440)\\fs112\\c&H80DE4A&}extraordinary\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1440)\\fs112\\c&H80DE4A&}moment!\n"
-    },
-    {
-      "id": "b-word",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Luckiest Guy",
-          "color": "FFFFFF",
-          "hi": "FFE600",
-          "key": "FFFFFF",
-          "outline": 9,
-          "shadow": false,
-          "size": 172,
-          "per": 1,
-          "upper": true,
-          "pop": 108,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1444,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Luckiest Guy,172,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,9,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx107\\fscy107)\\t(90,200,\\fscx102\\fscy102)}THIS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}IS\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}AN\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(540,1442)\\fs156\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}MOMENT!\n"
-    },
-    {
-      "id": "b-minimal",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "none",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 80,
-          "per": 5,
-          "upper": false,
-          "pop": 112,
-          "y": 76.0,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": false,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1459,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,0,4,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 1,0:00:00.00,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(441,1464)\\fs80\\c&HFFFFFF&}This\nDialogue: 1,0:00:00.00,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(524,1464)\\fs80\\c&HFFFFFF&}is\nDialogue: 1,0:00:00.00,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(624,1464)\\fs80\\c&HFFFFFF&}great\nDialogue: 1,0:00:01.05,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(366,1464)\\fs80\\c&HFFFFFF&}An\nDialogue: 1,0:00:01.05,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(580,1464)\\fs80\\c&HFFFFFF&}extraordinary\nDialogue: 1,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1464)\\fs80\\c&HFFFFFF&}moment!\n"
-    },
-    {
-      "id": "b-full",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 300,
-        "capY": 1380,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Anton,152,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 246 l 781 246 b 807 246 807 246 807 272 l 807 328 b 807 354 807 354 781 354 l 299 354 b 273 354 273 354 273 328 l 273 272 b 273 246 273 246 299 246{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,305)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(490,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}THIS\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(490,1371)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(630,1371)\\fs152\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(630,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}IS\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx111\\fscy111)\\t(90,200,\\fscx106\\fscy106)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(264,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(264,1371)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(603,1371)\\fs152\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(603,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx107\\fscy107)\\t(90,200,\\fscx102\\fscy102)}MOMENT!\n"
-    },
-    {
-      "id": "b-podcast",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 230,
-        "capY": 1640,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 176 l 781 176 b 807 176 807 176 807 202 l 807 258 b 807 284 807 284 781 284 l 299 284 b 273 284 273 284 273 258 l 273 202 b 273 176 273 176 299 176{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,235)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(347,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(347,1648)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(501,1648)\\fs132\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(501,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(501,1648)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(694,1648)\\fs132\\c&HFFFFFF&}GREAT\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(694,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(198,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(198,1648)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(614,1648)\\fs132\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(614,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}MOMENT!\n"
-    },
-    {
-      "id": "b-cam",
-      "input": {
-        "words": [
-          {
-            "w": "This",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "is",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "great.",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "An",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          },
-          {
-            "w": "extraordinary",
-            "s": 1.4,
-            "e": 1.7
-          },
-          {
-            "w": "moment!",
-            "s": 1.75,
-            "e": 2.05
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A great moment",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 300,
-        "capY": 1380,
-        "highlight": [
-          "great"
-        ]
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 246 l 781 246 b 807 246 807 246 807 272 l 807 328 b 807 354 807 354 781 354 l 299 354 b 273 354 273 354 273 328 l 273 272 b 273 246 273 246 299 246{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,305)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(347,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(347,1388)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(501,1388)\\fs132\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(501,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(501,1388)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(694,1388)\\fs132\\c&HFFFFFF&}GREAT\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(694,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(198,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(198,1388)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(614,1388)\\fs132\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(614,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}MOMENT!\n"
-    },
-    {
-      "id": "script-ur",
-      "input": {
-        "words": [
-          {
-            "w": "یہ",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "ایک",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "بات",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "ہے",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A heading",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1440,
-        "script": "ur",
-        "note": "A note"
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Noto Nastaliq Urdu,171,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 386 412 l 694 412 b 720 412 720 412 720 438 l 720 494 b 720 520 720 520 694 520 l 386 520 b 360 520 360 520 360 494 l 360 438 b 360 412 360 412 386 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A heading\nDialogue: 4,0:00:00.00,0:00:03.00,Note,,0,0,0,,{\\an5\\pos(540,516)\\fs46}A note\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&H00F0FF&}یہ {\\c&HFFFFFF&}ایک {\\c&HFFFFFF&}بات\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&HFFFFFF&}یہ {\\c&H00F0FF&}ایک {\\c&HFFFFFF&}بات\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&HFFFFFF&}یہ {\\c&HFFFFFF&}ایک {\\c&H00F0FF&}بات\nDialogue: 1,0:00:01.05,0:00:01.60,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&H00F0FF&}ہے\n"
-    },
-    {
-      "id": "script-hi",
-      "input": {
-        "words": [
-          {
-            "w": "यह",
-            "s": 0.0,
-            "e": 0.3
-          },
-          {
-            "w": "एक",
-            "s": 0.35,
-            "e": 0.6499999999999999
-          },
-          {
-            "w": "बात",
-            "s": 0.7,
-            "e": 1.0
-          },
-          {
-            "w": "है",
-            "s": 1.0499999999999998,
-            "e": 1.3499999999999999
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A heading",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1440,
-        "script": "hi",
-        "note": "A note"
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Noto Sans Devanagari,138,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 386 412 l 694 412 b 720 412 720 412 720 438 l 720 494 b 720 520 720 520 694 520 l 386 520 b 360 520 360 520 360 494 l 360 438 b 360 412 360 412 386 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A heading\nDialogue: 4,0:00:00.00,0:00:03.00,Note,,0,0,0,,{\\an5\\pos(540,516)\\fs46}A note\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&H00F0FF&}यह {\\c&HFFFFFF&}एक {\\c&HFFFFFF&}बात\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&HFFFFFF&}यह {\\c&H00F0FF&}एक {\\c&HFFFFFF&}बात\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&HFFFFFF&}यह {\\c&HFFFFFF&}एक {\\c&H00F0FF&}बात\nDialogue: 1,0:00:01.05,0:00:01.60,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&H00F0FF&}है\n"
-    },
-    {
-      "id": "script-fallback",
-      "input": {
-        "words": [
-          {
-            "w": "日本語です",
-            "s": 0.0,
-            "e": 0.3
-          }
-        ],
-        "start": 0,
-        "end": 3,
-        "hook": "A heading",
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "heading": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "hookY": 466,
-        "capY": 1440,
-        "script": "",
-        "note": "A note"
-      },
-      "output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 386 412 l 694 412 b 720 412 720 412 720 438 l 720 494 b 720 520 720 520 694 520 l 386 520 b 360 520 360 520 360 494 l 360 438 b 360 412 360 412 386 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A heading\nDialogue: 4,0:00:00.00,0:00:03.00,Note,,0,0,0,,{\\an5\\pos(540,516)\\fs46}A note\nDialogue: 1,0:00:00.00,0:00:00.55,Cap,,60,60,0,,{\\an5\\pos(540,1440)\\q0\\fs92}日本語です\n"
-    }
-  ],
-  "filters": [
-    {
-      "layout": "blur",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "blur",
-        "fg": 608,
-        "hookY": 466,
-        "capY": 1444
-      },
-      "output": "[0:v]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[v0];"
-    },
-    {
-      "layout": "blur",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "zoom",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "zoom",
-        "fg": 1000,
-        "hookY": 270,
-        "capY": 1640
-      },
-      "output": "[0:v]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:1000:force_original_aspect_ratio=increase,crop=1080:1000[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[v0];"
-    },
-    {
-      "layout": "zoom",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "crop",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "crop",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "left",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "left",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:0:0,setsar=1[v0];"
-    },
-    {
-      "layout": "left",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "right",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "right",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:in_w-out_w:0,setsar=1[v0];"
-    },
-    {
-      "layout": "right",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "fit",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "fit",
-        "fg": 608,
-        "hookY": 466,
-        "capY": 1444
-      },
-      "output": "[0:v]fps=30,scale=1080:608,pad=1080:1920:0:(oh-ih)/2:black,setsar=1[v0];"
-    },
-    {
-      "layout": "fit",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "split",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "split",
-        "fg": 1920,
-        "hookY": 230,
-        "capY": 960
-      },
-      "output": "[0:v]fps=30,split=2[l][r];[l]crop=iw/2:ih:0:0,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960[t];[r]crop=iw/2:ih:iw/2:0,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960[u];[t][u]vstack,setsar=1[v0];"
-    },
-    {
-      "layout": "split",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "gameplay",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "gameplay",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "gameplay",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    },
-    {
-      "layout": "podcast",
-      "width": 1920,
-      "height": 1080,
-      "geometry": {
-        "layout": "podcast",
-        "fg": 1920,
-        "hookY": 230,
-        "capY": 1640
-      },
-      "output": "[0:v]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[v0];"
-    },
-    {
-      "layout": "podcast",
-      "width": 720,
-      "height": 1280,
-      "geometry": {
-        "layout": "crop",
-        "fg": 1920,
-        "hookY": 300,
-        "capY": 1380
-      },
-      "output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
-    }
-  ],
-  "cam": [
-    {
-      "dst": {
-        "x": 0,
-        "y": 0,
-        "w": 100,
-        "h": 40
-      },
-      "src": {
-        "x": 0,
-        "y": 0,
-        "w": 0.22,
-        "h": 0.22
-      },
-      "plan": {
-        "bx": 0,
-        "by": 0,
-        "bw": 1080,
-        "bh": 768,
-        "sx": 0,
-        "sy": 0,
-        "sw": 422,
-        "sh": 238,
-        "stack": true,
-        "seam": 768
-      },
-      "output": "[0:v]split=2[s0][s1];[s0]fps=30,format=yuv420p,scale=1080:1152:force_original_aspect_ratio=increase,crop=1080:1152,pad=1080:1920:0:768:black,setsar=1[vg];[s1]fps=30,format=yuv420p,crop=422:238:0:0,scale=1080:768:force_original_aspect_ratio=increase,crop=1080:768,setsar=1[cm];[vg][cm]overlay=0:0:shortest=1[v0];"
-    },
-    {
-      "dst": {
-        "x": 65,
-        "y": 3,
-        "w": 30,
-        "h": 20
-      },
-      "src": {
-        "x": 0.7,
-        "y": 0.1,
-        "w": 0.2,
-        "h": 0.3
-      },
-      "plan": {
-        "bx": 702,
-        "by": 58,
-        "bw": 324,
-        "bh": 384,
-        "sx": 1344,
-        "sy": 108,
-        "sw": 384,
-        "sh": 324,
-        "stack": false,
-        "seam": 58
-      },
-      "output": "[0:v]split=2[s0][s1];[s0]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[vg];[s1]fps=30,format=yuv420p,crop=384:324:1344:108,scale=324:384:force_original_aspect_ratio=increase,crop=324:384,setsar=1[cm];[vg][cm]overlay=702:58:shortest=1[v0];"
-    }
-  ],
-  "height": [
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      },
-      "output": 1080
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      },
-      "output": 1080
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFD76B",
-          "key": "FFFFFF",
-          "outline": 5,
-          "shadow": false,
-          "size": 100,
-          "per": 4,
-          "upper": false,
-          "pop": 106,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      },
-      "output": 1080
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "box",
-          "font": "Poppins Black",
-          "color": "FFFFFF",
-          "hi": "FF2E63",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 118,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      },
-      "output": 1080
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "fill",
-          "font": "Titan One",
-          "color": "FFFFFF",
-          "hi": "4ADE80",
-          "key": "FFFFFF",
-          "outline": 8,
-          "shadow": false,
-          "size": 112,
-          "per": 4,
-          "upper": false,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      },
-      "output": 1080
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Luckiest Guy",
-          "color": "FFFFFF",
-          "hi": "FFE600",
-          "key": "FFFFFF",
-          "outline": 9,
-          "shadow": false,
-          "size": 172,
-          "per": 1,
-          "upper": true,
-          "pop": 108,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      },
-      "output": 1080
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "none",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 0,
-          "shadow": true,
-          "size": 80,
-          "per": 5,
-          "upper": false,
-          "pop": 112,
-          "y": 76.0,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": false,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "blur"
-      },
-      "output": 1080
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Anton",
-          "color": "FFFFFF",
-          "hi": "FF3C3C",
-          "key": "FFD700",
-          "outline": 7,
-          "shadow": false,
-          "size": 152,
-          "per": 2,
-          "upper": true,
-          "pop": 114,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "crop"
-      },
-      "output": 1440
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": null,
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "podcast"
-      },
-      "output": 1440
-    },
-    {
-      "look": {
-        "cap": {
-          "show": true,
-          "anim": "pop",
-          "font": "Poppins ExtraBold",
-          "color": "FFFFFF",
-          "hi": "FFF000",
-          "key": "FFFFFF",
-          "outline": 7,
-          "shadow": false,
-          "size": 132,
-          "per": 3,
-          "upper": true,
-          "pop": 112,
-          "y": null,
-          "bg": false,
-          "bgc": "000000"
-        },
-        "hook": {
-          "show": true,
-          "y": null,
-          "font": "Poppins ExtraBold",
-          "color": "0E1014",
-          "bg": true,
-          "bgc": "FFFFFF",
-          "outline": 0,
-          "size": 96,
-          "upper": false
-        },
-        "cam": {
-          "x": 0.0,
-          "y": 0.0,
-          "w": 100.0,
-          "h": 40.0
-        },
-        "cam_style": {
-          "r": 0,
-          "bw": 0,
-          "bc": "FFFFFF"
-        },
-        "cam_src": null,
-        "game_src": null,
-        "layout": "crop"
-      },
-      "output": 2160
-    }
-  ]
+	"clean": [
+		{
+			"input": {},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": null,
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"size": 999,
+					"per": 0,
+					"y": 2,
+					"hi": "#abcabc",
+					"anim": "invalid"
+				},
+				"hook": {
+					"bg": false
+				},
+				"cam": {
+					"x": 99,
+					"y": -5,
+					"w": 30,
+					"h": 20
+				},
+				"cam_src": {
+					"x": 0.9,
+					"y": 0,
+					"w": 0.7,
+					"h": 0.2
+				}
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "ABCABC",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 200,
+					"per": 1,
+					"upper": true,
+					"pop": 112,
+					"y": 5.0,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": false,
+					"bgc": "FFFFFF",
+					"outline": 6,
+					"size": 96,
+					"upper": false
+				},
+				"cam": {
+					"x": 70.0,
+					"y": 0.0,
+					"w": 30.0,
+					"h": 20.0
+				},
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": {
+					"x": 0.9,
+					"y": 0.0,
+					"w": 0.1,
+					"h": 0.2
+				},
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "blur",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "blur",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFD76B",
+					"key": "FFFFFF",
+					"outline": 5,
+					"shadow": false,
+					"size": 100,
+					"per": 4,
+					"upper": false,
+					"pop": 106,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "blur",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFD76B",
+					"key": "FFFFFF",
+					"outline": 5,
+					"shadow": false,
+					"size": 100,
+					"per": 4,
+					"upper": false,
+					"pop": 106,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "box",
+					"font": "Poppins Black",
+					"color": "FFFFFF",
+					"hi": "FF2E63",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 118,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "blur",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "box",
+					"font": "Poppins Black",
+					"color": "FFFFFF",
+					"hi": "FF2E63",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 118,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "fill",
+					"font": "Titan One",
+					"color": "FFFFFF",
+					"hi": "4ADE80",
+					"key": "FFFFFF",
+					"outline": 8,
+					"shadow": false,
+					"size": 112,
+					"per": 4,
+					"upper": false,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "blur",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "fill",
+					"font": "Titan One",
+					"color": "FFFFFF",
+					"hi": "4ADE80",
+					"key": "FFFFFF",
+					"outline": 8,
+					"shadow": false,
+					"size": 112,
+					"per": 4,
+					"upper": false,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Luckiest Guy",
+					"color": "FFFFFF",
+					"hi": "FFE600",
+					"key": "FFFFFF",
+					"outline": 9,
+					"shadow": false,
+					"size": 172,
+					"per": 1,
+					"upper": true,
+					"pop": 108,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "blur",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Luckiest Guy",
+					"color": "FFFFFF",
+					"hi": "FFE600",
+					"key": "FFFFFF",
+					"outline": 9,
+					"shadow": false,
+					"size": 172,
+					"per": 1,
+					"upper": true,
+					"pop": 108,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "none",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 80,
+					"per": 5,
+					"upper": false,
+					"pop": 112,
+					"y": 76,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": false,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "blur",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "none",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 80,
+					"per": 5,
+					"upper": false,
+					"pop": 112,
+					"y": 76.0,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": false,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "crop",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "crop"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "podcast",
+				"cam": null,
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "podcast"
+			}
+		},
+		{
+			"input": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF"
+				},
+				"layout": "crop",
+				"cam": {
+					"x": 0,
+					"y": 0,
+					"w": 100,
+					"h": 40
+				},
+				"cam_src": null,
+				"game_src": null
+			},
+			"output": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": {
+					"x": 0.0,
+					"y": 0.0,
+					"w": 100.0,
+					"h": 40.0
+				},
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "crop"
+			}
+		}
+	],
+	"ass": [
+		{
+			"id": "b-bounce",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1444,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(347,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(347,1452)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(501,1452)\\fs132\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(501,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(501,1452)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(694,1452)\\fs132\\c&HFFFFFF&}GREAT\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(694,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(198,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(198,1452)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(614,1452)\\fs132\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(614,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1452)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}MOMENT!\n"
+		},
+		{
+			"id": "b-hype",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1444,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Anton,152,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(490,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}THIS\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(490,1435)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(630,1435)\\fs152\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(630,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}IS\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx111\\fscy111)\\t(90,200,\\fscx106\\fscy106)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(264,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(264,1435)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(603,1435)\\fs152\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(603,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1435)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx107\\fscy107)\\t(90,200,\\fscx102\\fscy102)}MOMENT!\n"
+		},
+		{
+			"id": "b-clean",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFD76B",
+					"key": "FFFFFF",
+					"outline": 5,
+					"shadow": false,
+					"size": 100,
+					"per": 4,
+					"upper": false,
+					"pop": 106,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1444,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,100,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,5,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(407,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}This\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(407,1450)\\fs100\\c&HFFFFFF&\\fscx101\\fscy101\\t(0,90,\\fscx100\\fscy100)}This\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(521,1450)\\fs100\\c&HFFFFFF&}is\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(521,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}is\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(521,1450)\\fs100\\c&HFFFFFF&\\fscx101\\fscy101\\t(0,90,\\fscx100\\fscy100)}is\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(653,1450)\\fs100\\c&HFFFFFF&}great\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(653,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}great\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(318,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}An\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(318,1450)\\fs100\\c&HFFFFFF&\\fscx101\\fscy101\\t(0,90,\\fscx100\\fscy100)}An\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(594,1450)\\fs100\\c&HFFFFFF&}extraordinary\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(594,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}extraordinary\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1450)\\fs100\\c&H6BD7FF&\\fscx94\\fscy94\\t(0,90,\\fscx106\\fscy106)\\t(90,200,\\fscx101\\fscy101)}moment!\n"
+		},
+		{
+			"id": "b-box",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "box",
+					"font": "Poppins Black",
+					"color": "FFFFFF",
+					"hi": "FF2E63",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 118,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1444,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins Black,118,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,0,4,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 0,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 277 1400 l 432 1400 b 451 1400 451 1400 451 1419 l 451 1469 b 451 1488 451 1488 432 1488 l 277 1488 b 258 1488 258 1488 258 1469 l 258 1419 b 258 1400 258 1400 277 1400{\\p0}\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(354,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(354,1451)\\fs118\\c&HFFFFFF&}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(505,1451)\\fs118\\c&HFFFFFF&}IS\nDialogue: 0,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 473 1400 l 537 1400 b 556 1400 556 1400 556 1419 l 556 1469 b 556 1488 556 1488 537 1488 l 473 1488 b 454 1488 454 1488 454 1469 l 454 1419 b 454 1400 454 1400 473 1400{\\p0}\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(505,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(505,1451)\\fs118\\c&HFFFFFF&}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(691,1451)\\fs118\\c&HFFFFFF&}GREAT\nDialogue: 0,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 578 1400 l 803 1400 b 822 1400 822 1400 822 1419 l 822 1469 b 822 1488 822 1488 803 1488 l 578 1488 b 559 1488 559 1488 559 1469 l 559 1419 b 559 1400 559 1400 578 1400{\\p0}\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(691,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}GREAT\nDialogue: 0,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 170 1400 l 275 1400 b 293 1400 293 1400 293 1419 l 293 1469 b 293 1488 293 1488 275 1488 l 170 1488 b 152 1488 152 1488 152 1469 l 152 1419 b 152 1400 152 1400 170 1400{\\p0}\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(222,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(222,1451)\\fs118\\c&HFFFFFF&}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(613,1451)\\fs118\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 0,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 316 1400 l 910 1400 b 928 1400 928 1400 928 1419 l 928 1469 b 928 1488 928 1488 910 1488 l 316 1488 b 297 1488 297 1488 297 1469 l 297 1419 b 297 1400 297 1400 316 1400{\\p0}\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(613,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 0,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an7\\pos(0,0)\\bord0\\shad0\\c&H632EFF&\\p1}m 369 1400 l 711 1400 b 729 1400 729 1400 729 1419 l 729 1469 b 729 1488 729 1488 711 1488 l 369 1488 b 351 1488 351 1488 351 1469 l 351 1419 b 351 1400 351 1400 369 1400{\\p0}\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1451)\\fs118\\bord0\\shad0\\c&HFFFFFF&}MOMENT!\n"
+		},
+		{
+			"id": "b-fill",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "fill",
+					"font": "Titan One",
+					"color": "FFFFFF",
+					"hi": "4ADE80",
+					"key": "FFFFFF",
+					"outline": 8,
+					"shadow": false,
+					"size": 112,
+					"per": 4,
+					"upper": false,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1444,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Titan One,112,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,8,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(301,1440)\\fs112\\c&H80DE4A&}This\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(301,1440)\\fs112\\c&H80DE4A&}This\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(503,1440)\\fs112\\c&HFFFFFF&}is\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(503,1440)\\fs112\\c&H80DE4A&}is\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(503,1440)\\fs112\\c&H80DE4A&}is\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(742,1440)\\fs112\\c&HFFFFFF&}great\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(742,1440)\\fs112\\c&H80DE4A&}great\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(131,1440)\\fs112\\c&H80DE4A&}An\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(131,1440)\\fs112\\c&H80DE4A&}An\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(631,1440)\\fs112\\c&HFFFFFF&}extraordinary\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(631,1440)\\fs112\\c&H80DE4A&}extraordinary\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1440)\\fs112\\c&H80DE4A&}moment!\n"
+		},
+		{
+			"id": "b-word",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Luckiest Guy",
+					"color": "FFFFFF",
+					"hi": "FFE600",
+					"key": "FFFFFF",
+					"outline": 9,
+					"shadow": false,
+					"size": 172,
+					"per": 1,
+					"upper": true,
+					"pop": 108,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1444,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Luckiest Guy,172,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,9,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 412 l 781 412 b 807 412 807 412 807 438 l 807 494 b 807 520 807 520 781 520 l 299 520 b 273 520 273 520 273 494 l 273 438 b 273 412 273 412 299 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx107\\fscy107)\\t(90,200,\\fscx102\\fscy102)}THIS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}IS\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}AN\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(540,1442)\\fs156\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1441)\\fs172\\c&H00E6FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}MOMENT!\n"
+		},
+		{
+			"id": "b-minimal",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "none",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 80,
+					"per": 5,
+					"upper": false,
+					"pop": 112,
+					"y": 76.0,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": false,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1459,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,80,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,0,4,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 1,0:00:00.00,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(441,1464)\\fs80\\c&HFFFFFF&}This\nDialogue: 1,0:00:00.00,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(524,1464)\\fs80\\c&HFFFFFF&}is\nDialogue: 1,0:00:00.00,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(624,1464)\\fs80\\c&HFFFFFF&}great\nDialogue: 1,0:00:01.05,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(366,1464)\\fs80\\c&HFFFFFF&}An\nDialogue: 1,0:00:01.05,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(580,1464)\\fs80\\c&HFFFFFF&}extraordinary\nDialogue: 1,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1464)\\fs80\\c&HFFFFFF&}moment!\n"
+		},
+		{
+			"id": "b-full",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 300,
+				"capY": 1380,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Anton,152,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 246 l 781 246 b 807 246 807 246 807 272 l 807 328 b 807 354 807 354 781 354 l 299 354 b 273 354 273 354 273 328 l 273 272 b 273 246 273 246 299 246{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,305)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(490,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}THIS\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(490,1371)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(630,1371)\\fs152\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(630,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}IS\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx111\\fscy111)\\t(90,200,\\fscx106\\fscy106)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(264,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx114\\fscy114)\\t(90,200,\\fscx109\\fscy109)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(264,1371)\\fs152\\c&HFFFFFF&\\fscx109\\fscy109\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(603,1371)\\fs152\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(603,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1371)\\fs152\\c&H3C3CFF&\\fscx94\\fscy94\\t(0,90,\\fscx107\\fscy107)\\t(90,200,\\fscx102\\fscy102)}MOMENT!\n"
+		},
+		{
+			"id": "b-podcast",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 230,
+				"capY": 1640,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 176 l 781 176 b 807 176 807 176 807 202 l 807 258 b 807 284 807 284 781 284 l 299 284 b 273 284 273 284 273 258 l 273 202 b 273 176 273 176 299 176{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,235)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(347,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(347,1648)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(501,1648)\\fs132\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(501,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(501,1648)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(694,1648)\\fs132\\c&HFFFFFF&}GREAT\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(694,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(198,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(198,1648)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(614,1648)\\fs132\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(614,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1648)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}MOMENT!\n"
+		},
+		{
+			"id": "b-cam",
+			"input": {
+				"words": [
+					{
+						"w": "This",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "is",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "great.",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "An",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					},
+					{
+						"w": "extraordinary",
+						"s": 1.4,
+						"e": 1.7
+					},
+					{
+						"w": "moment!",
+						"s": 1.75,
+						"e": 2.05
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A great moment",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 300,
+				"capY": 1380,
+				"highlight": ["great"]
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 299 246 l 781 246 b 807 246 807 246 807 272 l 807 328 b 807 354 807 354 781 354 l 299 354 b 273 354 273 354 273 328 l 273 272 b 273 246 273 246 299 246{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,305)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A great moment\nDialogue: 2,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(347,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}THIS\nDialogue: 1,0:00:00.35,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(347,1388)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}THIS\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(501,1388)\\fs132\\c&HFFFFFF&}IS\nDialogue: 2,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(501,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}IS\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(501,1388)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}IS\nDialogue: 1,0:00:00.00,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(694,1388)\\fs132\\c&HFFFFFF&}GREAT\nDialogue: 2,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(694,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx108\\fscy108)\\t(90,200,\\fscx103\\fscy103)}GREAT\nDialogue: 2,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(198,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx112\\fscy112)\\t(90,200,\\fscx107\\fscy107)}AN\nDialogue: 1,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(198,1388)\\fs132\\c&HFFFFFF&\\fscx107\\fscy107\\t(0,90,\\fscx100\\fscy100)}AN\nDialogue: 1,0:00:01.05,0:00:01.40,Cap,,0,0,0,,{\\an5\\pos(614,1388)\\fs132\\c&HFFFFFF&}EXTRAORDINARY\nDialogue: 2,0:00:01.40,0:00:01.75,Cap,,0,0,0,,{\\an5\\pos(614,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx104\\fscy104)\\t(90,200,\\fscx99\\fscy99)}EXTRAORDINARY\nDialogue: 2,0:00:01.75,0:00:02.30,Cap,,0,0,0,,{\\an5\\pos(540,1388)\\fs132\\c&H00F0FF&\\fscx94\\fscy94\\t(0,90,\\fscx105\\fscy105)\\t(90,200,\\fscx100\\fscy100)}MOMENT!\n"
+		},
+		{
+			"id": "script-ur",
+			"input": {
+				"words": [
+					{
+						"w": "یہ",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "ایک",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "بات",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "ہے",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A heading",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1440,
+				"script": "ur",
+				"note": "A note"
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Noto Nastaliq Urdu,171,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 386 412 l 694 412 b 720 412 720 412 720 438 l 720 494 b 720 520 720 520 694 520 l 386 520 b 360 520 360 520 360 494 l 360 438 b 360 412 360 412 386 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A heading\nDialogue: 4,0:00:00.00,0:00:03.00,Note,,0,0,0,,{\\an5\\pos(540,516)\\fs46}A note\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&H00F0FF&}یہ {\\c&HFFFFFF&}ایک {\\c&HFFFFFF&}بات\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&HFFFFFF&}یہ {\\c&H00F0FF&}ایک {\\c&HFFFFFF&}بات\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&HFFFFFF&}یہ {\\c&HFFFFFF&}ایک {\\c&H00F0FF&}بات\nDialogue: 1,0:00:01.05,0:00:01.60,Cap,,0,0,0,,{\\an5\\pos(540,1445)\\fs171}{\\c&H00F0FF&}ہے\n"
+		},
+		{
+			"id": "script-hi",
+			"input": {
+				"words": [
+					{
+						"w": "यह",
+						"s": 0.0,
+						"e": 0.3
+					},
+					{
+						"w": "एक",
+						"s": 0.35,
+						"e": 0.6499999999999999
+					},
+					{
+						"w": "बात",
+						"s": 0.7,
+						"e": 1.0
+					},
+					{
+						"w": "है",
+						"s": 1.0499999999999998,
+						"e": 1.3499999999999999
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A heading",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1440,
+				"script": "hi",
+				"note": "A note"
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Noto Sans Devanagari,138,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 386 412 l 694 412 b 720 412 720 412 720 438 l 720 494 b 720 520 720 520 694 520 l 386 520 b 360 520 360 520 360 494 l 360 438 b 360 412 360 412 386 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A heading\nDialogue: 4,0:00:00.00,0:00:03.00,Note,,0,0,0,,{\\an5\\pos(540,516)\\fs46}A note\nDialogue: 1,0:00:00.00,0:00:00.35,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&H00F0FF&}यह {\\c&HFFFFFF&}एक {\\c&HFFFFFF&}बात\nDialogue: 1,0:00:00.35,0:00:00.70,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&HFFFFFF&}यह {\\c&H00F0FF&}एक {\\c&HFFFFFF&}बात\nDialogue: 1,0:00:00.70,0:00:01.05,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&HFFFFFF&}यह {\\c&HFFFFFF&}एक {\\c&H00F0FF&}बात\nDialogue: 1,0:00:01.05,0:00:01.60,Cap,,0,0,0,,{\\an5\\pos(540,1434)\\fs138}{\\c&H00F0FF&}है\n"
+		},
+		{
+			"id": "script-fallback",
+			"input": {
+				"words": [
+					{
+						"w": "日本語です",
+						"s": 0.0,
+						"e": 0.3
+					}
+				],
+				"start": 0,
+				"end": 3,
+				"hook": "A heading",
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"heading": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"hookY": 466,
+				"capY": 1440,
+				"script": "",
+				"note": "A note"
+			},
+			"output": "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,Poppins ExtraBold,132,&H00FFFFFF,&H00FFFFFF,&H00000000,&H70000000,0,0,0,0,100,100,0,0,1,7,0,5,0,0,0,1\nStyle: Hook,Poppins ExtraBold,96,&H0014100E,&H0014100E,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\nStyle: Note,Poppins ExtraBold,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 3,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an7\\pos(0,0)\\fad(160,0)\\c&HFFFFFF&\\p1}m 386 412 l 694 412 b 720 412 720 412 720 438 l 720 494 b 720 520 720 520 694 520 l 386 520 b 360 520 360 520 360 494 l 360 438 b 360 412 360 412 386 412{\\p0}\nDialogue: 4,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\an5\\pos(540,471)\\fad(160,0)\\fs96\\fnPoppins ExtraBold\\c&H14100E&}A heading\nDialogue: 4,0:00:00.00,0:00:03.00,Note,,0,0,0,,{\\an5\\pos(540,516)\\fs46}A note\nDialogue: 1,0:00:00.00,0:00:00.55,Cap,,60,60,0,,{\\an5\\pos(540,1440)\\q0\\fs92}日本語です\n"
+		}
+	],
+	"filters": [
+		{
+			"layout": "blur",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "blur",
+				"fg": 608,
+				"hookY": 466,
+				"capY": 1444
+			},
+			"output": "[0:v]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[v0];"
+		},
+		{
+			"layout": "blur",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "zoom",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "zoom",
+				"fg": 1000,
+				"hookY": 270,
+				"capY": 1640
+			},
+			"output": "[0:v]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:1000:force_original_aspect_ratio=increase,crop=1080:1000[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[v0];"
+		},
+		{
+			"layout": "zoom",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "crop",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "crop",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "left",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "left",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:0:0,setsar=1[v0];"
+		},
+		{
+			"layout": "left",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "right",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "right",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920:in_w-out_w:0,setsar=1[v0];"
+		},
+		{
+			"layout": "right",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "fit",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "fit",
+				"fg": 608,
+				"hookY": 466,
+				"capY": 1444
+			},
+			"output": "[0:v]fps=30,scale=1080:608,pad=1080:1920:0:(oh-ih)/2:black,setsar=1[v0];"
+		},
+		{
+			"layout": "fit",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "split",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "split",
+				"fg": 1920,
+				"hookY": 230,
+				"capY": 960
+			},
+			"output": "[0:v]fps=30,split=2[l][r];[l]crop=iw/2:ih:0:0,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960[t];[r]crop=iw/2:ih:iw/2:0,scale=1080:960:force_original_aspect_ratio=increase,crop=1080:960[u];[t][u]vstack,setsar=1[v0];"
+		},
+		{
+			"layout": "split",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "gameplay",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "gameplay",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "gameplay",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		},
+		{
+			"layout": "podcast",
+			"width": 1920,
+			"height": 1080,
+			"geometry": {
+				"layout": "podcast",
+				"fg": 1920,
+				"hookY": 230,
+				"capY": 1640
+			},
+			"output": "[0:v]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[v0];"
+		},
+		{
+			"layout": "podcast",
+			"width": 720,
+			"height": 1280,
+			"geometry": {
+				"layout": "crop",
+				"fg": 1920,
+				"hookY": 300,
+				"capY": 1380
+			},
+			"output": "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1[v0];"
+		}
+	],
+	"cam": [
+		{
+			"dst": {
+				"x": 0,
+				"y": 0,
+				"w": 100,
+				"h": 40
+			},
+			"src": {
+				"x": 0,
+				"y": 0,
+				"w": 0.22,
+				"h": 0.22
+			},
+			"plan": {
+				"bx": 0,
+				"by": 0,
+				"bw": 1080,
+				"bh": 768,
+				"sx": 0,
+				"sy": 0,
+				"sw": 422,
+				"sh": 238,
+				"stack": true,
+				"seam": 768
+			},
+			"output": "[0:v]split=2[s0][s1];[s0]fps=30,format=yuv420p,scale=1080:1152:force_original_aspect_ratio=increase,crop=1080:1152,pad=1080:1920:0:768:black,setsar=1[vg];[s1]fps=30,format=yuv420p,crop=422:238:0:0,scale=1080:768:force_original_aspect_ratio=increase,crop=1080:768,setsar=1[cm];[vg][cm]overlay=0:0:shortest=1[v0];"
+		},
+		{
+			"dst": {
+				"x": 65,
+				"y": 3,
+				"w": 30,
+				"h": 20
+			},
+			"src": {
+				"x": 0.7,
+				"y": 0.1,
+				"w": 0.2,
+				"h": 0.3
+			},
+			"plan": {
+				"bx": 702,
+				"by": 58,
+				"bw": 324,
+				"bh": 384,
+				"sx": 1344,
+				"sy": 108,
+				"sw": 384,
+				"sh": 324,
+				"stack": false,
+				"seam": 58
+			},
+			"output": "[0:v]split=2[s0][s1];[s0]fps=30,split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.14:saturation=1.15[bg];[b]scale=1080:608:force_original_aspect_ratio=increase,crop=1080:608[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[vg];[s1]fps=30,format=yuv420p,crop=384:324:1344:108,scale=324:384:force_original_aspect_ratio=increase,crop=324:384,setsar=1[cm];[vg][cm]overlay=702:58:shortest=1[v0];"
+		}
+	],
+	"height": [
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			},
+			"output": 1080
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			},
+			"output": 1080
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFD76B",
+					"key": "FFFFFF",
+					"outline": 5,
+					"shadow": false,
+					"size": 100,
+					"per": 4,
+					"upper": false,
+					"pop": 106,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			},
+			"output": 1080
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "box",
+					"font": "Poppins Black",
+					"color": "FFFFFF",
+					"hi": "FF2E63",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 118,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			},
+			"output": 1080
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "fill",
+					"font": "Titan One",
+					"color": "FFFFFF",
+					"hi": "4ADE80",
+					"key": "FFFFFF",
+					"outline": 8,
+					"shadow": false,
+					"size": 112,
+					"per": 4,
+					"upper": false,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			},
+			"output": 1080
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Luckiest Guy",
+					"color": "FFFFFF",
+					"hi": "FFE600",
+					"key": "FFFFFF",
+					"outline": 9,
+					"shadow": false,
+					"size": 172,
+					"per": 1,
+					"upper": true,
+					"pop": 108,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			},
+			"output": 1080
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "none",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 0,
+					"shadow": true,
+					"size": 80,
+					"per": 5,
+					"upper": false,
+					"pop": 112,
+					"y": 76.0,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": false,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "blur"
+			},
+			"output": 1080
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Anton",
+					"color": "FFFFFF",
+					"hi": "FF3C3C",
+					"key": "FFD700",
+					"outline": 7,
+					"shadow": false,
+					"size": 152,
+					"per": 2,
+					"upper": true,
+					"pop": 114,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "crop"
+			},
+			"output": 1440
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": null,
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "podcast"
+			},
+			"output": 1440
+		},
+		{
+			"look": {
+				"cap": {
+					"show": true,
+					"anim": "pop",
+					"font": "Poppins ExtraBold",
+					"color": "FFFFFF",
+					"hi": "FFF000",
+					"key": "FFFFFF",
+					"outline": 7,
+					"shadow": false,
+					"size": 132,
+					"per": 3,
+					"upper": true,
+					"pop": 112,
+					"y": null,
+					"bg": false,
+					"bgc": "000000"
+				},
+				"hook": {
+					"show": true,
+					"y": null,
+					"font": "Poppins ExtraBold",
+					"color": "0E1014",
+					"bg": true,
+					"bgc": "FFFFFF",
+					"outline": 0,
+					"size": 96,
+					"upper": false
+				},
+				"cam": {
+					"x": 0.0,
+					"y": 0.0,
+					"w": 100.0,
+					"h": 40.0
+				},
+				"cam_style": {
+					"r": 0,
+					"bw": 0,
+					"bc": "FFFFFF"
+				},
+				"cam_src": null,
+				"game_src": null,
+				"layout": "crop"
+			},
+			"output": 2160
+		}
+	]
 }

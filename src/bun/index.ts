@@ -95,7 +95,7 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 				publicResult(service.jobs.handle(params)) as import("../shared/jobs").JobResponse,
 			maintenance: (params) => service.maintenance.handle(params),
 			videoAnalysis: (params) => service.videoAnalysis(params),
- clipDescription: (params) => service.clipDescription(params),
+			clipDescription: (params) => service.clipDescription(params),
 			templateCatalog: async () => ({
 				...service.templates.all(),
 				sample_cam: await service.styleSample.sampleCam(),

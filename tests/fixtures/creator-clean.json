@@ -1,72 +1,72 @@
 [
-  {
-    "input": {
-      "lang": "ar",
-      "cap_lang": "rom",
-      "quality": "1080",
-      "ai_every_min": 0
-    },
-    "output": {
-      "ai_every_min": 1,
-      "lang": "ar",
-      "cap_lang": "rom",
-      "quality": 1080
-    }
-  },
-  {
-    "input": {
-      "lang": "fr",
-      "cap_lang": "ar",
-      "quality": "2160",
-      "decide_mode": "invalid",
-      "privacy": "invalid"
-    },
-    "output": {
-      "decide_mode": "both",
-      "privacy": "public",
-      "lang": "en",
-      "cap_lang": "",
-      "quality": 720
-    }
-  },
-  {
-    "input": {
-      "min_len": "5.9",
-      "max_len": 999,
-      "post_gap_min": 1
-    },
-    "output": {
-      "min_len": 5,
-      "max_len": 180,
-      "post_gap_min": 5
-    }
-  },
-  {
-    "input": {
-      "hook_text": "hello\n @Brand https://site.test",
-      "description_text": "a\r\nb\t c\u0000 "
-    },
-    "output": {
-      "hook_text": "hello @Brand https://site.test",
-      "description_text": "a\nb\t c"
-    }
-  },
-  {
-    "input": {
-      "captions": null
-    },
-    "error": true
-  },
-  {
-    "input": {
-      "captions": "true"
-    },
-    "error": true
-  },
-  {
-    "input": {
-      "min_len": ""
-    },
-    "error": true
-  }
+	{
+		"input": {
+			"lang": "ar",
+			"cap_lang": "rom",
+			"quality": "1080",
+			"ai_every_min": 0
+		},
+		"output": {
+			"ai_every_min": 1,
+			"lang": "ar",
+			"cap_lang": "rom",
+			"quality": 1080
+		}
+	},
+	{
+		"input": {
+			"lang": "fr",
+			"cap_lang": "ar",
+			"quality": "2160",
+			"decide_mode": "invalid",
+			"privacy": "invalid"
+		},
+		"output": {
+			"decide_mode": "both",
+			"privacy": "public",
+			"lang": "en",
+			"cap_lang": "",
+			"quality": 720
+		}
+	},
+	{
+		"input": {
+			"min_len": "5.9",
+			"max_len": 999,
+			"post_gap_min": 1
+		},
+		"output": {
+			"min_len": 5,
+			"max_len": 180,
+			"post_gap_min": 5
+		}
+	},
+	{
+		"input": {
+			"hook_text": "hello\n @Brand https://site.test",
+			"description_text": "a\r\nb\t c\u0000 "
+		},
+		"output": {
+			"hook_text": "hello @Brand https://site.test",
+			"description_text": "a\nb\t c"
+		}
+	},
+	{
+		"input": {
+			"captions": null
+		},
+		"error": true
+	},
+	{
+		"input": {
+			"captions": "true"
+		},
+		"error": true
+	},
+	{
+		"input": {
+			"min_len": ""
+		},
+		"error": true
+	}
 ]

@@ -96,12 +96,11 @@ https://huggingface.co/nvidia/stt_ar_fastconformer_hybrid_large_pc_v1.0
 License: https://creativecommons.org/licenses/by/4.0/legalcode
 
 The reference contributors exported the transducer branch to ONNX and quantized weights
- to int8 without retraining. Cutsy downloads that unchanged conversion at pinned
+to int8 without retraining. Cutsy downloads that unchanged conversion at pinned
 revision `3ae1fba562d68ce5299ea32659e5973cf464e034`:
 https://huggingface.co/darkid/cutsy-arabic-speech/tree/8b378f0a391941ea4caa72009ccd87896cf66766
 Cutsy changes only the installer integration and native invocation (2026-12-01).
 The original model and converted weights remain under CC-BY-4.0.
-
 
 ## Phosphor icon paths
 
@@ -154,7 +153,6 @@ By downloading, copying, installing or using the software you agree to this lice
 If you do not agree to this license, do not download, install,
 copy or use the software.
 
-
                   License Agreement For libfacedetection
                      (3-clause BSD License)
 
@@ -164,16 +162,16 @@ shiqi.yu@gmail.com
 Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the following conditions are met:
 
-  * Redistributions of source code must retain the above copyright notice,
-    this list of conditions and the following disclaimer.
+- Redistributions of source code must retain the above copyright notice,
+  this list of conditions and the following disclaimer.
 
-  * Redistributions in binary form must reproduce the above copyright notice,
-    this list of conditions and the following disclaimer in the documentation
-    and/or other materials provided with the distribution.
+- Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
 
-  * Neither the names of the copyright holders nor the names of the contributors
-    may be used to endorse or promote products derived from this software
-    without specific prior written permission.
+- Neither the names of the copyright holders nor the names of the contributors
+  may be used to endorse or promote products derived from this software
+  without specific prior written permission.
 
 This software is provided by the copyright holders and contributors "as is" and
 any express or implied warranties, including, but not limited to, the implied
@@ -185,6 +183,7 @@ loss of use, data, or profits; or business interruption) however caused
 and on any theory of liability, whether in contract, strict liability,
 or tort (including negligence or otherwise) arising in any way out of
 the use of this software, even if advised of the possibility of such damage.
+
 ## OpenCV.js image processing
 
 @techstark/opencv-js 4.12.0-release.1, Apache-2.0.

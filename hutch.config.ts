@@ -7,8 +7,10 @@ export default {
 		dev: "hutch electrobun prepare && bun scripts/build.ts && hutch electrobun dev --watch",
 		"dev:hmr": ["bunx", "concurrently", "hutch run hmr", "hutch run start"],
 		hmr: "hutch electrobun prepare && bunx vite --port 5173",
-		build: "hutch electrobun prepare && bun scripts/build.ts && hutch electrobun build --env=stable",
-		"build:canary": "hutch electrobun prepare && bun scripts/build.ts && hutch electrobun build --env=canary",
+		build:
+			"hutch electrobun prepare && bun scripts/build.ts && hutch electrobun build --env=stable",
+		"build:canary":
+			"hutch electrobun prepare && bun scripts/build.ts && hutch electrobun build --env=canary",
 	},
 	electrobun: {
 		version: "2.0.7",

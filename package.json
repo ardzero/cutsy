@@ -33,8 +33,8 @@
 		"vitest": "^5.1.2"
 	},
 	"scripts": {
-		"format": "prettier --write src tests scripts",
-		"format:check": "prettier --check src tests scripts",
+		"format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore",
+		"format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore",
 		"typecheck": "tsc --noEmit",
 		"test": "bun test tests/*.test.ts",
 		"test:ui": "vitest run"
