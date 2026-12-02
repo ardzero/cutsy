@@ -65,26 +65,38 @@ export const runLive = async (
 	if (automate) {
 		for (let second = 0; second < 30; second++) chat.add(second, "fixture-person");
 	}
+	let fixtureSeconds = 0;
 	const fixtureSpeech = {
-		transcribe: async (_source: string, _folder: string, duration: number) =>
-			Array.from({ length: 12 }, (_, i) => ({
-				w: i === 0 ? "clip" : i % 4 === 3 ? "fixture." : "fixture",
+		transcribe: async (_source: string, _folder: string, duration: number) => {
+			fixtureSeconds += duration;
+			return Array.from({ length: 12 }, (_, i) => ({
+				w:
+					i === 0 && fixtureSeconds >= 15 ? "clip" : i % 4 === 3 ? "fixture." : "fixture",
 				s: (i * duration) / 12,
 				e: ((i + 1) * duration) / 12,
-			})),
+			}));
+		},
 	} as unknown as Speech;
 	const fixtureAI = {
 		generate: async (_prompt: string, _schema: unknown, purpose: string) =>
 			purpose.includes("reaction")
-				? [{ start: 0, end: 15, score: 95, reason: "Fixture reaction" }]
+				? [{ start: 0, end: 30, score: 95, reason: "Fixture reaction" }]
 				: [
 						{
 							start: 0,
-							end: 15,
+							end: 12,
 							score: 95,
 							title: "Fixture automatic clip",
 							category: "other",
 							reason: "Fixture words",
+						},
+						{
+							start: 14,
+							end: 27,
+							score: 94,
+							title: "Second fixture automatic clip",
+							category: "other",
+							reason: "Second fixture words",
 						},
 					],
 	} as unknown as AIClient;

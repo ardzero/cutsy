@@ -201,3 +201,14 @@ B3a now has a real worker lane, AppService action commands and a passing stable 
 - Fixture channel mapping is accepted only with verification directory/data-root/report markers and a matching stored fixture channel. The target must be loopback HTTP /live.m3u8. Normal channel URLs continue through validateSourceUrl and normal provider validation. Guard test covers absent markers and unrelated channels.
 - Latest dev automatic acceptance after campaign wiring: /private/tmp/cutsy-ui-review/run-epjv7L/report.json, automatic clip rendered, watch start/stop passed, no survivors. Earlier final frames inspected: /private/tmp/cutsy-ui-review/run-0kQlTz/before.png and after.png.
 - Final checks: 322 backend tests, 12 UI tests, typecheck and touched-file Prettier pass.
+
+## B3c continuation
+
+- Multiple candidates now follow the one/two cap at ai_every_min <=2/>2, with overlap filtering in judgeTranscript and min-gap checks against accepted and pending commands.
+- Complete one-second loudness windows are accumulated on PCM ingestion, preserving partial seconds across reads and reconstruction; speech chunk boundaries no longer overwrite levels.
+- Six verdicts are stored durably and liveState returns newest first. Trigger labels, skip-on-gap and AI-error verdict coverage remain incomplete.
+- Session checkpoints retain start/save wall clocks. Historical sessions older than 30 minutes stop before resolving new footage and drain clips in runLive. Explicit resume overrides the historical cutoff.
+- live.maxHours positive values bound recording wall time; zero defaults to unlimited, matching local reference configuration. Waiting commands pin their footage and default buffer retention is 20 minutes.
+- Recovery does not yet implement the reference's six delayed resolver attempts or automatically create a fresh creator recording after an expired session. This remains a fidelity gap.
+- Piece placement already enforces 1..24 seconds with native probe fallback and six-second fallback; queued footage uses the existing 38-second margin and leases.
+- The function inventory above is historical foundation status, not evidence that all standalone functions are independently ported. Remote capture/recorder daemon functions are intentionally omitted in a single-user owned-worker architecture. Alignment of retained audio against transcript and manual AI description remain missing.

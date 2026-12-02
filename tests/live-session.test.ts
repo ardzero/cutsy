@@ -62,3 +62,47 @@ test("stop during stream resolution prevents spawning and finish is durable", as
 		rmSync(directory, { recursive: true, force: true });
 	}
 });
+
+test("expired historical recording drains without resolving a new stream", async () => {
+	const directory = mkdtempSync(join(tmpdir(), "cutsy-expired-"));
+	try {
+		const { atomicJson } = await import("../src/bun/backend/live/capture");
+		atomicJson(join(directory, "session.json"), {
+			part: 0,
+			status: "stopped",
+			note: "restart",
+			failures: 0,
+			troubleSince: null,
+			savedAt: 1000,
+			startedAt: 0,
+		});
+		let resolves = 0;
+		const recorder = new LiveRecorder(
+			directory,
+			{
+				spawn: async () => {
+					throw Error("unexpected spawn");
+				},
+				inspect: async () => null,
+				signal: () => {},
+				wait: async () => {},
+			},
+			async () => 6,
+		);
+		const session = new LiveSession(recorder, "ffmpeg", {
+			resolve: async () => {
+				resolves++;
+				throw Error("unexpected resolution");
+			},
+			consume: async () => {},
+			prepare: async (urls) => ({ urls, close: async () => {} }),
+			wait: async () => {},
+			now: () => 1801000,
+			publish: () => {},
+		});
+		await session.start();
+		expect(resolves).toBe(0);
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});

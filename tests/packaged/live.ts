@@ -88,6 +88,7 @@ export const setupLive = async (root: string) => {
 			min_len: 10,
 			max_len: 30,
 			min_gap_min: 0,
+			ai_every_min: 3,
 		});
 		new CreatorSignals(store).publish(creator.id, true);
 	}
@@ -134,11 +135,16 @@ export const checkLive = async (
 			);
 			const job = store.jobs().find((j) => j.kind === "live")!;
 			await wait(
-				() => store.clips(job.id).some((c) => c.score > 0),
+				() => store.clips(job.id).filter((c) => c.score > 0).length >= 2,
 				"automatic judges clip",
 			);
 			const clip = store.clips(job.id).find((c) => c.score > 0)!;
-			await wait(() => store.clip(clip.id)?.state === "succeeded", "automatic render");
+			await wait(
+				() =>
+					store.clips(job.id).filter((c) => c.score > 0 && c.state === "succeeded")
+						.length >= 2,
+				"multiple automatic renders",
+			);
 			store.set("internal.verificationLiveOnline", false);
 			await wait(
 				() => store.job(job.id)?.state === "succeeded",
