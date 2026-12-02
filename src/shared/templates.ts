@@ -161,11 +161,14 @@ export const BUILTIN_TEMPLATES = reference.BUILTIN.map((t) => ({
 	builtin: true,
 }));
 export const cleanTemplateName = (v: unknown) =>
-	String(v || "")
-		.replace(/[\x00-\x1f\x7f<>{}]+/g, " ")
-		.replace(/\s+/g, " ")
-		.trim()
-		.slice(0, 40);
+	Array.from(
+		String(v || "")
+			.replace(/[\x00-\x1f\x7f<>{}]+/g, " ")
+			.replace(/\s+/g, " ")
+			.trim(),
+	)
+		.slice(0, 40)
+		.join("");
 
 export interface TemplateRecord {
 	id: string;
