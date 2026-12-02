@@ -50,7 +50,7 @@ export const roundEven = (v: number) => {
 	const lo = Math.floor(v);
 	return v - lo === 0.5 ? lo + (lo % 2 === 0 ? 0 : 1) : Math.round(v);
 };
-const pythonBool = (v: unknown) =>
+const looseBool = (v: unknown) =>
 	Array.isArray(v)
 		? v.length > 0
 		: v !== null && typeof v === "object"
@@ -105,27 +105,27 @@ export const cleanLook = (value: unknown): Look => {
 	const layout = reference.LAYOUTS.includes(String(raw.layout))
 		? String(raw.layout)
 		: "blur";
-	const bg = h.bg === undefined ? true : pythonBool(h.bg);
+	const bg = h.bg === undefined ? true : looseBool(h.bg);
 	return {
 		cap: {
-			show: c.show === undefined ? true : pythonBool(c.show),
+			show: c.show === undefined ? true : looseBool(c.show),
 			anim: typeof c.anim === "string" && Object.hasOwn(ANIMS, c.anim) ? c.anim : "pop",
 			font: font(c.font),
 			color: hex(c.color, "FFFFFF"),
 			hi: hex(c.hi, "FFF000"),
 			key: hex(c.key, hex(c.color, "FFFFFF")),
 			outline: num(c.outline, 0, 14, 7),
-			shadow: pythonBool(c.shadow),
+			shadow: looseBool(c.shadow),
 			size: num(c.size, 60, 200, 132),
 			per: num(c.per, 1, 5, 3),
-			upper: c.upper === undefined ? true : pythonBool(c.upper),
+			upper: c.upper === undefined ? true : looseBool(c.upper),
 			pop: num(c.pop, 100, 120, 112),
 			y: pct(c.y),
-			bg: pythonBool(c.bg),
+			bg: looseBool(c.bg),
 			bgc: hex(c.bgc, "000000"),
 		},
 		hook: {
-			show: h.show === undefined ? true : pythonBool(h.show),
+			show: h.show === undefined ? true : looseBool(h.show),
 			y: pct(h.y),
 			font: font(h.font),
 			color: hex(h.color, "0E1014"),
@@ -133,7 +133,7 @@ export const cleanLook = (value: unknown): Look => {
 			bgc: hex(h.bgc, "FFFFFF"),
 			outline: num(h.outline, 0, 14, bg ? 0 : 6),
 			size: num(h.size, 60, 160, 96),
-			upper: pythonBool(h.upper),
+			upper: looseBool(h.upper),
 		},
 		layout,
 		cam: layout === "podcast" ? null : cleanBox(raw.cam, true),
