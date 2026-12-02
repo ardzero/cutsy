@@ -102,15 +102,11 @@ export const runLive = async (
 						},
 					],
 	} as unknown as AIClient;
-	const analysis = new LiveAnalysis(
-		store,
-		job,
-		automate ? fixtureSpeech : new Speech(tools, media),
-		automate ? fixtureAI : new AIClient(store, verificationFetch(store.root) ?? fetch),
-		chat,
-		directory,
-		signal,
-	);
+	const speech = automate ? fixtureSpeech : new Speech(tools, media);
+	const ai = automate
+		? fixtureAI
+		: new AIClient(store, verificationFetch(store.root) ?? fetch);
+	const analysis = new LiveAnalysis(store, job, speech, ai, chat, directory, signal);
 	let resolved: Awaited<ReturnType<typeof resolveLive>> | undefined;
 	const resolveSource = async (recordingSignal: AbortSignal) => {
 		const local = verificationLiveSource(store, job.source);
@@ -157,7 +153,7 @@ export const runLive = async (
 				if (signal.aborted) throw error;
 				store.set(`internal.liveAnalysisError.${job.id}`, String(error).slice(-300));
 			}
-			await submitLiveClip(store, tools, job, recorder, signal);
+			await submitLiveClip(store, tools, job, recorder, signal, false, { speech, ai });
 			const command = store.db
 				.query<{ id: string }, [string]>(
 					"SELECT id FROM live_commands WHERE job_id=? AND kind='stop' AND state='queued' LIMIT 1",
@@ -228,7 +224,7 @@ export const runLive = async (
 				)
 				.get(job.id)?.count ?? 0;
 		for (let index = 0; index < waiting; index++)
-			await submitLiveClip(store, tools, job, recorder, signal, true);
+			await submitLiveClip(store, tools, job, recorder, signal, true, { speech, ai });
 		await session.finish();
 		store.patchJob(job.id, { state: "succeeded", progress: 100 });
 	};

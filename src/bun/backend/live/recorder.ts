@@ -60,6 +60,10 @@ export class LiveRecorder {
 		if (this.stopping) throw Error("Recorder is stopping");
 		this.capture = await OwnedCapture.start(command, this.directory, this.driver);
 	}
+	async scan() {
+		await this.buffer.scan(this.duration);
+		return !!this.capture && (await this.capture.alive());
+	}
 	async tick(
 		bufferMinutes: number,
 		waiting: readonly { start: number; hasSource: boolean }[] = [],

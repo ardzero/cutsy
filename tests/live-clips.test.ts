@@ -42,3 +42,36 @@ test("manual retained clip pins boundary pieces until its atomic copy finishes",
 		rmSync(directory, { recursive: true, force: true });
 	}
 });
+
+test("audio alignment votes ignore punctuation and require four agreeing matches", async () => {
+	const { alignLiveAudio, cutAlignedLiveClip } =
+		await import("../src/bun/backend/live/clips");
+	const heard = ["Don't", "forget", "this", "moment"].map((w, s) => ({ w, s, e: s + 1 }));
+	const words = heard.map((word) => ({
+		...word,
+		w: word.w.toUpperCase() + "!",
+		s: word.s + 30,
+		e: word.e + 30,
+	}));
+	expect(alignLiveAudio(heard, words, 10, 8)).toBe(30);
+	expect(alignLiveAudio(heard.slice(0, 3), words, 10, 8)).toBe(10);
+	const cuts: number[][] = [],
+		fixes: number[] = [];
+	const result = await cutAlignedLiveClip(
+		{ start: 40, end: 50 },
+		0,
+		async (a, b) => {
+			cuts.push([a, b]);
+			return { path: "/private/tmp/cutsy-drift-test-absent.ts", start: a, end: b };
+		},
+		async (_source, guess) => guess + (cuts.length === 1 ? 20 : 0),
+		(fix) => fixes.push(fix),
+	);
+	expect(cuts).toEqual([
+		[40, 50],
+		[20, 30],
+	]);
+	expect(fixes).toEqual([20, 20]);
+	expect(result.start).toBe(40);
+	expect(result.end).toBe(50);
+});
