@@ -110,7 +110,7 @@ export const ClipTile = ({
 				<p className="line-clamp-2 text-[13px] leading-snug font-semibold" title={title}>
 					{title}
 				</p>
-				<div className="mt-auto flex items-center gap-0.5">
+				<div className="@container mt-auto flex items-center gap-0.5">
 					{!busy && onSelect && (
 						<label
 							title="Select this clip"
@@ -152,10 +152,11 @@ export const ClipTile = ({
 						<button
 							type="button"
 							onClick={handleOpen}
-							className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-fg px-3 text-[13px] font-medium text-ink hover:opacity-85"
+							aria-label="Edit this clip"
+							className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-fg px-2.5 text-[13px] font-medium text-ink hover:opacity-85"
 						>
 							<Icon name="scissors" className="size-3.5" />
-							Edit
+							<span className="hidden @[15rem]:inline">Edit</span>
 						</button>
 					)}
 				</div>

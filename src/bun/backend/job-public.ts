@@ -26,6 +26,8 @@ export const publicJob = (job: Job, ahead?: number, held = false): Job => {
 		"doneBlocks",
 		"picked",
 		"transcribed",
+		"campaign",
+		"campaignKey",
 	])
 		if (key in job.checkpoint) checkpoint[key] = job.checkpoint[key];
 	let stage = job.stage;

@@ -298,9 +298,9 @@ export const Select = ({
 		<SelectTrigger
 			aria-label={label}
 			className={cx(
-				inputClass,
+				inputClass.replace("w-full ", ""),
 				"inline-flex items-center justify-between gap-2 text-left",
-				className,
+				className ?? "w-full",
 			)}
 		>
 			<SelectValue />

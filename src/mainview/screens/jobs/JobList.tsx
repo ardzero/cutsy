@@ -3,7 +3,7 @@ import { act, toast, useSnapshot } from "../../lib/store";
 import { cx } from "../../lib/cx";
 import { ask, askOptions } from "../../ui/dialog";
 import { Button, Empty, Icon, IconButton, Pill } from "../../ui/kit";
-import { useCreators } from "../../app/data";
+import { jobCampaignKey, useCreators } from "../../app/data";
 import { formatLength } from "../../app/format";
 import { ClipTile, useJobThumb } from "./ClipTile";
 import { LiveCard } from "./LiveCard";
@@ -281,7 +281,13 @@ const SelectionBar = ({
 	);
 };
 
-export const JobList = ({ creatorId }: { creatorId?: string }) => {
+export const JobList = ({
+	creatorId,
+	campaignKey,
+}: {
+	creatorId?: string;
+	campaignKey?: string;
+}) => {
 	const data = useSnapshot();
 	const [selection, setSelection] = useState<Selection>({
 		jobs: new Set(),
@@ -291,7 +297,22 @@ export const JobList = ({ creatorId }: { creatorId?: string }) => {
 	const all = data.jobs
 		.filter((job) => job.kind !== "render" && job.kind !== "cleanup")
 		.filter((job) => !creatorId || job.options.creatorId === creatorId)
+		.filter((job) => !campaignKey || jobCampaignKey(job) === campaignKey)
 		.sort((a, b) => b.createdAt - a.createdAt);
+	const emptyText = campaignKey
+		? {
+				title: "No videos for this campaign yet",
+				body: "Pick this campaign when you add a video or record a streamer, and its clips show up here.",
+			}
+		: creatorId
+			? {
+					title: "No clips for this streamer yet",
+					body: "Start recording their stream, or paste a link to one of their videos above.",
+				}
+			: {
+					title: "No videos yet",
+					body: "Paste a link above and Cutsy finds the best moments and turns them into clips.",
+				};
 	const live = all.find(isLive);
 	const jobs = all.filter((job) => job !== live);
 	const clipsOf = (jobId: string) => data.clips.filter((clip) => clip.jobId === jobId);
@@ -332,13 +353,8 @@ export const JobList = ({ creatorId }: { creatorId?: string }) => {
 					)}
 				</div>
 			) : !live ? (
-				<Empty
-					icon="film"
-					title={creatorId ? "No clips for this streamer yet" : "No videos yet"}
-				>
-					{creatorId
-						? "Start recording their stream, or paste a link to one of their videos above."
-						: "Paste a link above and Cutsy finds the best moments and turns them into clips."}
+				<Empty icon="film" title={emptyText.title}>
+					{emptyText.body}
 				</Empty>
 			) : null}
 			<SelectionBar

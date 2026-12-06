@@ -128,6 +128,10 @@ export const greeting = () => {
 };
 
 /* The user's own campaigns and where each one is used. */
+/* The campaign a job was made for. Older jobs store it as `campaign`. */
+export const jobCampaignKey = (job: { checkpoint: Record<string, unknown> }) =>
+	String(job.checkpoint.campaign || job.checkpoint.campaignKey || "");
+
 export type CampaignUsage = {
 	streamers: { id: string; name: string; use: boolean }[];
 	videos: number;
