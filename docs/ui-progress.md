@@ -15,7 +15,7 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 | 4   | All videos: job cards, live jobs, clip grid, selection bar, batch delete and download                                            | `drawJobs`, `jobHtml`, `drawSelBar`              | Partial                                          | Done (slice 2)           |
 | 5   | Clip dialog: player, trim, text, look, post text, remake, download, delete; post disabled                                        | `drawClipDlg`                                    | Separate editor page                             | Done (slice 3)           |
 | 6   | Streamers: Find (search, trending live, all live, famous) and My streamers                                                       | `discoverPage`, `myStreamers`                    | Simple creator list                              | Done (slice 4)           |
-| 7   | Streamer page: Clips (live player, campaign bar, composer, jobs), Setup, Campaign tabs                                           | `setTab`, `drawCreatorForm`, `drawCampaignTab`   | Missing                                          | Pending                  |
+| 7   | Streamer page: Clips (live player, campaign bar, composer, jobs), Setup, Campaign tabs                                           | `setTab`, `drawCreatorForm`, `drawCampaignTab`   | Missing                                          | Done (slice 5)           |
 | 8   | Campaigns: Find and My campaigns, campaign page steps and videos                                                                 | `drawCampaigns`, `campPage`                      | Disabled nav item                                | Pending                  |
 | 9   | Schedule                                                                                                                         | `drawSchedule`                                   | Disabled nav item                                | Done (slice 1, disabled) |
 | 10  | Styles: list, preview video, editor with live preview and box drag                                                               | `drawTplTab`, `drawTplEditor`                    | Ported, legacy CSS                               | Pending                  |
@@ -31,6 +31,7 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 - Home overview is computed from the local snapshot (no overview endpoint): tiles show recording, clips today, videos in progress and total clips instead of posting counts; the chart is one series (clips made).
 - Live streams on Home and Streamers are not embedded; the stage shows the thumbnail and links out to the platform.
 - Clip dialog keeps Cutsy's big text and trim controls next to the reference's style remake, so an existing capability is not lost.
+- Streamer page live panel links out to the platform instead of embedding the player. The streamer cam box is found automatically or cleared; dragging it by hand is not offered.
 - Live job card has no loudness sparkline (the backend does not expose it).
 
 ## Log
@@ -39,3 +40,4 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 - Slice 2: composer rebuilt in Tailwind (fixes campaign picker reading the library), Home (hero, trending live, famous streamers, campaigns paying now, overview with chart, next steps, streamers table), All videos (job cards, live card, clip tiles, selection bar). Review harness gained a pre-launch seed hook.
 - Slice 3: clip dialog over any page (player with seek, sound and full screen; autosaving title, caption and hashtags; Write again with AI; style, big text and trim with Make again; download, copy and delete; posting disabled).
 - Slice 4: Streamers Find (search, gaming or everything, language, trending stage, all live, famous with groups, peek and follow dialogs) and My streamers table; New streamer dialog with channel preview. Verification bridge no longer waits on animation frames alone.
+- Slice 5: streamer page. Clips tab (live panel with record and stop, campaign bar with style, caption language and clip settings, composer, jobs), Setup tab (channels, auto-record, AI decision settings, streamer cam, clip defaults, posting disabled, delete with keep-videos choice, unsaved-changes bar), Campaign tab (campaign in use).

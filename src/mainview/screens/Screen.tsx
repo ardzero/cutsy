@@ -7,6 +7,7 @@ import { Schedule } from "./Schedule";
 import { Home } from "./home/Home";
 import { Library } from "./Library";
 import { Streamers } from "./discover/Streamers";
+import { CreatorPage } from "./creator/CreatorPage";
 
 type Props = { data: Snapshot; act: (action: Action) => Promise<unknown> };
 
@@ -37,6 +38,8 @@ export const Screen = ({ data, act }: Props) => {
 			return <Schedule />;
 		case "discover":
 			return <Streamers />;
+		case "creator":
+			return <CreatorPage />;
 		default:
 			return (
 				<div className="p-8">

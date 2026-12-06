@@ -159,3 +159,45 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 		</article>
 	);
 };
+
+const isMovie = (file: unknown) => /\.(mp4|mov|webm)$/i.test(String(file || ""));
+
+/* A campaign's logo, or its first letter when it has none. */
+export const CampaignBadge = ({
+	campaign,
+	className = "size-8 text-xs",
+}: {
+	campaign: { key: string; name: string; logo?: unknown };
+	className?: string;
+}) => {
+	const hasLogo = Boolean(campaign.logo) && !isMovie(campaign.logo);
+	const { data } = useLive(
+		hasLogo ? `snapshot:campaign-logo:${campaign.key}:${String(campaign.logo)}` : null,
+		async () => {
+			const picture = (await api.creator({ action: "logoFile", key: campaign.key })) as {
+				type: string;
+				data: string;
+			};
+			return `data:${picture.type};base64,${picture.data}`;
+		},
+	);
+	if (data)
+		return (
+			<img
+				src={data}
+				alt=""
+				className={cx("flex-none rounded-lg bg-muted object-contain", className)}
+			/>
+		);
+	return (
+		<span
+			aria-hidden="true"
+			className={cx(
+				"grid flex-none place-items-center rounded-lg bg-strong font-bold",
+				className,
+			)}
+		>
+			{campaign.name.trim().slice(0, 1).toUpperCase()}
+		</span>
+	);
+};
