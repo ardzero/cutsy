@@ -383,7 +383,7 @@ export const Segmented = <T extends string>({
 				disabled={item.disabled}
 				onClick={() => onChange(item.value)}
 				className={cx(
-					"inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-dim transition-colors hover:text-text disabled:opacity-45",
+					"inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-dim hover:text-text disabled:opacity-45",
 					{ "bg-fg text-ink! hover:text-ink": value === item.value },
 				)}
 			>

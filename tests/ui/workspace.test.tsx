@@ -204,7 +204,7 @@ test("spoken-language segments support arrow-key selection", async () => {
 });
 
 test("saved style edits preserve identity and reach persistence", async () => {
-	const { Styles } = await import("../../src/mainview/components/Styles");
+	const { Styles } = await import("../../src/mainview/screens/styles/Styles");
 	const { api } = await import("../../src/mainview/lib/api");
 	const { cleanLook } = await import("../../src/shared/templates");
 	vi.spyOn(api, "templateCatalog").mockResolvedValue({
@@ -224,25 +224,11 @@ test("saved style edits preserve identity and reach persistence", async () => {
 		em: {},
 		hk: {},
 	});
-	vi.spyOn(api, "action").mockResolvedValue({});
+	const action = vi.spyOn(api, "action").mockResolvedValue({});
 	vi.spyOn(api, "styleUrl").mockResolvedValue("/fixture.mp4");
-	const action = vi.fn(async () => undefined);
-	render(
-		<Styles
-			templates={[
-				{
-					id: "fixture-style",
-					kind: "template",
-					name: "My style",
-					data: {},
-					updatedAt: 0,
-				},
-			]}
-			act={action}
-		/>,
-	);
+	render(<Styles />);
 	await userEvent.click(await screen.findByRole("button", { name: "Edit", exact: true }));
-	const name = screen.getByRole("textbox", { name: "Style name" });
+	const name = await screen.findByRole("textbox", { name: "Style name" });
 	await userEvent.clear(name);
 	await userEvent.type(name, "Updated style");
 	await userEvent.click(screen.getByRole("button", { name: "Save changes" }));

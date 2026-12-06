@@ -1,6 +1,6 @@
 import type { Action, Snapshot } from "../../shared/model";
 import { useRoute } from "../lib/store";
-import { Styles } from "../components/Styles";
+import { Styles } from "./styles/Styles";
 import { Settings } from "../components/Settings";
 import { Empty } from "../ui/kit";
 import { Schedule } from "./Schedule";
@@ -24,11 +24,7 @@ export const Screen = ({ data, act }: Props) => {
 		case "library":
 			return <Library />;
 		case "styles":
-			return (
-				<Legacy>
-					<Styles templates={data.templates} act={act} />
-				</Legacy>
-			);
+			return <Styles />;
 		case "settings":
 			return (
 				<Legacy>

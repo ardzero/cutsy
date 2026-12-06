@@ -18,7 +18,7 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 | 7   | Streamer page: Clips (live player, campaign bar, composer, jobs), Setup, Campaign tabs                                           | `setTab`, `drawCreatorForm`, `drawCampaignTab`   | Missing                                          | Done (slice 5)           |
 | 8   | Campaigns: Find and My campaigns, campaign page steps and videos                                                                 | `drawCampaigns`, `campPage`                      | Disabled nav item                                | Done (slice 6)           |
 | 9   | Schedule                                                                                                                         | `drawSchedule`                                   | Disabled nav item                                | Done (slice 1, disabled) |
-| 10  | Styles: list, preview video, editor with live preview and box drag                                                               | `drawTplTab`, `drawTplEditor`                    | Ported, legacy CSS                               | Pending                  |
+| 10  | Styles: list, preview video, editor with live preview and box drag                                                               | `drawTplTab`, `drawTplEditor`                    | Ported, legacy CSS                               | Done (slice 7)           |
 | 11  | AI page: provider and key form, models, usage charts                                                                             | `drawAiKey`, `drawUsage`                         | Inside Settings                                  | Pending                  |
 | 12  | Settings: Connected apps (disabled), Speech models, Storage, Updates, App, Appearance                                            | `drawSettings`                                   | Single page                                      | Pending                  |
 | 13  | What's new page, tour, confirm dialogs, toasts, new streamer dialog                                                              | `updatesPage`, `startTour`, `ask`, `askOpts`     | Partial                                          | Pending                  |
@@ -33,6 +33,7 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 - Clip dialog keeps Cutsy's big text and trim controls next to the reference's style remake, so an existing capability is not lost.
 - Streamer page live panel links out to the platform instead of embedding the player. The streamer cam box is found automatically or cleared; dragging it by hand is not offered.
 - Live job card has no loudness sparkline (the backend does not expose it).
+- Styles editor opens by route (styles/<id>, styles/new, styles/copy-<id>); unsaved changes are kept per window in local storage, not per browser tab.
 
 ## Log
 
@@ -42,3 +43,4 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 - Slice 4: Streamers Find (search, gaming or everything, language, trending stage, all live, famous with groups, peek and follow dialogs) and My streamers table; New streamer dialog with channel preview. Verification bridge no longer waits on animation frames alone.
 - Slice 5: streamer page. Clips tab (live panel with record and stop, campaign bar with style, caption language and clip settings, composer, jobs), Setup tab (channels, auto-record, AI decision settings, streamer cam, clip defaults, posting disabled, delete with keep-videos choice, unsaved-changes bar), Campaign tab (campaign in use).
 - Slice 6: campaigns. Find campaigns (flow steps, search, sort, offline note), My campaigns table with usage, add by hand, campaign page (details dialog, clip preview, brief, logo upload and position, hashtags, small text, clip settings, auto-post disabled, turn it on, remove) and the campaign Videos tab. Job snapshots now carry the campaign key.
+- Slice 7: styles. List with Yours and Ready-made, default badge, copy, edit, make default, delete; Preview video dialog with thumbnails; editor with live preview (drag captions, heading and cam box), Captions, Heading and Layout tabs with presets, animation, fonts, colours, sizes, cam look and drawn source boxes; unsaved changes kept for a week. Legacy Styles, StylePreview, LookControls and ClipEditor removed.
