@@ -19,6 +19,7 @@ export const Modal = ({
 	footer,
 	size = "md",
 	className,
+	flush = false,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -28,6 +29,8 @@ export const Modal = ({
 	footer?: ReactNode;
 	size?: "sm" | "md" | "lg" | "xl";
 	className?: string;
+	// Flush bodies fill the dialog edge to edge and manage their own scrolling.
+	flush?: boolean;
 }) => (
 	<Dialog open={open} onOpenChange={onOpenChange}>
 		<DialogBackdrop className="fixed inset-0 z-40 bg-scrim backdrop-blur-[2px] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
@@ -63,7 +66,14 @@ export const Modal = ({
 				</DialogClose>
 			</header>
 			{children && (
-				<div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5">{children}</div>
+				<div
+					className={cx("min-h-0 flex-1", {
+						"overflow-y-auto px-6 pb-5": !flush,
+						"flex overflow-hidden border-t border-line": flush,
+					})}
+				>
+					{children}
+				</div>
 			)}
 			{footer && (
 				<footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-3.5">

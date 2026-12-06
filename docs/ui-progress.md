@@ -13,7 +13,7 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 | 2   | Home: hero composer, trending live, famous streamers, campaigns paying now, overview stats, chart and next steps                 | `go("overview")`, `drawOverview`, `drawHomeLive` | Hero and composer only                           | Done (slice 2)           |
 | 3   | Composer and attachments: links, files, options, streamer, style, language, range, make clips                                    | `drawAdd`, `drawAtt`, `makeClips`                | Ported, legacy CSS                               | Done (slice 2)           |
 | 4   | All videos: job cards, live jobs, clip grid, selection bar, batch delete and download                                            | `drawJobs`, `jobHtml`, `drawSelBar`              | Partial                                          | Done (slice 2)           |
-| 5   | Clip dialog: player, trim, text, look, post text, remake, download, delete; post disabled                                        | `drawClipDlg`                                    | Separate editor page                             | Pending                  |
+| 5   | Clip dialog: player, trim, text, look, post text, remake, download, delete; post disabled                                        | `drawClipDlg`                                    | Separate editor page                             | Done (slice 3)           |
 | 6   | Streamers: Find (search, trending live, all live, famous) and My streamers                                                       | `discoverPage`, `myStreamers`                    | Simple creator list                              | Pending                  |
 | 7   | Streamer page: Clips (live player, campaign bar, composer, jobs), Setup, Campaign tabs                                           | `setTab`, `drawCreatorForm`, `drawCampaignTab`   | Missing                                          | Pending                  |
 | 8   | Campaigns: Find and My campaigns, campaign page steps and videos                                                                 | `drawCampaigns`, `campPage`                      | Disabled nav item                                | Pending                  |
@@ -30,9 +30,11 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 - Posting, OAuth and scheduling are disabled with clear copy.
 - Home overview is computed from the local snapshot (no overview endpoint): tiles show recording, clips today, videos in progress and total clips instead of posting counts; the chart is one series (clips made).
 - Live streams on Home and Streamers are not embedded; the stage shows the thumbnail and links out to the platform.
+- Clip dialog keeps Cutsy's big text and trim controls next to the reference's style remake, so an existing capability is not lost.
 - Live job card has no loudness sparkline (the backend does not expose it).
 
 ## Log
 
 - Slice 1: shell (sidebar, topbar, banners, bell, More menu, command palette, toasts) and disabled Schedule.
 - Slice 2: composer rebuilt in Tailwind (fixes campaign picker reading the library), Home (hero, trending live, famous streamers, campaigns paying now, overview with chart, next steps, streamers table), All videos (job cards, live card, clip tiles, selection bar). Review harness gained a pre-launch seed hook.
+- Slice 3: clip dialog over any page (player with seek, sound and full screen; autosaving title, caption and hashtags; Write again with AI; style, big text and trim with Make again; download, copy and delete; posting disabled).

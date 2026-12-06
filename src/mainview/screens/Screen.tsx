@@ -1,6 +1,5 @@
 import type { Action, Snapshot } from "../../shared/model";
-import { useRoute, openClip, useOpenClip } from "../lib/store";
-import { ClipEditor } from "../components/ClipEditor";
+import { useRoute } from "../lib/store";
 import { Styles } from "../components/Styles";
 import { Settings } from "../components/Settings";
 import { Creators } from "../components/Creators";
@@ -17,14 +16,6 @@ const Legacy = ({ children }: { children: React.ReactNode }) => (
 
 export const Screen = ({ data, act }: Props) => {
 	const route = useRoute();
-	const clipId = useOpenClip();
-	const clip = data.clips.find((item) => item.id === clipId);
-	if (clip)
-		return (
-			<Legacy>
-				<ClipEditor key={clip.id} clip={clip} act={act} onClose={() => openClip(null)} />
-			</Legacy>
-		);
 	switch (route.view) {
 		case "home":
 			return <Home />;

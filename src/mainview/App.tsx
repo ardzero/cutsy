@@ -7,6 +7,7 @@ import { CommandPalette, useShellShortcuts } from "./app/CommandPalette";
 import { useThemeSync } from "./app/theme";
 import { AskHost } from "./ui/dialog";
 import { DiscoveryDialogs } from "./screens/discover/parts";
+import { ClipDialog } from "./screens/clip/ClipDialog";
 import { Empty, Spinner } from "./ui/kit";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { Screen } from "./screens/Screen";
@@ -59,6 +60,7 @@ export const App = () => {
 			<CommandPalette />
 			<AskHost />
 			<DiscoveryDialogs />
+			<ClipDialog />
 			<Toasts />
 		</div>
 	);
