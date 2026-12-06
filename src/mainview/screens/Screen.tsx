@@ -2,11 +2,11 @@ import type { Action, Snapshot } from "../../shared/model";
 import { useRoute } from "../lib/store";
 import { Styles } from "../components/Styles";
 import { Settings } from "../components/Settings";
-import { Creators } from "../components/Creators";
 import { Empty } from "../ui/kit";
 import { Schedule } from "./Schedule";
 import { Home } from "./home/Home";
 import { Library } from "./Library";
+import { Streamers } from "./discover/Streamers";
 
 type Props = { data: Snapshot; act: (action: Action) => Promise<unknown> };
 
@@ -36,11 +36,7 @@ export const Screen = ({ data, act }: Props) => {
 		case "schedule":
 			return <Schedule />;
 		case "discover":
-			return (
-				<Legacy>
-					<Creators creators={data.creators} act={act} />
-				</Legacy>
-			);
+			return <Streamers />;
 		default:
 			return (
 				<div className="p-8">

@@ -8,6 +8,7 @@ import { useThemeSync } from "./app/theme";
 import { AskHost } from "./ui/dialog";
 import { DiscoveryDialogs } from "./screens/discover/parts";
 import { ClipDialog } from "./screens/clip/ClipDialog";
+import { NewStreamerDialog } from "./app/NewStreamer";
 import { Empty, Spinner } from "./ui/kit";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { Screen } from "./screens/Screen";
@@ -61,6 +62,7 @@ export const App = () => {
 			<AskHost />
 			<DiscoveryDialogs />
 			<ClipDialog />
+			<NewStreamerDialog />
 			<Toasts />
 		</div>
 	);

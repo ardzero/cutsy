@@ -52,7 +52,7 @@ export function startVerificationBridge(
 
 		const id = JSON.stringify(command.id);
 		window.webview.executeJavascript(
-			`(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));let result;try{result=await(async()=>{${command.js}\n})()}catch(error){result={error:String(error)}}await fetch(${JSON.stringify(reportUrl)},{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:${id},result})})})();`,
+			`(async()=>{await new Promise(r=>{requestAnimationFrame(()=>requestAnimationFrame(r));setTimeout(r,300)});let result;try{result=await(async()=>{${command.js}\n})()}catch(error){result={error:String(error)}}await fetch(${JSON.stringify(reportUrl)},{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:${id},result})})})();`,
 		);
 	}, 100);
 	return () => clearInterval(timer);
