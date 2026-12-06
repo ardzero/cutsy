@@ -84,12 +84,12 @@
 	overflow-wrap: anywhere;
 	margin: 6px 0;
 }
-.grid {
+.legacy-screen .grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 	gap: 16px;
 }
-.grid:empty {
+.legacy-screen .grid:empty {
 	display: none;
 }
 .lgrid {

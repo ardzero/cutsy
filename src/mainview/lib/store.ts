@@ -1,0 +1,141 @@
+import { useSyncExternalStore } from "react";
+import { api } from "./api";
+import { invalidateResources } from "./resource";
+import type { Action, Snapshot } from "../../shared/model";
+
+type Listener = () => void;
+const createStore = <T>(initial: T) => {
+	let value = initial;
+	const listeners = new Set<Listener>();
+	return {
+		get: () => value,
+		set: (next: T | ((current: T) => T)) => {
+			value = typeof next === "function" ? (next as (current: T) => T)(value) : next;
+			listeners.forEach((listener) => listener());
+		},
+		subscribe: (listener: Listener) => {
+			listeners.add(listener);
+			return () => listeners.delete(listener);
+		},
+	};
+};
+const useStore = <T>(store: ReturnType<typeof createStore<T>>) =>
+	useSyncExternalStore(store.subscribe, store.get, store.get);
+
+/* Snapshot of the local workspace, refreshed on every backend change. */
+const snapshotStore = createStore<Snapshot | null>(null);
+const snapshotErrorStore = createStore("");
+export const refreshSnapshot = async () => {
+	try {
+		snapshotStore.set(await api.snapshot());
+		snapshotErrorStore.set("");
+	} catch (error) {
+		snapshotErrorStore.set(error instanceof Error ? error.message : String(error));
+	}
+};
+let started = false;
+export const startSnapshot = () => {
+	if (started) return;
+	started = true;
+	api.onChanged(() => {
+		invalidateResources("snapshot:");
+		void refreshSnapshot();
+	});
+	window.addEventListener("focus", () => {
+		invalidateResources("snapshot:");
+		void refreshSnapshot();
+	});
+	void refreshSnapshot();
+	void api.ready();
+};
+export const useSnapshot = () => useStore(snapshotStore);
+export const useSnapshotError = () => useStore(snapshotErrorStore);
+export const getSnapshot = snapshotStore.get;
+
+/* Toasts. */
+export type Toast = { id: number; text: string; kind: "info" | "error" | "ok" };
+const toastStore = createStore<Toast[]>([]);
+let toastId = 0;
+export const toast = (text: string, kind: Toast["kind"] = "info") => {
+	const id = ++toastId;
+	toastStore.set((current) => [...current.slice(-3), { id, text, kind }]);
+	setTimeout(
+		() => toastStore.set((current) => current.filter((item) => item.id !== id)),
+		kind === "error" ? 7000 : 3600,
+	);
+};
+export const dismissToast = (id: number) =>
+	toastStore.set((current) => current.filter((item) => item.id !== id));
+export const useToasts = () => useStore(toastStore);
+
+export const errorText = (error: unknown) =>
+	error instanceof Error ? error.message : String(error);
+
+/* Runs a backend action, refreshes the snapshot and reports failures as a toast. */
+export const act = async (action: Action): Promise<unknown> => {
+	try {
+		const result = await api.action(action);
+		await refreshSnapshot();
+		return result;
+	} catch (error) {
+		toast(errorText(error), "error");
+		throw error;
+	}
+};
+export const tryAct = async (action: Action) => {
+	try {
+		return { ok: true as const, data: await act(action) };
+	} catch {
+		return { ok: false as const };
+	}
+};
+
+/* Navigation. */
+export type View =
+	| "home"
+	| "library"
+	| "discover"
+	| "campaigns"
+	| "schedule"
+	| "styles"
+	| "settings"
+	| "ai"
+	| "updates"
+	| "creator";
+export type Route = { view: View; tab?: string; id?: string };
+const routeStore = createStore<Route>({ view: "home" });
+const historyStack: Route[] = [];
+export const navigate = (route: Route) => {
+	historyStack.push(routeStore.get());
+	routeStore.set(route);
+	document.getElementById("main")?.scrollTo?.(0, 0);
+};
+export const goBack = () => {
+	const previous = historyStack.pop();
+	if (previous) routeStore.set(previous);
+};
+export const useRoute = () => useStore(routeStore);
+export const getRoute = routeStore.get;
+
+/* Clip dialog. */
+const openClipStore = createStore<string | null>(null);
+export const openClip = (clipId: string | null) => openClipStore.set(clipId);
+export const useOpenClip = () => useStore(openClipStore);
+
+/* Shell UI state shared across components. */
+type ShellState = {
+	palette: boolean;
+	newStreamer: boolean;
+	tour: boolean;
+	collapsed: boolean | null;
+};
+const shellStore = createStore<ShellState>({
+	palette: false,
+	newStreamer: false,
+	tour: false,
+	collapsed: null,
+});
+export const setShell = (patch: Partial<ShellState>) =>
+	shellStore.set((current) => ({ ...current, ...patch }));
+export const useShell = () => useStore(shellStore);
+export const getShell = shellStore.get;

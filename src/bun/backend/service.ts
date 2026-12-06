@@ -613,6 +613,7 @@ export class AppService {
 					"notifications",
 					"keepAwake",
 					"reduceTransparency",
+					"translucency",
 					"skipStatic",
 					"sidebarCollapsed",
 					"paused",
@@ -629,6 +630,11 @@ export class AppService {
 					if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
 					if (["skipStatic", "keepAwake"].includes(key) && typeof value !== "boolean")
 						throw new Error("skipStatic must be a boolean");
+					if (
+						key === "translucency" &&
+						(typeof value !== "number" || value < 0 || value > 100)
+					)
+						throw new Error("translucency must be a number from 0 to 100");
 				}
 				this.store.db.transaction(() => {
 					for (const [key, value] of Object.entries(action.settings))

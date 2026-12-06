@@ -70,24 +70,12 @@ test("palette and settings use Glassrune chords; plain keys do nothing", async (
 	fireEvent.keyDown(window, { key: ",", metaKey: true });
 	await screen.findByRole("heading", { name: "Your AI, your choice" });
 });
-test("Escape closes import without clearing its typed link", async () => {
+test("⌘I returns to Home from any page", async () => {
 	setup();
+	fireEvent.keyDown(window, { key: ",", metaKey: true });
+	await screen.findByRole("heading", { name: "Settings" });
+	fireEvent.keyDown(window, { key: "i", metaKey: true });
 	await screen.findByRole("heading", { name: "Home" });
-	fireEvent.keyDown(window, { key: "i", metaKey: true });
-	const input = await screen
-		.findByRole("dialog", { name: "Import video" })
-		.then((dialog) => dialog.querySelector("input")!);
-	await userEvent.type(input, "https://youtu.be/fixture");
-	await userEvent.keyboard("{Escape}");
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	fireEvent.keyDown(window, { key: "i", metaKey: true });
-	expect(
-		(
-			(await screen
-				.findByRole("dialog", { name: "Import video" })
-				.then((dialog) => dialog.querySelector("input")!)) as HTMLInputElement
-		).value,
-	).toBe("https://youtu.be/fixture");
 });
 
 test("source grouped clip exposes preview, posting editor and download actions", async () => {

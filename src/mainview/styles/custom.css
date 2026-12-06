@@ -1,0 +1,124 @@
+/* Glassrune tokens for Cutsy. Adapted from Glassrune, Copyright (C) 2026 ardzero. GPL v3. */
+@font-face {
+	font-family: Sora;
+	src: url("../../../assets/fonts/Sora-Variable.ttf") format("truetype");
+	font-weight: 100 800;
+	font-display: swap;
+}
+
+:root {
+	color-scheme: dark;
+	--bg-base: #000000;
+	--fg-base: #fcfcfc;
+	--bg-opacity: 0.525;
+	--bg: color-mix(in srgb, var(--bg-base) calc(var(--bg-opacity) * 100%), transparent);
+	--text: var(--fg-base);
+	--dim: color-mix(in srgb, var(--fg-base) 72%, transparent);
+	--faint: color-mix(in srgb, var(--fg-base) 56%, transparent);
+	--line: color-mix(in srgb, var(--fg-base) 12%, transparent);
+	--line-2: color-mix(in srgb, var(--fg-base) 22%, transparent);
+	--muted: color-mix(in srgb, var(--fg-base) 7%, transparent);
+	--strong: color-mix(in srgb, var(--fg-base) 14%, transparent);
+	--panel: color-mix(in srgb, #1c1c1c 94%, transparent);
+	--scrim: color-mix(in srgb, #000 45%, transparent);
+	--bad: #ff8a8a;
+	--ui-font-sans: Sora, system-ui, sans-serif;
+	--ui-background: var(--panel);
+	--ui-foreground: var(--fg-base);
+	--ui-muted-foreground: var(--dim);
+	--ui-border: var(--line);
+	--ui-ring: var(--fg-base);
+	--ui-primary: var(--fg-base);
+	--ui-primary-foreground: var(--bg-base);
+	--ui-radius: 0.6rem;
+}
+:root[data-theme="light"] {
+	color-scheme: light;
+	--bg-base: #ffffff;
+	--fg-base: #0d0d0d;
+	--panel: color-mix(in srgb, #fafafa 96%, transparent);
+	--scrim: color-mix(in srgb, #000 22%, transparent);
+	--bad: #b3261e;
+}
+:root[data-solid="true"] {
+	--bg-opacity: 1;
+}
+
+@theme inline {
+	--font-sans: Sora, system-ui, sans-serif;
+	--color-bg: var(--bg);
+	--color-fg: var(--fg-base);
+	--color-ink: var(--bg-base);
+	--color-text: var(--text);
+	--color-dim: var(--dim);
+	--color-faint: var(--faint);
+	--color-line: var(--line);
+	--color-line-2: var(--line-2);
+	--color-muted: var(--muted);
+	--color-strong: var(--strong);
+	--color-panel: var(--panel);
+	--color-scrim: var(--scrim);
+	--color-bad: var(--bad);
+	--animate-rise: rise 0.25s ease both;
+	--animate-pulse-dot: pulse-dot 1.3s ease-in-out infinite;
+	--animate-shimmer: shimmer 1.4s ease-in-out infinite;
+	--animate-spin-slow: spin 0.9s linear infinite;
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+@keyframes pulse-dot {
+	50% {
+		opacity: 0.35;
+	}
+}
+@keyframes shimmer {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+html,
+body,
+#root {
+	height: 100%;
+	background: transparent;
+}
+body {
+	margin: 0;
+	overflow: hidden;
+	font-family: Sora, system-ui, sans-serif;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--text);
+	-webkit-font-smoothing: antialiased;
+}
+::selection {
+	background: var(--line-2);
+}
+:focus-visible {
+	outline: 2px solid var(--fg-base);
+	outline-offset: 2px;
+}
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+::-webkit-scrollbar-thumb {
+	background: var(--line-2);
+	border-radius: 999px;
+	border: 3px solid transparent;
+	background-clip: padding-box;
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}
