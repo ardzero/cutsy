@@ -1,13 +1,13 @@
 import type { Action, Snapshot } from "../../shared/model";
 import { useRoute, openClip, useOpenClip } from "../lib/store";
-import { VideoComposer } from "../components/VideoComposer";
-import { VideoLibrary } from "../components/VideoLibrary";
 import { ClipEditor } from "../components/ClipEditor";
 import { Styles } from "../components/Styles";
 import { Settings } from "../components/Settings";
 import { Creators } from "../components/Creators";
 import { Empty } from "../ui/kit";
 import { Schedule } from "./Schedule";
+import { Home } from "./home/Home";
+import { Library } from "./Library";
 
 type Props = { data: Snapshot; act: (action: Action) => Promise<unknown> };
 
@@ -27,23 +27,9 @@ export const Screen = ({ data, act }: Props) => {
 		);
 	switch (route.view) {
 		case "home":
-			return (
-				<Legacy>
-					<section className="hero">
-						<h2>What do you want to clip today?</h2>
-						<p>Paste a link or drop in videos. You get captioned shorts back.</p>
-						<VideoComposer data={data} act={act} variant="big" />
-					</section>
-					<VideoLibrary data={data} act={act} onOpen={openClip} />
-				</Legacy>
-			);
+			return <Home />;
 		case "library":
-			return (
-				<Legacy>
-					<VideoComposer data={data} act={act} variant="compact" />
-					<VideoLibrary data={data} act={act} onOpen={openClip} />
-				</Legacy>
-			);
+			return <Library />;
 		case "styles":
 			return (
 				<Legacy>

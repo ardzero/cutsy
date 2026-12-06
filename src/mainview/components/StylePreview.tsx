@@ -6,21 +6,7 @@ import { Button } from "./controls";
 import type { Box, Look } from "../../shared/templates";
 import { handleBoxDrag } from "../lib/style-box-drag";
 import { tplGeo, TPL_WORDS } from "../lib/style-geometry";
-import { FONTS } from "../../shared/templates";
-const fontFiles = import.meta.glob("../../../assets/fonts/*.ttf", {
-	query: "?url",
-	import: "default",
-	eager: true,
-}) as Record<string, string>;
-const fontReady = Promise.all(
-	Object.entries(FONTS).map(async ([name, file]) => {
-		const url = fontFiles[`../../../assets/fonts/${file}`];
-		if (!url) return;
-		const face = new FontFace(`pcf ${name}`, `url(${url})`);
-		document.fonts.add(await face.load());
-	}),
-);
-void fontReady.catch(() => {});
+import "../lib/fonts";
 
 let sample: Promise<string> | undefined;
 const loadSample = () =>

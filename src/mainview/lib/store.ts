@@ -4,7 +4,7 @@ import { invalidateResources } from "./resource";
 import type { Action, Snapshot } from "../../shared/model";
 
 type Listener = () => void;
-const createStore = <T>(initial: T) => {
+export const createStore = <T>(initial: T) => {
 	let value = initial;
 	const listeners = new Set<Listener>();
 	return {
@@ -19,7 +19,7 @@ const createStore = <T>(initial: T) => {
 		},
 	};
 };
-const useStore = <T>(store: ReturnType<typeof createStore<T>>) =>
+export const useStore = <T>(store: ReturnType<typeof createStore<T>>) =>
 	useSyncExternalStore(store.subscribe, store.get, store.get);
 
 /* Snapshot of the local workspace, refreshed on every backend change. */

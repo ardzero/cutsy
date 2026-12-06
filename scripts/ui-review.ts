@@ -56,6 +56,14 @@ const send = async (command: Record<string, unknown>, timeout = 30000) => {
 	return value;
 };
 
+type Scenario = {
+	default: (review: Review) => Promise<void>;
+	// Optional: write fixture data into the isolated data directory before launch.
+	seed?: (dataDirectory: string) => Promise<void> | void;
+};
+const scenario = (await import(resolve(scenarioPath))) as Scenario;
+await scenario.seed?.(dataDirectory);
+
 const smokeReport = join(runDirectory, "ready.json");
 // Network is blocked except loopback, so a review never reaches a real service.
 const offline =
@@ -148,9 +156,6 @@ let failed: unknown;
 try {
 	await waitFor(() => Bun.file(smokeReport).exists(), 300000);
 	await Bun.sleep(1500);
-	const scenario = (await import(resolve(scenarioPath))) as {
-		default: (review: Review) => Promise<void>;
-	};
 	await scenario.default(review);
 } catch (error) {
 	failed = error;

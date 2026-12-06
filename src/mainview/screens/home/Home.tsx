@@ -1,0 +1,377 @@
+import type { Snapshot } from "../../../shared/model";
+import { navigate, setShell, useSnapshot } from "../../lib/store";
+import {
+	Button,
+	Card,
+	Empty,
+	Icon,
+	Pill,
+	SectionHead,
+	Skeleton,
+	LiveDot,
+	type IconName,
+} from "../../ui/kit";
+import { BarChart, type Bar } from "../../ui/BarChart";
+import { Composer } from "../composer/Composer";
+import {
+	CardGridSkeleton,
+	DiscoveryNote,
+	FamousCard,
+	LiveStage,
+	trendingRows,
+	useFamous,
+	useLiveStreams,
+} from "../discover/parts";
+import { CampaignCard, useCampaignListing } from "../campaigns/parts";
+import { CreatorAvatar } from "../../app/CreatorAvatar";
+import {
+	liveOn,
+	useCreators,
+	useUsage,
+	formatCount,
+	type CreatorRow,
+} from "../../app/data";
+import { dayKey } from "../../app/format";
+
+const DAY = 86_400_000;
+
+const HomeLive = () => {
+	const famous = useFamous();
+	const live = useLiveStreams();
+	const ready = famous.data !== undefined || live.data !== undefined;
+	const failed = !ready && Boolean(famous.error) && Boolean(live.error);
+	const trending = trendingRows(famous.data ?? [], live.data ?? []);
+	const offline = (famous.data ?? []).filter((row) => !row.live).slice(0, 10);
+	const handleAll = () => navigate({ view: "discover", tab: "find" });
+	return (
+		<>
+			<section className="grid gap-1">
+				<SectionHead title="Trending live now" live>
+					<Button size="sm" onClick={handleAll}>
+						All live streams
+						<Icon name="arrowr" />
+					</Button>
+				</SectionHead>
+				{failed ? (
+					<DiscoveryNote retry>
+						Live streams can't be loaded right now. Check your connection and try again.
+					</DiscoveryNote>
+				) : !ready ? (
+					<Skeleton className="aspect-[16/7]" />
+				) : trending.length ? (
+					<LiveStage rows={trending} />
+				) : (
+					<DiscoveryNote>
+						Nobody big is live right now. Save a streamer below and Cutsy clips them the
+						moment they go live.
+					</DiscoveryNote>
+				)}
+			</section>
+			<section className="grid gap-1">
+				<SectionHead
+					title="Famous streamers"
+					sub="Save one and it's clipped when they go live."
+				>
+					<Button size="sm" icon="search" onClick={handleAll}>
+						Find any streamer
+					</Button>
+				</SectionHead>
+				{famous.error && !famous.data ? (
+					<DiscoveryNote retry>Famous streamers can't be loaded right now.</DiscoveryNote>
+				) : !famous.data ? (
+					<CardGridSkeleton count={5} />
+				) : (
+					<div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
+						{offline.map((row) => (
+							<FamousCard key={row.key} row={row} />
+						))}
+					</div>
+				)}
+			</section>
+		</>
+	);
+};
+
+const HomeCampaigns = () => {
+	const campaigns = useCampaignListing();
+	if (campaigns.error && !campaigns.data) return null;
+	const rows = campaigns.data;
+	return (
+		<section className="grid gap-1">
+			<SectionHead title="Campaigns paying now" sub="Paid per view.">
+				<Button size="sm" onClick={() => navigate({ view: "campaigns", tab: "find" })}>
+					{rows ? `All ${rows.length} campaigns` : "All campaigns"}
+					<Icon name="arrowr" />
+				</Button>
+			</SectionHead>
+			{rows ? (
+				<div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+					{rows.slice(0, 4).map((row) => (
+						<CampaignCard key={row.id} row={row} />
+					))}
+				</div>
+			) : (
+				<CardGridSkeleton count={4} tall />
+			)}
+		</section>
+	);
+};
+
+/* Workspace numbers, computed from the local snapshot. */
+const overviewOf = (data: Snapshot, creators: CreatorRow[]) => {
+	const videos = data.jobs.filter(
+		(job) => job.kind === "file" || job.kind === "url" || job.kind === "live",
+	);
+	const jobDay = new Map(videos.map((job) => [job.id, dayKey(job.createdAt)]));
+	const madeClips = data.clips.filter(
+		(clip) => clip.state === "succeeded" && jobDay.has(clip.jobId),
+	);
+	const today = dayKey(Date.now());
+	const bars: Bar[] = Array.from({ length: 14 }, (_, index) => {
+		const time = Date.now() - (13 - index) * DAY;
+		const key = dayKey(time);
+		const value = madeClips.filter((clip) => jobDay.get(clip.jobId) === key).length;
+		const label =
+			index === 13
+				? "Today"
+				: new Date(time).toLocaleDateString([], { day: "numeric", month: "short" });
+		return {
+			key,
+			label,
+			value,
+			detail: `${label}: ${value} clip${value === 1 ? "" : "s"} made`,
+		};
+	});
+	const perCreator = creators.map((creator) => {
+		const jobs = videos.filter((job) => job.options.creatorId === creator.id);
+		const ids = new Set(jobs.map((job) => job.id));
+		const clips = madeClips.filter((clip) => ids.has(clip.jobId));
+		return {
+			creator,
+			videos: jobs.length,
+			clips: clips.length,
+			clipsToday: clips.filter((clip) => jobDay.get(clip.jobId) === today).length,
+		};
+	});
+	return {
+		recording: videos.filter((job) => job.kind === "live" && job.state === "running")
+			.length,
+		clipsToday: madeClips.filter((clip) => jobDay.get(clip.jobId) === today).length,
+		working: videos.filter(
+			(job) => job.kind !== "live" && (job.state === "queued" || job.state === "running"),
+		).length,
+		total: madeClips.length,
+		videos: videos.length,
+		bars,
+		perCreator,
+		clips14: bars.reduce((sum, bar) => sum + bar.value, 0),
+		videos14: videos.filter((job) => job.createdAt > Date.now() - 14 * DAY).length,
+	};
+};
+
+const Tile = ({
+	icon,
+	value,
+	label,
+}: {
+	icon: IconName;
+	value: number;
+	label: string;
+}) => (
+	<Card className="flex items-center gap-3 p-4">
+		<span className="grid size-9 place-items-center rounded-xl bg-strong">
+			<Icon name={icon} className="size-4" />
+		</span>
+		<span className="grid leading-tight">
+			<b className="text-xl font-semibold tabular-nums">{value}</b>
+			<span className="text-xs text-dim">{label}</span>
+		</span>
+	</Card>
+);
+
+const Kpi = ({ value, label }: { value: string; label: string }) => (
+	<div className="grid text-right leading-tight">
+		<b className="text-base font-semibold tabular-nums">{value}</b>
+		<span className="text-[11px] text-dim">{label}</span>
+	</div>
+);
+
+type Step = { title: string; text: string; onClick: () => void };
+
+const focusComposer = () =>
+	document.querySelector<HTMLInputElement>("[data-composer-link]")?.focus();
+
+const Overview = () => {
+	const data = useSnapshot();
+	const creators = useCreators().data ?? [];
+	const usage = useUsage().data;
+	if (!data) return null;
+	const overview = overviewOf(data, creators);
+	const steps: Step[] = [];
+	if (!creators.length)
+		steps.push({
+			title: "Add your first streamer",
+			text: "Give each streamer their own workspace, settings and folder.",
+			onClick: () => setShell({ newStreamer: true }),
+		});
+	if (!overview.videos)
+		steps.push({
+			title: "Make your first clips",
+			text: "Paste a video link in the box above.",
+			onClick: focusComposer,
+		});
+	if (usage && !usage.ready)
+		steps.push({
+			title: "Set up the AI",
+			text: "Cutsy needs a working AI key to pick moments and write captions.",
+			onClick: () => navigate({ view: "ai" }),
+		});
+	if (creators.length && !creators.some((creator) => creator.auto_watch))
+		steps.push({
+			title: "Turn on auto-record",
+			text: "Record on its own whenever a streamer goes live.",
+			onClick: () => navigate({ view: "creator", id: creators[0]!.id, tab: "setup" }),
+		});
+	return (
+		<div className="grid gap-4">
+			<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+				<Tile icon="radio" value={overview.recording} label="Recording now" />
+				<Tile icon="scissors" value={overview.clipsToday} label="Clips today" />
+				<Tile icon="clock" value={overview.working} label="Videos in progress" />
+				<Tile icon="film" value={overview.total} label="Clips in total" />
+			</div>
+			<Card className="p-5">
+				<div className="mb-3 flex flex-wrap items-start justify-between gap-4">
+					<div>
+						<h2 className="text-[15px] font-semibold">Clips made</h2>
+						<p className="text-xs text-dim">Last 14 days</p>
+					</div>
+					<div className="flex gap-6">
+						<Kpi value={String(overview.clips14)} label="Clips made" />
+						<Kpi value={String(overview.videos14)} label="Videos" />
+						<Kpi value={formatCount(usage?.today_calls ?? 0)} label="AI calls today" />
+					</div>
+				</div>
+				<BarChart
+					bars={overview.bars}
+					label="Clips made per day, last 14 days"
+					emptyText="No clips in the last 14 days yet"
+				/>
+			</Card>
+			{steps.length > 0 && (
+				<Card className="p-5">
+					<h2 className="mb-3 text-[15px] font-semibold">Next steps</h2>
+					<div className="grid gap-2 md:grid-cols-2">
+						{steps.map((step, index) => (
+							<button
+								key={step.title}
+								type="button"
+								onClick={step.onClick}
+								className="flex items-center gap-3 rounded-xl border border-line p-3 text-left hover:bg-muted"
+							>
+								<span className="grid size-7 flex-none place-items-center rounded-full bg-strong text-xs font-semibold">
+									{index + 1}
+								</span>
+								<span className="grid min-w-0 flex-1">
+									<b className="text-[13px] font-semibold">{step.title}</b>
+									<span className="text-xs text-dim">{step.text}</span>
+								</span>
+								<Icon name="arrowr" className="size-4 text-dim" />
+							</button>
+						))}
+					</div>
+				</Card>
+			)}
+			<Card className="p-5">
+				<h2 className="mb-3 text-[15px] font-semibold">Streamers</h2>
+				{overview.perCreator.length ? (
+					<div className="overflow-x-auto">
+						<table className="w-full text-left text-[13px]">
+							<thead className="text-xs text-dim">
+								<tr className="border-b border-line">
+									<th className="py-2 font-medium">Streamer</th>
+									<th className="py-2 font-medium">Status</th>
+									<th className="py-2 font-medium">Auto-record</th>
+									<th className="py-2 text-right font-medium">Clips today</th>
+									<th className="py-2 text-right font-medium">Videos</th>
+								</tr>
+							</thead>
+							<tbody>
+								{overview.perCreator.map((row) => (
+									<tr key={row.creator.id} className="border-b border-line last:border-0">
+										<td className="py-2">
+											<button
+												type="button"
+												onClick={() =>
+													navigate({ view: "creator", id: row.creator.id, tab: "clips" })
+												}
+												className="flex items-center gap-2 font-medium hover:underline"
+											>
+												<CreatorAvatar creator={row.creator} />
+												{row.creator.name}
+											</button>
+										</td>
+										<td className="py-2">
+											{row.creator.live_job ? (
+												<Pill tone="solid">
+													<LiveDot className="bg-ink" />
+													Recording
+												</Pill>
+											) : liveOn(row.creator).length ? (
+												<Pill tone="outline">Live</Pill>
+											) : (
+												<Pill>Idle</Pill>
+											)}
+										</td>
+										<td className="py-2 text-dim">
+											{row.creator.auto_watch ? "On" : "Off"}
+										</td>
+										<td className="py-2 text-right tabular-nums">
+											{row.clipsToday} <span className="text-faint">/ {row.clips}</span>
+										</td>
+										<td className="py-2 text-right tabular-nums">{row.videos}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				) : (
+					<Empty
+						icon="users"
+						title="No streamers yet"
+						action={
+							<Button
+								size="sm"
+								icon="plus"
+								onClick={() => setShell({ newStreamer: true })}
+							>
+								New streamer
+							</Button>
+						}
+					>
+						Add one to give each streamer their own workspace.
+					</Empty>
+				)}
+			</Card>
+		</div>
+	);
+};
+
+export const Home = () => (
+	<div className="mx-auto grid w-full max-w-[1180px] gap-9 px-7 pt-6 pb-14">
+		<section className="grid justify-items-center gap-2 pt-6 text-center">
+			<h2 className="text-[30px] font-semibold tracking-tight text-balance">
+				What do you want to clip today?
+			</h2>
+			<p className="text-sm text-dim">
+				Paste a link or drop in videos. You get captioned shorts back.
+			</p>
+			<div className="mt-4 w-full max-w-[760px] text-left">
+				<Composer variant="hero" />
+			</div>
+		</section>
+		<HomeLive />
+		<HomeCampaigns />
+		<Overview />
+	</div>
+);

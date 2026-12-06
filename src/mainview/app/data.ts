@@ -1,6 +1,6 @@
 import { api } from "../lib/api";
 import { useLive } from "../lib/resource";
-import type { CreatorRecord } from "../../shared/creators";
+import type { CampaignRecord, CreatorRecord } from "../../shared/creators";
 import type { ChannelProfile } from "../../shared/profiles";
 
 export type CreatorRow = CreatorRecord & {
@@ -126,3 +126,21 @@ export const greeting = () => {
 	if (hour < 18) return "Good afternoon";
 	return "Good evening";
 };
+
+/* The user's own campaigns and where each one is used. */
+export type CampaignUsage = {
+	streamers: { id: string; name: string; use: boolean }[];
+	videos: number;
+	clips: number;
+	posted: number;
+	planned: number;
+};
+export type CampaignLibrary = {
+	campaigns: CampaignRecord[];
+	usage: Record<string, CampaignUsage>;
+};
+export const useCampaignLibrary = () =>
+	useLive("snapshot:campaign-library", async () => {
+		const result = (await api.creator({ action: "library" })) as CampaignLibrary | null;
+		return { campaigns: result?.campaigns ?? [], usage: result?.usage ?? {} };
+	});

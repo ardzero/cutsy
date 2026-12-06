@@ -6,27 +6,33 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 
 ## Gap list
 
-| #   | Screen or flow                                                                                                                   | Reference                                        | Cutsy before                                     | Status  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ------- |
-| 0   | Foundation: Glassrune tokens, translucency setting, Tailwind migration, legacy CSS removal                                       | `:root` tokens                                   | 4,184 lines of legacy and reference CSS          | Pending |
-| 1   | Shell: sidebar nav counts and working badge, streamer list with Live/Rec tags, AI card, More menu, bell popover, topbar, banners | `drawShell`, `openAcct`, `openBell`              | Partial, bell shows a notice, More opens palette | Pending |
-| 2   | Home: hero composer, trending live, famous streamers, campaigns paying now, overview stats, chart and next steps                 | `go("overview")`, `drawOverview`, `drawHomeLive` | Hero and composer only                           | Pending |
-| 3   | Composer and attachments: links, files, options, streamer, style, language, range, make clips                                    | `drawAdd`, `drawAtt`, `makeClips`                | Ported, legacy CSS                               | Pending |
-| 4   | All videos: job cards, live jobs, clip grid, selection bar, batch delete and download                                            | `drawJobs`, `jobHtml`, `drawSelBar`              | Partial                                          | Pending |
-| 5   | Clip dialog: player, trim, text, look, post text, remake, download, delete; post disabled                                        | `drawClipDlg`                                    | Separate editor page                             | Pending |
-| 6   | Streamers: Find (search, trending live, all live, famous) and My streamers                                                       | `discoverPage`, `myStreamers`                    | Simple creator list                              | Pending |
-| 7   | Streamer page: Clips (live player, campaign bar, composer, jobs), Setup, Campaign tabs                                           | `setTab`, `drawCreatorForm`, `drawCampaignTab`   | Missing                                          | Pending |
-| 8   | Campaigns: Find and My campaigns, campaign page steps and videos                                                                 | `drawCampaigns`, `campPage`                      | Disabled nav item                                | Pending |
-| 9   | Schedule                                                                                                                         | `drawSchedule`                                   | Disabled nav item                                | Pending |
-| 10  | Styles: list, preview video, editor with live preview and box drag                                                               | `drawTplTab`, `drawTplEditor`                    | Ported, legacy CSS                               | Pending |
-| 11  | AI page: provider and key form, models, usage charts                                                                             | `drawAiKey`, `drawUsage`                         | Inside Settings                                  | Pending |
-| 12  | Settings: Connected apps (disabled), Speech models, Storage, Updates, App, Appearance                                            | `drawSettings`                                   | Single page                                      | Pending |
-| 13  | What's new page, tour, confirm dialogs, toasts, new streamer dialog                                                              | `updatesPage`, `startTour`, `ask`, `askOpts`     | Partial                                          | Pending |
+| #   | Screen or flow                                                                                                                   | Reference                                        | Cutsy before                                     | Status                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ------------------------ |
+| 0   | Foundation: Glassrune tokens, translucency setting, Tailwind migration, legacy CSS removal                                       | `:root` tokens                                   | 4,184 lines of legacy and reference CSS          | Pending                  |
+| 1   | Shell: sidebar nav counts and working badge, streamer list with Live/Rec tags, AI card, More menu, bell popover, topbar, banners | `drawShell`, `openAcct`, `openBell`              | Partial, bell shows a notice, More opens palette | Done (slice 1)           |
+| 2   | Home: hero composer, trending live, famous streamers, campaigns paying now, overview stats, chart and next steps                 | `go("overview")`, `drawOverview`, `drawHomeLive` | Hero and composer only                           | Done (slice 2)           |
+| 3   | Composer and attachments: links, files, options, streamer, style, language, range, make clips                                    | `drawAdd`, `drawAtt`, `makeClips`                | Ported, legacy CSS                               | Done (slice 2)           |
+| 4   | All videos: job cards, live jobs, clip grid, selection bar, batch delete and download                                            | `drawJobs`, `jobHtml`, `drawSelBar`              | Partial                                          | Done (slice 2)           |
+| 5   | Clip dialog: player, trim, text, look, post text, remake, download, delete; post disabled                                        | `drawClipDlg`                                    | Separate editor page                             | Pending                  |
+| 6   | Streamers: Find (search, trending live, all live, famous) and My streamers                                                       | `discoverPage`, `myStreamers`                    | Simple creator list                              | Pending                  |
+| 7   | Streamer page: Clips (live player, campaign bar, composer, jobs), Setup, Campaign tabs                                           | `setTab`, `drawCreatorForm`, `drawCampaignTab`   | Missing                                          | Pending                  |
+| 8   | Campaigns: Find and My campaigns, campaign page steps and videos                                                                 | `drawCampaigns`, `campPage`                      | Disabled nav item                                | Pending                  |
+| 9   | Schedule                                                                                                                         | `drawSchedule`                                   | Disabled nav item                                | Done (slice 1, disabled) |
+| 10  | Styles: list, preview video, editor with live preview and box drag                                                               | `drawTplTab`, `drawTplEditor`                    | Ported, legacy CSS                               | Pending                  |
+| 11  | AI page: provider and key form, models, usage charts                                                                             | `drawAiKey`, `drawUsage`                         | Inside Settings                                  | Pending                  |
+| 12  | Settings: Connected apps (disabled), Speech models, Storage, Updates, App, Appearance                                            | `drawSettings`                                   | Single page                                      | Pending                  |
+| 13  | What's new page, tour, confirm dialogs, toasts, new streamer dialog                                                              | `updatesPage`, `startTour`, `ask`, `askOpts`     | Partial                                          | Pending                  |
 
 ## Intentional differences
 
 - Accounts, admin, email verification, feedback upload and the hosted sign-in pages do not exist in single-user local mode.
 - Sora typography, monochrome Glassrune palette and native title bar.
 - Posting, OAuth and scheduling are disabled with clear copy.
+- Home overview is computed from the local snapshot (no overview endpoint): tiles show recording, clips today, videos in progress and total clips instead of posting counts; the chart is one series (clips made).
+- Live streams on Home and Streamers are not embedded; the stage shows the thumbnail and links out to the platform.
+- Live job card has no loudness sparkline (the backend does not expose it).
 
 ## Log
+
+- Slice 1: shell (sidebar, topbar, banners, bell, More menu, command palette, toasts) and disabled Schedule.
+- Slice 2: composer rebuilt in Tailwind (fixes campaign picker reading the library), Home (hero, trending live, famous streamers, campaigns paying now, overview with chart, next steps, streamers table), All videos (job cards, live card, clip tiles, selection bar). Review harness gained a pre-launch seed hook.

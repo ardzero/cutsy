@@ -1,0 +1,161 @@
+import { useState } from "react";
+import { api } from "../../lib/api";
+import { useLive, invalidateResources } from "../../lib/resource";
+import { navigate, toast, errorText } from "../../lib/store";
+import { cx } from "../../lib/cx";
+import { Button, Icon, buttonClass } from "../../ui/kit";
+import { useRemoteImage } from "../../app/remote";
+import { useCampaignLibrary } from "../../app/data";
+
+export type CampaignListing = {
+	id: string;
+	title: string;
+	brand: string;
+	category: string;
+	about: string;
+	rate: number;
+	pool: boolean;
+	budget: number;
+	spent: number;
+	left: number;
+	creators: number;
+	platforms: string[];
+	verified: boolean;
+	apply: boolean;
+	launched: number;
+	thumb: string;
+	logo: string;
+	url: string;
+};
+
+export const useCampaignListing = () =>
+	useLive("campaigns:list", async () => {
+		const rows = await api.campaign({ action: "list" });
+		return (Array.isArray(rows) ? rows : []) as CampaignListing[];
+	});
+export const retryCampaigns = () => invalidateResources("campaigns:");
+
+export const money = (n: number) => {
+	if (n >= 1e6) return `$${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+	if (n >= 1e3) return `$${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "")}K`;
+	return `$${Math.round(n)}`;
+};
+export const payText = (row: CampaignListing) =>
+	row.pool
+		? `${money(row.budget)} prize pool`
+		: `$${row.rate.toFixed(2).replace(/\.00$/, "")} per 1K views`;
+
+const Picture = ({ path, className }: { path: string; className: string }) => {
+	const src = useRemoteImage(path);
+	if (!src)
+		return <span aria-hidden="true" className={cx("block bg-strong", className)} />;
+	return (
+		<img src={src} alt="" loading="lazy" className={cx("object-cover", className)} />
+	);
+};
+
+/* One campaign that pays per view: what it pays, budget left, and a way to add it. */
+export const CampaignCard = ({ row }: { row: CampaignListing }) => {
+	const library = useCampaignLibrary().data?.campaigns ?? [];
+	const mine = library.find((entry) => entry.id === row.id);
+	const [busy, setBusy] = useState(false);
+	const spentPercent = Math.max(
+		2,
+		Math.min(100, row.budget ? (row.spent / row.budget) * 100 : 0),
+	);
+	const handleAdd = async () => {
+		setBusy(true);
+		try {
+			const added = (await api.creator({
+				action: "addCampaign",
+				data: { id: row.id },
+			})) as {
+				campaign?: { key?: string };
+			} | null;
+			invalidateResources("snapshot:");
+			toast(
+				`${row.title} is in your campaigns. Set it up once and it's ready to use.`,
+				"ok",
+			);
+			if (added?.campaign?.key) navigate({ view: "campaigns", tab: added.campaign.key });
+		} catch (error) {
+			toast(errorText(error), "error");
+		}
+		setBusy(false);
+	};
+	const handleOpen = () => mine && navigate({ view: "campaigns", tab: mine.key });
+	return (
+		<article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-muted">
+			<div className="relative aspect-[16/8] overflow-hidden">
+				<Picture path={row.thumb} className="size-full" />
+				<span className="absolute top-2 left-2 rounded-md bg-fg px-2 py-0.5 text-[11px] font-semibold text-ink">
+					{payText(row)}
+				</span>
+			</div>
+			<div className="flex flex-1 flex-col gap-2 p-3">
+				<div className="flex items-center gap-1.5 text-xs text-dim">
+					{row.logo && <Picture path={row.logo} className="size-4 rounded-full" />}
+					<span className="truncate">{row.brand}</span>
+					{row.verified && <Icon name="check" className="size-3" />}
+				</div>
+				<b className="line-clamp-1 text-[13px] font-semibold" title={row.title}>
+					{row.title}
+				</b>
+				<p className="line-clamp-2 text-xs text-dim" title={row.about}>
+					{row.about}
+				</p>
+				<div
+					className="h-1 overflow-hidden rounded-full bg-strong"
+					role="meter"
+					aria-label="Budget spent"
+					aria-valuenow={Math.round(spentPercent)}
+					aria-valuemin={0}
+					aria-valuemax={100}
+				>
+					<i
+						className="block h-full rounded-full bg-fg"
+						style={{ width: `${spentPercent}%` }}
+					/>
+				</div>
+				<div className="flex justify-between gap-2 text-[11px] text-dim">
+					<span>
+						<b className="text-text">{money(row.left)}</b> left of {money(row.budget)}
+					</span>
+					<span className="truncate">{row.platforms.join(", ")}</span>
+				</div>
+				<div className="mt-auto flex gap-2 pt-1">
+					<a
+						href={row.url}
+						target="_blank"
+						rel="noreferrer"
+						className={buttonClass("default", "sm")}
+					>
+						{row.apply ? "Apply" : "Open"}
+						<Icon name="upright" />
+					</a>
+					{mine ? (
+						<Button
+							size="sm"
+							icon={mine.ready === false ? "cog" : "check"}
+							onClick={handleOpen}
+							className="flex-1"
+						>
+							{mine.ready === false ? "Set it up" : "In my campaigns"}
+						</Button>
+					) : (
+						<Button
+							size="sm"
+							variant="primary"
+							icon="plus"
+							disabled={busy}
+							onClick={handleAdd}
+							className="flex-1"
+						>
+							Add to my campaigns
+						</Button>
+					)}
+				</div>
+			</div>
+		</article>
+	);
+};
