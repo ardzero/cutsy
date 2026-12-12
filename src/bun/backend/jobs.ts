@@ -384,20 +384,22 @@ export class Jobs {
 		}
 		if (request.type !== "render" && request.type !== "duplicate")
 			throw new Error("Unknown clip request");
-		return this.store.db.transaction(() => {
-			const clip = this.clip(request.id);
-			const original =
-				request.type === "duplicate"
-					? {
-							...structuredClone(clip),
-							id: crypto.randomUUID(),
-							file: null,
-							renderedRevision: 0,
-						}
-					: clip;
-			const updated = this.change(original, request.changes);
-			this.enqueue(updated);
-			return { clip: updated };
-		})();
+		return this.store.db
+			.transaction(() => {
+				const clip = this.clip(request.id);
+				const original =
+					request.type === "duplicate"
+						? {
+								...structuredClone(clip),
+								id: crypto.randomUUID(),
+								file: null,
+								renderedRevision: 0,
+							}
+						: clip;
+				const updated = this.change(original, request.changes);
+				this.enqueue(updated);
+				return { clip: updated };
+			})
+			.immediate();
 	}
 }

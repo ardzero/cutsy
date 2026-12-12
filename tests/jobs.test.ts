@@ -898,3 +898,100 @@ test("camera detection caches absence and coalesces concurrent clips, then persi
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("source checkpoints preserve concurrent edits and reject stale or deleted clips", async () => {
+	const root = mkdtempSync("/private/tmp/cutsy-source-edits-");
+	const worker = new Store(root),
+		editor = new Store(root);
+	const tidy = process.env.CUTSY_TIDY;
+	try {
+		const jobs = new Jobs(editor, new Templates(editor));
+		const sources = new JobSources(worker, new Tools(worker, []));
+		const parent = worker.createJob(
+			"https://youtu.be/fixture",
+			"url",
+			optionsSchema.parse({}),
+			"Source",
+		);
+		const { pickSchema } = await import("../src/shared/model");
+		const clip: Clip = {
+			...pickSchema.parse({
+				start: 5,
+				end: 15,
+				score: 80,
+				title: "Original",
+				hook: "Hook",
+			}),
+			id: "source-test",
+			jobId: parent.id,
+			words: [],
+			style: parent.options.style,
+			state: "queued",
+			error: null,
+			revision: 1,
+			renderedRevision: 0,
+			file: null,
+		};
+		worker.saveClip(clip);
+		const section = root + "/section.mp4";
+		writeFileSync(section, "fixture");
+		let resume!: (path: string) => void;
+		sources.media.downloadSection = () =>
+			new Promise<string>((resolve) => {
+				resume = resolve;
+			});
+		sources.media.probe = async () => ({ width: 1280, height: 720, duration: 30 });
+		const signal = AbortSignal.timeout(5000);
+		const work = sources.resolve(parent, structuredClone(clip), signal);
+		const changes = {
+			title: "Edited",
+			description: "Caption",
+			hashtags: ["news"],
+			draft: { hook: "Draft" },
+		};
+		jobs.handle({ type: "text", id: clip.id, changes });
+		expect(editor.clip(clip.id)).toMatchObject(changes);
+		resume(section);
+		await work;
+		expect(editor.clip(clip.id)).toMatchObject({
+			...changes,
+			retainedSource: { path: section },
+		});
+		process.env.CUTSY_TIDY = "1";
+		sources.media.probe = async () => {
+			jobs.handle({
+				type: "text",
+				id: clip.id,
+				changes: { description: "Saved during shrink" },
+			});
+			return { width: 1280, height: 720, duration: 30 };
+		};
+		await sources.shrinkStretches(
+			{ ...parent, state: "succeeded", createdAt: 0 },
+			signal,
+		);
+		expect(editor.clip(clip.id)).toMatchObject({
+			...changes,
+			description: "Saved during shrink",
+			retainedSource: { shrunk: true },
+		});
+		sources.media.probe = async () => ({ width: 1280, height: 720, duration: 30 });
+		worker.saveClip(clip);
+		const stale = sources.resolve(parent, structuredClone(clip), signal);
+		editor.saveClip({ ...clip, revision: 2, title: "Newer" });
+		resume(section);
+		await expect(stale).rejects.toThrow("Clip changed");
+		expect(worker.clip(clip.id)?.title).toBe("Newer");
+		const removed = sources.resolve(parent, editor.clip(clip.id)!, signal);
+		editor.db.query("DELETE FROM clips WHERE id=?").run(clip.id);
+		resume(section);
+		await expect(removed).rejects.toThrow("Clip changed");
+		expect(worker.clip(clip.id)).toBeUndefined();
+	} finally {
+		if (tidy === undefined) delete process.env.CUTSY_TIDY;
+		else process.env.CUTSY_TIDY = tidy;
+		worker.close();
+		editor.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

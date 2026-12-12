@@ -31,6 +31,36 @@ export class JobSources {
 	) {
 		this.media = media ?? new Media(tools);
 	}
+	// Re-read under the write lock after media work. A newer revision owns its own source.
+	private currentClip(expected: Clip) {
+		const current = this.store.clip(expected.id);
+		if (
+			!current ||
+			current.revision !== expected.revision ||
+			current.state === "dropped" ||
+			current.retainedSource?.path !== expected.retainedSource?.path
+		)
+			return;
+		return current;
+	}
+	private markShrunk(clip: Clip, target?: string) {
+		return this.store.db
+			.transaction(() => {
+				const current = this.currentClip(clip);
+				const source = current?.retainedSource;
+				if (!current || !source || this.store.clipInUse(current.id)) return 0;
+				let freed = 0;
+				if (target) {
+					const bytes = statSync(source.path).size;
+					const next = statSync(target).size;
+					renameSync(target, source.path);
+					freed = Math.max(0, bytes - next);
+				}
+				this.store.saveClip({ ...current, retainedSource: { ...source, shrunk: true } });
+				return freed;
+			})
+			.immediate();
+	}
 	private owned(job: Job, path: string) {
 		if (!existsSync(path)) return false;
 		return (
@@ -90,10 +120,22 @@ export class JobSources {
 			throw new Error("The fetched source section is too short");
 		const offset = audio ? await this.match(audio, source, start, signal) : start;
 		signal.throwIfAborted();
-		clip.retainedSource = { path: source, start: offset, end: offset + info.duration };
-		clip.start = Math.max(clip.start, offset);
-		clip.end = Math.min(clip.end, offset + info.duration);
-		this.store.saveClip(clip);
+		this.store.db
+			.transaction(() => {
+				const current = this.currentClip(clip);
+				if (!current)
+					throw new DOMException("Clip changed while fetching its source", "AbortError");
+				current.retainedSource = {
+					path: source,
+					start: offset,
+					end: offset + info.duration,
+				};
+				current.start = Math.max(current.start, offset);
+				current.end = Math.min(current.end, offset + info.duration);
+				this.store.saveClip(current);
+				Object.assign(clip, current);
+			})
+			.immediate();
 		return { source, offset };
 	}
 	async fetch(job: Job, clip: Clip, signal: AbortSignal) {
@@ -108,6 +150,7 @@ export class JobSources {
 				return await this.resolve(job, clip, signal);
 			} catch (error) {
 				signal.throwIfAborted();
+				if (error instanceof Error && error.name === "AbortError") throw error;
 				failure = error;
 			}
 		}
@@ -174,13 +217,19 @@ export class JobSources {
 				made.at(-1)!.end = made.at(-1)!.start + info.duration;
 			}
 			signal.throwIfAborted();
-			this.store.db.transaction(() => {
-				for (const piece of made)
-					this.store.saveClip({
-						...(this.store.clip(piece.clip.id) ?? piece.clip),
-						retainedSource: { path: piece.path, start: piece.start, end: piece.end },
-					});
-			})();
+			this.store.db
+				.transaction(() => {
+					for (const piece of made) {
+						const current = this.currentClip(piece.clip);
+						if (!current || current.state !== "succeeded")
+							throw Error("Clip changed during cleanup");
+						this.store.saveClip({
+							...current,
+							retainedSource: { path: piece.path, start: piece.start, end: piece.end },
+						});
+					}
+				})
+				.immediate();
 		} catch (error) {
 			for (const piece of made) rmSync(piece.path, { force: true });
 			throw error;
@@ -245,7 +294,7 @@ export class JobSources {
 			const info = await this.media.probe(source.path, signal);
 			signal.throwIfAborted();
 			if (info.height <= 1080) {
-				this.store.saveClip({ ...clip, retainedSource: { ...source, shrunk: true } });
+				this.markShrunk(clip);
 				continue;
 			}
 			const target = source.path.replace(/\.mp4$/, ".1080.mp4");
@@ -279,10 +328,7 @@ export class JobSources {
 				signal.throwIfAborted();
 				if (Math.abs(after.duration - info.duration) > 0.1)
 					throw new Error("Shrunk section changed duration");
-				const bytes = statSync(source.path).size;
-				renameSync(target, source.path);
-				freed += Math.max(0, bytes - statSync(source.path).size);
-				this.store.saveClip({ ...clip, retainedSource: { ...source, shrunk: true } });
+				freed += this.markShrunk(clip, target);
 			} finally {
 				rmSync(target, { force: true });
 			}

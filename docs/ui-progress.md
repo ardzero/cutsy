@@ -87,3 +87,9 @@ Round 5 at `a3013ed` received Opus approval. Sol A identified a missing save whe
 - Worker checkpoints merge current editor fields under a SQLite write lock. An integration test writes title, caption, hashtags and a draft on a second connection during mocked listening and checks the rendered clip.
 - The isolated dev app saved the open draft, accepted a last heading change and exited via a native termination request. SQLite retained the final change. Update tests use a fake installer and cover successful and failed saves.
 - Typecheck, 347 backend tests, 18 UI tests, formatting and frontend build passed. No live provider, stream, posting or update installation was used.
+
+Round 6 at `bdb8f26` received Opus and Sol B approval. Sol A found a remaining stale write in source retrieval and shrinking.
+
+- Source downloads, retention and shrinking re-read the current clip under a write lock and apply source changes only to the expected revision. A two-connection test pauses a mocked section download, saves through the editor, resumes retrieval and verifies the saved fields. It also covers edits during shrinking, changed revisions and deleted clips.
+- Render and duplicate requests now take the write lock before reading. Quit offers Keep editing or Quit anyway if the final save fails or takes longer than five seconds. The default is Keep editing.
+- The normal native Quit path preserved a last-second edit and exited. Both themes were checked at translucency 50. Typecheck, 348 backend tests, 18 UI tests, formatting and frontend build passed.

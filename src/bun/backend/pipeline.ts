@@ -329,8 +329,15 @@ export class Pipeline {
 			).catch((error) => {
 				if (signal.aborted) failure = error;
 				else {
+					const current = this.store.clip(clip.id);
+					if (
+						!current ||
+						current.revision !== clip.revision ||
+						current.state === "dropped"
+					)
+						return;
 					this.store.savePipelineClip({
-						...this.store.clip(clip.id)!,
+						...current,
 						state: "failed",
 						error: String(error),
 					});

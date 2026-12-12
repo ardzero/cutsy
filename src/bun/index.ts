@@ -303,6 +303,37 @@ async function shutdown(): Promise<void> {
 	await Promise.race([worker.exited, Bun.sleep(5000)]);
 	Utils.quit();
 }
+let checkingQuit = false;
+const requestQuit = async () => {
+	if (checkingQuit) return;
+	checkingQuit = true;
+	try {
+		const saved = await Promise.race([
+			flushEditor().then(
+				() => true,
+				() => false,
+			),
+			Bun.sleep(5000).then(() => false),
+		]);
+		if (!saved) {
+			window.show();
+			window.activate();
+			const { response } = await Utils.showMessageBox({
+				type: "warning",
+				title: "Quit Cutsy?",
+				message: "Cutsy couldn't confirm that your edits were saved.",
+				detail: "Quitting now could lose recent changes.",
+				buttons: ["Keep editing", "Quit anyway"],
+				defaultId: 0,
+				cancelId: 0,
+			});
+			if (response !== 1) return;
+		}
+		await shutdown();
+	} finally {
+		checkingQuit = false;
+	}
+};
 Electrobun.events.on("before-quit", (event) => {
 	if (shuttingDown) return;
 	if (store.get("internal.updateApplying", false) && !store.hasActiveWork(false)) {
@@ -320,10 +351,7 @@ Electrobun.events.on("before-quit", (event) => {
 		return;
 	}
 	event.response = { allow: false };
-	void flushEditor().then(shutdown, () => {
-		window.show();
-		window.activate();
-	});
+	void requestQuit();
 });
 process.on("SIGTERM", () => void shutdown());
 
