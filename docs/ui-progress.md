@@ -6,7 +6,7 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 
 ## Release status
 
-All three reviewers approved the local single-user UI at `dc3e9f9`. Stable packaging passed, but the isolated Stable UI check remains incomplete. See the acceptance record below.
+All three reviewers approved the local single-user UI at `dc3e9f9`. Stable packaging and isolated runtime acceptance passed. See the acceptance record below.
 
 ## Gap list
 
@@ -110,5 +110,13 @@ All three reviewers approved `dc3e9f9` with zero release blockers. Opus scored 8
 
 - Built Stable once for Apple Silicon. The DMG passed `hdiutil verify` and the uncompressed update archive matched the generated SHA-256. Packaging warned that the macOS icon source was missing. No release base URL was configured.
 - Launched the self-extractor once with an isolated data path and a loopback-only sandbox. It reported successful installation. The relaunched app opened the default workspace database instead of the isolated one and never reported ready to the harness. The app and worker were stopped before the scenario ran. Startup can write to that database. The default workspace was left in place. The relaunched process's network isolation was not verified.
-- No second launch was attempted. The isolated Stable transcript renders and screenshots remain unverified. The installer log and failed check report are in `/private/tmp/cutsy-ui-review/stable`. Temporary review workspaces were removed.
+- The initial check ended before transcript renders or screenshots. The installer log and failed check report are in `/private/tmp/cutsy-ui-review/stable`. Temporary review workspaces were removed.
 - Live services, real AI, update installation, signing and distribution are outside this acceptance evidence.
+
+### Stable runtime follow-up
+
+The requested follow-up passed on the extracted Stable 0.1.0 bundle (`15g3pnjhlghe5`) without rebuilding or rerunning the installer. The sandbox denied access to the default workspace and storage preference and allowed only loopback networking. Both the app readiness report and the open SQLite file confirmed the temporary workspace before UI automation started.
+
+- Four successful renders covered correcting a word, shortening the clip, correcting a second word and restoring the start while extending the end. Both corrections survived and the newly included word appeared.
+- The clip editor and offline Streamers refresh were checked in dark and light at translucency 50. AI was mocked. No live integration was tested.
+- The app and worker exited and the temporary workspace was removed. The report and four screenshots are in `/private/tmp/cutsy-ui-review/stable-runtime`.
