@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import type { TextChanges } from "../../../shared/jobs";
 import type { Clip, Job } from "../../../shared/model";
 import { api } from "../../lib/api";
 import { invalidateResources } from "../../lib/resource";
@@ -242,8 +243,10 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const [hashtags, setHashtags] = useState(tagsText(clip.hashtags));
 	const [saved, setSaved] = useState("");
 	const [writing, setWriting] = useState(false);
-	const [template, setTemplate] = useState("");
-	const [corrections, setCorrections] = useState<Clip["words"] | null>(null);
+	const [template, setTemplate] = useState(clip.draft?.template ?? "");
+	const [corrections, setCorrections] = useState<Clip["words"] | null>(
+		clip.draft?.words ?? null,
+	);
 	const words = corrections ?? clip.words;
 	const currentStyle = templates.find(
 		(item) =>
@@ -258,12 +261,14 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	);
 	const handleWord = (index: number, patch: Partial<Clip["words"][number]>) =>
 		setCorrections(words.map((word, i) => (i === index ? { ...word, ...patch } : word)));
-	const [hook, setHook] = useState(clip.hook);
-	const [start, setStart] = useState(clip.start);
-	const [end, setEnd] = useState(clip.end);
+	const [hook, setHook] = useState(clip.draft?.hook ?? clip.hook);
+	const [start, setStart] = useState(clip.draft?.start ?? clip.start);
+	const [end, setEnd] = useState(clip.draft?.end ?? clip.end);
 	const [remaking, setRemaking] = useState(false);
 	const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const latest = useRef({ title, description, hashtags });
+	const pending = useRef<TextChanges>({});
+	const saving = useRef(Promise.resolve());
+	const [closing, setClosing] = useState(false);
 	const changedLook =
 		Boolean(template) ||
 		Boolean(corrections) ||
@@ -271,24 +276,59 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		start !== clip.start ||
 		end !== clip.end;
 
-	const saveText = async () => {
+	// Serialize autosaves and keep failed fields pending for the next save or close.
+	const flush = (patch: TextChanges = {}) => {
+		clearTimeout(saveTimer.current);
+		Object.assign(pending.current, patch);
+		const save = saving.current.then(async () => {
+			const changes = pending.current;
+			if (!Object.keys(changes).length) return;
+			pending.current = {};
+			try {
+				await api.jobs({ type: "text", id: clip.id, changes });
+				await refreshSnapshot();
+				setSaved("Saved");
+				setTimeout(() => setSaved(""), 1500);
+			} catch (error) {
+				pending.current = { ...changes, ...pending.current };
+				throw error;
+			}
+		});
+		saving.current = save.catch(() => {});
+		return save;
+	};
+	const queueSave = (patch: TextChanges) => {
+		Object.assign(pending.current, patch);
+		clearTimeout(saveTimer.current);
+		saveTimer.current = setTimeout(
+			() => void flush().catch((error) => toast(errorText(error), "error")),
+			SAVE_DELAY,
+		);
+	};
+	const handleOpenChange = async (open: boolean) => {
+		if (open || closing || writing || remaking) return;
+		const discardInvalid = invalidWords && corrections;
+		if (
+			discardInvalid &&
+			!(await ask(
+				"Discard invalid timing?",
+				"Fix the word times to save this draft, or discard the unsaved edits.",
+				"Discard",
+				true,
+			))
+		)
+			return;
+		setClosing(true);
 		try {
-			await api.jobs({
-				type: "text",
-				id: clip.id,
-				changes: { ...latest.current, hashtags: tagsList(latest.current.hashtags) },
-			});
-			invalidateResources("snapshot:");
-			setSaved("Saved");
-			setTimeout(() => setSaved(""), 1500);
+			const draft = changedLook
+				? { hook, template, start, end, ...(corrections && { words: corrections }) }
+				: null;
+			await flush(!discardInvalid && (draft || clip.draft) ? { draft } : {});
+			openClip(null);
 		} catch (error) {
 			toast(errorText(error), "error");
+			setClosing(false);
 		}
-	};
-	const queueSave = (patch: Partial<typeof latest.current>) => {
-		latest.current = { ...latest.current, ...patch };
-		clearTimeout(saveTimer.current);
-		saveTimer.current = setTimeout(() => void saveText(), SAVE_DELAY);
 	};
 	const handleTitle = (event: ChangeEvent<HTMLInputElement>) => {
 		setTitle(event.target.value);
@@ -300,7 +340,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	};
 	const handleHashtags = (event: ChangeEvent<HTMLInputElement>) => {
 		setHashtags(event.target.value);
-		queueSave({ hashtags: event.target.value });
+		queueSave({ hashtags: tagsList(event.target.value) });
 	};
 	const handleWrite = async () => {
 		setWriting(true);
@@ -321,8 +361,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 			setTitle(next.title);
 			setDescription(next.description);
 			setHashtags(next.hashtags);
-			latest.current = next;
-			await saveText();
+			await flush({ ...next, hashtags: pick.hashtags });
 		} catch (error) {
 			toast(errorText(error), "error");
 		}
@@ -331,6 +370,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const handleRemake = async () => {
 		setRemaking(true);
 		try {
+			await flush();
 			await api.jobs({
 				type: "render",
 				id: clip.id,
@@ -352,7 +392,15 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		}
 		setRemaking(false);
 	};
-	const handleReset = () => {
+	const handleReset = async () => {
+		if (clip.draft) {
+			try {
+				await flush({ draft: null });
+			} catch (error) {
+				toast(errorText(error), "error");
+				return;
+			}
+		}
 		setTemplate("");
 		setCorrections(null);
 		setHook(clip.hook);
@@ -365,6 +413,8 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 			!(await ask("Delete this clip?", `"${name}" is removed for good.`, "Delete", true))
 		)
 			return;
+		clearTimeout(saveTimer.current);
+		await saving.current;
 		openClip(null);
 		await act({ type: "deleteClip", id: clip.id }).catch(() => {});
 	};
@@ -383,8 +433,8 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const nudge = (value: number, delta: number, min: number, max: number) =>
 		Math.max(min, Math.min(max, Math.round((value + delta) * 100) / 100));
 
-	return (
-		<div className="flex min-h-0 flex-col">
+	const panel = (
+		<div inert={closing || remaking || writing} className="flex min-h-0 flex-col">
 			<div className="grid flex-1 content-start gap-4 overflow-y-auto px-6 pb-5">
 				<Field
 					label="Title"
@@ -551,11 +601,13 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 								Choose between 3 and 180 seconds within the available video.
 							</p>
 						)}
-						{changedLook && (
+						{(changedLook || clip.state === "failed") && (
 							<div className="flex items-center gap-2">
-								<Button size="sm" variant="ghost" onClick={handleReset}>
-									Discard
-								</Button>
+								{changedLook && (
+									<Button size="sm" variant="ghost" onClick={handleReset}>
+										Discard
+									</Button>
+								)}
 								<Button
 									size="sm"
 									variant="primary"
@@ -564,7 +616,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 									onClick={handleRemake}
 									className="ml-auto"
 								>
-									Make again
+									{changedLook ? "Make again" : "Try again"}
 								</Button>
 							</div>
 						)}
@@ -600,21 +652,9 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 			</footer>
 		</div>
 	);
-};
-
-/* The clip editor as a dialog over whatever page opened it. */
-export const ClipDialog = () => {
-	const clipId = useOpenClip();
-	const data = useSnapshot();
-	const creators = useCreators().data ?? [];
-	const clip = clipId ? data?.clips.find((item) => item.id === clipId) : undefined;
-	const job = clip ? data?.jobs.find((item) => item.id === clip.jobId) : undefined;
-	if (!clip || !job) return null;
-	const creatorName =
-		creators.find((item) => item.id === job.options.creatorId)?.name ?? "";
 	const meta = [
 		formatTrim(clip.end - clip.start),
-		creatorName,
+		creator?.name,
 		clip.score ? `Score ${clip.score}` : "",
 	]
 		.filter(Boolean)
@@ -622,7 +662,7 @@ export const ClipDialog = () => {
 	return (
 		<Modal
 			open
-			onOpenChange={(open) => !open && openClip(null)}
+			onOpenChange={handleOpenChange}
 			size="xl"
 			title={clip.title || clip.hook || "Untitled clip"}
 			description={meta}
@@ -632,9 +672,18 @@ export const ClipDialog = () => {
 			<div className="aspect-[9/16] h-full flex-none bg-black">
 				<Stage clip={clip} />
 			</div>
-			<div className="flex min-w-[360px] flex-1 flex-col pt-4">
-				<ClipPanel key={clip.id} clip={clip} job={job} />
-			</div>
+			<div className="flex min-w-[360px] flex-1 flex-col pt-4">{panel}</div>
 		</Modal>
 	);
+};
+
+/* The clip editor as a dialog over whatever page opened it. */
+export const ClipDialog = () => {
+	const clipId = useOpenClip();
+	const data = useSnapshot();
+
+	const clip = clipId ? data?.clips.find((item) => item.id === clipId) : undefined;
+	const job = clip ? data?.jobs.find((item) => item.id === clip.jobId) : undefined;
+	if (!clip || !job) return null;
+	return <ClipPanel key={clip.id} clip={clip} job={job} />;
 };

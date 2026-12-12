@@ -320,8 +320,12 @@ export class Renderer {
 		}
 	}
 }
+// Keep source timing for later edits. Only the rendered subtitles stop at the trim.
+export const sourceWordsInRange = (words: Word[], start: number, end: number) =>
+	words.filter((word) => word.s >= start - 0.05 && word.s < end - 0.05);
 export function wordsInRange(words: Word[], start: number, end: number): Word[] {
-	return words
-		.filter((word) => word.s >= start - 0.05 && word.s < end - 0.05)
-		.map((word) => ({ ...word, e: Math.min(word.e, end) }));
+	return sourceWordsInRange(words, start, end).map((word) => ({
+		...word,
+		e: Math.min(word.e, end),
+	}));
 }

@@ -202,7 +202,7 @@ export class Discover {
 					);
 				return rows;
 			},
-			true,
+			false,
 		);
 		return rows.slice(0, count);
 	}
@@ -232,7 +232,7 @@ export class Discover {
 						return true;
 					});
 			},
-			true,
+			false,
 		);
 		return rows.slice(0, count);
 	}
@@ -367,7 +367,7 @@ export class Discover {
 							(b.followers || 0) - (a.followers || 0),
 					);
 			},
-			true,
+			false,
 		);
 	}
 	async search(query: string): Promise<DiscoveryRow[]> {

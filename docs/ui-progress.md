@@ -73,3 +73,10 @@ Round 3 at `c7d7d0b` received Opus approval. Both Sol reviewers found that editi
 - Validate individual import fields before merging, then validate the complete range. With a campaign maximum of 120 seconds, changing only the minimum to 90 seconds queued a real local file with the displayed 90 to 120 second range.
 - Discovery now refreshes on a two-minute cycle matching the provider cache and has a Refresh button. A busy composer reports a second drop instead of silently ignoring it.
 - Both themes were checked at translucency 50. Typecheck, formatting, 345 backend tests, 17 UI tests and the frontend build passed.
+
+Round 4 at `57affd0` received Opus approval. Sol A identified a text autosave race on immediate reopen. Sol B found that a word crossing a shortened trim could lose its original end time and that closing the editor lost unapplied changes.
+
+- The dialog serializes text saves, sends changed fields only and waits for pending changes before closing. It restores saved heading, style, trim and word drafts. Invalid timing requires confirmation before discard.
+- The editor preserves original word end times. Only rendering clamps them to the clip. A dev check closed immediately after editing, reopened, changed only the caption and reopened again. Four renders including a trim to 4.5 seconds and a second correction retained the original 4.9 second word end.
+- Failed clips have a direct Try again action. Expired discovery lists now await the refreshed result, with a mocked test for first-refresh behavior.
+- Verified retry through a successful local render and checked both themes at translucency 50. Typecheck, 345 backend tests, 18 UI tests, formatting and the frontend build passed.

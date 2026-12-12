@@ -47,6 +47,9 @@ test("live list filters non-games and caches full rows independently of count", 
 	expect(rows[0]?.lang).toBe("en");
 	await discover.topLive("en", "gaming", 1);
 	expect(calls).toBe(1);
+	discover.cache.put("top:en:gaming", [], 120_001);
+	expect(await discover.topLive()).toHaveLength(1);
+	expect(calls).toBe(2);
 });
 test("game lists sort and deduplicate cross-category appearances", async () => {
 	const discover = create(() => ({

@@ -243,3 +243,41 @@ test("the tour opens from What's new, moves both ways and returns to Home", asyn
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
 });
+
+test("closing flushes pending fields and restores the look and transcript on reopen", async () => {
+	const { ClipDialog } = await import("../../src/mainview/screens/clip/ClipDialog");
+	const { openClip, refreshSnapshot } = await import("../../src/mainview/lib/store");
+	const state = await clipFixture();
+	const clip = state.clips[0]!;
+	mocks.snapshot.mockImplementation(async () => structuredClone(state));
+	const jobs = mocks.jobs.mockClear().mockImplementation(async ({ changes }) => {
+		Object.assign(clip, changes);
+		return { clip };
+	});
+	await refreshSnapshot();
+	openClip("clip");
+	const first = render(<ClipDialog />);
+	fireEvent.change(screen.getByPlaceholderText("What the post is called"), {
+		target: { value: "Updated" },
+	});
+	fireEvent.change(screen.getByPlaceholderText("The text on top of the clip"), {
+		target: { value: "New heading" },
+	});
+	fireEvent.change(screen.getByLabelText("Word 1"), { target: { value: "herd" } });
+	await userEvent.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	first.unmount();
+	openClip("clip");
+	render(<ClipDialog />);
+	expect(screen.getByDisplayValue("Updated")).toBeTruthy();
+	expect(screen.getByDisplayValue("New heading")).toBeTruthy();
+	expect(screen.getByDisplayValue("herd")).toBeTruthy();
+	fireEvent.change(screen.getByPlaceholderText("Write a caption"), {
+		target: { value: "New caption" },
+	});
+	await userEvent.click(screen.getByLabelText("Close Updated"));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(jobs.mock.calls.at(-1)![0].changes).not.toHaveProperty("title");
+	expect(clip).toMatchObject({ title: "Updated", description: "New caption" });
+	jobs.mockReset();
+});

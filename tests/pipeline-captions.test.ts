@@ -275,6 +275,14 @@ test("remaking a corrected clip fills both extended edges and preserves the edit
 		const second = { ...after, w: "ran" };
 		expect(await remake({ words: [second] })).toEqual([second]);
 		expect(await remake({ start: 3.5, end: 10.5 })).toEqual([before, corrected, second]);
+		const crossing = { ...second, s: 8, e: 10 };
+		await remake({ words: [before, corrected, crossing] });
+		const shorter = await remake({ end: 9 });
+		expect(shorter.at(-1)).toEqual(crossing);
+		await remake({
+			words: shorter.map((word, i) => (i === 0 ? { ...word, w: "a" } : word)),
+		});
+		expect((await remake({ end: 10.5 })).at(-1)).toEqual(crossing);
 	} finally {
 		store.close();
 		rmSync(root, { force: true, recursive: true });

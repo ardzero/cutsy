@@ -1,4 +1,4 @@
-import { wordsInRange } from "../render";
+import { sourceWordsInRange } from "../render";
 import { shows } from "./clip-policy";
 import { splitHook } from "../render-ass";
 import { englishCaptions, translateCaptions } from "../brain/translation";
@@ -23,7 +23,7 @@ export const prepare = async (
 			(edit) => edit.start < clip.end && clip.start < edit.end,
 		) ?? [];
 	const covered = edits.find((edit) => edit.start <= clip.start && clip.end <= edit.end);
-	if (covered) clip.words = wordsInRange(covered.words, clip.start, clip.end);
+	if (covered) clip.words = sourceWordsInRange(covered.words, clip.start, clip.end);
 	else if (shows(clip).captions) {
 		// A clip-local recording cannot supply words outside its measured interval.
 		if (
@@ -100,7 +100,7 @@ export const prepare = async (
 		}
 		if (edits.length) {
 			// Preserve corrections after proofreading and translation, leaving machine caches intact.
-			const fresh = wordsInRange(clip.words, clip.start, clip.end);
+			const fresh = sourceWordsInRange(clip.words, clip.start, clip.end);
 			clip.words = [
 				...fresh.filter(
 					(word) =>
@@ -108,7 +108,7 @@ export const prepare = async (
 							(edit) => word.s >= edit.start - 0.05 && word.s < edit.end - 0.05,
 						),
 				),
-				...edits.flatMap((edit) => wordsInRange(edit.words, clip.start, clip.end)),
+				...edits.flatMap((edit) => sourceWordsInRange(edit.words, clip.start, clip.end)),
 			].sort((a, b) => a.s - b.s);
 		}
 	}

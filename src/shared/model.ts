@@ -71,7 +71,10 @@ export const optionsSchema = z
 		templateId: z.string().nullable().default(null),
 		style: styleSchema.default(() => styleSchema.parse({})),
 	})
-	.refine((o) => o.maxLength >= o.minLength, "Maximum clip length must exceed minimum")
+	.refine(
+		(o) => o.maxLength >= o.minLength,
+		"Maximum clip length cannot be shorter than the minimum",
+	)
 	.refine(
 		(o) => o.rangeEnd === null || o.rangeEnd > (o.rangeStart ?? 0),
 		"The end of the chosen part must be after its start",
@@ -100,7 +103,15 @@ export interface Clip extends Pick {
 	captionCache?: { key: string; words: Word[] };
 	translationCache?: { key: string; words: Word[] };
 	retainedSource?: { path: string; start: number; end: number; shrunk?: boolean };
-	draft?: Record<string, string | number>;
+	draft?: {
+		hook?: string;
+		template?: string;
+		style?: string;
+		layout?: string;
+		start?: number;
+		end?: number;
+		words?: Word[];
+	};
 	fixedDescription?: boolean;
 	hashtags_in_description?: boolean;
 	script?: string;

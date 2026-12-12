@@ -1,6 +1,6 @@
 import { Creators } from "./creators";
 import { writeClipMetadata } from "./clip-metadata";
-import { optionsSchema } from "../../shared/model";
+import { optionsSchema, wordSchema } from "../../shared/model";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -28,18 +28,18 @@ export const textTags = (value: TextChanges["hashtags"]): string[] => {
 	}
 	return out.slice(0, 30);
 };
-export const cleanDraft = (
-	value: TextChanges["draft"],
-): Record<string, string | number> | undefined => {
-	const out: Record<string, string | number> = {};
+export const cleanDraft = (value: TextChanges["draft"]): Clip["draft"] => {
+	const out: NonNullable<Clip["draft"]> = {};
 	if (!value) return;
-	for (const key of ["hook", "style", "layout", "template"]) {
+	if (value.words !== undefined)
+		out.words = wordSchema.array().max(20000).parse(value.words);
+	for (const key of ["hook", "style", "layout", "template"] as const) {
 		if (key in value)
 			out[key] = Array.from(String(value[key]))
 				.slice(0, key === "hook" ? 60 : 20)
 				.join("");
 	}
-	for (const key of ["start", "end"]) {
+	for (const key of ["start", "end"] as const) {
 		if (!(key in value) || value[key] === null || typeof value[key] === "object")
 			continue;
 		const number = Number(value[key]);
