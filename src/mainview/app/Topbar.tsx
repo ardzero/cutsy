@@ -53,6 +53,7 @@ const AppsButton = () => (
 	<Button
 		size="sm"
 		icon="plug"
+		className="disabled:opacity-75!"
 		disabled
 		title="Posting to YouTube, TikTok and Instagram is not available in Cutsy yet"
 	>

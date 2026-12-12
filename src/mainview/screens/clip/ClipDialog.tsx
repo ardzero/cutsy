@@ -8,6 +8,7 @@ import {
 	openClip,
 	toast,
 	useOpenClip,
+	refreshSnapshot,
 	useSnapshot,
 } from "../../lib/store";
 import { Modal, ask } from "../../ui/dialog";
@@ -24,7 +25,7 @@ import { Picker } from "../../ui/Picker";
 import { StyleMini } from "../../app/StyleMini";
 import { allTemplates, useTemplateCatalog } from "../../app/templates";
 import { useCreators } from "../../app/data";
-import { formatLength } from "../../app/format";
+import { formatLength, formatTrim } from "../../app/format";
 import { useClipUrl, useJobThumb, copyPostText } from "../jobs/ClipTile";
 
 const SAVE_DELAY = 600;
@@ -241,7 +242,22 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const [hashtags, setHashtags] = useState(tagsText(clip.hashtags));
 	const [saved, setSaved] = useState("");
 	const [writing, setWriting] = useState(false);
-	const [template, setTemplate] = useState(job.options.templateId ?? "");
+	const [template, setTemplate] = useState("");
+	const [corrections, setCorrections] = useState<Clip["words"] | null>(null);
+	const words = corrections ?? clip.words;
+	const currentStyle = templates.find(
+		(item) =>
+			clip.style.look && JSON.stringify(item.look) === JSON.stringify(clip.style.look),
+	);
+	const invalidWords = words.some(
+		(word) =>
+			!Number.isFinite(word.s) ||
+			!Number.isFinite(word.e) ||
+			word.s < 0 ||
+			word.e < word.s,
+	);
+	const handleWord = (index: number, patch: Partial<Clip["words"][number]>) =>
+		setCorrections(words.map((word, i) => (i === index ? { ...word, ...patch } : word)));
 	const [hook, setHook] = useState(clip.hook);
 	const [start, setStart] = useState(clip.start);
 	const [end, setEnd] = useState(clip.end);
@@ -249,7 +265,8 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const latest = useRef({ title, description, hashtags });
 	const changedLook =
-		template !== (job.options.templateId ?? "") ||
+		Boolean(template) ||
+		Boolean(corrections) ||
 		hook !== clip.hook ||
 		start !== clip.start ||
 		end !== clip.end;
@@ -322,8 +339,12 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 					start,
 					end,
 					...(template ? { templateId: template } : {}),
+					...(corrections ? { words: corrections } : {}),
 				},
 			});
+			await refreshSnapshot();
+			setTemplate("");
+			setCorrections(null);
 			invalidateResources("snapshot:");
 			toast("Making the clip again. It updates here when it's ready.", "ok");
 		} catch (error) {
@@ -332,7 +353,8 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		setRemaking(false);
 	};
 	const handleReset = () => {
-		setTemplate(job.options.templateId ?? "");
+		setTemplate("");
+		setCorrections(null);
 		setHook(clip.hook);
 		setStart(clip.start);
 		setEnd(clip.end);
@@ -350,8 +372,16 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		void act({ type: "exportClip", id: clip.id }).catch(() => {});
 	const handleCopy = () =>
 		void copyPostText({ ...clip, title, description, hashtags: tagsList(hashtags) });
-	const nudge = (setter: (value: number) => void, value: number, delta: number) =>
-		setter(Math.max(0, Math.round((value + delta) * 10) / 10));
+	const duration = Number(job.checkpoint.duration);
+	const earliest = clip.trimBounds?.start ?? 0;
+	const latestEnd = Math.min(
+		clip.trimBounds?.end ?? Infinity,
+		Number.isFinite(duration) ? duration : clip.end,
+	);
+	const validTrim =
+		end - start >= 3 && end - start <= 180 && start >= earliest && end <= latestEnd;
+	const nudge = (value: number, delta: number, min: number, max: number) =>
+		Math.max(min, Math.min(max, Math.round((value + delta) * 100) / 100));
 
 	return (
 		<div className="flex min-h-0 flex-col">
@@ -411,14 +441,16 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 								items={[
 									{
 										value: "",
-										label: "As made",
+										label: currentStyle?.name ?? "Current look",
 										leading: <StyleMini look={clip.style.look} />,
 									},
-									...templates.map((item) => ({
-										value: item.id,
-										label: item.name,
-										leading: <StyleMini look={item.look} />,
-									})),
+									...templates
+										.filter((item) => item.id !== currentStyle?.id)
+										.map((item) => ({
+											value: item.id,
+											label: item.name,
+											leading: <StyleMini look={item.look} />,
+										})),
 								]}
 							/>
 						</div>
@@ -434,32 +466,91 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 							<span className="font-medium">Trim</span>
 							{(
 								[
-									["Start", start, setStart],
-									["End", end, setEnd],
+									["Start", start, setStart, Math.max(earliest, end - 180), end - 3],
+									["End", end, setEnd, start + 3, Math.min(latestEnd, start + 180)],
 								] as const
-							).map(([name, value, setter]) => (
+							).map(([name, value, setter, min, max]) => (
 								<span key={name} className="flex items-center gap-1">
 									<IconButton
 										icon="minus"
 										label={`${name} earlier`}
 										className="size-7"
-										onClick={() => nudge(setter, value, -0.5)}
+										disabled={value <= min || min > max}
+										onClick={() => setter(nudge(value, -0.5, min, max))}
 									/>
 									<span className="min-w-14 text-center text-text tabular-nums">
-										{formatLength(value)}.{String(Math.round((value % 1) * 10))}
+										{formatTrim(value)}
 									</span>
 									<IconButton
 										icon="plus"
 										label={`${name} later`}
 										className="size-7"
-										onClick={() => nudge(setter, value, 0.5)}
+										disabled={value >= max || min > max}
+										onClick={() => setter(nudge(value, 0.5, min, max))}
 									/>
 								</span>
 							))}
-							<span className="ml-auto tabular-nums">
-								{formatLength(Math.max(0, end - start))} long
-							</span>
+							<span className="ml-auto tabular-nums">{formatTrim(end - start)} long</span>
 						</div>
+						{words.length > 0 && (
+							<details>
+								<summary className="cursor-pointer text-sm font-medium">
+									Transcript and timing ({words.length})
+								</summary>
+								<p className="my-2 text-xs text-dim">
+									Edit captions and source times in seconds. Make again applies your
+									changes.
+								</p>
+								<div className="grid max-h-52 gap-1.5 overflow-auto p-1">
+									<div className="grid grid-cols-[1fr_5rem_5rem] gap-2 text-xs text-dim">
+										<span>Word</span>
+										<span>Start</span>
+										<span>End</span>
+									</div>
+									{words.map((word, index) => (
+										<div
+											key={index}
+											className="grid grid-cols-[minmax(0,1fr)_5rem_5rem] gap-2"
+										>
+											<TextInput
+												aria-label={"Word " + (index + 1)}
+												maxLength={200}
+												value={word.w}
+												onChange={(event) => handleWord(index, { w: event.target.value })}
+											/>
+											{(["s", "e"] as const).map((field) => (
+												<input
+													key={field}
+													type="number"
+													min={0}
+													step="0.01"
+													aria-label={
+														(field === "s" ? "Start" : "End") + " of word " + (index + 1)
+													}
+													className="min-w-0 rounded-lg border border-line bg-muted px-2 text-xs"
+													value={Number.isFinite(word[field]) ? word[field] : ""}
+													onChange={(event) =>
+														handleWord(index, {
+															[field]: event.currentTarget.valueAsNumber,
+														})
+													}
+												/>
+											))}
+										</div>
+									))}
+								</div>
+							</details>
+						)}
+						{invalidWords && (
+							<p className="text-xs text-bad">
+								Each word needs a start time and an end at or after its start.
+							</p>
+						)}
+						{!validTrim && (
+							<p className="text-xs text-bad">
+								Choose between 3 and 180 seconds within the available video.
+							</p>
+						)}
 						{changedLook && (
 							<div className="flex items-center gap-2">
 								<Button size="sm" variant="ghost" onClick={handleReset}>
@@ -469,7 +560,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 									size="sm"
 									variant="primary"
 									icon="scissors"
-									disabled={remaking}
+									disabled={remaking || invalidWords || !validTrim}
 									onClick={handleRemake}
 									className="ml-auto"
 								>
@@ -522,7 +613,7 @@ export const ClipDialog = () => {
 	const creatorName =
 		creators.find((item) => item.id === job.options.creatorId)?.name ?? "";
 	const meta = [
-		formatLength(clip.end - clip.start),
+		formatTrim(clip.end - clip.start),
 		creatorName,
 		clip.score ? `Score ${clip.score}` : "",
 	]

@@ -10,6 +10,7 @@ export const publicClip = (clip: Clip): Clip => {
 	} = clip;
 	return {
 		...out,
+		...(_source && { trimBounds: { start: _source.start, end: _source.end } }),
 		error: out.error ? friendly(out.error) : null,
 		file: clip.file ? clip.id : null,
 	};

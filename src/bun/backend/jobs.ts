@@ -211,6 +211,7 @@ export class Jobs {
 			state: "queued",
 			error: null,
 		};
+		if (changes.words) updated.wordsEdited = true;
 		if (template) updated.style = { ...updated.style, look: template.look };
 		if (changes.hashtags) updated.hashtags = textTags(changes.hashtags);
 		delete updated.draft;

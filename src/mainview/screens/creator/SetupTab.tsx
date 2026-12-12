@@ -1,7 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
 import { useLive, invalidateResources } from "../../lib/resource";
-import { errorText, navigate, refreshSnapshot, toast } from "../../lib/store";
+import {
+	errorText,
+	navigate,
+	refreshSnapshot,
+	useSnapshot,
+	toast,
+} from "../../lib/store";
 import { askOptions } from "../../ui/dialog";
 import {
 	Avatar,
@@ -113,7 +119,7 @@ const ChannelRow = ({
 					className="h-8 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
 				/>
 				<Button size="sm" disabled={!draft.trim()} onClick={handleConnect}>
-					Connect
+					Add
 				</Button>
 			</div>
 		);
@@ -175,7 +181,14 @@ type Box = { x: number; y: number; w: number; h: number } | null;
 /* The streamer's camera inside their stream, found from a frame of a past clip. */
 const CamCard = ({ creator }: { creator: CreatorRow }) => {
 	const [busy, setBusy] = useState(false);
-	const frame = useLive(`snapshot:cam-frame:${creator.id}`, async () => {
+	const sourceId = useSnapshot()?.jobs.find(
+		(job) =>
+			job.kind !== "render" &&
+			job.options.creatorId === creator.id &&
+			job.state === "succeeded",
+	)?.id;
+	const frameKey = `cam-frame:${creator.id}:${sourceId ?? "live"}`;
+	const frame = useLive(frameKey, async () => {
 		const picture = (await api.creator({
 			action: "cameraFrame",
 			id: creator.id,
@@ -190,6 +203,7 @@ const CamCard = ({ creator }: { creator: CreatorRow }) => {
 			const result = (await api.creator({ action: "cameraFind", id: creator.id })) as {
 				found: boolean;
 			};
+			invalidateResources(frameKey);
 			invalidateResources("snapshot:");
 			toast(
 				result.found ? "Found their camera" : "No separate camera in their stream",

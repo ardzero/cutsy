@@ -1,12 +1,16 @@
 import { resetImportDrafts } from "../../src/mainview/lib/import-drafts";
 import { test, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { render, renderHook, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { optionsSchema, type Snapshot } from "../../src/shared/model";
 import { Composer } from "../../src/mainview/screens/composer/Composer";
 import { api } from "../../src/mainview/lib/api";
 import { setShell, navigate } from "../../src/mainview/lib/store";
-import { dropResource } from "../../src/mainview/lib/resource";
+import {
+	dropResource,
+	invalidateResources,
+	useLive,
+} from "../../src/mainview/lib/resource";
 import { NewStreamerDialog } from "../../src/mainview/app/NewStreamer";
 import { createAgent } from "@ui-sdk/react/agent";
 import { AIForm } from "../../src/mainview/screens/AI";
@@ -241,4 +245,40 @@ test("saved style edits preserve identity and reach persistence", async () => {
 			}),
 		),
 	);
+});
+
+test("streamer imports inherit current campaign and language settings after navigation", async () => {
+	const action = vi.mocked(api.action).mockClear().mockImplementation(importAction);
+	const { rerender } = render(<Composer variant="compact" creatorId="first" />);
+	rerender(<Composer variant="compact" creatorId="second" />);
+	await userEvent.type(
+		screen.getByRole("textbox", { name: "Video link" }),
+		"https://youtu.be/abcdefghijk",
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Make clips" }));
+	await waitFor(() =>
+		expect(action).toHaveBeenCalledWith({
+			type: "importBatch",
+			fileIds: [],
+			urls: ["https://youtu.be/abcdefghijk"],
+			options: { creatorId: "second" },
+		}),
+	);
+});
+test("repeated invalidations coalesce while a resource is loading", async () => {
+	let finish!: (value: string) => void;
+	const loader = vi.fn(
+		() =>
+			new Promise<string>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const key = "test:slow-resource";
+	const { result } = renderHook(() => useLive(key, loader));
+	for (let i = 0; i < 3; i++) act(() => invalidateResources(key));
+	expect(loader).toHaveBeenCalledTimes(1);
+	await act(async () => finish("first"));
+	expect(loader).toHaveBeenCalledTimes(2);
+	await act(async () => finish("second"));
+	expect(result.current.data).toBe("second");
 });

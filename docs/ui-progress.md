@@ -47,3 +47,15 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 - Slice 8: AI provider setup, model discovery before saving, fallback order, connection test, key removal, daily usage, breakdowns and recent activity.
 - Slice 9: Settings navigation, connected apps (disabled), speech model installation and removal, workspace storage and tool repair, native update status, App and Appearance. Removed legacy stylesheets. Verified solid background opacity in both themes.
 - Slice 10: What's new and the nine-step tour. Migrated UI tests to the current composer, streamer form, clip tiles and library. Removed unused legacy components and fixed keyboard selection and numeric entry.
+
+## Production review
+
+Round 1 at `d911c7c` was blocked. Opus scored 6.5/10. Both Sol reviewers scored 6/10.
+
+- Coalesced slow requests, limited workspace refreshes to SQLite changes and cached camera frames by source. Corrected trim tenths and guarded source and duration limits.
+- Scoped batch actions to visible videos and clips. Streamer imports inherit current campaign and language settings. Other imports only override inherited fields when edited.
+- Kept the current clip look unless another style is chosen. Restored word and timestamp editing and preserved corrections during render.
+- Retried thumbnails as imports advance. Added file drops to the composer. WebKit transfers dropped files in chunks to local storage. The native picker still references originals.
+- Rechecked named dialogs, menus and style tabs in both themes at translucency 50. Used measured clip durations for the new captures. The dev harness simulated a two-chunk file drop and removal. A separate test verifies queued bytes.
+
+Review evidence lives in `/private/tmp/cutsy-ui-review/council`. The harness uses isolated data, cached video, local AI responses and blocked external networking. Live discovery results and real provider calls are outside this check. Posting, sign-in and scheduling remain disabled.

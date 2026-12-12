@@ -1,6 +1,12 @@
-import { basename, extname } from "node:path";
-import { statSync } from "node:fs";
-import { importPreviewSchema, type Options, type StagedFile } from "../../shared/model";
+import { basename, extname, join } from "node:path";
+import { statSync, appendFileSync, rmSync, linkSync, mkdirSync } from "node:fs";
+import {
+	dropChunkSchema,
+	type DropChunk,
+	importPreviewSchema,
+	type Options,
+	type StagedFile,
+} from "../../shared/model";
 import { pickLinks, isChannel, channelNote } from "../../shared/import-links";
 import { validateSourceUrl, type Media } from "./media";
 import type { Store } from "./store";
@@ -23,6 +29,7 @@ const videoExtensions = new Set([
 	".3g2",
 ]);
 interface ChosenFile extends StagedFile {
+	dropped?: boolean;
 	path: string;
 }
 export function importUrl(value: string): string {
@@ -33,6 +40,7 @@ export function importUrl(value: string): string {
 	return url;
 }
 export class ImportDrafts {
+	private readonly pending = new Map<string, ChosenFile>();
 	private readonly files = new Map<string, ChosenFile>();
 	constructor(
 		readonly store: Store,
@@ -43,7 +51,47 @@ export class ImportDrafts {
 		return this.files.get(id)?.path;
 	}
 	discard(id: string): void {
+		const file = this.pending.get(id) ?? this.files.get(id);
+		if (file?.dropped) rmSync(file.path, { force: true });
+		this.pending.delete(id);
 		this.files.delete(id);
+	}
+	discardDrops() {
+		for (const file of [...this.pending.values(), ...this.files.values()])
+			if (file.dropped) this.discard(file.id);
+	}
+	// WebKit only exposes dropped file bytes. Keep unfinished copies out of the import queue.
+	dropChunk(raw: DropChunk): StagedFile | null {
+		const { id, name, size, offset, base64 } = dropChunkSchema.parse(raw);
+		const ext = extname(name).toLowerCase();
+		if (!videoExtensions.has(ext) || basename(name) !== name)
+			throw Error("Drop a video file.");
+		if (this.files.has(id)) throw Error("That file is already attached.");
+		const bytes = Buffer.from(base64, "base64");
+		if (!bytes.length || offset + bytes.length > size) throw Error("Invalid video data.");
+		let file = this.pending.get(id);
+		if (!file) {
+			if (offset !== 0) throw Error("Restart the file transfer.");
+			if (size > this.store.storage().free - 2e9)
+				throw Error("Not enough free space to copy this video.");
+			file = {
+				id,
+				name,
+				size,
+				path: join(this.store.root, "tmp", "drop-" + id + ext),
+				dropped: true,
+			};
+			appendFileSync(file.path, bytes, { flag: "wx" });
+			this.pending.set(id, file);
+		} else {
+			if (file.size !== size || file.name !== name || statSync(file.path).size !== offset)
+				throw Error("Restart the file transfer.");
+			appendFileSync(file.path, bytes);
+		}
+		if (offset + bytes.length < size) return null;
+		this.pending.delete(id);
+		this.files.set(id, file);
+		return { id, name, size };
 	}
 	private requireFile(id: string): ChosenFile {
 		const file = this.files.get(id);
@@ -117,11 +165,28 @@ export class ImportDrafts {
 		for (const file of files)
 			if (!statSync(file.path).isFile())
 				throw new Error(`${file.name} is no longer available. Choose it again.`);
-		const jobs = this.store.db.transaction(() => [
-			...files.map((file) => this.store.createJob(file.path, "file", options, file.name)),
-			...urls.map((url) => this.store.createJob(url, "url", options, url)),
-		])();
-		for (const file of files) this.files.delete(file.id);
-		return jobs;
+		const owned: string[] = [];
+		try {
+			const jobs = this.store.db.transaction(() => [
+				...files.map((file) => {
+					const job = this.store.createJob(file.path, "file", options, file.name);
+					if (!file.dropped) return job;
+					const dir = join(this.store.root, "jobs", job.id);
+					mkdirSync(dir);
+					owned.push(dir);
+					const source = join(dir, "import" + extname(file.path));
+					linkSync(file.path, source);
+					this.store.patchJob(job.id, { source });
+					return { ...job, source };
+				}),
+				...urls.map((url) => this.store.createJob(url, "url", options, url)),
+			])();
+			for (const file of files) this.discard(file.id);
+			return jobs;
+		} catch (error) {
+			for (const dir of owned)
+				if (!this.store.job(basename(dir))) rmSync(dir, { recursive: true, force: true });
+			throw error;
+		}
 	}
 }

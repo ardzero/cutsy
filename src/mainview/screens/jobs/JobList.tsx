@@ -240,13 +240,24 @@ const SelectionBar = ({
 			mustType: count >= 10 ? "delete" : undefined,
 		});
 		if (!answer.ok) return;
-		await act({
+		const results = await act({
 			type: "batchDelete",
 			jobIds: [...selection.jobs].filter((id) => jobs.some((job) => job.id === id)),
 			clipIds: [...selection.clips].filter(
 				(id) => !selection.jobs.has(clips.find((clip) => clip.id === id)?.jobId ?? ""),
 			),
-		}).catch(() => {});
+		}).catch(() => null);
+		if (!Array.isArray(results)) return;
+		const failures = results.flatMap((result: unknown) =>
+			result &&
+			typeof result === "object" &&
+			"error" in result &&
+			typeof result.error === "string"
+				? [result.error]
+				: [],
+		);
+		if (failures.length)
+			toast("Could not delete " + failures.length + " items. " + failures[0], "error");
 		onClear();
 	};
 	return (
@@ -289,7 +300,7 @@ export const JobList = ({
 	campaignKey?: string;
 }) => {
 	const data = useSnapshot();
-	const [selection, setSelection] = useState<Selection>({
+	const [picked, setSelection] = useState<Selection>({
 		jobs: new Set(),
 		clips: new Set(),
 	});
@@ -315,6 +326,18 @@ export const JobList = ({
 				};
 	const live = all.find(isLive);
 	const jobs = all.filter((job) => job !== live);
+	const visibleJobs = new Set(jobs.filter((job) => !isLive(job)).map((job) => job.id));
+	const visibleClips = data.clips.filter(
+		(clip) => visibleJobs.has(clip.jobId) && clip.state !== "dropped",
+	);
+	const selection: Selection = {
+		jobs: new Set(
+			jobs.filter((job) => !isBusy(job) && picked.jobs.has(job.id)).map((job) => job.id),
+		),
+		clips: new Set(
+			visibleClips.filter((clip) => picked.clips.has(clip.id)).map((clip) => clip.id),
+		),
+	};
 	const clipsOf = (jobId: string) => data.clips.filter((clip) => clip.jobId === jobId);
 	const toggle = (kind: keyof Selection, id: string, checked: boolean) =>
 		setSelection((current) => {
@@ -359,7 +382,7 @@ export const JobList = ({
 			) : null}
 			<SelectionBar
 				selection={selection}
-				clips={data.clips}
+				clips={visibleClips}
 				jobs={jobs}
 				onClear={handleClear}
 				onAll={handleAll}

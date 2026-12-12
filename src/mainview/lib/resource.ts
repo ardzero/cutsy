@@ -9,6 +9,7 @@ type Entry = {
 	promise: Promise<unknown>;
 	value?: unknown;
 	error?: unknown;
+	pending: boolean;
 	settled: boolean;
 	stale: boolean;
 };
@@ -23,6 +24,7 @@ const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entr
 	const entry: Entry = {
 		promise: Promise.resolve(),
 		value: previous?.value,
+		pending: true,
 		settled: previous?.settled ?? false,
 		stale: false,
 	};
@@ -30,12 +32,14 @@ const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entr
 		(value) => {
 			entry.value = value;
 			entry.error = undefined;
+			entry.pending = false;
 			entry.settled = true;
 			notify();
 			return value;
 		},
 		(error) => {
 			entry.error = error;
+			entry.pending = false;
 			entry.settled = true;
 			notify();
 			throw error;
@@ -48,7 +52,7 @@ const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entr
 const ensure = <T>(key: string, loader: () => Promise<T>) => {
 	const entry = cache.get(key);
 	if (!entry) return start(key, loader);
-	if (entry.stale) return start(key, loader, entry);
+	if (entry.stale && !entry.pending) return start(key, loader, entry);
 	return entry;
 };
 export const invalidateResources = (prefix: string) => {
@@ -90,6 +94,6 @@ export const useLive = <T>(key: string | null, loader: () => Promise<T>): Live<T
 				: entry.error instanceof Error
 					? entry.error.message
 					: String(entry.error),
-		loading: !entry.settled,
+		loading: entry.pending,
 	};
 };

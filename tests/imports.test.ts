@@ -139,3 +139,26 @@ test("draft video capabilities support ranges and stop working when a selection 
 		f.close();
 	}
 });
+test("a dropped video queues only when complete and survives draft cleanup", async () => {
+	const f = fixture();
+	try {
+		const file = { id: crypto.randomUUID(), name: "game.mp4", size: 6 };
+		const first = { ...file, offset: 0, base64: Buffer.from("abc").toString("base64") };
+		expect(f.drafts.dropChunk(first)).toBeNull();
+		expect(f.drafts.path(file.id)).toBeUndefined();
+		expect(() => f.drafts.dropChunk(first)).toThrow("Restart");
+		expect(
+			f.drafts.dropChunk({
+				...file,
+				offset: 3,
+				base64: Buffer.from("def").toString("base64"),
+			}),
+		).toEqual(file);
+		const staged = f.drafts.path(file.id)!;
+		const [job] = f.drafts.queue([file.id], [], optionsSchema.parse({}));
+		expect(await Bun.file(staged).exists()).toBe(false);
+		expect(await Bun.file(f.store.job(job!.id)!.source).text()).toBe("abcdef");
+	} finally {
+		f.close();
+	}
+});

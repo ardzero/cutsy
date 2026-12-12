@@ -25,13 +25,23 @@ export const useStore = <T>(store: ReturnType<typeof createStore<T>>) =>
 /* Snapshot of the local workspace, refreshed on every backend change. */
 const snapshotStore = createStore<Snapshot | null>(null);
 const snapshotErrorStore = createStore("");
-export const refreshSnapshot = async () => {
-	try {
-		snapshotStore.set(await api.snapshot());
-		snapshotErrorStore.set("");
-	} catch (error) {
-		snapshotErrorStore.set(error instanceof Error ? error.message : String(error));
+let pendingSnapshot: Promise<void> | undefined;
+let requested = false;
+export const refreshSnapshot = () => {
+	requested = true;
+	return (pendingSnapshot ??= drainSnapshots());
+};
+const drainSnapshots = async () => {
+	while (requested) {
+		requested = false;
+		try {
+			snapshotStore.set(await api.snapshot());
+			snapshotErrorStore.set("");
+		} catch (error) {
+			snapshotErrorStore.set(error instanceof Error ? error.message : String(error));
+		}
 	}
+	pendingSnapshot = undefined;
 };
 let started = false;
 export const startSnapshot = () => {

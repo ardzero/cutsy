@@ -6,6 +6,10 @@ export const formatLength = (seconds: number) => {
 	return h ? `${h}:${String(m).padStart(2, "0")}:${rest}` : `${m}:${rest}`;
 };
 
+export const formatTrim = (seconds: number) => {
+	const ticks = Math.round(Math.max(0, seconds) * 10);
+	return formatLength(Math.floor(ticks / 10)) + "." + (ticks % 10);
+};
 export const formatSize = (bytes: number) =>
 	bytes >= 1e9
 		? `${(bytes / 1e9).toFixed(1)} GB`

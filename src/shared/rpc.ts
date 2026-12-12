@@ -32,6 +32,10 @@ export type AppRPC = {
 				params: import("./maintenance").MaintenanceRequest;
 				response: import("./maintenance").MaintenanceResult;
 			};
+			dropChunk: {
+				params: import("./model").DropChunk;
+				response: import("./model").StagedFile | null;
+			};
 			snapshot: { params: undefined; response: Snapshot };
 			videoAnalysis: {
 				params: import("./analysis").AnalysisRequest;

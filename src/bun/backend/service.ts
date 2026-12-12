@@ -238,7 +238,7 @@ export class AppService {
 			return { ok: false, error: friendly(error) };
 		}
 	}
-	private async perform(action: Action): Promise<unknown> {
+	private async perform(action: ReturnType<typeof actionSchema.parse>): Promise<unknown> {
 		if (
 			["saveClip", "manualClip", "deleteClip", "deleteJob"].includes(action.type) &&
 			this.store.jobs().some((job) => job.kind === "cleanup" && job.state === "running")

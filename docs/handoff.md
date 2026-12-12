@@ -1,6 +1,6 @@
 # Backend handoff
 
-- Branch `pc`; `main` untouched. Backend sessions are complete; UI implementation is postponed.
+- UI implementation and review on `pc` are tracked in [UI progress](ui-progress.md). The backend verification below predates that work.
 - Live retention now votes local speech words against the live transcript (90-second search, four votes, one-second cluster), persists clock drift, and retries the cut once when the moment is outside the measured source.
 - Incoming picture waits up to 150 seconds, stopping after 20 seconds without progress. Missing ASR falls back to the piece-clock estimate; real-stream drift accuracy remains unverified.
 - Manual live clips use `describeClip` with manual fallback behavior. Explicit hook/description settings win. Tests mock AI.
@@ -10,7 +10,7 @@
 
 ## Verification
 
-- 341 backend tests, 12 UI tests, typecheck, repository format check and production build pass.
+- The original backend handoff passed 341 backend tests, 12 UI tests, typecheck, formatting and the production build.
 - Real content: dev import of cached video, range 120 to 240 seconds, local ASR, mocked AI and clip render passed. No new real-service requests.
 - Dev import evidence: `/private/tmp/cutsy-ui-review/run-X0Sptu/report.json`; shutdown left zero owned survivors.
 - Growing local HLS: automatic clipping/rendering and graceful owned-process shutdown passed, with speech and judges mocked.

@@ -4,9 +4,10 @@ import {
 	importPreviewSchema,
 	type Action,
 	type ImportPreview,
-	type Options,
+	type ImportOptions,
 	type StagedFile,
 } from "../../shared/model";
+import { api } from "./api";
 import { pickLinks, isChannel, channelNote } from "../../shared/import-links";
 
 interface LinkDraft {
@@ -147,6 +148,63 @@ export function useImportDraft(key: string, act: Act) {
 		},
 		[key, lookup],
 	);
+	const dropFiles = async (files: File[]) => {
+		if (read(key).busy) return;
+		update(key, (d) => ({ ...d, busy: true, note: "" }));
+		try {
+			for (const file of files) {
+				const draft = read(key);
+				if (
+					draft.files.some((item) => item.name === file.name && item.size === file.size)
+				)
+					continue;
+				if (
+					draft.files.length +
+						draft.links.filter((item) => item.state !== "bad").length >=
+					5
+				)
+					throw Error("You can add up to five videos.");
+				if (!file.size) throw Error("The dropped file is empty.");
+				const id = crypto.randomUUID();
+				try {
+					const chunkSize = 1024 * 1024;
+					for (let offset = 0; offset < file.size; offset += chunkSize) {
+						const blob = file.slice(offset, offset + chunkSize);
+						const base64 = await new Promise<string>((resolve, reject) => {
+							const reader = new FileReader();
+							reader.onload = () => resolve(String(reader.result).split(",")[1]!);
+							reader.onerror = () => reject(reader.error);
+							reader.readAsDataURL(blob);
+						});
+						const staged = await api.dropChunk({
+							id,
+							name: file.name,
+							size: file.size,
+							offset,
+							base64,
+						});
+						if (staged)
+							update(key, (d) => ({ ...d, files: [...d.files, staged], note: "" }));
+						else
+							update(key, (d) => ({
+								...d,
+								note:
+									"Copying " +
+									file.name +
+									" · " +
+									Math.floor(((offset + blob.size) * 100) / file.size) +
+									"%",
+							}));
+					}
+				} catch (error) {
+					await api.action({ type: "discardImportFile", id }).catch(() => {});
+					throw error;
+				}
+			}
+		} finally {
+			update(key, (d) => ({ ...d, busy: false, note: "" }));
+		}
+	};
 	async function chooseFiles() {
 		if (read(key).busy) return;
 		const current = read(key);
@@ -183,7 +241,7 @@ export function useImportDraft(key: string, act: Act) {
 			note: "",
 		}));
 	}
-	async function submit(options: Options) {
+	async function submit(options: ImportOptions) {
 		if (read(key).busy) throw new Error("An import is already in progress.");
 		if (read(key).input.trim() && !addLink(read(key).input))
 			throw new Error(
@@ -229,6 +287,7 @@ export function useImportDraft(key: string, act: Act) {
 		},
 		addLink,
 		chooseFiles,
+		dropFiles,
 		removeFile,
 		removeLink,
 		submit,

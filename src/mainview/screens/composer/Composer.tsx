@@ -1,7 +1,7 @@
 import { Input } from "@ui-sdk/react/input";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type DragEvent } from "react";
 import languages from "../../../../assets/reference-caption-languages.json";
-import { optionsSchema, type Options } from "../../../shared/model";
+import { optionsSchema, type ImportOptions } from "../../../shared/model";
 import { useImportDraft } from "../../lib/import-drafts";
 import { act, errorText, toast, useSnapshot } from "../../lib/store";
 import { cx } from "../../lib/cx";
@@ -19,7 +19,7 @@ import {
 import { Picker } from "../../ui/Picker";
 import { Stepper } from "../../ui/Stepper";
 import { CreatorAvatar } from "../../app/CreatorAvatar";
-import { useCampaignLibrary, useCreators, type CreatorRow } from "../../app/data";
+import { useCampaignLibrary, useCreators } from "../../app/data";
 import { allTemplates, useTemplateCatalog } from "../../app/templates";
 import { StyleMini } from "../../app/StyleMini";
 import { formatLength, formatSize } from "../../app/format";
@@ -47,24 +47,6 @@ const DEFAULTS: Values = {
 	captions: true,
 	from: "",
 	to: "",
-};
-
-const creatorValues = (creator: CreatorRow | undefined): Partial<Values> => {
-	if (!creator) return {};
-	const data = creator as Record<string, unknown>;
-	const number = (key: string, fallback: number) =>
-		typeof data[key] === "number" ? (data[key] as number) : fallback;
-	return {
-		language: data.lang === "ar" ? "ar" : "en",
-		captionLanguage:
-			typeof data.cap_lang === "string" && data.cap_lang ? data.cap_lang : "auto",
-		count: number("max_clips", 6),
-		minimum: number("min_len", 15),
-		maximum: number("max_len", 60),
-		hook: typeof data.hook_text === "string" ? data.hook_text : "",
-		description: typeof data.description_text === "string" ? data.description_text : "",
-		captions: data.captions !== false,
-	};
 };
 
 const OptionsPanel = ({
@@ -224,21 +206,36 @@ export const Composer = ({
 	const campaigns = (useCampaignLibrary().data?.campaigns ?? []).filter(
 		(item) => item.ready !== false,
 	);
-	const pageCreator = creators.find((item) => item.id === creatorId);
+
 	const draftKey = creatorId ? `creator:${creatorId}` : variant;
 	const importer = useImportDraft(draftKey, act);
 	const { draft } = importer;
-	const [values, setValues] = useState<Values>(() => ({
-		...DEFAULTS,
-		...creatorValues(pageCreator),
-	}));
+
+	const [edited, setEdited] = useState<Partial<Values>>({});
 	const [creator, setCreator] = useState("");
 	const [template, setTemplate] = useState("");
 	const [campaign, setCampaign] = useState("");
+	const picked = creators.find((item) => item.id === creator);
+	const rules = campaigns.find(
+		(item) => item.key === (campaign || picked?.campaign_use),
+	)?.rules;
+	const defaults: Record<string, unknown> = { ...picked, ...rules };
+	const values: Values = {
+		...DEFAULTS,
+		language: defaults.lang === "ar" ? "ar" : "en",
+		captionLanguage: String(defaults.cap_lang || "auto"),
+		count: Number(defaults.max_clips ?? DEFAULTS.count),
+		minimum: Number(defaults.min_len ?? DEFAULTS.minimum),
+		maximum: Number(defaults.max_len ?? DEFAULTS.maximum),
+		hook: String(defaults.hook_text ?? ""),
+		description: String(defaults.description_text ?? ""),
+		captions: defaults.captions !== false,
+		...edited,
+	};
 	const [optionsOpen, setOptionsOpen] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const set = <K extends keyof Values>(key: K, value: Values[K]) =>
-		setValues((current) => ({ ...current, [key]: value }));
+		setEdited((current) => ({ ...current, [key]: value }));
 	const templates = allTemplates(catalog);
 	const defaultTemplate = templates.find((item) => item.id === catalog?.default);
 	const chosenTemplate =
@@ -248,13 +245,8 @@ export const Composer = ({
 	const used =
 		draft.files.length + draft.links.filter((link) => link.state !== "bad").length;
 
-	const handleCreatorChange = (id: string) => {
-		setCreator(id);
-		const picked = creators.find((item) => item.id === id);
-		if (picked) set("language", picked.lang === "ar" ? "ar" : "en");
-	};
-
-	const buildOptions = (): Options => {
+	const buildOptions = (): ImportOptions => {
+		if (creatorId) return { creatorId };
 		const from = values.from.trim() ? Number(values.from) * 60 : null;
 		const to = values.to.trim() ? Number(values.to) * 60 : null;
 		const parsed = optionsSchema.parse({
@@ -268,10 +260,31 @@ export const Composer = ({
 			captions: values.captions,
 			rangeStart: from,
 			rangeEnd: to,
-			creatorId: creatorId ?? (creator || null),
+			creatorId: creator || null,
 			campaignId: campaign || null,
-			templateId: creatorId ? null : template || null,
+			templateId: template || null,
 		});
+		if (creator || campaign) {
+			const { creatorId, campaignId, templateId, rangeStart, rangeEnd } = parsed;
+			return {
+				creatorId,
+				campaignId,
+				templateId,
+				rangeStart,
+				rangeEnd,
+				...("language" in edited && { language: parsed.language }),
+				...("captionLanguage" in edited && { captionLanguage: parsed.captionLanguage }),
+				...("count" in edited && { maxClips: parsed.maxClips }),
+				...("minimum" in edited && { minLength: parsed.minLength }),
+				...("maximum" in edited && { maxLength: parsed.maxLength }),
+				...("hook" in edited && { hookText: parsed.hookText }),
+				...("description" in edited && { descriptionText: parsed.descriptionText }),
+				...("captions" in edited && {
+					captions: parsed.captions,
+					style: { captions: parsed.captions },
+				}),
+			};
+		}
 		return { ...parsed, style: { ...parsed.style, captions: values.captions } };
 	};
 
@@ -293,14 +306,35 @@ export const Composer = ({
 	const handleRemoveFile = (id: string) =>
 		void importer.removeFile(id).catch((error) => toast(errorText(error), "error"));
 
+	const [dragging, setDragging] = useState(false);
+	const handleDragOver = (event: DragEvent<HTMLFormElement>) => {
+		if (!event.dataTransfer.types.includes("Files")) return;
+		event.preventDefault();
+		event.dataTransfer.dropEffect = "copy";
+		setDragging(true);
+	};
+	const handleDrop = (event: DragEvent<HTMLFormElement>) => {
+		if (!event.dataTransfer.files.length) return;
+		event.preventDefault();
+		setDragging(false);
+		void importer
+			.dropFiles(Array.from(event.dataTransfer.files))
+			.catch((error) => toast(errorText(error), "error"));
+	};
 	const hero = variant === "hero";
 	return (
 		<form
 			onSubmit={handleSubmit}
+			onDragOver={handleDragOver}
+			onDragLeave={(event) => {
+				if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+					setDragging(false);
+			}}
+			onDrop={handleDrop}
 			aria-label="Add videos"
 			className={cx(
 				"mx-auto w-full overflow-hidden rounded-2xl border border-line-2 bg-muted text-left shadow-[0_1px_0_var(--line)] backdrop-blur-xl transition-colors focus-within:border-fg/40",
-				{ "max-w-[820px]": hero, "mb-6": !hero },
+				{ "ring-2 ring-fg": dragging, "max-w-[820px]": hero, "mb-6": !hero },
 			)}
 		>
 			<div
@@ -441,7 +475,7 @@ export const Composer = ({
 					<Picker
 						label="File under streamer"
 						value={creator}
-						onChange={handleCreatorChange}
+						onChange={setCreator}
 						items={[
 							{
 								value: "",

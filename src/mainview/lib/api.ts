@@ -42,6 +42,8 @@ const rpc = () => {
 // so it must never be returned from an async function or awaited directly.
 
 export const api = {
+	dropChunk: async (chunk: AppRPC["bun"]["requests"]["dropChunk"]["params"]) =>
+		(await rpc()).request.dropChunk(chunk),
 	snapshot: async (): Promise<Snapshot> => (await rpc()).request.snapshot(undefined),
 	action: async (action: Action): Promise<unknown> => {
 		const result = await (await rpc()).request.action(action);

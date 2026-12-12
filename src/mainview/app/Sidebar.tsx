@@ -132,7 +132,7 @@ const StreamerItem = ({ creator }: { creator: CreatorRow }) => {
 };
 
 const popClass =
-	"z-50 w-[320px] rounded-2xl border border-line bg-panel p-2 text-text shadow-2xl backdrop-blur-2xl transition-[opacity,translate] duration-150 data-ending-style:translate-y-1 data-ending-style:opacity-0 data-starting-style:translate-y-1 data-starting-style:opacity-0";
+	"z-50 w-[320px] rounded-2xl border border-line bg-panel p-2 text-text shadow-2xl backdrop-blur-2xl";
 
 const NOTICE_ICON: Record<string, IconName> = {
 	live: "radio",

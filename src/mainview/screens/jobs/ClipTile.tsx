@@ -1,6 +1,6 @@
 import { api } from "../../lib/api";
 import { useLive } from "../../lib/resource";
-import { act, openClip, toast } from "../../lib/store";
+import { act, openClip, toast, useSnapshot } from "../../lib/store";
 import { cx } from "../../lib/cx";
 import { ask } from "../../ui/dialog";
 import { Icon, IconButton } from "../../ui/kit";
@@ -12,8 +12,16 @@ export const useClipUrl = (clip: Clip) =>
 		api.mediaUrl(clip.id),
 	).data;
 
-export const useJobThumb = (jobId: string) =>
-	useLive(`thumb:${jobId}`, () => api.thumbnailUrl(jobId)).data;
+export const useJobThumb = (jobId: string) => {
+	const job = useSnapshot()?.jobs.find((item) => item.id === jobId);
+	const url = useLive(`thumb:${jobId}`, () => api.thumbnailUrl(jobId)).data;
+	if (!url || job?.state === "queued") return;
+	return (
+		url +
+		"&stage=" +
+		encodeURIComponent(job?.state === "running" ? job.stage : (job?.state ?? "ready"))
+	);
+};
 
 export const copyPostText = async (clip: Clip) => {
 	try {

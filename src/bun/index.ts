@@ -86,6 +86,7 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 	maxRequestTime: 600000,
 	handlers: {
 		requests: {
+			dropChunk: (chunk) => service.imports.dropChunk(chunk),
 			snapshot: () => service.snapshot(),
 			campaign: (params) => service.campaign(params),
 			creator: (params) => service.creator(params),
@@ -271,12 +272,23 @@ if (configuredReleaseURL) {
 		);
 	}
 }
-const changes = setInterval(() => rpc.send.changed(undefined), 1000);
+// Local writes and commits from the worker use different SQLite counters.
+const revision = store.db.query<{ value: string }, []>(
+	"SELECT total_changes() || ':' || data_version AS value FROM pragma_data_version",
+);
+let previousRevision = revision.get()?.value;
+const changes = setInterval(() => {
+	const current = revision.get()?.value;
+	if (current === previousRevision) return;
+	previousRevision = current;
+	rpc.send.changed(undefined);
+}, 1000);
 let shuttingDown = false;
 async function shutdown(): Promise<void> {
 	if (shuttingDown) return;
 	shuttingDown = true;
 	clearInterval(changes);
+	service.imports.discardDrops();
 	service.maintenance.alertRuntime.stop();
 	service.profiles.stop();
 	service.discover.stop();
@@ -293,6 +305,7 @@ Electrobun.events.on("before-quit", (event) => {
 		// The durable claim barrier keeps the worker idle until this approved shutdown.
 		shuttingDown = true;
 		clearInterval(changes);
+		service.imports.discardDrops();
 		service.maintenance.alertRuntime.stop();
 		service.profiles.stop();
 		service.discover.stop();

@@ -4,6 +4,9 @@ import userEvent from "@testing-library/user-event";
 import type { Snapshot } from "../../src/shared/model";
 const mocks = vi.hoisted(() => ({
 	snapshot: vi.fn(),
+	jobs: vi.fn(),
+	creator: vi.fn(async () => []),
+	templateCatalog: vi.fn(async () => undefined),
 	action: vi.fn(),
 	mediaUrl: vi.fn(async () => ""),
 	thumbnailUrl: vi.fn(async () => ""),
@@ -123,11 +126,7 @@ test("source grouped clip exposes preview, edit and download actions", async () 
 	expect(mocks.action).toHaveBeenCalledWith({ type: "exportClip", id: "clip" });
 });
 
-test("video selection uses keyboard and deleting requires confirmation", async () => {
-	const { JobList } = await import("../../src/mainview/screens/jobs/JobList");
-	const { AskHost } = await import("../../src/mainview/ui/dialog");
-	const { refreshSnapshot, openClip } = await import("../../src/mainview/lib/store");
-	openClip(null);
+const clipFixture = async () => {
 	const { pickSchema, styleSchema, optionsSchema } =
 		await import("../../src/shared/model");
 	const state = structuredClone(data);
@@ -139,8 +138,8 @@ test("video selection uses keyboard and deleting requires confirmation", async (
 		state: "succeeded",
 		stage: "Ready",
 		progress: 100,
-		options: optionsSchema.parse({}),
-		checkpoint: { duration: 7.4 },
+		options: optionsSchema.parse({ templateId: "b-clean" }),
+		checkpoint: { duration: 8 },
 		error: null,
 		createdAt: 0,
 		updatedAt: 0,
@@ -155,7 +154,7 @@ test("video selection uses keyboard and deleting requires confirmation", async (
 		}),
 		id: "clip",
 		jobId: "source",
-		words: [],
+		words: [{ w: "heard", s: 1, e: 2 }],
 		style: styleSchema.parse({}),
 		state: "succeeded",
 		error: null,
@@ -163,6 +162,45 @@ test("video selection uses keyboard and deleting requires confirmation", async (
 		renderedRevision: 1,
 		file: "/fixture.mp4",
 	});
+	return state;
+};
+test("trim keeps the current look and submits corrected transcript words", async () => {
+	const { ClipDialog } = await import("../../src/mainview/screens/clip/ClipDialog");
+	const { openClip, refreshSnapshot } = await import("../../src/mainview/lib/store");
+	mocks.snapshot.mockResolvedValue(await clipFixture());
+	await refreshSnapshot();
+	openClip("clip");
+	render(<ClipDialog />);
+	await userEvent.click(screen.getByRole("button", { name: "End later" }));
+	expect(screen.getByText("0:07.5")).toBeTruthy();
+	fireEvent.change(screen.getByLabelText("Word 1"), { target: { value: "herd" } });
+	await userEvent.click(screen.getByRole("button", { name: "Make again" }));
+	expect(mocks.jobs).toHaveBeenCalledWith({
+		type: "render",
+		id: "clip",
+		changes: { start: 0, end: 7.5, hook: "Watch", words: [{ w: "herd", s: 1, e: 2 }] },
+	});
+});
+test("switching streamers excludes hidden clips from batch actions", async () => {
+	const { JobList } = await import("../../src/mainview/screens/jobs/JobList");
+	const { refreshSnapshot, openClip } = await import("../../src/mainview/lib/store");
+	openClip(null);
+	const state = await clipFixture();
+	state.jobs[0]!.options.creatorId = "first";
+	mocks.snapshot.mockResolvedValue(state);
+	await refreshSnapshot();
+	const { rerender } = render(<JobList creatorId="first" />);
+	await userEvent.click(screen.getByRole("checkbox", { name: "Select this clip" }));
+	expect(screen.getByRole("toolbar")).toBeTruthy();
+	rerender(<JobList creatorId="second" />);
+	expect(screen.queryByRole("toolbar")).toBeNull();
+});
+test("video selection uses keyboard and deleting requires confirmation", async () => {
+	const { JobList } = await import("../../src/mainview/screens/jobs/JobList");
+	const { AskHost } = await import("../../src/mainview/ui/dialog");
+	const { refreshSnapshot, openClip } = await import("../../src/mainview/lib/store");
+	openClip(null);
+	const state = await clipFixture();
 	const action = mocks.action.mockClear();
 	mocks.snapshot.mockResolvedValue(state);
 	await refreshSnapshot();

@@ -33,11 +33,11 @@ export const Modal = ({
 	flush?: boolean;
 }) => (
 	<Dialog open={open} onOpenChange={onOpenChange}>
-		<DialogBackdrop className="fixed inset-0 z-40 bg-scrim backdrop-blur-[2px] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+		<DialogBackdrop className="fixed inset-0 z-40 bg-scrim backdrop-blur-[2px]" />
 		<DialogContent
 			initialFocus="content"
 			className={cx(
-				"fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-72px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-panel text-text shadow-2xl backdrop-blur-2xl transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0",
+				"fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-72px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-panel text-text shadow-2xl backdrop-blur-2xl outline-none",
 				{
 					"max-w-[420px]": size === "sm",
 					"max-w-[560px]": size === "md",

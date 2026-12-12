@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { styleSchema, type Clip } from "./model";
+import { wordSchema, styleSchema, type Clip } from "./model";
 
 export const textChangesSchema = z.object({
 	title: z.string().optional(),
@@ -15,6 +15,7 @@ export const renderChangesSchema = z.object({
 	description: z.string().max(2000).optional(),
 	hashtags: z.array(z.string()).max(30).optional(),
 	style: styleSchema.optional(),
+	words: z.array(wordSchema).max(20000).optional(),
 	templateId: z.string().optional(),
 });
 export const jobRequestSchema = z.discriminatedUnion("type", [

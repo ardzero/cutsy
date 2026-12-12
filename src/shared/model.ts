@@ -76,6 +76,7 @@ export const optionsSchema = z
 		(o) => o.rangeEnd === null || o.rangeEnd > (o.rangeStart ?? 0),
 		"The end of the chosen part must be after its start",
 	);
+export type ImportOptions = z.input<typeof optionsSchema>;
 export type Options = z.infer<typeof optionsSchema>;
 export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export interface Job {
@@ -94,6 +95,8 @@ export interface Job {
 }
 export interface Clip extends Pick {
 	asked?: boolean;
+	wordsEdited?: boolean;
+	trimBounds?: { start: number; end: number };
 	captionCache?: { key: string; words: Word[] };
 	translationCache?: { key: string; words: Word[] };
 	retainedSource?: { path: string; start: number; end: number; shrunk?: boolean };
@@ -181,6 +184,14 @@ export const stagedFileSchema = z.object({
 	size: z.number().int().nonnegative(),
 });
 export type StagedFile = z.infer<typeof stagedFileSchema>;
+export const dropChunkSchema = z.object({
+	id: z.uuid(),
+	name: z.string().min(1).max(500),
+	size: z.number().int().positive(),
+	offset: z.number().int().nonnegative(),
+	base64: z.string().min(1).max(1400000),
+});
+export type DropChunk = z.infer<typeof dropChunkSchema>;
 export const stagedSelectionSchema = z.object({
 	files: z.array(stagedFileSchema).max(5),
 	skipped: z.number().int().nonnegative(),
@@ -358,5 +369,10 @@ export const actionSchema = z.discriminatedUnion("type", [
 	}),
 	z.object({ type: z.literal("checkUpdates") }),
 ]);
-export type Action = z.infer<typeof actionSchema>;
+type ParsedAction = z.infer<typeof actionSchema>;
+export type Action =
+	| Exclude<ParsedAction, { type: "importBatch" }>
+	| (Omit<Extract<ParsedAction, { type: "importBatch" }>, "options"> & {
+			options: ImportOptions;
+	  });
 export type ActionResult = { ok: true; data?: unknown } | { ok: false; error: string };
