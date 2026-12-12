@@ -95,7 +95,7 @@ export interface Job {
 }
 export interface Clip extends Pick {
 	asked?: boolean;
-	wordsEdited?: boolean;
+	editedTranscript?: { start: number; end: number; words: Word[] };
 	trimBounds?: { start: number; end: number };
 	captionCache?: { key: string; words: Word[] };
 	translationCache?: { key: string; words: Word[] };

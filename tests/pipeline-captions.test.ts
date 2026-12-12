@@ -219,3 +219,60 @@ test("borrowed YouTube speech and the cached English fallback avoid unrelated AS
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("remaking a corrected clip fills both extended edges and preserves the edit across trims", async () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-remake-"));
+	const store = new Store(root);
+	try {
+		const { Jobs } = await import("../src/bun/backend/jobs");
+		const { Templates } = await import("../src/bun/backend/templates");
+		const { pickSchema } = await import("../src/shared/model");
+		const jobs = new Jobs(store, new Templates(store));
+		const source = join(root, "source.mp4");
+		writeFileSync(source, "fixture");
+		const parent = store.createJob(source, "file", optionsSchema.parse({}), "Parent");
+		store.patchJob(parent.id, {
+			state: "succeeded",
+			checkpoint: { source, duration: 30 },
+		});
+		const original = { w: "heard", s: 5, e: 6 };
+		const corrected = { w: "herd", s: 5.1, e: 6 };
+		const before = { w: "the", s: 3.6, e: 4 };
+		const after = { w: "moved", s: 10.1, e: 10.4 };
+		store.set("internal.transcript." + parent.id, [before, original, after]);
+		store.saveClip({
+			...pickSchema.parse({ start: 4, end: 10, score: 80, title: "Test", hook: "Test" }),
+			id: "clip",
+			jobId: parent.id,
+			words: [original],
+			heard: { start: 4, end: 10, lang: "en", words: [original] },
+			style: parent.options.style,
+			state: "succeeded",
+			error: null,
+			revision: 1,
+			renderedRevision: 1,
+			file: null,
+		});
+		const pipeline = new Pipeline(store, new Tools(store, []), {
+			generate: async () => [],
+		} as unknown as AIClient);
+		pipeline.renderer.render = async (_, clip, folder) => {
+			const path = join(folder, clip.id + ".mp4");
+			writeFileSync(path, "done");
+			return path;
+		};
+		const remake = async (changes: import("../src/shared/jobs").RenderChanges) => {
+			jobs.handle({ type: "render", id: "clip", changes });
+			const job = store.jobs().find((j) => j.kind === "render" && j.state === "queued")!;
+			await pipeline.execute(job, AbortSignal.timeout(5000));
+			return store.clip("clip")!.words;
+		};
+		expect(await remake({ words: [corrected] })).toEqual([corrected]);
+		expect(await remake({ start: 3.5, end: 10.5 })).toEqual([before, corrected, after]);
+		expect(await remake({ start: 6, end: 10 })).toEqual([]);
+		expect(await remake({ start: 4, end: 10 })).toEqual([corrected]);
+	} finally {
+		store.close();
+		rmSync(root, { force: true, recursive: true });
+	}
+});

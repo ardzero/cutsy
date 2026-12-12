@@ -59,3 +59,10 @@ Round 1 at `d911c7c` was blocked. Opus scored 6.5/10. Both Sol reviewers scored 
 - Rechecked named dialogs, menus and style tabs in both themes at translucency 50. Used measured clip durations for the new captures. The dev harness simulated a two-chunk file drop and removal. A separate test verifies queued bytes.
 
 Review evidence lives in `/private/tmp/cutsy-ui-review/council`. The harness uses isolated data, cached video, local AI responses and blocked external networking. Live discovery results and real provider calls are outside this check. Posting, sign-in and scheduling remain disabled.
+
+Round 2 at `39c6b3a` found missing captions on trim extensions after transcript edits. Sol A also found that explicitly choosing No campaign could still apply branding, the style chip could show the wrong default and the style preview source list could stay stale.
+
+- Kept corrected words and timing over their original interval. Newly included speech goes through caption preparation. A pipeline test covers extending both edges, shortening and restoring the clip.
+- Verified two consecutive renders with cached footage, a seeded transcript and mocked AI. After the first render the transcript contained the corrected word. After extending the end by half a second it retained the correction and added the next spoken word. The initial test FFmpeg lacked the ASS filter. The installed full build rendered both revisions successfully.
+- The composer shows the inherited style and campaign. Explicit No campaign clears branding and rules. The preview picker refreshes with workspace changes. Duplicate drops now give feedback and offline labels have stronger contrast.
+- Typecheck, 344 backend tests, 17 UI tests, formatting and the frontend build passed. Stable acceptance is pending council approval.

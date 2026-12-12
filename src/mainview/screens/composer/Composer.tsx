@@ -214,11 +214,11 @@ export const Composer = ({
 	const [edited, setEdited] = useState<Partial<Values>>({});
 	const [creator, setCreator] = useState("");
 	const [template, setTemplate] = useState("");
-	const [campaign, setCampaign] = useState("");
+	const [campaignChoice, setCampaign] = useState<string>();
 	const picked = creators.find((item) => item.id === creator);
-	const rules = campaigns.find(
-		(item) => item.key === (campaign || picked?.campaign_use),
-	)?.rules;
+	const inheritedCampaign = campaigns.find((item) => item.key === picked?.campaign_use);
+	const campaign = campaignChoice ?? inheritedCampaign?.key ?? "";
+	const rules = campaigns.find((item) => item.key === campaign)?.rules;
 	const defaults: Record<string, unknown> = { ...picked, ...rules };
 	const values: Values = {
 		...DEFAULTS,
@@ -237,7 +237,9 @@ export const Composer = ({
 	const set = <K extends keyof Values>(key: K, value: Values[K]) =>
 		setEdited((current) => ({ ...current, [key]: value }));
 	const templates = allTemplates(catalog);
-	const defaultTemplate = templates.find((item) => item.id === catalog?.default);
+	const inheritedTemplate = templates.find((item) => item.id === picked?.template);
+	const defaultTemplate =
+		inheritedTemplate ?? templates.find((item) => item.id === catalog?.default);
 	const chosenTemplate =
 		templates.find((item) => item.id === template) ?? defaultTemplate;
 	const ready =
@@ -268,7 +270,7 @@ export const Composer = ({
 			const { creatorId, campaignId, templateId, rangeStart, rangeEnd } = parsed;
 			return {
 				creatorId,
-				campaignId,
+				...(campaignChoice !== undefined && { campaignId }),
 				templateId,
 				rangeStart,
 				rangeEnd,
@@ -499,7 +501,7 @@ export const Composer = ({
 							{
 								value: "",
 								label: `Style ${defaultTemplate?.name ?? "default"}`,
-								hint: "Your default style",
+								hint: inheritedTemplate ? "Streamer style" : "Your default style",
 								leading: <StyleMini look={defaultTemplate?.look} />,
 							},
 							...templates.map((item) => ({

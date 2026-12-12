@@ -265,7 +265,7 @@ export const FamousCard = ({ row }: { row: DiscoveryRow }) => {
 						<b className="block truncate text-[13px] font-semibold" title={row.name}>
 							{row.name}
 						</b>
-						<span className="block truncate text-[11px] text-dim">
+						<span className="block truncate text-[11px] text-fg/80">
 							{row.followers ? `${formatCount(row.followers)} followers, ` : ""}offline
 						</span>
 					</div>

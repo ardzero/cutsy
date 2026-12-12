@@ -178,15 +178,15 @@ export class Pipeline {
 					existsSync(parent.checkpoint.audio)
 						? parent.checkpoint.audio
 						: resolved.source;
-				if (!current.wordsEdited)
-					await this.prepare(
-						parent,
-						current,
-						audio,
-						folder,
-						this.store.get<Word[]>(`internal.transcript.${parent.id}`, []),
-						bounded,
-					);
+
+				await this.prepare(
+					parent,
+					current,
+					audio,
+					folder,
+					this.store.get<Word[]>(`internal.transcript.${parent.id}`, []),
+					bounded,
+				);
 				bounded.throwIfAborted();
 				await this.renderClip(resolved.source, current, folder, bounded, (p) =>
 					this.update(job, "Rendering clip", p),

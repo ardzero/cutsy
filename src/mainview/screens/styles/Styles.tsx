@@ -121,7 +121,7 @@ const PreviewVideoDialog = ({
 	onOpenChange: (open: boolean) => void;
 }) => {
 	const videos = useLive(
-		open ? "style-videos" : null,
+		open ? "snapshot:style-videos" : null,
 		async () => (await api.action({ type: "templateSampleVideos" })) as SampleVideo[],
 	);
 	const [busy, setBusy] = useState("");
@@ -130,7 +130,7 @@ const PreviewVideoDialog = ({
 		try {
 			await api.action({ type: "templateSamplePick", jobId: id });
 			reloadStyleSample();
-			invalidateResources("style-videos");
+			invalidateResources("snapshot:style-videos");
 			refreshStyles();
 			toast("Styles now preview on that video.", "ok");
 			onOpenChange(false);

@@ -1,3 +1,4 @@
+import { wordsInRange } from "../render";
 import { shows } from "./clip-policy";
 import { splitHook } from "../render-ass";
 import { englishCaptions, translateCaptions } from "../brain/translation";
@@ -17,7 +18,17 @@ export const prepare = async (
 	if (!(await stage.hearClip(job, clip, source, folder, words, signal))) return false;
 
 	const span = JSON.stringify([clip.start, clip.end, "en2"]);
-	if (shows(clip).captions) {
+	const edited = clip.editedTranscript;
+	const covered = edited && edited.start <= clip.start && edited.end >= clip.end;
+	if (covered) clip.words = wordsInRange(edited.words, clip.start, clip.end);
+	else if (shows(clip).captions) {
+		// A clip-local recording cannot supply words outside its measured interval.
+		if (
+			edited &&
+			clip.heard &&
+			(clip.start < clip.heard.start || clip.end > clip.heard.end)
+		)
+			delete clip.heard;
 		if (
 			clip.heard &&
 			clip.heard.start - 0.5 <= clip.start &&
@@ -83,6 +94,15 @@ export const prepare = async (
 				signal.throwIfAborted();
 				if (error instanceof Error && error.name === "AbortError") throw error;
 			}
+		}
+		if (edited) {
+			// Preserve corrections after proofreading and translation, leaving machine caches intact.
+			const fresh = wordsInRange(clip.words, clip.start, clip.end);
+			clip.words = [
+				...fresh.filter((word) => word.s < edited.start - 0.05),
+				...wordsInRange(edited.words, clip.start, clip.end),
+				...fresh.filter((word) => word.s >= edited.end - 0.05),
+			].sort((a, b) => a.s - b.s);
 		}
 	}
 

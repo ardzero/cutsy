@@ -149,6 +149,7 @@ export function useImportDraft(key: string, act: Act) {
 		[key, lookup],
 	);
 	const dropFiles = async (files: File[]) => {
+		let duplicate = false;
 		if (read(key).busy) return;
 		update(key, (d) => ({ ...d, busy: true, note: "" }));
 		try {
@@ -156,8 +157,10 @@ export function useImportDraft(key: string, act: Act) {
 				const draft = read(key);
 				if (
 					draft.files.some((item) => item.name === file.name && item.size === file.size)
-				)
+				) {
+					duplicate = true;
 					continue;
+				}
 				if (
 					draft.files.length +
 						draft.links.filter((item) => item.state !== "bad").length >=
@@ -202,7 +205,13 @@ export function useImportDraft(key: string, act: Act) {
 				}
 			}
 		} finally {
-			update(key, (d) => ({ ...d, busy: false, note: "" }));
+			update(key, (d) => ({
+				...d,
+				busy: false,
+				note: duplicate
+					? "Skipped files with the same name and size as an attachment."
+					: "",
+			}));
 		}
 	};
 	async function chooseFiles() {
@@ -232,7 +241,11 @@ export function useImportDraft(key: string, act: Act) {
 	}
 	async function removeFile(id: string) {
 		await act({ type: "discardImportFile", id });
-		update(key, (d) => ({ ...d, files: d.files.filter((file) => file.id !== id) }));
+		update(key, (d) => ({
+			...d,
+			note: "",
+			files: d.files.filter((file) => file.id !== id),
+		}));
 	}
 	function removeLink(id: string) {
 		update(key, (d) => ({

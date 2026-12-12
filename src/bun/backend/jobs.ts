@@ -68,7 +68,8 @@ export class Jobs {
 				: "";
 		const inheritedKey =
 			typeof creator?.data.campaign_use === "string" ? creator.data.campaign_use : "";
-		const key = requestedKey || inheritedKey;
+		// Streamer imports omit the choice. An explicit null means "No campaign".
+		const key = overrides.campaignId === null ? "" : requestedKey || inheritedKey;
 		const legacy = this.store.entity(key);
 		const campaign = creators.campaign(key);
 		const legacyRules =
@@ -211,7 +212,13 @@ export class Jobs {
 			state: "queued",
 			error: null,
 		};
-		if (changes.words) updated.wordsEdited = true;
+		// Edits describe the pre-trim transcript, even if the same request extends the clip.
+		if (changes.words)
+			updated.editedTranscript = {
+				start: clip.start,
+				end: clip.end,
+				words: changes.words,
+			};
 		if (template) updated.style = { ...updated.style, look: template.look };
 		if (changes.hashtags) updated.hashtags = textTags(changes.hashtags);
 		delete updated.draft;

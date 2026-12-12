@@ -845,6 +845,9 @@ test("job options inherit creator and ready campaign rules while explicit empty 
 		expect(options.maxClips).toBe(4);
 		expect(options.minLength).toBe(10);
 		expect(options.campaignId).toBe("campaign");
+		const unbranded = jobs.options({ creatorId: "creator", campaignId: null });
+		expect(unbranded.campaignId).toBeNull();
+		expect(unbranded.maxClips).toBe(3);
 		expect(options.hookText).toBe("");
 		expect(jobs.options({ creatorId: "creator", maxClips: 2 }).maxClips).toBe(2);
 	} finally {
