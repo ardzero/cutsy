@@ -110,7 +110,11 @@ export class Jobs {
 		);
 		const combined = { ...optionsSchema.parse({}), ...base, ...overrides };
 		if (!combined.captionLanguage) combined.captionLanguage = "auto";
-		if (Number(combined.minLength) >= Number(combined.maxLength))
+		if (
+			!("minLength" in overrides) &&
+			!("maxLength" in overrides) &&
+			Number(combined.minLength) >= Number(combined.maxLength)
+		)
 			combined.minLength = Math.max(5, Number(combined.maxLength) - 5);
 		return optionsSchema.parse({
 			...combined,
@@ -213,12 +217,25 @@ export class Jobs {
 			error: null,
 		};
 		// Edits describe the pre-trim transcript, even if the same request extends the clip.
-		if (changes.words)
-			updated.editedTranscript = {
-				start: clip.start,
-				end: clip.end,
-				words: changes.words,
-			};
+		if (changes.words) {
+			const edits = clip.transcriptEdits ?? [];
+			const overlapping = edits.filter(
+				(edit) => edit.start <= clip.end && edit.end >= clip.start,
+			);
+			const preserved = overlapping.flatMap((edit) =>
+				edit.words.filter(
+					(word) => word.s < clip.start - 0.05 || word.s >= clip.end - 0.05,
+				),
+			);
+			updated.transcriptEdits = [
+				...edits.filter((edit) => !overlapping.includes(edit)),
+				{
+					start: Math.min(clip.start, ...overlapping.map((edit) => edit.start)),
+					end: Math.max(clip.end, ...overlapping.map((edit) => edit.end)),
+					words: [...preserved, ...changes.words].sort((a, b) => a.s - b.s),
+				},
+			];
+		}
 		if (template) updated.style = { ...updated.style, look: template.look };
 		if (changes.hashtags) updated.hashtags = textTags(changes.hashtags);
 		delete updated.draft;

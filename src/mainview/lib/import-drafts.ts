@@ -150,7 +150,8 @@ export function useImportDraft(key: string, act: Act) {
 	);
 	const dropFiles = async (files: File[]) => {
 		let duplicate = false;
-		if (read(key).busy) return;
+		if (read(key).busy)
+			throw Error("Wait for the current import to finish before dropping more videos.");
 		update(key, (d) => ({ ...d, busy: true, note: "" }));
 		try {
 			for (const file of files) {

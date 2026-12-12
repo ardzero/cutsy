@@ -228,11 +228,14 @@ export class AppService {
 	async action(input: Action): Promise<ActionResult> {
 		try {
 			const parsed = actionSchema.parse(input);
+			// Keep omitted fields distinct from defaults when resolving the validated import.
 			if (
-				"options" in parsed &&
-				["importBatch", "importFiles", "importUrl"].includes(parsed.type)
+				(input.type === "importBatch" ||
+					input.type === "importFiles" ||
+					input.type === "importUrl") &&
+				parsed.type === input.type
 			)
-				parsed.options = this.jobs.options((input as { options: unknown }).options);
+				parsed.options = this.jobs.options(input.options);
 			return { ok: true, data: publicResult(await this.perform(parsed)) };
 		} catch (error) {
 			return { ok: false, error: friendly(error) };
@@ -244,20 +247,6 @@ export class AppService {
 			this.store.jobs().some((job) => job.kind === "cleanup" && job.state === "running")
 		)
 			throw new Error("Wait for source housekeeping to finish");
-		if (
-			"options" in action &&
-			action.options &&
-			["importBatch", "importFiles", "importUrl"].includes(action.type)
-		) {
-			const creator = action.options.creatorId
-				? this.store.entity(action.options.creatorId)
-				: undefined;
-			const selected = this.templates.pick(
-				action.options.templateId,
-				creator?.data as { template?: string },
-			);
-			action.options.style = { ...action.options.style, look: selected.look };
-		}
 		switch (action.type) {
 			case "batchDelete": {
 				const results: { id: string; error?: string }[] = [];

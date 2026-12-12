@@ -271,6 +271,10 @@ test("remaking a corrected clip fills both extended edges and preserves the edit
 		expect(await remake({ start: 3.5, end: 10.5 })).toEqual([before, corrected, after]);
 		expect(await remake({ start: 6, end: 10 })).toEqual([]);
 		expect(await remake({ start: 4, end: 10 })).toEqual([corrected]);
+		expect(await remake({ start: 7, end: 10.5 })).toEqual([after]);
+		const second = { ...after, w: "ran" };
+		expect(await remake({ words: [second] })).toEqual([second]);
+		expect(await remake({ start: 3.5, end: 10.5 })).toEqual([before, corrected, second]);
 	} finally {
 		store.close();
 		rmSync(root, { force: true, recursive: true });

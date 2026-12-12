@@ -95,7 +95,7 @@ export interface Job {
 }
 export interface Clip extends Pick {
 	asked?: boolean;
-	editedTranscript?: { start: number; end: number; words: Word[] };
+	transcriptEdits?: { start: number; end: number; words: Word[] }[];
 	trimBounds?: { start: number; end: number };
 	captionCache?: { key: string; words: Word[] };
 	translationCache?: { key: string; words: Word[] };
@@ -204,6 +204,8 @@ export const importPreviewSchema = z.object({
 	thumbnail: z.string().max(800100),
 });
 export type ImportPreview = z.infer<typeof importPreviewSchema>;
+// Import ranges are validated together after resolving inherited fields in Jobs.options.
+const importFields = z.object(optionsSchema.shape);
 export const actionSchema = z.discriminatedUnion("type", [
 	z.object({
 		type: z.literal("batchDelete"),
@@ -255,15 +257,15 @@ export const actionSchema = z.discriminatedUnion("type", [
 		type: z.literal("importBatch"),
 		fileIds: z.array(z.uuid()).max(5),
 		urls: z.array(z.string().min(1).max(2000)).max(5),
-		options: optionsSchema,
+		options: importFields,
 	}),
 
 	z.object({
 		type: z.literal("importUrl"),
 		url: z.url().max(2000),
-		options: optionsSchema,
+		options: importFields,
 	}),
-	z.object({ type: z.literal("importFiles"), options: optionsSchema }),
+	z.object({ type: z.literal("importFiles"), options: importFields }),
 	z.object({
 		type: z.enum(["cancelJob", "retryJob", "deleteJob", "deleteClip"]),
 		id: z.string(),

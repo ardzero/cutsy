@@ -47,6 +47,8 @@ let started = false;
 export const startSnapshot = () => {
 	if (started) return;
 	started = true;
+	// Match the two-minute provider cache. Only mounted discovery views reload.
+	window.setInterval(() => invalidateResources("discover:"), 120_000);
 	api.onChanged(() => {
 		invalidateResources("snapshot:");
 		void refreshSnapshot();

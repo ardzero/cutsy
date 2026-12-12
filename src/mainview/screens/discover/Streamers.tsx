@@ -22,6 +22,7 @@ import {
 	FamousCard,
 	LiveStage,
 	LiveStreamCard,
+	retryDiscovery,
 	trendingRows,
 	useDiscoverCatalog,
 	useFamous,
@@ -167,6 +168,13 @@ const FindStreamers = () => {
 						options={languages.map(([value, label]) => ({ value, label }))}
 						className="w-40"
 					/>
+					<Button
+						size="sm"
+						onClick={retryDiscovery}
+						disabled={live.loading || famous.loading}
+					>
+						Refresh
+					</Button>
 				</div>
 			</div>
 			<SearchResults query={query} search={search} />

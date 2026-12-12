@@ -4,7 +4,7 @@ export const publicClip = (clip: Clip): Clip => {
 	const {
 		retainedSource: _source,
 		heard: _heard,
-		editedTranscript: _edited,
+		transcriptEdits: _edited,
 		captionCache: _captions,
 		translationCache: _translations,
 		...out

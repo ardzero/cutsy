@@ -18,13 +18,16 @@ export const prepare = async (
 	if (!(await stage.hearClip(job, clip, source, folder, words, signal))) return false;
 
 	const span = JSON.stringify([clip.start, clip.end, "en2"]);
-	const edited = clip.editedTranscript;
-	const covered = edited && edited.start <= clip.start && edited.end >= clip.end;
-	if (covered) clip.words = wordsInRange(edited.words, clip.start, clip.end);
+	const edits =
+		clip.transcriptEdits?.filter(
+			(edit) => edit.start < clip.end && clip.start < edit.end,
+		) ?? [];
+	const covered = edits.find((edit) => edit.start <= clip.start && clip.end <= edit.end);
+	if (covered) clip.words = wordsInRange(covered.words, clip.start, clip.end);
 	else if (shows(clip).captions) {
 		// A clip-local recording cannot supply words outside its measured interval.
 		if (
-			edited &&
+			edits.length &&
 			clip.heard &&
 			(clip.start < clip.heard.start || clip.end > clip.heard.end)
 		)
@@ -95,13 +98,17 @@ export const prepare = async (
 				if (error instanceof Error && error.name === "AbortError") throw error;
 			}
 		}
-		if (edited) {
+		if (edits.length) {
 			// Preserve corrections after proofreading and translation, leaving machine caches intact.
 			const fresh = wordsInRange(clip.words, clip.start, clip.end);
 			clip.words = [
-				...fresh.filter((word) => word.s < edited.start - 0.05),
-				...wordsInRange(edited.words, clip.start, clip.end),
-				...fresh.filter((word) => word.s >= edited.end - 0.05),
+				...fresh.filter(
+					(word) =>
+						!edits.some(
+							(edit) => word.s >= edit.start - 0.05 && word.s < edit.end - 0.05,
+						),
+				),
+				...edits.flatMap((edit) => wordsInRange(edit.words, clip.start, clip.end)),
 			].sort((a, b) => a.s - b.s);
 		}
 	}

@@ -249,13 +249,14 @@ export const Composer = ({
 
 	const buildOptions = (): ImportOptions => {
 		if (creatorId) return { creatorId };
+		if (values.minimum > values.maximum) throw Error("Shortest cannot exceed Longest.");
 		const from = values.from.trim() ? Number(values.from) * 60 : null;
 		const to = values.to.trim() ? Number(values.to) * 60 : null;
 		const parsed = optionsSchema.parse({
 			language: values.language,
 			captionLanguage: values.captionLanguage,
 			minLength: values.minimum,
-			maxLength: Math.max(values.maximum, values.minimum + 5),
+			maxLength: values.maximum,
 			maxClips: values.count,
 			hookText: values.hook,
 			descriptionText: values.description,

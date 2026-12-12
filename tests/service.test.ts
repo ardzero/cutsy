@@ -176,3 +176,32 @@ test("rejected settings batches preserve all previous values", async () => {
 		f.close();
 	}
 });
+
+test("batch import validates a single length override against inherited limits", async () => {
+	const f = fixture();
+	try {
+		f.service.ai.ready = async () => true;
+		f.store.saveEntity({
+			id: "streamer",
+			kind: "creator",
+			name: "Streamer",
+			updatedAt: 0,
+			data: { min_len: 15, max_len: 120 },
+		});
+		const batch = {
+			type: "importBatch",
+			fileIds: [],
+			urls: ["https://youtu.be/abcdefghijk"],
+			options: { creatorId: "streamer", minLength: 90 },
+		} satisfies Action;
+		expect((await f.service.action(batch)).ok).toBe(true);
+		expect(f.store.jobs()[0]?.options).toMatchObject({ minLength: 90, maxLength: 120 });
+		expect(
+			(await f.service.action({ ...batch, options: { ...batch.options, maxLength: 60 } }))
+				.ok,
+		).toBe(false);
+		expect(f.store.jobs()).toHaveLength(1);
+	} finally {
+		f.close();
+	}
+});

@@ -66,3 +66,10 @@ Round 2 at `39c6b3a` found missing captions on trim extensions after transcript 
 - Verified two consecutive renders with cached footage, a seeded transcript and mocked AI. After the first render the transcript contained the corrected word. After extending the end by half a second it retained the correction and added the next spoken word. The initial test FFmpeg lacked the ASS filter. The installed full build rendered both revisions successfully.
 - The composer shows the inherited style and campaign. Explicit No campaign clears branding and rules. The preview picker refreshes with workspace changes. Duplicate drops now give feedback and offline labels have stronger contrast.
 - Typecheck, 344 backend tests, 17 UI tests, formatting and the frontend build passed. Stable acceptance is pending council approval.
+
+Round 3 at `c7d7d0b` received Opus approval. Both Sol reviewers found that editing after shortening a clip could discard earlier corrections, and Sol B found that a partial range override was validated against global defaults. Sol A also flagged stale live discovery.
+
+- Transcript edits now merge overlapping intervals and retain separate intervals. Four consecutive dev renders confirmed that two corrections and newly included speech survived shortening and extending the clip.
+- Validate individual import fields before merging, then validate the complete range. With a campaign maximum of 120 seconds, changing only the minimum to 90 seconds queued a real local file with the displayed 90 to 120 second range.
+- Discovery now refreshes on a two-minute cycle matching the provider cache and has a Refresh button. A busy composer reports a second drop instead of silently ignoring it.
+- Both themes were checked at translucency 50. Typecheck, formatting, 345 backend tests, 17 UI tests and the frontend build passed.
