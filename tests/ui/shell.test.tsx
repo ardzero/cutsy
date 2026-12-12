@@ -281,3 +281,43 @@ test("closing flushes pending fields and restores the look and transcript on reo
 	expect(clip).toMatchObject({ title: "Updated", description: "New caption" });
 	jobs.mockReset();
 });
+
+test("native exit freezes the editor before a slow save and cancellation restores input", async () => {
+	const { ClipDialog } = await import("../../src/mainview/screens/clip/ClipDialog");
+	const { openClip, refreshSnapshot } = await import("../../src/mainview/lib/store");
+	const { flushEditor, resumeEditor } =
+		await import("../../src/mainview/lib/editor-save");
+	mocks.snapshot.mockResolvedValue(await clipFixture());
+	await refreshSnapshot();
+	openClip("clip");
+	render(<ClipDialog />);
+	const input = screen.getByPlaceholderText("The text on top of the clip");
+	const change = (value: string) => fireEvent.change(input, { target: { value } });
+	let finish!: () => void;
+	const jobs = mocks.jobs.mockReset().mockImplementationOnce(
+		() =>
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	try {
+		change("Before quit");
+		const save = flushEditor({ reason: "quit", deadline: Date.now() + 5000 });
+		expect(document.body.inert).toBe(true);
+		await waitFor(() => expect(jobs).toHaveBeenCalledTimes(1));
+		change("While saving");
+		expect(screen.getByDisplayValue("Before quit")).toBeTruthy();
+		finish();
+		await expect(save).resolves.toBe(true);
+		expect(document.body.inert).toBe(true);
+		resumeEditor("quit");
+		expect(document.body.inert).toBe(false);
+		change("After cancellation");
+		await flushEditor({ reason: "update", deadline: Date.now() + 5000 });
+		expect(jobs.mock.calls.at(-1)![0].changes.draft.hook).toBe("After cancellation");
+	} finally {
+		resumeEditor("quit");
+		resumeEditor("update");
+		jobs.mockReset();
+	}
+});

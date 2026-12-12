@@ -93,3 +93,9 @@ Round 6 at `bdb8f26` received Opus and Sol B approval. Sol A found a remaining s
 - Source downloads, retention and shrinking re-read the current clip under a write lock and apply source changes only to the expected revision. A two-connection test pauses a mocked section download, saves through the editor, resumes retrieval and verifies the saved fields. It also covers edits during shrinking, changed revisions and deleted clips.
 - Render and duplicate requests now take the write lock before reading. Quit offers Keep editing or Quit anyway if the final save fails or takes longer than five seconds. The default is Keep editing.
 - The normal native Quit path preserved a last-second edit and exited. Both themes were checked at translucency 50. Typecheck, 348 backend tests, 18 UI tests, formatting and frontend build passed.
+
+Round 7 at `0ed671a` received Opus and Sol B approval. Sol A found that another edit could arrive while native Quit waited for the final save.
+
+- Quit and update installation now pause input before draining the save queue. Each holds its own pause until shutdown or restart. Cancelling Quit or deferring an update restores editing when no other exit is pending. Both final saves have a five-second deadline.
+- A delayed-save UI test attempts a second edit while the request is outstanding, checks that the editor stays frozen after success and verifies editing after cancellation. The installer test verifies recovery after a failed save.
+- The isolated dev app exited cleanly with the final heading in SQLite. Both themes were checked at translucency 50. Typecheck, 348 backend tests, 19 UI tests, formatting and frontend build passed.

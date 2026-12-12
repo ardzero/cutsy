@@ -386,9 +386,13 @@ test("an unsaved editor defers relaunch without installing or rolling back", asy
 			async () => {
 				throw Error("Save failed");
 			},
+			() => {
+				f.calls.push("resume editing");
+			},
 		);
 		await updates.installSoon();
 		expect(updates.state().phase).toBe("waiting");
+		expect(f.calls.at(-1)).toBe("resume editing");
 		expect(f.calls).not.toContain("install");
 		expect(f.calls).not.toContain("rollback");
 	} finally {

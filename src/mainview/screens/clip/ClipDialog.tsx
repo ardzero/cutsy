@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
-import { registerEditor } from "../../lib/editor-save";
+import { editingPaused, registerEditor } from "../../lib/editor-save";
 import type { TextChanges } from "../../../shared/jobs";
 import type { Clip, Job } from "../../../shared/model";
 import { api } from "../../lib/api";
@@ -287,7 +287,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 			pending.current = {};
 			try {
 				await api.jobs({ type: "text", id: clip.id, changes });
-				await refreshSnapshot();
+				if (!editingPaused()) await refreshSnapshot();
 				setSaved("Saved");
 				setTimeout(() => setSaved(""), 1500);
 			} catch (error) {
@@ -307,6 +307,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		);
 	};
 	const handleDraft = (patch: NonNullable<Clip["draft"]>) => {
+		if (editingPaused()) return;
 		const next = { ...draft, ...patch };
 		setDraft(next);
 		if (!next.words?.some(invalidWord))
@@ -326,7 +327,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		});
 	};
 	const handleOpenChange = async (open: boolean) => {
-		if (open || closing) return;
+		if (open || closing || editingPaused()) return;
 		if (writing || remaking) {
 			toast(
 				writing
@@ -357,14 +358,17 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		}
 	};
 	const handleTitle = (event: ChangeEvent<HTMLInputElement>) => {
+		if (editingPaused()) return;
 		setTitle(event.target.value);
 		queueSave({ title: event.target.value });
 	};
 	const handleDescription = (event: ChangeEvent<HTMLTextAreaElement>) => {
+		if (editingPaused()) return;
 		setDescription(event.target.value);
 		queueSave({ description: event.target.value });
 	};
 	const handleHashtags = (event: ChangeEvent<HTMLInputElement>) => {
+		if (editingPaused()) return;
 		setHashtags(event.target.value);
 		queueSave({ hashtags: tagsList(event.target.value) });
 	};
@@ -379,6 +383,10 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 				uploader: creator?.name ?? "",
 				game: job.options.game,
 			});
+			if (editingPaused()) {
+				setWriting(false);
+				return;
+			}
 			const next = {
 				title: pick.title,
 				description: pick.description,

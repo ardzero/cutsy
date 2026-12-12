@@ -50,6 +50,7 @@ export class NativeUpdates {
 		readonly releaseURL: string,
 		readonly idle: () => boolean,
 		readonly beforeInstall?: () => Promise<void>,
+		readonly resumeEditor?: () => void,
 	) {}
 	private read() {
 		return this.store.get<InstallState>("internal.nativeUpdate", empty());
@@ -164,6 +165,7 @@ export class NativeUpdates {
 	private async run() {
 		const updater = this.updater!;
 		let state = this.read();
+		let editorHeld = false;
 		try {
 			// Persisted install phases mean the old process may have died at any boundary.
 			// Never repeat an ambiguous native apply; either confirm the boot or roll back.
@@ -221,6 +223,7 @@ export class NativeUpdates {
 			await updater.backup(release);
 			if (this.stopped) return;
 			try {
+				editorHeld = true;
 				await this.beforeInstall?.();
 			} catch {
 				// A pending edit is a reason to wait, not an install failure requiring rollback.
@@ -283,6 +286,8 @@ export class NativeUpdates {
 				});
 			if (this.read().phase !== "rollingBack")
 				this.store.set("internal.updateApplying", false);
+		} finally {
+			if (editorHeld && this.read().phase !== "awaitingLaunch") this.resumeEditor?.();
 		}
 	}
 }

@@ -13,7 +13,7 @@ import Electrobun, {
 import { join, dirname, resolve } from "node:path";
 import { homedir } from "node:os";
 import { mkdirSync, existsSync, copyFileSync } from "node:fs";
-import type { AppRPC } from "../shared/rpc";
+import type { AppRPC, ExitReason } from "../shared/rpc";
 import { loadManifest } from "./backend/tools";
 import { Store } from "./backend/store";
 import { Tools } from "./backend/tools";
@@ -139,9 +139,15 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 		},
 	},
 });
-const flushEditor = async () => {
-	if (!uiReady) return;
-	await rpc.request.flushEditor(undefined);
+const flushEditor = async (reason: ExitReason) => {
+	if (!uiReady) return true;
+	const timeout = 5000;
+	return Promise.race([
+		rpc.request
+			.flushEditor({ reason, deadline: Date.now() + timeout })
+			.catch(() => false),
+		Bun.sleep(timeout).then(() => false),
+	]);
 };
 const window = new BrowserWindow({
 	title: "Cutsy",
@@ -262,7 +268,12 @@ if (configuredReleaseURL) {
 			nativeUpdater,
 			configuredReleaseURL,
 			() => !store.hasActiveWork(),
-			flushEditor,
+			async () => {
+				if (!(await flushEditor("update"))) throw Error("Editor save was not confirmed.");
+			},
+			() => {
+				if (!shuttingDown && uiReady) rpc.send.resumeEditor("update");
+			},
 		);
 		confirmNativeBoot = async () => {
 			if (worker.exitCode !== null) throw Error("The worker did not start");
@@ -308,13 +319,7 @@ const requestQuit = async () => {
 	if (checkingQuit) return;
 	checkingQuit = true;
 	try {
-		const saved = await Promise.race([
-			flushEditor().then(
-				() => true,
-				() => false,
-			),
-			Bun.sleep(5000).then(() => false),
-		]);
+		const saved = await flushEditor("quit");
 		if (!saved) {
 			window.show();
 			window.activate();
@@ -331,6 +336,7 @@ const requestQuit = async () => {
 		}
 		await shutdown();
 	} finally {
+		if (!shuttingDown && uiReady) rpc.send.resumeEditor("quit");
 		checkingQuit = false;
 	}
 };

@@ -1,6 +1,7 @@
 import type { TemplateCatalog, TemplateRecord } from "./templates";
 import type { RPCSchema } from "electrobun/view";
 import type { Action, ActionResult, Snapshot } from "./model";
+export type ExitReason = "quit" | "update";
 export type AppRPC = {
 	bun: RPCSchema<{
 		requests: {
@@ -71,7 +72,12 @@ export type AppRPC = {
 		messages: { ready: undefined };
 	}>;
 	webview: RPCSchema<{
-		requests: { flushEditor: { params: undefined; response: boolean } };
-		messages: { changed: undefined; shell: string };
+		requests: {
+			flushEditor: {
+				params: { reason: ExitReason; deadline: number };
+				response: boolean;
+			};
+		};
+		messages: { changed: undefined; shell: string; resumeEditor: ExitReason };
 	}>;
 };

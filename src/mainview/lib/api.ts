@@ -1,4 +1,4 @@
-import { flushEditor } from "./editor-save";
+import { flushEditor, resumeEditor } from "./editor-save";
 import type { AppRPC } from "../../shared/rpc";
 import type { Action, Snapshot } from "../../shared/model";
 import type { Electroview as ElectroviewClass } from "electrobun/view";
@@ -25,6 +25,7 @@ const createRpc = (Electroview: typeof ElectroviewClass) =>
 		handlers: {
 			requests: { flushEditor },
 			messages: {
+				resumeEditor,
 				changed: () => handleChanged(),
 				shell: (id) =>
 					window.dispatchEvent(new CustomEvent("cutsy-shell", { detail: id })),
