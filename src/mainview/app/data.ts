@@ -63,25 +63,6 @@ export const useNotices = () =>
 			},
 	);
 
-export type UpdateState = {
-	update: {
-		latest?: string;
-		behind?: number;
-		restart?: boolean;
-		notes?: string[];
-	} | null;
-	state: { doing?: boolean; can?: boolean; pct?: number; error?: string } & Record<
-		string,
-		unknown
-	>;
-	updated: { version?: string } | null;
-};
-export const useUpdates = () =>
-	useLive(
-		"updates",
-		async () => (await api.maintenance({ type: "updates" })) as unknown as UpdateState,
-	);
-
 /* Live status of one channel profile, used for Live and Rec tags. */
 export const liveOn = (creator: CreatorRow) =>
 	Object.entries(creator.profiles ?? {})

@@ -29,7 +29,7 @@ export const useThemeSync = (settings: Record<string, unknown> | undefined) => {
 			const root = document.documentElement;
 			root.dataset.theme = theme;
 			root.dataset.solid = String(solid);
-			root.style.setProperty("--bg-opacity", opacityFor(translucency));
+			root.style.setProperty("--bg-opacity", solid ? "1" : opacityFor(translucency));
 		},
 		[theme, translucency, solid],
 	);

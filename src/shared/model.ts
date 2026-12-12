@@ -288,6 +288,7 @@ export const actionSchema = z.discriminatedUnion("type", [
 			})
 			.optional(),
 	}),
+	z.object({ type: z.literal("installSpeech"), id: z.enum(["speech-en", "speech-ar"]) }),
 	z.object({ type: z.literal("removeTool"), id: z.string() }),
 	z.object({ type: z.literal("saveEntity"), entity: entityInput }),
 	z.object({ type: z.literal("deleteEntity"), id: z.string() }),

@@ -687,6 +687,8 @@ export class AppService {
 				copyFileSync(clip.file, target);
 				return target;
 			}
+			case "installSpeech":
+				return this.tools.install(action.id);
 			case "removeTool": {
 				if (!action.id.startsWith("speech-"))
 					throw new Error("Only speech models can be removed");

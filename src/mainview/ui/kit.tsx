@@ -324,6 +324,7 @@ export const Select = ({
 export const Range = ({
 	value,
 	onChange,
+	onCommit,
 	min,
 	max,
 	step = 1,
@@ -331,6 +332,7 @@ export const Range = ({
 }: {
 	value: number;
 	onChange: (value: number) => void;
+	onCommit?: (value: number) => void;
 	min: number;
 	max: number;
 	step?: number;
@@ -341,6 +343,9 @@ export const Range = ({
 		min={min}
 		max={max}
 		step={step}
+		onValueCommit={(next) =>
+			onCommit?.(Array.isArray(next) ? next[0]! : (next as number))
+		}
 		onValueChange={(next) => onChange(Array.isArray(next) ? next[0]! : (next as number))}
 		className="w-full"
 	>

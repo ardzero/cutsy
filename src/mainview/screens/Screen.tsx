@@ -2,7 +2,7 @@ import type { Action, Snapshot } from "../../shared/model";
 import { useRoute } from "../lib/store";
 import { Styles } from "./styles/Styles";
 import { AIForm, Usage } from "./AI";
-import { Settings } from "../components/Settings";
+import { Settings } from "./Settings";
 import { Empty } from "../ui/kit";
 import { Schedule } from "./Schedule";
 import { Home } from "./home/Home";
@@ -12,10 +12,6 @@ import { CreatorPage } from "./creator/CreatorPage";
 import { Campaigns } from "./campaigns/Campaigns";
 
 type Props = { data: Snapshot; act: (action: Action) => Promise<unknown> };
-
-const Legacy = ({ children }: { children: React.ReactNode }) => (
-	<div className="legacy-screen content">{children}</div>
-);
 
 export const Screen = ({ data, act }: Props) => {
 	const route = useRoute();
@@ -34,11 +30,7 @@ export const Screen = ({ data, act }: Props) => {
 		case "styles":
 			return <Styles />;
 		case "settings":
-			return (
-				<Legacy>
-					<Settings data={data} act={act} />
-				</Legacy>
-			);
+			return <Settings data={data} />;
 		case "schedule":
 			return <Schedule />;
 		case "discover":
