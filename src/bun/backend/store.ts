@@ -181,6 +181,21 @@ export class Store {
 			.get(id);
 		return r ? (JSON.parse(r.data) as Clip) : undefined;
 	}
+	// Worker checkpoints and editor saves use separate SQLite connections.
+	savePipelineClip(clip: Clip) {
+		this.db
+			.transaction(() => {
+				const current = this.clip(clip.id);
+				if (!current || current.revision !== clip.revision) return;
+				clip.title = current.title;
+				clip.description = current.description;
+				clip.hashtags = current.hashtags;
+				clip.draft = current.draft;
+				clip.style = current.style;
+				this.saveClip(clip);
+			})
+			.immediate();
+	}
 	saveClip(c: Clip, revive = false) {
 		const current = this.clip(c.id);
 		const cancelled = this.job(c.jobId)?.state === "cancelled";

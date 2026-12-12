@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import { registerEditor } from "../../lib/editor-save";
 import type { TextChanges } from "../../../shared/jobs";
 import type { Clip, Job } from "../../../shared/model";
 import { api } from "../../lib/api";
@@ -30,6 +31,8 @@ import { formatLength, formatTrim } from "../../app/format";
 import { useClipUrl, useJobThumb, copyPostText } from "../jobs/ClipTile";
 
 const SAVE_DELAY = 600;
+const invalidWord = (word: Clip["words"][number]) =>
+	!Number.isFinite(word.s) || !Number.isFinite(word.e) || word.s < 0 || word.e < word.s;
 
 const tagsText = (tags: string[]) =>
 	tags.map((tag) => `#${tag.replace(/^#+/, "")}`).join(" ");
@@ -243,38 +246,36 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const [hashtags, setHashtags] = useState(tagsText(clip.hashtags));
 	const [saved, setSaved] = useState("");
 	const [writing, setWriting] = useState(false);
-	const [template, setTemplate] = useState(clip.draft?.template ?? "");
-	const [corrections, setCorrections] = useState<Clip["words"] | null>(
-		clip.draft?.words ?? null,
-	);
+	const [draft, setDraft] = useState<NonNullable<Clip["draft"]>>(clip.draft ?? {});
+	const template = draft.template ?? "";
+	const corrections = draft.words;
+	const hook = draft.hook ?? clip.hook;
+	const start = draft.start ?? clip.start;
+	const end = draft.end ?? clip.end;
 	const words = corrections ?? clip.words;
 	const currentStyle = templates.find(
 		(item) =>
 			clip.style.look && JSON.stringify(item.look) === JSON.stringify(clip.style.look),
 	);
-	const invalidWords = words.some(
-		(word) =>
-			!Number.isFinite(word.s) ||
-			!Number.isFinite(word.e) ||
-			word.s < 0 ||
-			word.e < word.s,
-	);
+	const invalidWords = words.some(invalidWord);
 	const handleWord = (index: number, patch: Partial<Clip["words"][number]>) =>
-		setCorrections(words.map((word, i) => (i === index ? { ...word, ...patch } : word)));
-	const [hook, setHook] = useState(clip.draft?.hook ?? clip.hook);
-	const [start, setStart] = useState(clip.draft?.start ?? clip.start);
-	const [end, setEnd] = useState(clip.draft?.end ?? clip.end);
+		handleDraft({
+			words: words.map((word, i) => (i === index ? { ...word, ...patch } : word)),
+		});
 	const [remaking, setRemaking] = useState(false);
 	const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const pending = useRef<TextChanges>({});
 	const saving = useRef(Promise.resolve());
 	const [closing, setClosing] = useState(false);
-	const changedLook =
-		Boolean(template) ||
-		Boolean(corrections) ||
-		hook !== clip.hook ||
-		start !== clip.start ||
-		end !== clip.end;
+	const hasChanges = (value: NonNullable<Clip["draft"]>) =>
+		Boolean(
+			value.template ||
+			value.words ||
+			(value.hook ?? clip.hook) !== clip.hook ||
+			(value.start ?? clip.start) !== clip.start ||
+			(value.end ?? clip.end) !== clip.end,
+		);
+	const changedLook = hasChanges(draft);
 
 	// Serialize autosaves and keep failed fields pending for the next save or close.
 	const flush = (patch: TextChanges = {}) => {
@@ -305,8 +306,36 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 			SAVE_DELAY,
 		);
 	};
+	const handleDraft = (patch: NonNullable<Clip["draft"]>) => {
+		const next = { ...draft, ...patch };
+		setDraft(next);
+		if (!next.words?.some(invalidWord))
+			queueSave({ draft: hasChanges(next) ? next : null });
+	};
+	const handleEditorRef = (node: HTMLDivElement | null) => {
+		if (!node) return;
+		return registerEditor(async () => {
+			try {
+				if (corrections && invalidWords)
+					throw Error("Fix the word times or discard the changes before quitting.");
+				await flush();
+			} catch (error) {
+				toast(errorText(error), "error");
+				throw error;
+			}
+		});
+	};
 	const handleOpenChange = async (open: boolean) => {
-		if (open || closing || writing || remaking) return;
+		if (open || closing) return;
+		if (writing || remaking) {
+			toast(
+				writing
+					? "Wait for the caption to finish writing."
+					: "Wait for the remake to start.",
+				"info",
+			);
+			return;
+		}
 		const discardInvalid = invalidWords && corrections;
 		if (
 			discardInvalid &&
@@ -320,10 +349,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 			return;
 		setClosing(true);
 		try {
-			const draft = changedLook
-				? { hook, template, start, end, ...(corrections && { words: corrections }) }
-				: null;
-			await flush(!discardInvalid && (draft || clip.draft) ? { draft } : {});
+			await flush(discardInvalid ? { draft: null } : {});
 			openClip(null);
 		} catch (error) {
 			toast(errorText(error), "error");
@@ -383,8 +409,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 				},
 			});
 			await refreshSnapshot();
-			setTemplate("");
-			setCorrections(null);
+			setDraft({});
 			invalidateResources("snapshot:");
 			toast("Making the clip again. It updates here when it's ready.", "ok");
 		} catch (error) {
@@ -393,19 +418,12 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		setRemaking(false);
 	};
 	const handleReset = async () => {
-		if (clip.draft) {
-			try {
-				await flush({ draft: null });
-			} catch (error) {
-				toast(errorText(error), "error");
-				return;
-			}
+		setDraft({});
+		try {
+			await flush({ draft: null });
+		} catch (error) {
+			toast(errorText(error), "error");
 		}
-		setTemplate("");
-		setCorrections(null);
-		setHook(clip.hook);
-		setStart(clip.start);
-		setEnd(clip.end);
 	};
 	const handleDelete = async () => {
 		const name = clip.title || clip.hook || "this clip";
@@ -434,7 +452,11 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		Math.max(min, Math.min(max, Math.round((value + delta) * 100) / 100));
 
 	const panel = (
-		<div inert={closing || remaking || writing} className="flex min-h-0 flex-col">
+		<div
+			ref={handleEditorRef}
+			inert={closing || remaking || writing}
+			className="flex min-h-0 flex-col"
+		>
 			<div className="grid flex-1 content-start gap-4 overflow-y-auto px-6 pb-5">
 				<Field
 					label="Title"
@@ -486,7 +508,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 							<Picker
 								label="Style"
 								value={template}
-								onChange={setTemplate}
+								onChange={(template) => handleDraft({ template })}
 								className="border border-line"
 								items={[
 									{
@@ -508,7 +530,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 							<TextInput
 								value={hook}
 								maxLength={60}
-								onChange={(event) => setHook(event.target.value)}
+								onChange={(event) => handleDraft({ hook: event.target.value })}
 								placeholder="The text on top of the clip"
 							/>
 						</Field>
@@ -516,17 +538,17 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 							<span className="font-medium">Trim</span>
 							{(
 								[
-									["Start", start, setStart, Math.max(earliest, end - 180), end - 3],
-									["End", end, setEnd, start + 3, Math.min(latestEnd, start + 180)],
+									["Start", start, "start", Math.max(earliest, end - 180), end - 3],
+									["End", end, "end", start + 3, Math.min(latestEnd, start + 180)],
 								] as const
-							).map(([name, value, setter, min, max]) => (
+							).map(([name, value, field, min, max]) => (
 								<span key={name} className="flex items-center gap-1">
 									<IconButton
 										icon="minus"
 										label={`${name} earlier`}
 										className="size-7"
 										disabled={value <= min || min > max}
-										onClick={() => setter(nudge(value, -0.5, min, max))}
+										onClick={() => handleDraft({ [field]: nudge(value, -0.5, min, max) })}
 									/>
 									<span className="min-w-14 text-center text-text tabular-nums">
 										{formatTrim(value)}
@@ -536,7 +558,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 										label={`${name} later`}
 										className="size-7"
 										disabled={value >= max || min > max}
-										onClick={() => setter(nudge(value, 0.5, min, max))}
+										onClick={() => handleDraft({ [field]: nudge(value, 0.5, min, max) })}
 									/>
 								</span>
 							))}

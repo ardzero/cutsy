@@ -92,7 +92,7 @@ export const hearClip = async (
 			words: clip.words,
 			raw: !shows(clip).captions,
 		};
-		stage.store.saveClip(clip);
+		stage.store.savePipelineClip(clip);
 		return true;
 	} catch (error) {
 		signal.throwIfAborted();
@@ -100,7 +100,7 @@ export const hearClip = async (
 		if (error instanceof NoSpeech && !clip.asked) {
 			clip.state = "dropped";
 			clip.error = error.message;
-			stage.store.saveClip(clip);
+			stage.store.savePipelineClip(clip);
 			stage.store.event("A clip was left out", "Nobody talks in this clip.");
 			return false;
 		}

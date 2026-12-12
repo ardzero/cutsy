@@ -49,6 +49,7 @@ export class NativeUpdates {
 		readonly updater: NativeUpdater | undefined,
 		readonly releaseURL: string,
 		readonly idle: () => boolean,
+		readonly beforeInstall?: () => Promise<void>,
 	) {}
 	private read() {
 		return this.store.get<InstallState>("internal.nativeUpdate", empty());
@@ -218,6 +219,17 @@ export class NativeUpdates {
 			}
 			this.write({ phase: "backingUp" });
 			await updater.backup(release);
+			if (this.stopped) return;
+			try {
+				await this.beforeInstall?.();
+			} catch {
+				// A pending edit is a reason to wait, not an install failure requiring rollback.
+				this.write({
+					phase: "waiting",
+					error: "Finish saving clip edits before restarting.",
+				});
+				return;
+			}
 			if (this.stopped) return;
 			// The store lease blocks worker claims until native apply exits or fails.
 			const acquired = this.store.db

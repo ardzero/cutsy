@@ -103,6 +103,9 @@ test("native update phases wait for jobs and recheck idleness after downloads", 
 			f.updater,
 			"https://fixture.invalid/releases",
 			() => idle,
+			async () => {
+				f.calls.push("flush editor");
+			},
 		);
 		await u.installSoon();
 		expect(u.state().phase).toBe("waiting");
@@ -123,10 +126,11 @@ test("native update phases wait for jobs and recheck idleness after downloads", 
 		expect(f.calls).not.toContain("backup");
 		idle = true;
 		await u.act();
-		expect(f.calls.slice(-7)).toEqual([
+		expect(f.calls.slice(-8)).toEqual([
 			"download",
 			"verify",
 			"backup",
+			"flush editor",
 			"install",
 			"restart",
 			"healthy",
@@ -364,6 +368,29 @@ test("automatic update preference persists and successful fake apply runs once",
 		expect(
 			new NativeUpdates(store, f.updater, "https://fixture.invalid", () => true).autoOn(),
 		).toBe(false);
+	} finally {
+		store.close();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("an unsaved editor defers relaunch without installing or rolling back", async () => {
+	const { dir, store } = fixture(),
+		f = fake();
+	try {
+		const updates = new NativeUpdates(
+			store,
+			f.updater,
+			"https://fixture.invalid/releases",
+			() => true,
+			async () => {
+				throw Error("Save failed");
+			},
+		);
+		await updates.installSoon();
+		expect(updates.state().phase).toBe("waiting");
+		expect(f.calls).not.toContain("install");
+		expect(f.calls).not.toContain("rollback");
 	} finally {
 		store.close();
 		rmSync(dir, { recursive: true, force: true });

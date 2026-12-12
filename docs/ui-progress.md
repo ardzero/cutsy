@@ -80,3 +80,10 @@ Round 4 at `57affd0` received Opus approval. Sol A identified a text autosave ra
 - The editor preserves original word end times. Only rendering clamps them to the clip. A dev check closed immediately after editing, reopened, changed only the caption and reopened again. Four renders including a trim to 4.5 seconds and a second correction retained the original 4.9 second word end.
 - Failed clips have a direct Try again action. Expired discovery lists now await the refreshed result, with a mocked test for first-refresh behavior.
 - Verified retry through a successful local render and checked both themes at translucency 50. Typecheck, 345 backend tests, 18 UI tests, formatting and the frontend build passed.
+
+Round 5 at `a3013ed` received Opus approval. Sol A identified a missing save when Quit or an update bypassed dialog close. Sol B found that audio analysis could overwrite saved text.
+
+- Draft changes now autosave while the clip is open. Native Quit and update installation request a final editor save. An unsuccessful save defers installation. Home and Streamers menu actions use the current command IDs.
+- Worker checkpoints merge current editor fields under a SQLite write lock. An integration test writes title, caption, hashtags and a draft on a second connection during mocked listening and checks the rendered clip.
+- The isolated dev app saved the open draft, accepted a last heading change and exited via a native termination request. SQLite retained the final change. Update tests use a fake installer and cover successful and failed saves.
+- Typecheck, 347 backend tests, 18 UI tests, formatting and frontend build passed. No live provider, stream, posting or update installation was used.

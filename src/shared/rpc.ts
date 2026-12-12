@@ -70,5 +70,8 @@ export type AppRPC = {
 		};
 		messages: { ready: undefined };
 	}>;
-	webview: RPCSchema<{ requests: {}; messages: { changed: undefined; shell: string } }>;
+	webview: RPCSchema<{
+		requests: { flushEditor: { params: undefined; response: boolean } };
+		messages: { changed: undefined; shell: string };
+	}>;
 };

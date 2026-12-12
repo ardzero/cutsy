@@ -329,7 +329,7 @@ export class Pipeline {
 			).catch((error) => {
 				if (signal.aborted) failure = error;
 				else {
-					this.store.saveClip({
+					this.store.savePipelineClip({
 						...this.store.clip(clip.id)!,
 						state: "failed",
 						error: String(error),

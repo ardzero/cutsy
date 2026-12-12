@@ -1,3 +1,4 @@
+import { flushEditor } from "./editor-save";
 import type { AppRPC } from "../../shared/rpc";
 import type { Action, Snapshot } from "../../shared/model";
 import type { Electroview as ElectroviewClass } from "electrobun/view";
@@ -22,6 +23,7 @@ const createRpc = (Electroview: typeof ElectroviewClass) =>
 	Electroview.defineRPC<AppRPC>({
 		maxRequestTime: 600000,
 		handlers: {
+			requests: { flushEditor },
 			messages: {
 				changed: () => handleChanged(),
 				shell: (id) =>

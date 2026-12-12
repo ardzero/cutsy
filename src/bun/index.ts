@@ -139,6 +139,10 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 		},
 	},
 });
+const flushEditor = async () => {
+	if (!uiReady) return;
+	await rpc.request.flushEditor(undefined);
+};
 const window = new BrowserWindow({
 	title: "Cutsy",
 	url: "views://mainview/index.html",
@@ -202,16 +206,16 @@ ApplicationMenu.setApplicationMenu([
 				accelerator: "CommandOrControl+P",
 			},
 			{
-				label: "Workspace",
-				action: "shell:workspace",
+				label: "Home",
+				action: "shell:home",
 				accelerator: "CommandOrControl+1",
 			},
 			{
-				label: "Clip Library",
+				label: "All videos",
 				action: "shell:library",
 				accelerator: "CommandOrControl+2",
 			},
-			{ label: "Creators", action: "shell:creators", accelerator: "CommandOrControl+3" },
+			{ label: "Streamers", action: "shell:discover", accelerator: "CommandOrControl+3" },
 		],
 	},
 ]);
@@ -258,6 +262,7 @@ if (configuredReleaseURL) {
 			nativeUpdater,
 			configuredReleaseURL,
 			() => !store.hasActiveWork(),
+			flushEditor,
 		);
 		confirmNativeBoot = async () => {
 			if (worker.exitCode !== null) throw Error("The worker did not start");
@@ -315,7 +320,10 @@ Electrobun.events.on("before-quit", (event) => {
 		return;
 	}
 	event.response = { allow: false };
-	void shutdown();
+	void flushEditor().then(shutdown, () => {
+		window.show();
+		window.activate();
+	});
 });
 process.on("SIGTERM", () => void shutdown());
 

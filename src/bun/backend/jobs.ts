@@ -322,8 +322,8 @@ export class Jobs {
 					.slice(0, request.limit)
 					.map((job) => job.id),
 			};
-		const clip = this.clip(request.id);
 		if (request.type === "spoken") {
+			const clip = this.clip(request.id);
 			const words = this.store.get<Word[]>(`internal.transcript.${clip.jobId}`, []);
 			return {
 				spoken: words
@@ -334,38 +334,44 @@ export class Jobs {
 		}
 		if (request.type === "text" || request.type === "postText") {
 			const changes = request.changes;
-			if (changes.title !== undefined)
-				clip.title = Array.from(changes.title).slice(0, 100).join("");
-			if (changes.description !== undefined)
-				clip.description = Array.from(changes.description).slice(0, 2000).join("");
-			if (changes.hashtags !== undefined)
-				clip.hashtags =
-					request.type === "postText"
-						? (Array.isArray(changes.hashtags)
-								? changes.hashtags
-								: changes.hashtags.split(/\s+/u)
-							)
-								.slice(0, 50)
-								.map((value) => wordTag(value, 30))
-								.filter(Boolean)
-								.slice(0, 8)
-						: textTags(changes.hashtags);
-			if (
-				request.type === "postText" &&
-				clip.hashtags_in_description &&
-				!clip.fixedDescription &&
-				Object.keys(changes).length
-			) {
-				const description = clip.description
-					.replace(/(^|\s)#[\p{L}\p{N}_]+/gu, "")
-					.trim();
-				clip.description =
-					`${description}\n\n${clip.hashtags.map((tag) => `#${tag}`).join(" ")}`
-						.trim()
-						.slice(0, 2000);
-			}
-			if (changes.draft !== undefined) clip.draft = cleanDraft(changes.draft);
-			this.store.saveClip(clip);
+			const clip = this.store.db
+				.transaction(() => {
+					const clip = this.clip(request.id);
+					if (changes.title !== undefined)
+						clip.title = Array.from(changes.title).slice(0, 100).join("");
+					if (changes.description !== undefined)
+						clip.description = Array.from(changes.description).slice(0, 2000).join("");
+					if (changes.hashtags !== undefined)
+						clip.hashtags =
+							request.type === "postText"
+								? (Array.isArray(changes.hashtags)
+										? changes.hashtags
+										: changes.hashtags.split(/\s+/u)
+									)
+										.slice(0, 50)
+										.map((value) => wordTag(value, 30))
+										.filter(Boolean)
+										.slice(0, 8)
+								: textTags(changes.hashtags);
+					if (
+						request.type === "postText" &&
+						clip.hashtags_in_description &&
+						!clip.fixedDescription &&
+						Object.keys(changes).length
+					) {
+						const description = clip.description
+							.replace(/(^|\s)#[\p{L}\p{N}_]+/gu, "")
+							.trim();
+						clip.description =
+							`${description}\n\n${clip.hashtags.map((tag) => `#${tag}`).join(" ")}`
+								.trim()
+								.slice(0, 2000);
+					}
+					if (changes.draft !== undefined) clip.draft = cleanDraft(changes.draft);
+					this.store.saveClip(clip);
+					return clip;
+				})
+				.immediate();
 			try {
 				writeClipMetadata(this.store.root, clip);
 			} catch {
@@ -379,6 +385,7 @@ export class Jobs {
 		if (request.type !== "render" && request.type !== "duplicate")
 			throw new Error("Unknown clip request");
 		return this.store.db.transaction(() => {
+			const clip = this.clip(request.id);
 			const original =
 				request.type === "duplicate"
 					? {

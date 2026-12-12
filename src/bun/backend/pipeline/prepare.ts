@@ -126,13 +126,6 @@ export const prepare = async (
 			clip.hook = splitHook(clip.hook)[0];
 	}
 	signal.throwIfAborted();
-	const latest = stage.store.clip(clip.id);
-	if (latest) {
-		clip.title = latest.title;
-		clip.description = latest.description;
-		clip.hashtags = latest.hashtags;
-		clip.draft = latest.draft;
-	}
-	stage.store.saveClip(clip);
+	stage.store.savePipelineClip(clip);
 	return true;
 };

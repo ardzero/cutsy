@@ -288,3 +288,68 @@ test("remaking a corrected clip fills both extended edges and preserves the edit
 		rmSync(root, { force: true, recursive: true });
 	}
 });
+
+test("a save from another connection during listening survives preparation and rendering", async () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-listen-save-"));
+	const worker = new Store(root),
+		editor = new Store(root);
+	try {
+		const { Jobs } = await import("../src/bun/backend/jobs");
+		const { Templates } = await import("../src/bun/backend/templates");
+		const jobs = new Jobs(editor, new Templates(editor));
+		const source = join(root, "fixture.mp4");
+		writeFileSync(source, "fixture");
+		const parent = worker.createJob(
+			source,
+			"file",
+			optionsSchema.parse({ maxClips: 1 }),
+			"Source",
+		);
+		const changes = {
+			title: "Saved title",
+			description: "Saved caption",
+			hashtags: ["updated"],
+			draft: { hook: "Draft" },
+		};
+		const ai = {
+			canHear: async () => true,
+			async generate(_prompt: string, _schema: unknown, purpose: string) {
+				if (purpose === "Video: finding clips")
+					return [{ start: 0, end: 20, score: 80, title: "Original", hook: "Heading" }];
+				if (purpose === "Clip: listening for captions") {
+					const [queued] = editor.clips(parent.id);
+					jobs.handle({ type: "text", id: queued!.id, changes });
+					return {
+						start: 0,
+						end: 20,
+						payoff: "Moment",
+						payoff_end: 20,
+						language: "en",
+						phrases: [{ text: "We can hear you", start: 1, end: 5 }],
+					};
+				}
+				return [];
+			},
+		} as unknown as AIClient;
+		const pipeline = new Pipeline(worker, new Tools(worker, []), ai);
+		pipeline.media.probe = async () => ({ duration: 30, width: 640, height: 360 });
+		pipeline.media.thumbnail = async () => {};
+		pipeline.media.loudness = async () => Array(30).fill(-20);
+		pipeline.media.clipSound = async () => ({
+			audio: { data: "fixture", mime: "audio/wav" },
+			pcm: new Int16Array(16000),
+			wav: source,
+		});
+		pipeline.speech.transcribe = async () =>
+			Array.from({ length: 30 }, (_, s) => ({ w: "word", s, e: s + 0.8 }));
+		pipeline.renderer.render = async () => source;
+		await pipeline.execute(parent, AbortSignal.timeout(5000));
+		const [clip] = editor.clips(parent.id);
+		expect(clip?.heard).toBeDefined();
+		expect(clip).toMatchObject({ ...changes, state: "succeeded" });
+	} finally {
+		editor.close();
+		worker.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

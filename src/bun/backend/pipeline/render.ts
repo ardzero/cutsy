@@ -12,16 +12,8 @@ export const renderClip = async (
 	onProgress: (percent: number) => void,
 ) => {
 	const revision = clip.revision;
-	const latest = stage.store.clip(clip.id);
-	if (latest) {
-		clip.style = latest.style;
-		clip.title = latest.title;
-		clip.description = latest.description;
-		clip.hashtags = latest.hashtags;
-		clip.draft = latest.draft;
-	}
 	clip.state = "running";
-	stage.store.saveClip(clip);
+	stage.store.savePipelineClip(clip);
 	try {
 		const offset = clip.retainedSource?.start ?? 0;
 		const local = offset
@@ -51,7 +43,7 @@ export const renderClip = async (
 		);
 		const current = stage.store.clip(clip.id);
 		if (current && current.revision === revision) {
-			stage.store.saveClip({
+			stage.store.savePipelineClip({
 				...current,
 				state: "succeeded",
 				renderedRevision: revision,
@@ -70,7 +62,7 @@ export const renderClip = async (
 	} catch (error) {
 		const current = stage.store.clip(clip.id);
 		if (current)
-			stage.store.saveClip({
+			stage.store.savePipelineClip({
 				...current,
 				state:
 					signal.aborted && signal.reason?.name !== "TimeoutError"
