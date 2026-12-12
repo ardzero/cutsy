@@ -1,6 +1,7 @@
 import type { Action, Snapshot } from "../../shared/model";
 import { useRoute } from "../lib/store";
 import { Styles } from "./styles/Styles";
+import { AIForm, Usage } from "./AI";
 import { Settings } from "../components/Settings";
 import { Empty } from "../ui/kit";
 import { Schedule } from "./Schedule";
@@ -19,6 +20,13 @@ const Legacy = ({ children }: { children: React.ReactNode }) => (
 export const Screen = ({ data, act }: Props) => {
 	const route = useRoute();
 	switch (route.view) {
+		case "ai":
+			return (
+				<div className="mx-auto grid max-w-6xl gap-5 p-6">
+					<AIForm ai={data.ai} act={act} />
+					<Usage />
+				</div>
+			);
 		case "home":
 			return <Home />;
 		case "library":

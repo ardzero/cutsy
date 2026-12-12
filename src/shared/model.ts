@@ -278,6 +278,16 @@ export const actionSchema = z.discriminatedUnion("type", [
 		start: z.number().nonnegative(),
 		end: z.number().positive(),
 	}),
+	z.object({
+		type: z.literal("listModels"),
+		draft: z
+			.object({
+				provider: z.string(),
+				baseUrl: z.string().max(500),
+				key: z.string().max(1000).optional(),
+			})
+			.optional(),
+	}),
 	z.object({ type: z.literal("removeTool"), id: z.string() }),
 	z.object({ type: z.literal("saveEntity"), entity: entityInput }),
 	z.object({ type: z.literal("deleteEntity"), id: z.string() }),
@@ -293,14 +303,7 @@ export const actionSchema = z.discriminatedUnion("type", [
 		key: z.string().max(1000).optional(),
 	}),
 	z.object({
-		type: z.enum([
-			"listModels",
-			"testAI",
-			"readEvents",
-			"setupTools",
-			"openStorage",
-			"pickStorage",
-		]),
+		type: z.enum(["testAI", "readEvents", "setupTools", "openStorage", "pickStorage"]),
 	}),
 	z.object({ type: z.enum(["openClip", "exportClip"]), id: z.string() }),
 	z.object({

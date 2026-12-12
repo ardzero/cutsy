@@ -6,7 +6,7 @@ import { optionsSchema, type Snapshot } from "../../src/shared/model";
 import { ImportDialog } from "../../src/mainview/components/ImportDialog";
 import { Creators } from "../../src/mainview/components/Creators";
 import { createAgent } from "@ui-sdk/react/agent";
-import { Settings } from "../../src/mainview/components/Settings";
+import { AIForm } from "../../src/mainview/screens/AI";
 vi.mock("../../src/mainview/lib/api", () => ({
 	api: { templateCatalog: vi.fn(), action: vi.fn(), styleUrl: vi.fn() },
 }));
@@ -107,7 +107,7 @@ test("creator form saves entered values and cancel exits editing", async () => {
 test("AI key field is secret and cleared after saving", async () => {
 	const action = vi.fn(async () => undefined);
 	const bridge = createAgent();
-	render(<Settings data={data} act={action} />);
+	render(<AIForm ai={data.ai} act={action} />);
 	await userEvent.type(screen.getByLabelText("API key"), "synthetic-only-secret");
 	await userEvent.click(screen.getByRole("button", { name: "Save AI settings" }));
 	await waitFor(() =>

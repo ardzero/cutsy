@@ -126,8 +126,8 @@ export class AIClient {
 		const c = this.config();
 		return { ...c, hasKey: Boolean(await this.key()) };
 	}
-	async save(c: AIConfig, key?: string) {
-		c = configSchema.parse(c);
+	private validate(input: unknown) {
+		const c = configSchema.parse(input);
 		if (c.baseUrl) {
 			const u = new URL(c.baseUrl);
 			if (!["http:", "https:"].includes(u.protocol) || u.username || u.password)
@@ -135,6 +135,10 @@ export class AIClient {
 		}
 		if (c.provider === "custom" && !c.baseUrl)
 			throw new Error("Custom provider requires an endpoint");
+		return c;
+	}
+	async save(c: AIConfig, key?: string) {
+		c = this.validate(c);
 		if (key !== undefined) {
 			if (key)
 				await Bun.secrets.set({
@@ -155,10 +159,11 @@ export class AIClient {
 		method = "POST",
 		endpoint: "models" | "interactions" = "models",
 		purpose = "availability",
+		connection?: { config: AIConfig; key: string },
 	) {
-		const c = this.config(),
+		const c = connection?.config ?? this.config(),
 			p = providers[c.provider],
-			key = await this.key();
+			key = connection?.key ?? (await this.key(c.provider));
 		const base = (c.baseUrl || p.url).replace(/\/$/, "");
 		const url =
 			endpoint === "interactions"
@@ -200,8 +205,19 @@ export class AIClient {
 			return eventsJSON(text);
 		}
 	}
-	async models(signal?: AbortSignal): Promise<string[]> {
-		const c = this.config();
+	async models(
+		signal?: AbortSignal,
+		draft?: { provider: string; baseUrl: string; key?: string },
+	): Promise<string[]> {
+		const saved = this.config();
+		const c = draft
+			? this.validate({ ...saved, provider: draft.provider, baseUrl: draft.baseUrl })
+			: saved;
+		const key =
+			draft?.key ??
+			(c.provider === saved.provider && c.baseUrl === saved.baseUrl
+				? await this.key(c.provider)
+				: "");
 		const gem = providers[c.provider].wire === "gemini";
 		const d = await this.request(
 			gem
@@ -212,6 +228,9 @@ export class AIClient {
 			undefined,
 			signal,
 			"GET",
+			"models",
+			"availability",
+			{ config: c, key },
 		);
 		const found = modelPolicy(
 			arr(gem ? d.models : d.data)
@@ -221,7 +240,6 @@ export class AIClient {
 				)
 				.map((m) => String((gem ? m.name : m.id) ?? "").replace(/^models\//, "")),
 		);
-		const key = await this.key();
 		return gem && key
 			? this.probes.usable(found, c.baseUrl || providers[c.provider].url, key, signal)
 			: found;

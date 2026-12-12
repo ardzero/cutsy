@@ -206,3 +206,23 @@ test("provider refusal queues one local and remote alert per half hour", async (
 		f.close();
 	}
 });
+
+test("finding models for an unsaved endpoint leaves the active connection intact", async () => {
+	const { ai, close } = fixture((async (url, init) => {
+		expect(String(url)).toBe("http://localhost:11434/v1/models");
+		expect(new Headers(init?.headers).has("authorization")).toBe(false);
+		return Response.json({ data: [{ id: "llama3" }] });
+	}) as typeof fetch);
+	try {
+		const before = ai.config();
+		expect(
+			await ai.models(undefined, {
+				provider: "ollama",
+				baseUrl: "http://localhost:11434/v1",
+			}),
+		).toEqual(["llama3"]);
+		expect(ai.config()).toEqual(before);
+	} finally {
+		close();
+	}
+});

@@ -652,7 +652,7 @@ export class AppService {
 					action.key,
 				);
 			case "listModels":
-				return this.ai.models();
+				return this.ai.models(undefined, action.draft);
 			case "testAI":
 				return this.ai.test();
 			case "readEvents":
