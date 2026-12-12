@@ -1,5 +1,5 @@
 import { test, expect, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Snapshot } from "../../src/shared/model";
 const mocks = vi.hoisted(() => ({
@@ -65,6 +65,11 @@ test("palette and settings use Glassrune chords; plain keys do nothing", async (
 	expect(screen.queryByRole("dialog")).toBeNull();
 	fireEvent.keyDown(window, { key: "p", metaKey: true });
 	await screen.findByRole("dialog", { name: "Search Cutsy" });
+	await waitFor(() =>
+		expect(document.activeElement).toBe(
+			screen.getByRole("combobox", { name: "Search Cutsy commands" }),
+		),
+	);
 	await userEvent.keyboard("{Escape}");
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	fireEvent.keyDown(window, { key: ",", metaKey: true });
@@ -78,46 +83,51 @@ test("⌘I returns to Home from any page", async () => {
 	await screen.findByRole("heading", { name: "Home" });
 });
 
-test("source grouped clip exposes preview, posting editor and download actions", async () => {
-	const { ClipCard } = await import("../../src/mainview/components/ClipCard");
+test("source grouped clip exposes preview, edit and download actions", async () => {
+	const { ClipTile } = await import("../../src/mainview/screens/jobs/ClipTile");
 	const { pickSchema, styleSchema } = await import("../../src/shared/model");
-	const open = vi.fn();
+	const { useOpenClip } = await import("../../src/mainview/lib/store");
+	const Active = () => <output>{useOpenClip()}</output>;
 	render(
-		<ClipCard
-			clip={{
-				...pickSchema.parse({
-					start: 0,
-					end: 7,
-					score: 80,
-					title: "A full readable title",
-					hook: "Watch this",
-				}),
-				id: "clip",
-				jobId: "source",
-				words: [],
-				style: styleSchema.parse({}),
-				state: "succeeded",
-				error: null,
-				revision: 1,
-				renderedRevision: 1,
-				file: "/fixture.mp4",
-			}}
-			onOpen={open}
-		/>,
+		<>
+			<Active />
+			<ClipTile
+				selected={false}
+				clip={{
+					...pickSchema.parse({
+						start: 0,
+						end: 7,
+						score: 80,
+						title: "A full readable title",
+						hook: "Watch this",
+					}),
+					id: "clip",
+					jobId: "source",
+					words: [],
+					style: styleSchema.parse({}),
+					state: "succeeded",
+					error: null,
+					revision: 1,
+					renderedRevision: 1,
+					file: "/fixture.mp4",
+				}}
+			/>
+		</>,
 	);
 	await userEvent.click(
-		screen.getByRole("button", { name: "Preview A full readable title" }),
+		screen.getByRole("button", { name: "Open clip: A full readable title" }),
 	);
-	expect(
-		(screen.getByRole("button", { name: "Post" }) as HTMLButtonElement).disabled,
-	).toBe(true);
-	expect(open).toHaveBeenCalledTimes(1);
+	expect(screen.getByText("clip")).toBeTruthy();
+	await userEvent.click(screen.getByRole("button", { name: "Edit this clip" }));
 	await userEvent.click(screen.getByRole("button", { name: "Download" }));
 	expect(mocks.action).toHaveBeenCalledWith({ type: "exportClip", id: "clip" });
 });
 
 test("video selection uses keyboard and deleting requires confirmation", async () => {
-	const { VideoLibrary } = await import("../../src/mainview/components/VideoLibrary");
+	const { JobList } = await import("../../src/mainview/screens/jobs/JobList");
+	const { AskHost } = await import("../../src/mainview/ui/dialog");
+	const { refreshSnapshot, openClip } = await import("../../src/mainview/lib/store");
+	openClip(null);
 	const { pickSchema, styleSchema, optionsSchema } =
 		await import("../../src/shared/model");
 	const state = structuredClone(data);
@@ -153,20 +163,45 @@ test("video selection uses keyboard and deleting requires confirmation", async (
 		renderedRevision: 1,
 		file: "/fixture.mp4",
 	});
-	const action = vi.fn(async () => undefined);
-	render(<VideoLibrary data={state} act={action} onOpen={() => {}} />);
+	const action = mocks.action.mockClear();
+	mocks.snapshot.mockResolvedValue(state);
+	await refreshSnapshot();
+	render(
+		<>
+			<JobList />
+			<AskHost />
+		</>,
+	);
 	const selection = screen.getByRole("checkbox", { name: "Select this video" });
 	selection.focus();
 	await userEvent.keyboard(" ");
 	expect(screen.getByText("1 selected")).toBeTruthy();
 	await userEvent.click(screen.getByRole("button", { name: "Delete this clip" }));
 	await screen.findByRole("dialog", { name: "Delete this clip?" });
-	await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+	await userEvent.click(
+		within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }),
+	);
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	expect(action).not.toHaveBeenCalled();
 	await userEvent.click(screen.getByRole("button", { name: "Delete this clip" }));
 	await userEvent.click(
-		await screen.findByRole("button", { name: "Delete", exact: true }),
+		within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
 	);
 	expect(action).toHaveBeenCalledWith({ type: "deleteClip", id: "clip" });
+});
+
+test("the tour opens from What's new, moves both ways and returns to Home", async () => {
+	setup();
+	fireEvent.keyDown(window, { key: "1", metaKey: true });
+	await userEvent.click(await screen.findByTitle("More"));
+	await userEvent.click(await screen.findByRole("button", { name: "What's new" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Take the tour" }));
+	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
+	await userEvent.click(screen.getByRole("button", { name: "Next" }));
+	await screen.findByRole("dialog", { name: "Start with any video" });
+	await userEvent.click(screen.getByRole("button", { name: "Back" }));
+	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
+	await userEvent.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
 });

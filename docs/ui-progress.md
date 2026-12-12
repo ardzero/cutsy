@@ -21,7 +21,7 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 | 10  | Styles: list, preview video, editor with live preview and box drag                                                               | `drawTplTab`, `drawTplEditor`                    | Ported, legacy CSS                               | Done (slice 7)           |
 | 11  | AI page: provider and key form, models, usage charts                                                                             | `drawAiKey`, `drawUsage`                         | Inside Settings                                  | Done (slice 8)           |
 | 12  | Settings: Connected apps (disabled), Speech models, Storage, Updates, App, Appearance                                            | `drawSettings`                                   | Single page                                      | Done (slice 9)           |
-| 13  | What's new page, tour, confirm dialogs, toasts, new streamer dialog                                                              | `updatesPage`, `startTour`, `ask`, `askOpts`     | Partial                                          | Pending                  |
+| 13  | What's new page, tour, confirm dialogs, toasts, new streamer dialog                                                              | `updatesPage`, `startTour`, `ask`, `askOpts`     | Partial                                          | Done (slice 10)          |
 
 ## Intentional differences
 
@@ -46,3 +46,4 @@ Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (is
 - Slice 7: styles. List with Yours and Ready-made, default badge, copy, edit, make default, delete; Preview video dialog with thumbnails; editor with live preview (drag captions, heading and cam box), Captions, Heading and Layout tabs with presets, animation, fonts, colours, sizes, cam look and drawn source boxes; unsaved changes kept for a week. Legacy Styles, StylePreview, LookControls and ClipEditor removed.
 - Slice 8: AI provider setup, model discovery before saving, fallback order, connection test, key removal, daily usage, breakdowns and recent activity.
 - Slice 9: Settings navigation, connected apps (disabled), speech model installation and removal, workspace storage and tool repair, native update status, App and Appearance. Removed legacy stylesheets. Verified solid background opacity in both themes.
+- Slice 10: What's new and the nine-step tour. Migrated UI tests to the current composer, streamer form, clip tiles and library. Removed unused legacy components and fixed keyboard selection and numeric entry.

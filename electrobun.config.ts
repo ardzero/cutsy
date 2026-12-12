@@ -1,6 +1,7 @@
+import { version } from "./src/shared/version";
 import type { ElectrobunConfig } from "electrobun";
 export default {
-	app: { name: "Cutsy", identifier: "com.ardzero.cutsy", version: "0.1.0" },
+	app: { name: "Cutsy", identifier: "com.ardzero.cutsy", version },
 	release: {
 		baseUrl: process.env.CUTSY_RELEASE_URL ?? "",
 		updateAuthority: process.env.CUTSY_RELEASE_URL ? "direct" : "none",

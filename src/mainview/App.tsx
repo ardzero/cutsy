@@ -1,3 +1,4 @@
+import { Tour } from "./screens/WhatsNew";
 import { Suspense } from "react";
 import { act, startSnapshot, useRoute, useSnapshot, useSnapshotError } from "./lib/store";
 import { Sidebar } from "./app/Sidebar";
@@ -63,6 +64,7 @@ export const App = () => {
 			<DiscoveryDialogs />
 			<ClipDialog />
 			<NewStreamerDialog />
+			<Tour />
 			<Toasts />
 		</div>
 	);

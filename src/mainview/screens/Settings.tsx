@@ -1,3 +1,4 @@
+import { version } from "../../shared/version";
 import { useState } from "react";
 import type { Action, Snapshot } from "../../shared/model";
 import type { MaintenanceRequest } from "../../shared/maintenance";
@@ -228,7 +229,7 @@ const Updates = () => {
 	if (!data) return error ? <p>{error}</p> : <Spinner />;
 	return (
 		<>
-			<p>Installed version · 0.1.0</p>
+			<p>Installed version · {version}</p>
 			<p className="text-dim">
 				{data.why ||
 					data.error ||
@@ -371,7 +372,7 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 					<>
 						<div>
 							<h3 className="font-semibold">Cutsy for macOS</h3>
-							<p className="text-dim">Version 0.1.0 · GPL-3.0-only</p>
+							<p className="text-dim">Version {version} · GPL-3.0-only</p>
 						</div>
 						<p>Press ⌘P to open commands, ⌘I to add a video or ⌘Q to quit Cutsy.</p>
 						<div className="flex gap-2">

@@ -106,8 +106,14 @@ export const AIForm = ({
 			setBusy(false);
 		}
 	};
+	const changedEndpoint =
+		saved && ai.hasKey && baseUrl.trim() !== ai.baseUrl && !key.trim();
 	const invalid =
-		!ids.length || ids.length > 5 || (provider === "custom" && !baseUrl.trim());
+		changedEndpoint ||
+		ids.some((id) => id.length > 120) ||
+		!ids.length ||
+		ids.length > 5 ||
+		(provider === "custom" && !baseUrl.trim());
 	return (
 		<Card className="p-5">
 			<h2 className="text-lg font-semibold">Your AI service</h2>
@@ -149,7 +155,11 @@ export const AIForm = ({
 					<FieldRow
 						label="Models in fallback order"
 						htmlFor="ai-models"
-						help="Enter up to five model IDs, separated by commas."
+						help={
+							ids.length > 5 || ids.some((id) => id.length > 120)
+								? "Use up to five IDs with at most 120 characters each."
+								: "Enter up to five model IDs, separated by commas."
+						}
 					>
 						<TextInput
 							id="ai-models"
@@ -177,6 +187,11 @@ export const AIForm = ({
 						/>
 					</FieldRow>
 				</div>
+				{changedEndpoint && (
+					<p className="text-sm text-bad">
+						Enter a key for the new endpoint or remove your saved key first.
+					</p>
+				)}
 				{found.length > 0 && (
 					<Select
 						label="Available models"

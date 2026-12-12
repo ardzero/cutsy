@@ -1,3 +1,4 @@
+import { Radio, RadioGroup } from "@ui-sdk/react/radio";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { Switch as SdkSwitch, SwitchThumb } from "@ui-sdk/react/switch";
 import {
@@ -374,29 +375,33 @@ export const Segmented = <T extends string>({
 	label: string;
 	className?: string;
 }) => (
-	<div
-		role="radiogroup"
+	<RadioGroup
+		value={value}
+		onValueChange={(next) => {
+			const item = items.find((item) => item.value === next);
+			if (item) onChange(item.value);
+		}}
 		aria-label={label}
-		className={cx("inline-flex gap-0.5 rounded-[10px] bg-muted p-0.5", className)}
+		className={cx(
+			"inline-flex flex-row flex-wrap gap-0.5 rounded-[10px] bg-muted p-0.5",
+			className,
+		)}
 	>
 		{items.map((item) => (
-			<button
+			<Radio
+				value={item.value}
 				key={item.value}
-				type="button"
-				role="radio"
-				aria-checked={value === item.value}
 				disabled={item.disabled}
-				onClick={() => onChange(item.value)}
 				className={cx(
-					"inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-dim hover:text-text disabled:opacity-45",
+					"inline-flex h-8 w-auto shrink-0 border-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-dim hover:text-text disabled:opacity-45",
 					{ "bg-fg text-ink! hover:text-ink": value === item.value },
 				)}
 			>
 				{item.icon && <Icon name={item.icon} className="size-4" />}
 				{item.label}
-			</button>
+			</Radio>
 		))}
-	</div>
+	</RadioGroup>
 );
 
 export const Avatar = ({

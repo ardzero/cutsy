@@ -3,12 +3,21 @@ import { test, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { optionsSchema, type Snapshot } from "../../src/shared/model";
-import { ImportDialog } from "../../src/mainview/components/ImportDialog";
-import { Creators } from "../../src/mainview/components/Creators";
+import { Composer } from "../../src/mainview/screens/composer/Composer";
+import { api } from "../../src/mainview/lib/api";
+import { setShell, navigate } from "../../src/mainview/lib/store";
+import { dropResource } from "../../src/mainview/lib/resource";
+import { NewStreamerDialog } from "../../src/mainview/app/NewStreamer";
 import { createAgent } from "@ui-sdk/react/agent";
 import { AIForm } from "../../src/mainview/screens/AI";
 vi.mock("../../src/mainview/lib/api", () => ({
-	api: { templateCatalog: vi.fn(), action: vi.fn(), styleUrl: vi.fn() },
+	api: {
+		templateCatalog: vi.fn(async () => undefined),
+		creator: vi.fn(async () => []),
+		snapshot: vi.fn(),
+		action: vi.fn(),
+		styleUrl: vi.fn(),
+	},
 }));
 beforeEach(() => resetImportDrafts());
 const importAction = async (action: { type: string; url?: string }) =>
@@ -41,18 +50,10 @@ const data: Snapshot = {
 		hasKey: false,
 	},
 };
-test("import dialog has named agent controls and imports with validated options", async () => {
+test("Home composer has named agent controls and imports with validated options", async () => {
 	const bridge = createAgent();
-	const action = vi.fn(importAction);
-	render(
-		<ImportDialog
-			open
-			onOpenChange={() => {}}
-			act={action}
-			templates={[]}
-			creators={[]}
-		/>,
-	);
+	const action = vi.mocked(api.action).mockImplementation(importAction);
+	render(<Composer variant="hero" />);
 	await act(async () => {
 		await Promise.resolve();
 	});
@@ -69,7 +70,7 @@ test("import dialog has named agent controls and imports with validated options"
 		screen.getByRole("textbox", { name: "Video link" }),
 		"https://youtu.be/abcdefghijk",
 	);
-	await userEvent.click(screen.getByRole("button", { name: "Find clips" }));
+	await userEvent.click(screen.getByRole("button", { name: "Make clips" }));
 	await waitFor(() =>
 		expect(action).toHaveBeenCalledWith({
 			type: "importBatch",
@@ -80,29 +81,30 @@ test("import dialog has named agent controls and imports with validated options"
 	);
 });
 test("creator form saves entered values and cancel exits editing", async () => {
-	const action = vi.fn(async () => undefined);
-	render(<Creators creators={[]} act={action} />);
-	await userEvent.click(screen.getByRole("button", { name: "Add creator" }));
-	await userEvent.type(
-		screen.getByRole("textbox", { name: "Creator name" }),
-		"Fixture creator",
-	);
+	const action = vi
+		.mocked(api.creator)
+		.mockResolvedValue({ id: "creator" } as Awaited<ReturnType<typeof api.creator>>);
+	setShell({ newStreamer: true });
+	render(<NewStreamerDialog />);
+	await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Fixture creator");
 	await userEvent.type(
 		screen.getByRole("textbox", { name: "Channel link" }),
 		"https://twitch.tv/fixture",
 	);
-	await userEvent.click(screen.getByRole("button", { name: "Save creator" }));
+	await userEvent.click(screen.getByRole("button", { name: "Create workspace" }));
 	await waitFor(() =>
-		expect(action).toHaveBeenCalledWith(
-			expect.objectContaining({
-				type: "saveEntity",
-				entity: expect.objectContaining({ name: "Fixture creator" }),
-			}),
-		),
+		expect(action).toHaveBeenCalledWith({
+			action: "create",
+			data: { name: "Fixture creator", channel: "https://twitch.tv/fixture" },
+		}),
 	);
-	await userEvent.click(screen.getByRole("button", { name: "Add creator" }));
-	await userEvent.click(screen.getByRole("button", { name: "Cancel changes" }));
-	expect(screen.queryByRole("textbox", { name: "Creator name" })).toBeNull();
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	act(() => {
+		setShell({ newStreamer: true });
+		navigate({ view: "home" });
+	});
+	await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+	expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
 });
 test("AI key field is secret and cleared after saving", async () => {
 	const action = vi.fn(async () => undefined);
@@ -117,17 +119,16 @@ test("AI key field is secret and cleared after saving", async () => {
 });
 
 test("reference composer validates options and exposes named agent controls", async () => {
-	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
 	const bridge = createAgent();
-	const action = vi.fn(importAction);
-	render(<VideoComposer data={data} act={action} variant="compact" />);
+	const action = vi.mocked(api.action).mockClear().mockImplementation(importAction);
+	render(<Composer variant="compact" />);
 	await userEvent.type(
 		screen.getByRole("textbox", { name: "Video link" }),
 		"https://youtu.be/abcdefghijk",
 	);
 	await userEvent.click(screen.getByRole("button", { name: "Options" }));
-	await userEvent.clear(screen.getByRole("textbox", { name: "How many" }));
-	await userEvent.type(screen.getByRole("textbox", { name: "How many" }), "3");
+	await userEvent.clear(screen.getByLabelText("How many"));
+	await userEvent.type(screen.getByLabelText("How many"), "3");
 	const entries = bridge
 		.snapshot()
 		.filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component));
@@ -147,9 +148,8 @@ test("reference composer validates options and exposes named agent controls", as
 });
 
 test("composer submits ranges, manual text and caption controls without losing links", async () => {
-	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
-	const action = vi.fn(importAction);
-	render(<VideoComposer data={data} act={action} variant="compact" />);
+	const action = vi.mocked(api.action).mockClear().mockImplementation(importAction);
+	render(<Composer variant="compact" />);
 	await userEvent.type(
 		screen.getByRole("textbox", { name: "Video link" }),
 		"https://youtu.be/abcdefghijk",
@@ -165,7 +165,7 @@ test("composer submits ranges, manual text and caption controls without losing l
 	);
 	await userEvent.type(screen.getByRole("spinbutton", { name: "From minute" }), "0.25");
 	await userEvent.type(screen.getByRole("spinbutton", { name: "Up to minute" }), "1.5");
-	await userEvent.click(screen.getByRole("button", { name: "Increase How many" }));
+	await userEvent.click(screen.getByRole("button", { name: "More: How many" }));
 	screen.getByRole("checkbox", { name: "Generate captions" }).focus();
 	await userEvent.keyboard(" ");
 	await userEvent.click(screen.getByRole("button", { name: "Make clips" }));
@@ -187,10 +187,7 @@ test("composer submits ranges, manual text and caption controls without losing l
 });
 
 test("spoken-language segments support arrow-key selection", async () => {
-	const { VideoComposer } = await import("../../src/mainview/components/VideoComposer");
-	render(
-		<VideoComposer data={data} act={vi.fn(async () => undefined)} variant="compact" />,
-	);
+	render(<Composer variant="compact" />);
 	await userEvent.click(screen.getByRole("button", { name: "Options" }));
 	screen.getByRole("radio", { name: /English/ }).focus();
 	await userEvent.keyboard("{ArrowRight}");
@@ -226,6 +223,8 @@ test("saved style edits preserve identity and reach persistence", async () => {
 	});
 	const action = vi.spyOn(api, "action").mockResolvedValue({});
 	vi.spyOn(api, "styleUrl").mockResolvedValue("/fixture.mp4");
+	dropResource("snapshot:templates");
+	navigate({ view: "styles" });
 	render(<Styles />);
 	await userEvent.click(await screen.findByRole("button", { name: "Edit", exact: true }));
 	const name = await screen.findByRole("textbox", { name: "Style name" });

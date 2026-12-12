@@ -3,7 +3,7 @@ import { useRoute } from "../lib/store";
 import { Styles } from "./styles/Styles";
 import { AIForm, Usage } from "./AI";
 import { Settings } from "./Settings";
-import { Empty } from "../ui/kit";
+import { WhatsNew } from "./WhatsNew";
 import { Schedule } from "./Schedule";
 import { Home } from "./home/Home";
 import { Library } from "./Library";
@@ -39,13 +39,7 @@ export const Screen = ({ data, act }: Props) => {
 			return <CreatorPage />;
 		case "campaigns":
 			return <Campaigns />;
-		default:
-			return (
-				<div className="p-8">
-					<Empty icon="clock" title="Being rebuilt">
-						This screen is part of the current UI rebuild.
-					</Empty>
-				</div>
-			);
+		case "updates":
+			return <WhatsNew />;
 	}
 };

@@ -64,7 +64,11 @@ export const ClipTile = ({
 			>
 				{done && url ? (
 					<video
-						src={`${url}#t=0.1`}
+						src={url}
+						poster={thumb}
+						onLoadedMetadata={({ currentTarget }) => {
+							currentTarget.currentTime = Math.min(1, currentTarget.duration / 2);
+						}}
 						preload="metadata"
 						muted
 						playsInline

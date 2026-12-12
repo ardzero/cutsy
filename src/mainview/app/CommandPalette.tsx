@@ -1,3 +1,4 @@
+import { startTour } from "../screens/WhatsNew";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import {
 	Command,
@@ -91,7 +92,7 @@ export const commands: ShellCommand[] = [
 		id: "tour",
 		label: "Take the tour",
 		shortcut: "",
-		run: () => setShell({ tour: true }),
+		run: startTour,
 	},
 	{
 		id: "updates",
@@ -156,14 +157,15 @@ export const CommandPalette = () => {
 	};
 	return (
 		<Dialog open={palette} onOpenChange={handleOpenChange}>
-			<DialogBackdrop className="fixed inset-0 z-40 bg-scrim transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+			<DialogBackdrop className="fixed inset-0 z-40 bg-scrim" />
 			<DialogContent
-				initialFocus="content"
-				className="fixed top-[18vh] left-1/2 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-panel text-text shadow-2xl backdrop-blur-2xl transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0"
+				initialFocus="#cutsy-command-search"
+				className="fixed top-[18vh] left-1/2 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-panel text-text shadow-2xl backdrop-blur-2xl outline-none"
 			>
 				<DialogTitle className="sr-only">Search Cutsy</DialogTitle>
-				<Command onAction={handleAction}>
+				<Command className="w-full max-w-none" onAction={handleAction}>
 					<CommandInput
+						id="cutsy-command-search"
 						aria-label="Search Cutsy commands"
 						placeholder="Search pages and actions"
 						className="h-12 w-full border-b border-line bg-transparent px-4 text-[15px] outline-none placeholder:text-faint"
@@ -171,7 +173,7 @@ export const CommandPalette = () => {
 					<CommandEmpty className="px-4 py-6 text-center text-sm text-dim">
 						No matching commands.
 					</CommandEmpty>
-					<CommandList className="max-h-[360px] overflow-y-auto p-1.5">
+					<CommandList className="w-full max-w-none max-h-[360px] overflow-y-auto p-1.5">
 						{commands.map((command) => (
 							<CommandItem
 								key={command.id}

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { startTour } from "../screens/WhatsNew";
 import {
 	Popover,
 	PopoverContent,
@@ -226,10 +228,11 @@ const BellPopover = () => {
 };
 
 const MoreMenu = () => {
+	const [open, setOpen] = useState(false);
 	const itemClass =
 		"flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm hover:bg-muted disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-dim";
 	return (
-		<Popover>
+		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
 				title="More"
 				className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-left hover:bg-muted in-data-collapsed:justify-center in-data-collapsed:px-0"
@@ -245,6 +248,7 @@ const MoreMenu = () => {
 				align="end"
 				sideOffset={14}
 				className={cx(popClass, "w-60")}
+				onClick={() => setOpen(false)}
 			>
 				<PopoverTitle className="sr-only">More</PopoverTitle>
 				<button
@@ -255,11 +259,7 @@ const MoreMenu = () => {
 					<Icon name="bolt" />
 					AI
 				</button>
-				<button
-					type="button"
-					className={itemClass}
-					onClick={() => setShell({ tour: true })}
-				>
+				<button type="button" className={itemClass} onClick={startTour}>
 					<Icon name="play" />
 					Take the tour
 				</button>

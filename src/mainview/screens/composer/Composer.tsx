@@ -1,3 +1,4 @@
+import { Input } from "@ui-sdk/react/input";
 import { useState, type FormEvent } from "react";
 import languages from "../../../../assets/reference-caption-languages.json";
 import { optionsSchema, type Options } from "../../../shared/model";
@@ -299,14 +300,14 @@ export const Composer = ({
 			aria-label="Add videos"
 			className={cx(
 				"mx-auto w-full overflow-hidden rounded-2xl border border-line-2 bg-muted text-left shadow-[0_1px_0_var(--line)] backdrop-blur-xl transition-colors focus-within:border-fg/40",
-				{ "max-w-[760px]": hero, "mb-6": !hero },
+				{ "max-w-[820px]": hero, "mb-6": !hero },
 			)}
 		>
 			<div
 				className={cx("flex items-center gap-3 px-4", { "h-16": hero, "h-13": !hero })}
 			>
 				<Icon name="link" className="size-[18px] text-dim" />
-				<input
+				<Input
 					data-composer-link
 					aria-label="Video link"
 					autoComplete="off"
@@ -322,7 +323,7 @@ export const Composer = ({
 						used ? "Paste another link" : "Paste a YouTube, Twitch or Kick video link"
 					}
 					className={cx(
-						"h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-faint",
+						"h-full min-w-0 flex-1 border-0 bg-transparent p-0 shadow-none outline-none placeholder:text-faint",
 						{ "text-base": hero, "text-sm": !hero },
 					)}
 				/>
@@ -406,7 +407,7 @@ export const Composer = ({
 					)}
 				</div>
 			)}
-			<div className="flex flex-wrap items-center gap-1 border-t border-line px-2.5 py-2">
+			<div className="flex flex-wrap items-center gap-1 border-t border-line px-2.5 py-2 [&_[role=combobox]]:max-w-40 [&_[role=combobox]]:px-2">
 				<button
 					type="button"
 					onClick={handleUpload}

@@ -366,7 +366,7 @@ export const Home = () => (
 			<p className="text-sm text-dim">
 				Paste a link or drop in videos. You get captioned shorts back.
 			</p>
-			<div className="mt-4 w-full max-w-[760px] text-left">
+			<div className="mt-4 w-full max-w-[820px] text-left">
 				<Composer variant="hero" />
 			</div>
 		</section>
