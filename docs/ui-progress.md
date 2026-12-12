@@ -4,6 +4,10 @@ Target: frozen reference `web/index.html` (commit `9bfd8818`), local single-user
 
 Checks per slice: dev build via `bun scripts/ui-review.ts <scenario> <name>` (isolated `CUTSY_DATA`, network blocked), light and dark at translucency 50, then typecheck, tests, format and build.
 
+## Release status
+
+All three reviewers approved the local single-user UI at `dc3e9f9`. Stable packaging passed, but the isolated Stable UI check remains incomplete. See the acceptance record below.
+
 ## Gap list
 
 | #   | Screen or flow                                                                                                                   | Reference                                        | Cutsy before                                     | Status                   |
@@ -65,7 +69,7 @@ Round 2 at `39c6b3a` found missing captions on trim extensions after transcript 
 - Kept corrected words and timing over their original interval. Newly included speech goes through caption preparation. A pipeline test covers extending both edges, shortening and restoring the clip.
 - Verified two consecutive renders with cached footage, a seeded transcript and mocked AI. After the first render the transcript contained the corrected word. After extending the end by half a second it retained the correction and added the next spoken word. The initial test FFmpeg lacked the ASS filter. The installed full build rendered both revisions successfully.
 - The composer shows the inherited style and campaign. Explicit No campaign clears branding and rules. The preview picker refreshes with workspace changes. Duplicate drops now give feedback and offline labels have stronger contrast.
-- Typecheck, 344 backend tests, 17 UI tests, formatting and the frontend build passed. Stable acceptance is pending council approval.
+- Typecheck, 344 backend tests, 17 UI tests, formatting and the frontend build passed. Stable acceptance was reserved for unanimous approval.
 
 Round 3 at `c7d7d0b` received Opus approval. Both Sol reviewers found that editing after shortening a clip could discard earlier corrections, and Sol B found that a partial range override was validated against global defaults. Sol A also flagged stale live discovery.
 
@@ -99,3 +103,12 @@ Round 7 at `0ed671a` received Opus and Sol B approval. Sol A found that another 
 - Quit and update installation now pause input before draining the save queue. Each holds its own pause until shutdown or restart. Cancelling Quit or deferring an update restores editing when no other exit is pending. Both final saves have a five-second deadline.
 - A delayed-save UI test attempts a second edit while the request is outstanding, checks that the editor stays frozen after success and verifies editing after cancellation. The installer test verifies recovery after a failed save.
 - The isolated dev app exited cleanly with the final heading in SQLite. Both themes were checked at translucency 50. Typecheck, 348 backend tests, 19 UI tests, formatting and frontend build passed.
+
+## Round 8 and Stable acceptance
+
+All three reviewers approved `dc3e9f9` with zero release blockers. Opus scored 8.5/10, Sol A scored 8/10 and Sol B scored 8.5/10. They sampled the 88 dev screenshots across both themes. This was a read-only review, without a full pixel comparison. The final checks passed with 348 backend tests, 19 UI tests, typecheck, formatting and the frontend build.
+
+- Built Stable once for Apple Silicon. The DMG passed `hdiutil verify` and the uncompressed update archive matched the generated SHA-256. Packaging warned that the macOS icon source was missing. No release base URL was configured.
+- Launched the self-extractor once with an isolated data path and a loopback-only sandbox. It reported successful installation. The relaunched app opened the default workspace database instead of the isolated one and never reported ready to the harness. The app and worker were stopped before the scenario ran. Startup can write to that database. The default workspace was left in place. The relaunched process's network isolation was not verified.
+- No second launch was attempted. The isolated Stable transcript renders and screenshots remain unverified. The installer log and failed check report are in `/private/tmp/cutsy-ui-review/stable`. Temporary review workspaces were removed.
+- Live services, real AI, update installation, signing and distribution are outside this acceptance evidence.
