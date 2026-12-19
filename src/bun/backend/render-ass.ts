@@ -17,6 +17,7 @@ const bgr = (s: string) => s.slice(4, 6) + s.slice(2, 4) + s.slice(0, 2);
 export const cleanASS = (s: string) =>
 	String(s)
 		.replace(/[{}\\]/g, "")
+		// oxlint-disable-next-line eslint/no-control-regex -- intentionally strips ASCII control characters
 		.replace(/[\x00-\x1f\x7f]+/g, " ")
 		.trim();
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9']/g, "");
@@ -93,7 +94,7 @@ export const getFont = (name: string, folder: string) => {
 export const roundBox = (x0: number, y0: number, x1: number, y1: number, r: number) =>
 	`m ${n(x0 + r)} ${n(y0)} l ${n(x1 - r)} ${n(y0)} b ${n(x1)} ${n(y0)} ${n(x1)} ${n(y0)} ${n(x1)} ${n(y0 + r)} l ${n(x1)} ${n(y1 - r)} b ${n(x1)} ${n(y1)} ${n(x1)} ${n(y1)} ${n(x1 - r)} ${n(y1)} l ${n(x0 + r)} ${n(y1)} b ${n(x0)} ${n(y1)} ${n(x0)} ${n(y1)} ${n(x0)} ${n(y1 - r)} l ${n(x0)} ${n(y0 + r)} b ${n(x0)} ${n(y0)} ${n(x0)} ${n(y0)} ${n(x0 + r)} ${n(y0)}`;
 export const splitHook = (hook: string): [string, string[]] => {
-	const text = hook.replace(/[\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]/gu, "");
+	const text = hook.replace(/\uFE0F|\u200D|[\u{1F3FB}-\u{1F3FF}]/gu, "");
 	const rx = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu;
 	return [
 		text

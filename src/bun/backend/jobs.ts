@@ -120,7 +120,7 @@ export class Jobs {
 			...combined,
 			campaignId: campaign?.key ?? (legacy?.kind === "campaign" ? legacy.id : null),
 			style: {
-				...((overrides.style as Record<string, unknown>) ?? {}),
+				...(overrides.style as Record<string, unknown> | undefined),
 				look: selected.look,
 			},
 		});
@@ -205,7 +205,7 @@ export class Jobs {
 			: undefined;
 		if (changes.templateId && !template)
 			throw new Error("That style is no longer available");
-		const { templateId: ignored, ...fields } = changes;
+		const { templateId: _ignored, ...fields } = changes;
 		const updated: Clip = {
 			...clip,
 			...fields,

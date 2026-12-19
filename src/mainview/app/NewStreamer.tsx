@@ -99,6 +99,7 @@ const NewStreamerForm = () => {
 			<FieldRow label="Channel link" htmlFor="new-streamer-channel">
 				<TextInput
 					id="new-streamer-channel"
+					// oxlint-disable-next-line jsx-a11y/no-autofocus -- focuses primary input when modal opens
 					autoFocus
 					value={channel}
 					onChange={handleChannel}

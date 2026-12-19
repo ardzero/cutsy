@@ -10,11 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../src/bun/backend/store";
-import {
-	NativeUpdates,
-	type NativeUpdater,
-	type NativeRelease,
-} from "../src/bun/backend/native-updates";
+import { NativeUpdates, type NativeUpdater } from "../src/bun/backend/native-updates";
 import { recoverUpdate, type RecoveryPlan } from "../src/bun/backend/update-recovery";
 import { ElectrobunUpdater } from "../src/bun/backend/electrobun-updater";
 import { optionsSchema } from "../src/shared/model";

@@ -71,7 +71,9 @@ export class JobSources {
 		const folder = join(this.store.root, "jobs", job.id);
 		if (!existsSync(folder)) return [];
 		const candidates = readdirSync(folder)
-			.filter((name) => /^source\./.test(name) && !/\.(json|txt|part|ytdl)$/.test(name))
+			.filter(
+				(name) => name.startsWith("source.") && !/\.(json|txt|part|ytdl)$/.test(name),
+			)
 			.map((name) => join(folder, name));
 		if (typeof job.checkpoint.source === "string") candidates.push(job.checkpoint.source);
 		return [...new Set(candidates)].filter(

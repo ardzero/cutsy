@@ -119,6 +119,7 @@ export const CampaignDetailsDialog = ({
 					<TextInput
 						id="campaign-name"
 						required
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- focuses primary input when modal opens
 						autoFocus
 						value={name}
 						onChange={(event) => setName(event.target.value)}
@@ -175,6 +176,7 @@ const Preview = ({ entry }: { entry: CampaignRecord }) => {
 	return (
 		<div className="grid gap-2">
 			<div
+				// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite 9:16 clip layout preview
 				role="img"
 				aria-label={`Preview of a clip for ${entry.name}`}
 				className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-2xl bg-black text-white"
@@ -479,9 +481,10 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 							</label>
 						))}
 					</div>
-					<label className="grid gap-1">
+					<label htmlFor="campaign-rule-focus" className="grid gap-1">
 						<span className="text-xs text-dim">Look for</span>
 						<TextArea
+							id="campaign-rule-focus"
 							rows={2}
 							maxLength={300}
 							defaultValue={String(rules.focus ?? "")}

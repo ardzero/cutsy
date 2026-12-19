@@ -173,7 +173,7 @@ export const CommandPalette = () => {
 					<CommandEmpty className="px-4 py-6 text-center text-sm text-dim">
 						No matching commands.
 					</CommandEmpty>
-					<CommandList className="w-full max-w-none max-h-[360px] overflow-y-auto p-1.5">
+					<CommandList className="max-h-[360px] w-full max-w-none overflow-y-auto p-1.5">
 						{commands.map((command) => (
 							<CommandItem
 								key={command.id}

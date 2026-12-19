@@ -127,7 +127,7 @@ const CampaignBar = ({ creator }: { creator: CreatorRow }) => {
 	const catalog = useTemplateCatalog().data;
 	const templates = allTemplates(catalog);
 	const current = library.find((entry) => entry.key === creator.campaign_use);
-	const rules = { ...creator, ...(current?.rules ?? {}) } as Record<string, unknown>;
+	const rules = { ...creator, ...current?.rules } as Record<string, unknown>;
 	const [open, setOpen] = useState(false);
 	const [clips, setClips] = useState(numberOf(rules.max_clips, 6));
 	const [shortest, setShortest] = useState(numberOf(rules.min_len, 15));

@@ -373,7 +373,7 @@ export const Sidebar = () => {
 			</div>
 			<nav
 				aria-label="Main"
-				className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto [scrollbar-width:none]"
+				className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-0.5 overflow-y-auto"
 			>
 				<NavItem
 					target={{ view: "home" }}

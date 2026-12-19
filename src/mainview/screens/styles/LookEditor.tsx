@@ -107,6 +107,7 @@ const Swatches = ({
 				<button
 					key={color}
 					type="button"
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom color swatch radio button
 					role="radio"
 					aria-checked={color === value}
 					aria-label={`#${color}`}

@@ -106,7 +106,14 @@ test("storage accounts fixture bytes avoids symlinks rejects overlapping folders
 test("alerts suppress mentions bound messages hide tokens and gate daily digest", async () => {
 	const dir = temp(),
 		s = new Store(dir);
-	const requests: { url: string; body: any }[] = [];
+	const requests: {
+		url: string;
+		body: {
+			allowed_mentions?: { parse: string[] };
+			content?: string;
+			text?: string;
+		};
+	}[] = [];
 	try {
 		const config = {
 			discordWebhook: "https://discord.com/api/webhooks/mock/mock",

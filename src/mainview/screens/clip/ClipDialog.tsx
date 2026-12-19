@@ -124,6 +124,7 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 			ref={boxRef}
 			className="group/player relative size-full overflow-hidden bg-black"
 		>
+			{/* oxlint-disable-next-line jsx-a11y/media-has-caption -- clips render with burned-in captions */}
 			<video
 				ref={videoRef}
 				src={src}

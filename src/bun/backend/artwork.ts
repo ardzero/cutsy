@@ -40,8 +40,16 @@ export class Artwork {
 			],
 			{ input: bytes, timeout: 15_000, outputLimit: 20000 },
 		);
-		const info = JSON.parse(stdout),
-			video = info.streams?.find((s: any) => s.codec_type === "video"),
+		const info = JSON.parse(stdout) as {
+				streams?: {
+					codec_type?: string;
+					width?: number;
+					height?: number;
+					duration?: string | number;
+				}[];
+				format?: { duration?: string | number };
+			},
+			video = info.streams?.find((s) => s.codec_type === "video"),
 			width = Number(video?.width),
 			height = Number(video?.height);
 		let duration = Number(info.format?.duration || video?.duration) || 0;
@@ -75,11 +83,16 @@ export class Artwork {
 				],
 				{ input: bytes, timeout: 15_000, outputLimit: 2_000_000 },
 			);
-			const parsed = JSON.parse(frames.stdout);
+			const parsed = JSON.parse(frames.stdout) as {
+				frames?: {
+					duration_time?: string | number;
+					pkt_duration_time?: string | number;
+				}[];
+			};
 			if (!Array.isArray(parsed.frames) || !parsed.frames.length)
 				throw Error("Unreadable animation");
 			duration = parsed.frames.reduce(
-				(total: number, frame: any) =>
+				(total: number, frame) =>
 					total + (Number(frame.duration_time || frame.pkt_duration_time) || 0),
 				0,
 			);

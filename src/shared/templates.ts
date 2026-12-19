@@ -150,7 +150,7 @@ export const legacyLook = (preset = "bounce", layout = "blur"): Look =>
 	cleanLook({
 		cap: {
 			...reference._CAP,
-			...(reference.LEGACY[preset as keyof typeof reference.LEGACY] || {}),
+			...reference.LEGACY[preset as keyof typeof reference.LEGACY],
 		},
 		hook: reference._HOOK,
 		layout,
@@ -163,6 +163,7 @@ export const BUILTIN_TEMPLATES = reference.BUILTIN.map((t) => ({
 export const cleanTemplateName = (v: unknown) =>
 	Array.from(
 		String(v || "")
+			// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 			.replace(/[\x00-\x1f\x7f<>{}]+/g, " ")
 			.replace(/\s+/g, " ")
 			.trim(),

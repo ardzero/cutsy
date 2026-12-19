@@ -238,7 +238,7 @@ const MyCampaigns = () => {
 							<th className="px-4 py-2.5 text-right font-medium">Videos</th>
 							<th className="px-4 py-2.5 text-right font-medium">Clips</th>
 							<th className="px-4 py-2.5 font-medium">Status</th>
-							<th className="w-8" />
+							<th className="w-8" aria-label="Actions" />
 						</tr>
 					</thead>
 					<tbody>

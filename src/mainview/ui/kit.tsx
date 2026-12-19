@@ -136,8 +136,7 @@ export const LiveDot = ({ className }: { className?: string }) => (
 );
 
 export const Spinner = ({ className }: { className?: string }) => (
-	<span
-		role="status"
+	<output
 		aria-label="Loading"
 		className={cx(
 			"inline-block size-4 flex-none animate-spin-slow rounded-full border-2 border-line-2 border-t-fg",

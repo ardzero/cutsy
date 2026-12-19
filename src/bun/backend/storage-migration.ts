@@ -176,7 +176,12 @@ export const rewriteMediaPaths = (path: string, old: string, target: string) => 
 	}
 };
 export type MigrationStep =
-	"copying" | "copied" | "rewritten" | "switched" | "cleaning" | "complete";
+	| "copying"
+	| "copied"
+	| "rewritten"
+	| "switched"
+	| "cleaning"
+	| "complete";
 interface Choice {
 	path: string;
 	move_from?: string;

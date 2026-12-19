@@ -25,9 +25,9 @@ import {
 	type CampaignRecord,
 	type CreatorResult,
 } from "../../shared/creators";
-const record = (value: unknown): Record<string, any> =>
+const record = (value: unknown): Record<string, unknown> =>
 	value && typeof value === "object" && !Array.isArray(value)
-		? (value as Record<string, any>)
+		? (value as Record<string, unknown>)
 		: {};
 const number = (value: unknown, lo: number, hi: number, fallback: number): number =>
 	Number.isFinite(Number(value))
@@ -73,18 +73,21 @@ export const cleanDescription = (value: unknown): string =>
 		.join("");
 export const campaignRules = (
 	raw: unknown,
-	base: Record<string, any> = defaults.DEFAULTS,
+	base: Record<string, unknown> = defaults.DEFAULTS,
 ): Record<string, unknown> => {
 	const r = record(raw),
-		out: Record<string, any> = {};
+		out: Record<string, unknown> = {};
+	const defaultValues = record(defaults.DEFAULTS);
 	for (const [key, [lo, hi]] of Object.entries(defaults.RULE_NUM))
-		out[key] = number(r[key] ?? base[key], lo!, hi!, record(defaults.DEFAULTS)[key]);
-	out.style = ["bounce", "clean", "hype"].includes(r.style)
-		? r.style
-		: ["bounce", "clean", "hype"].includes(base.style)
-			? base.style
-			: "bounce";
-	out.layout = [
+		out[key] = number(r[key] ?? base[key], lo!, hi!, Number(defaultValues[key]));
+	const styles = ["bounce", "clean", "hype"];
+	out.style =
+		typeof r.style === "string" && styles.includes(r.style)
+			? r.style
+			: typeof base.style === "string" && styles.includes(base.style)
+				? base.style
+				: "bounce";
+	const layouts = [
 		"blur",
 		"zoom",
 		"crop",
@@ -94,32 +97,27 @@ export const campaignRules = (
 		"split",
 		"gameplay",
 		"podcast",
-	].includes(r.layout)
-		? r.layout
-		: [
-					"blur",
-					"zoom",
-					"crop",
-					"left",
-					"right",
-					"fit",
-					"split",
-					"gameplay",
-					"podcast",
-			  ].includes(base.layout)
-			? base.layout
-			: "blur";
+	];
+	out.layout =
+		typeof r.layout === "string" && layouts.includes(r.layout)
+			? r.layout
+			: typeof base.layout === "string" && layouts.includes(base.layout)
+				? base.layout
+				: "blur";
 	out.focus = String(r.focus || "")
+		// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 		.replace(/[\x00-\x1f\x7f<>{}]+/g, " ")
 		.replace(/\s+/g, " ")
 		.trim()
 		.slice(0, 300);
-	if (out.min_len >= out.max_len) out.min_len = Math.max(5, out.max_len - 5);
+	const minLen = Number(out.min_len),
+		maxLen = Number(out.max_len);
+	if (minLen >= maxLen) out.min_len = Math.max(5, maxLen - 5);
 	return out;
 };
 export const cleanCampaign = (
 	raw: unknown,
-	base: Record<string, any> = defaults.DEFAULTS,
+	base: Record<string, unknown> = defaults.DEFAULTS,
 ): CampaignRecord => {
 	const e = record(raw),
 		name = String(e.name || "")
@@ -129,6 +127,7 @@ export const cleanCampaign = (
 	if (!name) throw Error("Give the campaign a name.");
 	const brief = String(e.brief || "")
 			.replace(/\r\n?/g, "\n")
+			// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 			.replace(/[\x00-\x09\x0b-\x1f\x7f]+/g, " ")
 			.trim()
 			.slice(0, 4000),
@@ -137,35 +136,48 @@ export const cleanCampaign = (
 		? a.accounts.slice(0, 20).map((v: unknown) => String(v).slice(0, 40))
 		: [];
 	const rate = Number(e.rate || 0);
+	const rawTags = e.hashtags ?? e.tags;
+	const logoPos = ["tl", "tc", "tr", "bl", "bc", "br", "full"];
+	const logoSize = ["s", "m", "l"];
 	return {
-		key: /^[a-z0-9]{8}$/.test(e.key) ? e.key : randomBytes(4).toString("hex"),
-		id: /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(e.id) ? e.id : "",
+		key:
+			typeof e.key === "string" && /^[a-z0-9]{8}$/.test(e.key)
+				? e.key
+				: randomBytes(4).toString("hex"),
+		id:
+			typeof e.id === "string" &&
+			/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(e.id)
+				? e.id
+				: "",
 		name,
-		url: /^https:\/\/\S{4,296}$/.test(e.url) ? e.url : "",
+		url: typeof e.url === "string" && /^https:\/\/\S{4,296}$/.test(e.url) ? e.url : "",
 		rate: Number.isFinite(rate)
 			? Math.round(Math.max(0, Math.min(1000, rate)) * 100) / 100
 			: 0,
 		brief,
-		thumb: /^\/api\/discover\/img\?u=[\w%.\-]{1,400}&w=\d{2,4}$/.test(e.thumb)
-			? e.thumb
-			: "",
+		thumb:
+			typeof e.thumb === "string" &&
+			/^\/api\/discover\/img\?u=[\w%.-]{1,400}&w=\d{2,4}$/.test(e.thumb)
+				? e.thumb
+				: "",
 		hashtags:
 			e.hashtags == null && e.tags == null
 				? briefTags(brief)
-				: tagList(
-						Array.isArray(e.hashtags ?? e.tags)
-							? (e.hashtags ?? e.tags).join(" ")
-							: String(e.hashtags ?? e.tags),
-					),
+				: tagList(Array.isArray(rawTags) ? rawTags.join(" ") : String(rawTags)),
 		color: number(e.color ?? -1, -1, 5, -1),
-		logo: /^logo[\w-]{0,20}\.(png|jpg|jpeg|webp|gif|mp4|mov|webm)$/i.test(e.logo)
-			? e.logo
-			: "",
-		logo_pos: ["tl", "tc", "tr", "bl", "bc", "br", "full"].includes(e.logo_pos)
-			? e.logo_pos
-			: "tl",
-		logo_size: ["s", "m", "l"].includes(e.logo_size) ? e.logo_size : "m",
+		logo:
+			typeof e.logo === "string" &&
+			/^logo[\w-]{0,20}\.(png|jpg|jpeg|webp|gif|mp4|mov|webm)$/i.test(e.logo)
+				? e.logo
+				: "",
+		logo_pos:
+			typeof e.logo_pos === "string" && logoPos.includes(e.logo_pos) ? e.logo_pos : "tl",
+		logo_size:
+			typeof e.logo_size === "string" && logoSize.includes(e.logo_size)
+				? e.logo_size
+				: "m",
 		overlay_text: String(e.overlay_text || "")
+			// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 			.replace(/[\x00-\x1f{}\\]+/g, " ")
 			.trim()
 			.slice(0, 60),
@@ -223,7 +235,7 @@ export class Creators {
 	campaign(key: string) {
 		return this.library().find((e) => e.key === key);
 	}
-	private fix(raw: Record<string, any>): CreatorRecord {
+	private fix(raw: Record<string, unknown>): CreatorRecord {
 		const c = {
 			...structuredClone(defaults.DEFAULTS),
 			id: String(raw.id || ""),
@@ -258,10 +270,11 @@ export class Creators {
 	migrate() {
 		for (const entity of this.store.entities("creator")) {
 			if (entity.data.creator_v === 1) continue;
-			const raw = { ...entity.data, id: entity.id, name: entity.name } as Record<
-				string,
-				any
-			>;
+			const raw: Record<string, unknown> = {
+				...entity.data,
+				id: entity.id,
+				name: entity.name,
+			};
 			let campaigns = Array.isArray(raw.campaigns) ? raw.campaigns : [];
 			if (
 				!campaigns.length &&
@@ -279,7 +292,7 @@ export class Creators {
 						rate: raw.rate_per_1k,
 						logo: raw.logo,
 						overlay_text: raw.overlay_text,
-						hashtags: tagList(raw.campaign_tags || ""),
+						hashtags: tagList(String(raw.campaign_tags || "")),
 					},
 				];
 			const keys = Array.isArray(raw.campaign_keys) ? [...raw.campaign_keys] : [];
@@ -331,14 +344,14 @@ export class Creators {
 			if (key === "captions" && typeof value !== "boolean")
 				throw Error("Captions must be on or off.");
 			if (value == null && key !== "cam") continue;
-			const bounds = record(defaults.NUMERIC)[key];
+			const bounds = (defaults.NUMERIC as Record<string, number[] | undefined>)[key];
 			if (bounds) {
 				if (
 					(typeof value === "string" && !value.trim()) ||
 					!Number.isFinite(Number(value))
 				)
 					throw Error(`Invalid ${key}`);
-				out[key] = number(value, bounds[0], bounds[1], 0);
+				out[key] = number(value, bounds[0]!, bounds[1]!, 0);
 				continue;
 			}
 			if (key === "captions") {

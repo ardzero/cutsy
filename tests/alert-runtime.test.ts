@@ -76,9 +76,13 @@ test("alert failures are terminal isolated and never retried after an ambiguous 
 			}, "darwin"),
 		);
 		await runtime.tick();
-		expect(store.db.query<any, []>("SELECT state,error FROM alert_outbox").get()).toEqual(
-			{ state: "failed", error: "Discord: could not connect" },
-		);
+		expect(
+			store.db
+				.query<{ state: string; error: string | null }, []>(
+					"SELECT state,error FROM alert_outbox",
+				)
+				.get(),
+		).toEqual({ state: "failed", error: "Discord: could not connect" });
 		store.db.exec("UPDATE alert_outbox SET state='sending'");
 		const recovered = new AlertRuntime(
 			store,
@@ -87,9 +91,10 @@ test("alert failures are terminal isolated and never retried after an ambiguous 
 				throw Error("must not send");
 			}),
 		);
-		expect(store.db.query<any, []>("SELECT state FROM alert_outbox").get().state).toBe(
-			"uncertain",
-		);
+		expect(
+			store.db.query<{ state: string }, []>("SELECT state FROM alert_outbox").get()
+				?.state,
+		).toBe("uncertain");
 		runtime.stop();
 		recovered.stop();
 		store.db.exec("DROP TABLE notices; CREATE TABLE notices(broken TEXT)");

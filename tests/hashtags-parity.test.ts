@@ -10,7 +10,7 @@ import {
 } from "../src/bun/backend/hashtags";
 
 test("hashtag functions match frozen reference outputs", () => {
-	const functions: Record<string, (...args: any[]) => unknown> = {
+	const functions: Record<string, (...args: never[]) => unknown> = {
 		tag,
 		channel_tag: channelTag,
 		numbered,
@@ -20,7 +20,7 @@ test("hashtag functions match frozen reference outputs", () => {
 	};
 	for (const [name, cases] of Object.entries(fixtures)) {
 		for (const item of cases) {
-			const args = structuredClone(item.args);
+			const args = structuredClone(item.args) as never[];
 			expect(functions[name]!(...args), `${name}: ${JSON.stringify(args)}`).toEqual(
 				item.output,
 			);

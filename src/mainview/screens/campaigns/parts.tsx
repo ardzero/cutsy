@@ -106,6 +106,7 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 				</p>
 				<div
 					className="h-1 overflow-hidden rounded-full bg-strong"
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom-styled budget meter bar
 					role="meter"
 					aria-label="Budget spent"
 					aria-valuenow={Math.round(spentPercent)}

@@ -33,7 +33,7 @@ export function captionWords(value: unknown): Word[] {
 			const parts = segment.utf8!.trim().split(/\s+/);
 			for (let n = 0; n < parts.length; n++) {
 				const word = parts[n]!;
-				if (/^[\[(].*[\])]$/.test(word) || ["[", "]", "__"].includes(word)) continue;
+				if (/^[[(].*[\])]$/.test(word) || ["[", "]", "__"].includes(word)) continue;
 				const at = timed
 					? event.tStartMs + (segment.tOffsetMs ?? 0)
 					: event.tStartMs + (event.dDurationMs * n) / Math.max(1, parts.length);

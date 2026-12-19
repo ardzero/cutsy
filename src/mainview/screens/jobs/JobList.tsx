@@ -128,6 +128,7 @@ const JobCard = ({
 			{busy && (
 				<div className="grid gap-2">
 					<div
+						// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom-styled animated progress bar
 						role="progressbar"
 						aria-label={`${job.title} progress`}
 						aria-valuenow={Math.round(job.progress)}

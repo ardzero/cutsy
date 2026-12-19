@@ -15,6 +15,7 @@ export function needsTranslation(language: string): boolean {
 	return Boolean(lang) && !languages.KEEP_LANGS.includes(lang.split("-")[0]!);
 }
 const clean = (text: string) =>
+	// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 	[...text.replace(/[\x00-\x1f\x7f]+/g, " ").trim()].slice(0, 400).join("");
 const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 export function spread(text: string, start: number, end: number): Word[] {

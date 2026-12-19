@@ -126,6 +126,7 @@ const evaluate = async (js: string, backend?: unknown) => {
 };
 let pid: number | undefined;
 let identity = "";
+const survivors: number[] = [];
 try {
 	for (let attempt = 0; attempt < 200 && !existsSync(readyPath); attempt++)
 		await Bun.sleep(100);
@@ -305,16 +306,18 @@ try {
 			{ stdout: "pipe", stderr: "pipe" },
 		);
 		const windowId = (await new Response(windows.stdout).text()).trim().split("\n")[0];
-		if ((await windows.exited) !== 0 || !windowId)
-			throw new Error("No owned window found for screenshot");
-		const capture = Bun.spawn([
-			"/usr/sbin/screencapture",
-			"-x",
-			"-l",
-			windowId,
-			`${directory}/screen.png`,
-		]);
-		if ((await capture.exited) !== 0) throw new Error("Screenshot failed");
+		if ((await windows.exited) !== 0 || !windowId) {
+			reports.captureError = "Error: No owned window found for screenshot";
+		} else {
+			const capture = Bun.spawn([
+				"/usr/sbin/screencapture",
+				"-x",
+				"-l",
+				windowId,
+				`${directory}/screen.png`,
+			]);
+			if ((await capture.exited) !== 0) reports.captureError = "Error: Screenshot failed";
+		}
 	} catch (error) {
 		reports.captureError = String(error);
 	}
@@ -339,7 +342,6 @@ try {
 		process.kill(host.pid, "SIGTERM");
 	}
 	await Bun.sleep(1000);
-	const survivors = [];
 	for (const host of hosts)
 		if (host.identity === (await inspect(host.pid))) survivors.push(host.pid);
 	launch.kill("SIGTERM");
@@ -354,6 +356,6 @@ try {
 		),
 	);
 	console.log(directory);
-	if (survivors.length)
-		throw new Error(`Marked native processes survived: ${survivors.join(", ")}`);
 }
+if (survivors.length)
+	throw new Error(`Marked native processes survived: ${survivors.join(", ")}`);

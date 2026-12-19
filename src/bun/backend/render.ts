@@ -281,7 +281,7 @@ export class Renderer {
 					],
 					{ signal, onLine: progress, timeout: 600000 },
 				);
-			} catch (error) {
+			} catch {
 				signal.throwIfAborted();
 				rmSync(temporary, { force: true });
 				await this.runner(

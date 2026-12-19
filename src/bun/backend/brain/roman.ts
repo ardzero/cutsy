@@ -222,6 +222,7 @@ export function toRoman(text: string): string {
 			.join("");
 		text = text
 			.replace(/[\uac00-\ud7a3]+/g, korean)
+			// oxlint-disable-next-line eslint/no-misleading-character-class -- matches NFD Greek/Cyrillic with combining marks
 			.replace(/[\u0370-\u03ff\u0400-\u04ff\u0300-\u036f]+/g, letters)
 			.normalize("NFC");
 	}

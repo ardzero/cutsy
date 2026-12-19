@@ -67,7 +67,11 @@ test("listed campaign add resolves public details and exposes library usage", ()
 			action: "addCampaign",
 			id: creator.id,
 			data: { id: "12345678-1234-1234-1234-123456789abc" },
-		})) as any;
+		})) as {
+			campaign: { name: string; key: string };
+			tags: string[];
+			campaigns: unknown[];
+		};
 		expect(result.campaign.name).toBe("Listed");
 		expect(result.tags).toEqual(["Sponsor"]);
 		expect(result.campaigns).toHaveLength(1);

@@ -263,10 +263,13 @@ test("injected ENOSPC during staged metadata write preserves installed tool", as
 	const f = await fixture("resume");
 	try {
 		await new Tools(f.store, [f.artifact]).install("fixture");
-		const write = (async (path: unknown, ...args: unknown[]) => {
+		const write = (async (path: Parameters<typeof Bun.write>[0], ...args: unknown[]) => {
 			if (String(path).endsWith("artifact.json"))
 				throw Object.assign(new Error("disk full write"), { code: "ENOSPC" });
-			return (Bun.write as any)(path, ...args);
+			return (Bun.write as (...params: unknown[]) => ReturnType<typeof Bun.write>)(
+				path,
+				...args,
+			);
 		}) as typeof Bun.write;
 		const tools = new Tools(f.store, [f.artifact], renameSync, write);
 		await expect(tools.install("fixture")).rejects.toThrow("disk full write");

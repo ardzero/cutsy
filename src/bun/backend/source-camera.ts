@@ -35,7 +35,7 @@ export class SourceCamera {
 				try {
 					found = await this.find([source], signal);
 					signal.throwIfAborted();
-				} catch (error) {
+				} catch {
 					signal.throwIfAborted();
 					found = null;
 				}

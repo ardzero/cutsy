@@ -31,7 +31,8 @@ export const useFamous = () =>
 export const useLiveStreams = (lang = "en", kind: "gaming" | "all" = "gaming") =>
 	useLive(`discover:live:${lang}:${kind}`, async () => {
 		const rows = (await api.discovery({ action: "live", lang, kind })) as
-			DiscoveryRow[] | null;
+			| DiscoveryRow[]
+			| null;
 		return rows ?? [];
 	});
 export const useDiscoverCatalog = () =>
@@ -516,7 +517,10 @@ const FirstAskDialog = ({ state }: { state: NonNullable<FollowState> }) => {
 					? "Start recording and the first clips arrive in a few minutes."
 					: `${creator.name} is offline. Cutsy can start recording on its own the moment they go live.`}
 			</p>
-			<label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3">
+			<label
+				aria-label={`Always start recording when ${creator.name} goes live`}
+				className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3"
+			>
 				<input
 					type="checkbox"
 					checked={always}

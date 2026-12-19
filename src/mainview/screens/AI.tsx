@@ -227,9 +227,7 @@ export const AIForm = ({
 					{busy && <Spinner />}
 				</div>
 			</fieldset>
-			<p role="status" className="mt-2 text-sm text-dim empty:hidden">
-				{message}
-			</p>
+			<output className="mt-2 block text-sm text-dim empty:hidden">{message}</output>
 		</Card>
 	);
 };

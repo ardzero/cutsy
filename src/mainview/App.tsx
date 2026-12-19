@@ -31,7 +31,7 @@ export const App = () => {
 			<Sidebar />
 			<main
 				id="main"
-				className="relative mt-11 mr-2 mb-2 min-w-0 flex-1 overflow-y-auto rounded-2xl border border-line [scrollbar-gutter:stable]"
+				className="relative mt-11 mr-2 mb-2 min-w-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto rounded-2xl border border-line"
 			>
 				<Topbar />
 				<Banner />

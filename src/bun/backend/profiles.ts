@@ -116,9 +116,9 @@ export class Profiles {
 	readonly liveCache: ProviderCache;
 	constructor(
 		readonly http = new ProviderHTTP(),
-		readonly info?: (url: string) => Promise<Record<string, any>>,
+		readonly info?: (url: string) => Promise<Record<string, unknown>>,
 		readonly now = Date.now,
-		readonly listingInfo?: (url: string) => Promise<Record<string, any>>,
+		readonly listingInfo?: (url: string) => Promise<Record<string, unknown>>,
 	) {
 		this.cache = new ProviderCache(now, 3000);
 		this.liveCache = new ProviderCache(now, 5000);
@@ -152,7 +152,10 @@ export class Profiles {
 				const slug = new URL(channel).pathname.split("/").filter(Boolean)[0] || "";
 				if (platform === "Kick") {
 					if (!/^[\w-]{2,40}$/.test(slug)) throw new Error("Invalid Kick channel");
-					const data = await this.http.json(`https://kick.com/api/v2/channels/${slug}`);
+					const data = await this.http.json<{
+						user?: { username?: string; profile_pic?: string };
+						followers_count?: number | string;
+					}>(`https://kick.com/api/v2/channels/${slug}`);
 					name = data.user?.username || slug;
 					picture = data.user?.profile_pic || "";
 					if (/^\d+$/.test(String(data.followers_count || "")))
@@ -160,7 +163,13 @@ export class Profiles {
 				} else {
 					if (platform === "Twitch" && /^\w{2,40}$/.test(slug))
 						try {
-							const { user } = await this.http.gql(
+							const { user } = await this.http.gql<{
+								user?: {
+									displayName?: string;
+									profileImageURL?: string;
+									followers?: { totalCount?: number };
+								};
+							}>(
 								"query($l:String!){user(login:$l){login displayName profileImageURL(width:300) followers{totalCount}}}",
 								{ l: slug.toLowerCase() },
 							);
@@ -168,7 +177,7 @@ export class Profiles {
 								name = user.displayName || slug;
 								picture = user.profileImageURL || "";
 								if (Number.isInteger(user.followers?.totalCount))
-									followers = `${shortCount(user.followers.totalCount)} followers`;
+									followers = `${shortCount(user.followers!.totalCount!)} followers`;
 							}
 						} catch {
 							/* The public page is the fallback. */
@@ -274,8 +283,16 @@ export class Profiles {
 		const slug = new URL(channel).pathname.split("/").filter(Boolean)[0] || "";
 		if (platform === "Kick") {
 			if (!/^[\w-]{2,40}$/.test(slug)) throw new Error("Invalid Kick channel");
-			const live = (await this.http.json(`https://kick.com/api/v2/channels/${slug}`))
-				.livestream;
+			const live = (
+				await this.http.json<{
+					livestream?: {
+						start_time?: string;
+						created_at?: string;
+						viewer_count?: number;
+						session_title?: string;
+					};
+				}>(`https://kick.com/api/v2/channels/${slug}`)
+			).livestream;
 			if (!live) return offline();
 			const started = Date.parse(`${live.start_time || live.created_at}Z`) / 1000;
 			return {
@@ -302,10 +319,13 @@ export class Profiles {
 				const data = await this.info?.(`${channel}/live`);
 				if (data)
 					Object.assign(result, {
-						viewers: data.concurrent_view_count ?? null,
-						title: noDate(data.title || "") || result.title,
-						started: data.release_timestamp || data.timestamp || null,
-						embed: data.id || result.embed,
+						viewers:
+							typeof data.concurrent_view_count === "number"
+								? data.concurrent_view_count
+								: null,
+						title: noDate(String(data.title || "")) || result.title,
+						started: Number(data.release_timestamp || data.timestamp) || null,
+						embed: String(data.id || "") || result.embed,
 					});
 			} catch {
 				/* Keep the public page's live result. */
@@ -314,12 +334,22 @@ export class Profiles {
 		}
 		if (/^\w{2,40}$/.test(slug))
 			try {
-				const { user } = await this.http.gql(
+				const { user } = await this.http.gql<{
+					user?: {
+						login?: string;
+						stream?: {
+							title?: string;
+							viewersCount?: number;
+							createdAt?: string;
+							type?: string;
+						};
+					};
+				}>(
 					"query($l:String!){user(login:$l){login stream{title viewersCount createdAt type}}}",
 					{ l: slug.toLowerCase() },
 				);
 				if (!user?.stream || user.stream.type !== "live") return offline();
-				const started = Date.parse(user.stream.createdAt) / 1000;
+				const started = Date.parse(user.stream.createdAt || "") / 1000;
 				return {
 					live: true,
 					viewers: user.stream.viewersCount ?? null,
@@ -333,18 +363,22 @@ export class Profiles {
 		try {
 			const data = await this.info?.(channel);
 			if (!data?.is_live) return offline();
-			let title = noDate(data.title || "");
+			let title = noDate(String(data.title || ""));
 			if (
-				(!title || title.toLowerCase() === (data.uploader_id || "").toLowerCase()) &&
+				(!title ||
+					title.toLowerCase() === String(data.uploader_id || "").toLowerCase()) &&
 				data.description
 			)
 				title = String(data.description).split("\n")[0]!.slice(0, 140);
 			return {
 				live: true,
-				viewers: data.concurrent_view_count ?? null,
+				viewers:
+					typeof data.concurrent_view_count === "number"
+						? data.concurrent_view_count
+						: null,
 				title,
-				started: data.timestamp ?? null,
-				embed: (data.uploader_id || slug).toLowerCase(),
+				started: typeof data.timestamp === "number" ? data.timestamp : null,
+				embed: String(data.uploader_id || slug).toLowerCase(),
 			};
 		} catch {
 			return offline();
@@ -398,8 +432,10 @@ export class Profiles {
 			const entries = Array.isArray(info.entries) ? info.entries : [];
 			return entries
 				.slice(0, 30)
-				.filter((entry: any) => entry && entry.id)
-				.map((entry: any) => ({
+				.filter((entry): entry is Record<string, unknown> =>
+					Boolean(entry && typeof entry === "object" && "id" in entry && entry.id),
+				)
+				.map((entry) => ({
 					id: String(entry.id).slice(0, 120),
 					title: String(entry.title || "").slice(0, 200),
 					url:
@@ -408,7 +444,7 @@ export class Profiles {
 							: typeof entry.url === "string" && entry.url.startsWith("https://")
 								? entry.url
 								: platform === "YouTube"
-									? `https://www.youtube.com/watch?v=${encodeURIComponent(entry.id)}`
+									? `https://www.youtube.com/watch?v=${encodeURIComponent(String(entry.id))}`
 									: "",
 					duration: Number(entry.duration) || 0,
 					timestamp: Number(entry.timestamp || entry.release_timestamp) || null,

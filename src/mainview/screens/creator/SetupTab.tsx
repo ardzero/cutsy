@@ -606,8 +606,7 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 				</div>
 			</Section>
 			{dirty && (
-				<div
-					role="region"
+				<section
 					aria-label="Unsaved changes"
 					className="sticky bottom-4 z-10 flex items-center gap-3 rounded-2xl border border-line-2 bg-panel px-4 py-3 shadow-2xl backdrop-blur-2xl"
 				>
@@ -619,7 +618,7 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 					<Button variant="primary" icon="check" disabled={busy} onClick={handleSave}>
 						Save changes
 					</Button>
-				</div>
+				</section>
 			)}
 		</div>
 	);

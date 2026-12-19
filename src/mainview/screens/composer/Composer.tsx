@@ -104,11 +104,12 @@ const OptionsPanel = ({
 				/>
 			</div>
 		</div>
-		<label className="grid gap-1.5 sm:col-span-2">
+		<label htmlFor="composer-hook" className="grid gap-1.5 sm:col-span-2">
 			<span className="text-[13px] font-medium">
 				Big text on every clip <span className="font-normal text-dim">(optional)</span>
 			</span>
 			<TextInput
+				id="composer-hook"
 				value={values.hook}
 				onValueChange={(value) => set("hook", value)}
 				maxLength={60}
@@ -326,6 +327,7 @@ export const Composer = ({
 	};
 	const hero = variant === "hero";
 	return (
+		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- drag-and-drop file upload zone on form
 		<form
 			onSubmit={handleSubmit}
 			onDragOver={handleDragOver}
@@ -368,13 +370,10 @@ export const Composer = ({
 			{(draft.note || draft.links.length > 0 || draft.files.length > 0) && (
 				<div className="grid gap-1.5 px-3 pb-2" aria-label="Videos to clip">
 					{draft.note && (
-						<div
-							role="status"
-							className="flex items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-[13px]"
-						>
+						<output className="flex items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-[13px]">
 							<Icon name="warn" className="size-4" />
 							{draft.note}
-						</div>
+						</output>
 					)}
 					{draft.links.map((link) =>
 						link.state === "wait" ? (

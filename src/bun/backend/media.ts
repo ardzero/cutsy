@@ -110,7 +110,7 @@ export class Media {
 				thumbnail: String(data.thumbnail_url ?? ""),
 				url,
 			};
-		} catch (error) {
+		} catch {
 			signal.throwIfAborted();
 			return null;
 		}
@@ -133,7 +133,7 @@ export class Media {
 		let thumbnail = "";
 		try {
 			if (data.thumbnail) thumbnail = await remoteImage(data.thumbnail, signal);
-		} catch (error) {
+		} catch {
 			signal.throwIfAborted();
 		}
 		const result = { ...data, thumbnail };
@@ -159,7 +159,7 @@ export class Media {
 				return true;
 			}
 			return false;
-		} catch (error) {
+		} catch {
 			signal.throwIfAborted();
 			return false;
 		}

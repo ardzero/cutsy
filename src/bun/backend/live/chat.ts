@@ -71,7 +71,7 @@ export const followChat = async (
 						);
 					}
 				}
-			} catch (error) {
+			} catch {
 				if (signal.aborted) break;
 			} finally {
 				online(false);

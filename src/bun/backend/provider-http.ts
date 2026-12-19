@@ -158,23 +158,26 @@ export class ProviderHTTP {
 	async text(url: string) {
 		return new TextDecoder().decode((await this.get(url)).bytes);
 	}
-	async json(url: string, init?: RequestInit): Promise<Record<string, any>> {
-		return JSON.parse(new TextDecoder().decode((await this.get(url, init)).bytes));
+	async json<T = Record<string, unknown>>(url: string, init?: RequestInit): Promise<T> {
+		return JSON.parse(new TextDecoder().decode((await this.get(url, init)).bytes)) as T;
 	}
-	async gql(
+	async gql<T = Record<string, unknown>>(
 		query: string,
 		variables: Record<string, unknown>,
-	): Promise<Record<string, any>> {
-		const result = await this.json("https://gql.twitch.tv/gql", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				"Client-ID": "kimne78kx3ncx6brgo4mv6wki5h1ko",
+	): Promise<T> {
+		const result = await this.json<{ errors?: unknown; data?: T }>(
+			"https://gql.twitch.tv/gql",
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"Client-ID": "kimne78kx3ncx6brgo4mv6wki5h1ko",
+				},
+				body: JSON.stringify({ query, variables }),
 			},
-			body: JSON.stringify({ query, variables }),
-		});
+		);
 		if (result.errors && !result.data) throw new Error("Twitch lookup failed");
-		return result.data || {};
+		return (result.data ?? {}) as T;
 	}
 	async image(url: string, limit = 600_000) {
 		providerUrl(url, pictureHosts);

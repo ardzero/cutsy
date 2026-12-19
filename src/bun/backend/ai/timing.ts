@@ -40,6 +40,7 @@ export function parseWordTimes(value: unknown) {
 					wordSchema.parse({
 						w: [
 							...String(annotation.text)
+								// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 								.replace(/[\x00-\x1f\x7f]+/g, " ")
 								.trim(),
 						]

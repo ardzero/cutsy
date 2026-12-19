@@ -97,6 +97,7 @@ export interface Phrase {
 export function phraseWords(phrases: Phrase[], duration: number): Word[] {
 	const output: Word[] = [];
 	for (const phrase of [...phrases].sort((a, b) => a.start - b.start)) {
+		// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 		const text = phrase.text.replace(/[\x00-\x1f\x7f]+/g, " ").trim();
 		const parts = text ? text.split(/\s+/) : [];
 		let start = Math.max(0, phrase.start),

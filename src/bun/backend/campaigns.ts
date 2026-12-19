@@ -15,6 +15,7 @@ const platforms: Record<string, string> = {
 const validId = (id: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 const text = (value: unknown, limit: number) =>
 	String(value || "")
+		// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 		.replace(/[\x00-\x1f\x7f]+/g, " ")
 		.replaceAll("$$", "$")
 		.trim()
@@ -22,6 +23,7 @@ const text = (value: unknown, limit: number) =>
 const long = (value: unknown, limit: number) => {
 	let s = String(value || "")
 		.replace(/\r\n?/g, "\n")
+		// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 		.replace(/[\x00-\x09\x0b-\x1f\x7f]+/g, " ")
 		.split("\n")
 		.map((s) => s.trim())
@@ -79,7 +81,51 @@ const arrayAt = (input: string, start: number): unknown[] => {
 	}
 	return [];
 };
-export const campaignRow = (c: Record<string, any>): Record<string, any> | null => {
+type CampaignRow = {
+	id: string;
+	title: string;
+	brand: string;
+	category: string;
+	about: string;
+	rate: number;
+	pool: boolean;
+	budget: number;
+	spent: number;
+	left: number;
+	creators: number;
+	platforms: (string | undefined)[];
+	verified: boolean;
+	apply: boolean;
+	launched: number;
+	thumb: string;
+	logo: string;
+	url: string;
+};
+
+type CampaignPayout = {
+	platform: string | undefined;
+	rate: number;
+	min: number;
+	max: number;
+};
+
+type CampaignDetail = {
+	id: string;
+	title: string;
+	brief: string;
+	payouts: CampaignPayout[];
+	rules: number;
+	requirements: number;
+	files: number;
+	approval: boolean;
+	url: string;
+	source: string;
+};
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+	Boolean(v && typeof v === "object" && !Array.isArray(v));
+
+export const campaignRow = (c: Record<string, unknown>): CampaignRow | null => {
 	const id = String(c.id || ""),
 		title = text(c.title, 120);
 	if (!validId(id) || !title) return null;
@@ -96,9 +142,9 @@ export const campaignRow = (c: Record<string, any>): Record<string, any> | null 
 		left: money(c.availableBudgetRaw),
 		creators: Math.trunc(money(c.creatorCountRaw)),
 		platforms: (Array.isArray(c.platforms) ? c.platforms : [])
-			.filter((p: string) => Object.hasOwn(platforms, p))
+			.filter((p): p is string => typeof p === "string" && Object.hasOwn(platforms, p))
 			.slice(0, 6)
-			.map((p: string) => platforms[p]),
+			.map((p) => platforms[p]),
 		verified: !!c.isVerified,
 		apply: !!c.requiresApplication,
 		launched: when(c.launchedAtMs),
@@ -107,16 +153,13 @@ export const campaignRow = (c: Record<string, any>): Record<string, any> | null 
 		url: page + id,
 	};
 };
-export const parseCampaigns = (html: string): Record<string, any>[] => {
+export const parseCampaigns = (html: string): CampaignRow[] => {
 	const raw = payload(html),
 		seen = new Set<string>(),
-		rows: Record<string, any>[] = [];
+		rows: CampaignRow[] = [];
 	for (const match of raw.matchAll(/"campaigns":\[/g))
 		for (const entry of arrayAt(raw, match.index + match[0].length - 1)) {
-			const row =
-				entry && typeof entry === "object" && !Array.isArray(entry)
-					? campaignRow(entry)
-					: null;
+			const row = isRecord(entry) ? campaignRow(entry) : null;
 			if (row && !seen.has(row.id)) {
 				seen.add(row.id);
 				rows.push(row);
@@ -124,41 +167,43 @@ export const parseCampaigns = (html: string): Record<string, any>[] => {
 		}
 	return rows;
 };
-export const parseCampaignDetail = (html: string, id: string): Record<string, any> => {
+export const parseCampaignDetail = (
+	html: string,
+	id: string,
+): CampaignDetail | Record<string, never> => {
 	const raw = payload(html);
-	let data: Record<string, any> = {};
+	let data: Record<string, unknown> = {};
 	for (const match of raw.matchAll(/"queries":\[/g))
-		for (const query of arrayAt(raw, match.index + match[0].length - 1) as any[]) {
-			const key = query?.queryKey,
-				d = query?.state?.data;
+		for (const query of arrayAt(raw, match.index + match[0].length - 1)) {
+			if (!isRecord(query)) continue;
+			const key = query.queryKey,
+				state = isRecord(query.state) ? query.state : undefined,
+				d = state?.data;
 			if (
 				Array.isArray(key) &&
 				key.length === 3 &&
 				key[0] === "campaigns" &&
 				key[2] === id &&
-				d &&
-				typeof d === "object" &&
-				!Array.isArray(d)
+				isRecord(d)
 			)
 				data = key[1] === "detail" ? { ...data, ...d } : { ...d, ...data };
 		}
 	const title = text(data.name || data.title, 120);
 	if (!title) return {};
-	const config =
-			data.configuration && typeof data.configuration === "object"
-				? data.configuration
-				: {},
-		need = config.requirement || {},
-		counts = data.briefCounts || {};
-	const pays = (
-		Array.isArray(config.payoutModel || data.payouts)
-			? config.payoutModel || data.payouts
-			: []
-	)
-		.filter((p: any) => p && Object.hasOwn(platforms, p.platform))
+	const config = isRecord(data.configuration) ? data.configuration : {},
+		need = isRecord(config.requirement) ? config.requirement : {},
+		counts = isRecord(data.briefCounts) ? data.briefCounts : {};
+	const rawPayouts = config.payoutModel || data.payouts;
+	const pays = (Array.isArray(rawPayouts) ? rawPayouts : [])
+		.filter(
+			(p): p is Record<string, unknown> =>
+				isRecord(p) &&
+				typeof p.platform === "string" &&
+				Object.hasOwn(platforms, p.platform),
+		)
 		.slice(0, 6)
-		.map((p: any) => ({
-			platform: platforms[p.platform],
+		.map((p) => ({
+			platform: platforms[String(p.platform)],
 			rate: money(p.rate ?? p.rateCents) / 100,
 			min: money(p.minPayout ?? p.minPayoutCents) / 100,
 			max: money(p.maxPayout ?? p.maxPayoutCents) / 100,
@@ -191,7 +236,7 @@ export const readBrief = (raw: string) => {
 };
 export class Campaigns {
 	constructor(readonly discover = new Discover()) {}
-	async listing(): Promise<Record<string, any>[]> {
+	async listing(): Promise<CampaignRow[]> {
 		return this.discover.cache.shared(
 			"campaigns",
 			1800_000,
@@ -207,7 +252,7 @@ export class Campaigns {
 			true,
 		);
 	}
-	async detail(id: string): Promise<Record<string, any>> {
+	async detail(id: string): Promise<CampaignDetail> {
 		if (!validId(id)) throw Error("Campaign not found");
 		const result = await this.discover.cache.shared(
 			`campaign:${id}`,
@@ -225,16 +270,17 @@ export class Campaigns {
 			},
 			true,
 		);
-		if (!Object.keys(result).length) throw Error("Campaign not found");
-		return result;
+		if (!("title" in result) || typeof result.title !== "string")
+			throw Error("Campaign not found");
+		return result as CampaignDetail;
 	}
 	async forCreator(id: string) {
 		if (!validId(id)) throw Error("Campaign not found");
-		let row: Record<string, any> | undefined;
+		let row: CampaignRow | undefined;
 		try {
 			row = (await this.listing()).find((r) => r.id === id);
 		} catch {}
-		let detail: Record<string, any> = {};
+		let detail: Partial<CampaignDetail> = {};
 		try {
 			detail = await this.detail(id);
 		} catch (error) {
@@ -248,7 +294,7 @@ export class Campaigns {
 			rate:
 				row && !row.pool
 					? row.rate
-					: Math.max(0, ...(detail.payouts || []).map((p: any) => p.rate)),
+					: Math.max(0, ...(detail.payouts || []).map((p) => p.rate)),
 			brief: detail.brief || row?.about || "",
 			thumb: row?.thumb || "",
 		};

@@ -85,7 +85,9 @@ test("logo content validation rejects corrupt content before replacement", async
 		store = new Store(root);
 	try {
 		const { Artwork } = await import("../src/bun/backend/artwork");
-		const tools = { path: () => "fixture" } as any;
+		const tools = {
+			path: () => "fixture",
+		} as unknown as import("../src/bun/backend/tools").Tools;
 		const artwork = new Artwork(tools, async () => {
 			throw Error("Corrupt media");
 		});

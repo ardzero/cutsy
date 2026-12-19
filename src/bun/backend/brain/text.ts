@@ -6,6 +6,7 @@ export { gameName, gameTags } from "../games";
 import prompts from "../../../../assets/reference-prompts.json";
 import { toRoman } from "./roman";
 import { number } from "./signals";
+// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 const controls = /[\x00-\x1f\x7f]+/g;
 const links =
 	/(?:https?:\/\/|www\.)\S+|\b[\p{L}\p{N}_-]+\.(?:com|net|org|io|gg|tv|ly|me|co|xyz|app|link|shop)\b\S*|@[\p{L}\p{N}_]+/giu;
@@ -38,7 +39,7 @@ export function hookText(value: unknown): string {
 	let text = toRoman(postText(value, 90));
 	const emoji = [...text].find((ch) => prompts.HOOK_EMOJI.includes(ch)) ?? "";
 	text = text
-		.replace(/[\u{1f000}-\u{1faff}\u2600-\u27bf\ufe0f\u200d]/gu, "")
+		.replace(/\ufe0f|\u200d|[\u{1f000}-\u{1faff}\u2600-\u27bf]/gu, "")
 		.replace(/\s{2,}/g, " ")
 		.replace(/^[ .]+|[ .]+$/g, "");
 	const letters = [...text].filter((ch) => /\p{L}/u.test(ch));

@@ -174,7 +174,7 @@ export const emojiPNG = async (
 			{ signal, timeout: 60000 },
 		);
 		return true;
-	} catch (error) {
+	} catch {
 		signal?.throwIfAborted();
 		return false;
 	}

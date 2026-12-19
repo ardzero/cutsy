@@ -1,0 +1,12 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"semi": true,
+	"singleQuote": false,
+	"trailingComma": "all",
+	"printWidth": 90,
+	"sortTailwindcss": {
+		"stylesheet": "./src/mainview/index.css"
+	},
+	"ignorePatterns": ["bun.lock", "AGENTS.md", ".agents/**"]
+}

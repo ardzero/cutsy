@@ -110,10 +110,10 @@ export const checkLive = async (
 	evaluate: (js: string, action?: unknown) => Promise<unknown>,
 ) => {
 	const store = new Store(root);
-	const action = async (input: unknown) => {
+	const action = async <T = Record<string, unknown>>(input: unknown): Promise<T> => {
 		const result = (await evaluate("", input)) as {
 			ok: boolean;
-			data: any;
+			data: T;
 			error?: string;
 		};
 		if (!result.ok) throw Error(result.error);
@@ -193,16 +193,20 @@ export const checkLive = async (
 				mockedAI: true,
 			};
 		}
-		const job = await action({
+		const job = await action<{ id: string }>({
 			type: "startLive",
 			url: fixture.source,
 			options: { captions: false, style: { captions: false } },
 		});
 		await wait(
-			() => Number((store.job(job.id)?.checkpoint.live as any)?.segments) >= 3,
+			() =>
+				Number(
+					(store.job(job.id)?.checkpoint.live as { segments?: number } | undefined)
+						?.segments,
+				) >= 3,
 			"three finalized segments",
 		);
-		const live = await action({ type: "liveState", id: job.id });
+		const live = await action<{ videoClock: number }>({ type: "liveState", id: job.id });
 		await action({ type: "clipLast", id: job.id, seconds: 12 });
 		await wait(() => store.clips(job.id).length === 1, "manual clip retained");
 		const capturePath = join(root, "jobs", job.id, "buffer", "capture.json");
@@ -217,7 +221,10 @@ export const checkLive = async (
 		}, "recorder recovery");
 		await wait(
 			() =>
-				Number((store.job(job.id)?.checkpoint.live as any)?.videoClock) >
+				Number(
+					(store.job(job.id)?.checkpoint.live as { videoClock?: number } | undefined)
+						?.videoClock,
+				) >
 				live.videoClock + 1,
 			"recovered recorder finalizes new footage",
 		);

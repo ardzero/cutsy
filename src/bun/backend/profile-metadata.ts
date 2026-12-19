@@ -104,7 +104,7 @@ export class ProfileMetadata {
 		url: string,
 		list = false,
 		signal?: AbortSignal,
-	): Promise<Record<string, any>> {
+	): Promise<Record<string, unknown>> {
 		providerUrl(url, metadataHosts);
 		const deadline = AbortSignal.timeout(30_000),
 			combined = signal ? AbortSignal.any([signal, deadline]) : deadline;

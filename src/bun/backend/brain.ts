@@ -200,6 +200,7 @@ export async function cleanCaptions(
 	const fixed: Word[] = [];
 	for (let i = 0; i < words.length; i++) {
 		const word = words[i]!;
+		// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 		let next = output[i]!.replace(/[\x00-\x1f\x7f]+/g, " ").trim();
 		if (needsRoman(word.w) && next && !needsRoman(next)) {
 			if (

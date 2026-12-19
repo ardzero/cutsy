@@ -41,6 +41,7 @@ export const BarChart = ({
 	const current = active === null ? null : bars[active];
 	return (
 		<div className={cx("relative", className)}>
+			{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- clears hover tooltip when pointer exits chart */}
 			<svg
 				viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
 				role="img"

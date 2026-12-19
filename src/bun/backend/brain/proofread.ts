@@ -39,6 +39,7 @@ export function applyProofread(words: Word[], output: string[]): Word[] {
 		joined = false;
 	for (let i = 0; i < words.length; i++) {
 		const old = words[i]!.w;
+		// oxlint-disable-next-line eslint/no-control-regex -- strips ASCII control characters
 		const next = [...output[i]!.replace(/[\x00-\x1f\x7f]+/g, " ").trim()]
 			.slice(0, 60)
 			.join("");

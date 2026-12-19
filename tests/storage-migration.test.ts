@@ -69,7 +69,7 @@ for (const crash of [
 			if (["copying", "copied", "rewritten"].includes(crash)) {
 				expect(existsSync(join(f.old, "cutsy.sqlite"))).toBe(true);
 				const old = new Store(f.old);
-				expect(old.get<any>("nested", {}).path).toBe(
+				expect(old.get<{ path?: string }>("nested", {}).path).toBe(
 					join(f.old, "jobs", "video", "video.mp4"),
 				);
 				old.close();
@@ -77,15 +77,18 @@ for (const crash of [
 			expect(resolveStorage(f.old, f.choice, { minFreeBytes: 0 })).toBe(f.target);
 			const next = new Store(f.target);
 			try {
-				const n = next.get<any>("nested", {});
+				const n = next.get<{ path?: string; array?: string[]; uri?: string }>(
+					"nested",
+					{},
+				);
 				expect(n.path).toBe(join(f.target, "jobs", "video", "video.mp4"));
 				expect(n.array).toEqual([f.target, f.old + "-external/file"]);
-				expect(decodeURIComponent(n.uri)).toBe(
+				expect(decodeURIComponent(n.uri ?? "")).toBe(
 					"file://" + join(f.target, "jobs", "video", "video.mp4"),
 				);
-				expect(next.db.query<any, []>("SELECT * FROM fixture_paths").get().path).toBe(
-					join(f.target, "jobs", "video", "video.mp4"),
-				);
+				expect(
+					next.db.query<{ path: string }, []>("SELECT * FROM fixture_paths").get()?.path,
+				).toBe(join(f.target, "jobs", "video", "video.mp4"));
 			} finally {
 				next.close();
 			}

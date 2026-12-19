@@ -127,7 +127,8 @@ const FindStreamers = () => {
 		timer.current = setTimeout(async () => {
 			try {
 				const rows = (await api.discovery({ action: "search", query: value.trim() })) as
-					DiscoveryRow[] | null;
+					| DiscoveryRow[]
+					| null;
 				if (current === sequence.current) setSearch({ state: "done", rows: rows ?? [] });
 			} catch (error) {
 				if (current === sequence.current)
@@ -287,7 +288,7 @@ const MyStreamers = () => {
 							<th className="px-4 py-2.5 font-medium">Campaign</th>
 							<th className="px-4 py-2.5 text-right font-medium">Videos</th>
 							<th className="px-4 py-2.5 text-right font-medium">Clips</th>
-							<th className="w-8" />
+							<th className="w-8" aria-label="Actions" />
 						</tr>
 					</thead>
 					<tbody>

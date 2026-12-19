@@ -152,7 +152,8 @@ export const youtubeChatPage = (raw: string): RecentChatPage => {
 		}
 		const row = value as Record<string, unknown>;
 		const renderer = row.liveChatTextMessageRenderer as
-			Record<string, unknown> | undefined;
+			| Record<string, unknown>
+			| undefined;
 		if (renderer && typeof renderer.id === "string")
 			messages.push({
 				id: renderer.id,

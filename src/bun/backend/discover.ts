@@ -44,7 +44,32 @@ export const picture = (url: string, width = 160): string => {
 	}
 };
 const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
-const liveRow = (stream: Record<string, any>, platform = "twitch"): DiscoveryLive => ({
+type TwitchStreamNode = {
+	viewersCount?: number;
+	title?: string;
+	language?: string;
+	game?: { displayName?: string };
+	previewImageURL?: string;
+	contentClassificationLabels?: { id?: string }[];
+	broadcaster?: {
+		login?: string;
+		displayName?: string;
+		profileImageURL?: string;
+		followers?: { totalCount?: number };
+	};
+};
+
+type TwitchUserNode = {
+	login: string;
+	displayName?: string;
+	profileImageURL?: string;
+	offlineImageURL?: string;
+	bannerImageURL?: string;
+	followers?: { totalCount?: number };
+	stream?: TwitchStreamNode | null;
+};
+
+const liveRow = (stream: TwitchStreamNode, platform = "twitch"): DiscoveryLive => ({
 	platform,
 	viewers: stream.viewersCount || 0,
 	title: (stream.title || "").slice(0, 140),
@@ -155,7 +180,7 @@ export class Discover {
 		this.timer = undefined;
 	}
 
-	streamRow(node: Record<string, any>): DiscoveryRow {
+	streamRow(node: TwitchStreamNode): DiscoveryRow {
 		const user = node.broadcaster || {},
 			login = (user.login || "").toLowerCase();
 		return {
@@ -185,13 +210,19 @@ export class Discover {
 				let after: string | null = null;
 				let rows: DiscoveryRow[] = [];
 				for (let i = 0; i < (kind === "gaming" ? 2 : 1); i++) {
-					const result = await this.profiles.http.gql(
+					const result: {
+						streams?: { edges?: { cursor?: string; node?: TwitchStreamNode }[] };
+					} = await this.profiles.http.gql(
 						`query($o:StreamOptions,$a:Cursor){streams(first:30,after:$a,options:$o){edges{cursor node{${streamFields}}}}}`,
 						{ o: options, a: after },
 					);
 					const edges = result.streams?.edges || [];
 					rows.push(
-						...edges.filter((e: any) => e.node).map((e: any) => this.streamRow(e.node)),
+						...edges
+							.filter((e): e is { cursor?: string; node: TwitchStreamNode } =>
+								Boolean(e.node),
+							)
+							.map((e) => this.streamRow(e.node)),
 					);
 					after = edges.at(-1)?.cursor || null;
 					if (!after) break;
@@ -213,14 +244,16 @@ export class Discover {
 			async () => {
 				const found: DiscoveryRow[] = [];
 				for (const name of games) {
-					const result = await this.profiles.http.gql(
+					const result = await this.profiles.http.gql<{
+						game?: { streams?: { edges?: { node?: TwitchStreamNode }[] } };
+					}>(
 						`query($n:String!){game(name:$n){streams(first:30){edges{node{${streamFields}}}}}}`,
 						{ n: name },
 					);
 					found.push(
 						...(result.game?.streams?.edges || [])
-							.filter((e: any) => e.node)
-							.map((e: any) => this.streamRow(e.node)),
+							.filter((e): e is { node: TwitchStreamNode } => Boolean(e.node))
+							.map((e) => this.streamRow(e.node)),
 					);
 				}
 				const seen = new Set<string>();
@@ -238,9 +271,18 @@ export class Discover {
 	}
 	async kick(slug: string): Promise<ChannelInfo> {
 		if (!/^[a-z0-9_-]{2,40}$/i.test(slug)) throw new Error("Invalid Kick channel");
-		const result = await this.profiles.http.json(
-				`https://kick.com/api/v2/channels/${slug}`,
-			),
+		const result = await this.profiles.http.json<{
+				followers_count?: number | string;
+				user?: { profile_pic?: string };
+				offline_banner_image?: { src?: string };
+				banner_image?: { url?: string };
+				livestream?: {
+					viewer_count?: number;
+					session_title?: string;
+					categories?: { name?: string }[];
+					thumbnail?: { src?: string; url?: string };
+				};
+			}>(`https://kick.com/api/v2/channels/${slug}`),
 			live = result.livestream;
 		return {
 			followers: /^\d+$/.test(String(result.followers_count || ""))
@@ -286,20 +328,22 @@ export class Discover {
 		return result;
 	}
 	async twitchMany(logins: string[]): Promise<Record<string, ChannelInfo>> {
-		const result = await this.profiles.http.gql(
+		const result = await this.profiles.http.gql<{ users?: (TwitchUserNode | null)[] }>(
 			`query($l:[String!]){users(logins:$l){${userFields}}}`,
 			{ l: logins },
 		);
 		return Object.fromEntries(
-			(result.users || []).filter(Boolean).map((user: any) => [
-				user.login.toLowerCase(),
-				{
-					followers: user.followers?.totalCount ?? null,
-					pic: user.profileImageURL || "",
-					cover: user.bannerImageURL || user.offlineImageURL || "",
-					live: user.stream ? liveRow(user.stream) : null,
-				},
-			]),
+			(result.users || [])
+				.filter((user): user is TwitchUserNode => Boolean(user))
+				.map((user) => [
+					user.login.toLowerCase(),
+					{
+						followers: user.followers?.totalCount ?? null,
+						pic: user.profileImageURL || "",
+						cover: user.bannerImageURL || user.offlineImageURL || "",
+						live: user.stream ? liveRow(user.stream) : null,
+					},
+				]),
 		);
 	}
 	async famous(): Promise<DiscoveryRow[]> {
@@ -401,9 +445,11 @@ export class Discover {
 			const kickTask = /^[a-z0-9_]{3,25}$/.test(sq)
 				? this.kick(sq).catch(() => null)
 				: Promise.resolve(null);
-			let items: any[] = [];
+			let items: TwitchUserNode[] = [];
 			try {
-				const result = await this.profiles.http.gql(
+				const result = await this.profiles.http.gql<{
+					searchFor?: { users?: { items?: TwitchUserNode[] } };
+				}>(
 					`query($s:String!){searchFor(userQuery:$s,platform:"web",target:{index:USER}){users{items{${userFields}}}}}`,
 					{ s: q },
 				);
