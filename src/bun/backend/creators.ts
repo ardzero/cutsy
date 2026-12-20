@@ -98,15 +98,11 @@ const NUMERIC: Record<string, [number, number]> = {
 
 const PLATFORMS = new Set(["youtube", "twitch", "kick"]);
 const STYLES = new Set(["bounce", "clean", "hype"]);
-const LOGO_POS = new Set(["tl", "tc", "tr", "bl", "bc", "br", "full"]);
+const LOGO_POS = new Set("tl tc tr bl bc br full".split(" "));
 const LOGO_SIZE = new Set(["s", "m", "l"]);
-const BOOL_KEYS = new Set([
-	"auto_watch",
-	"autopost",
-	"ai_only_on_spike",
-	"cam_auto",
-	"cam_none",
-]);
+const BOOL_KEYS = new Set(
+	"auto_watch autopost ai_only_on_spike cam_auto cam_none".split(" "),
+);
 const PRIVACY = new Set(["public", "unlisted", "private"]);
 const EDITABLE_CAMPAIGN = new Set(
 	"name url rate brief hashtags overlay_text logo_pos logo_size color ready".split(" "),

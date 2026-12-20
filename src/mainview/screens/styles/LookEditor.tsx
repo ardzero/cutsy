@@ -11,18 +11,8 @@ import { BoxCorners, StylePreview, useStyleSample } from "./StylePreview";
 export type EditorTab = "captions" | "heading" | "layout";
 type Props = { look: Look; onChange: (look: Look) => void };
 
-const COLORS = [
-	"FFFFFF",
-	"FFF000",
-	"FFE600",
-	"FF8B33",
-	"FF3C3C",
-	"FF2E63",
-	"A78BFA",
-	"6BD7FF",
-	"4ADE80",
-	"0E1014",
-];
+const COLORS =
+	"FFFFFF FFF000 FFE600 FF8B33 FF3C3C FF2E63 A78BFA 6BD7FF 4ADE80 0E1014".split(" ");
 const CAM_AT: Record<"top" | "bottom" | "corner", Box> = {
 	top: { x: 0, y: 0, w: 100, h: 40 },
 	bottom: { x: 0, y: 60, w: 100, h: 40 },

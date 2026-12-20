@@ -549,6 +549,15 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 							<Icon name="upright" />
 						</a>
 					)}
+					{entry.ready !== false && (
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => void saveCampaign(entry.key, { ready: false })}
+						>
+							Turn off
+						</Button>
+					)}
 					<Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
 						Edit details
 					</Button>

@@ -152,17 +152,9 @@ export class Jobs {
 			hook_text: "hookText",
 			description_text: "descriptionText",
 		};
-		for (const k of [
-			"maxClips",
-			"minLength",
-			"maxLength",
-			"language",
-			"captionLanguage",
-			"captions",
-			"hookText",
-			"descriptionText",
-			"focus",
-		])
+		for (const k of "maxClips minLength maxLength language captionLanguage captions hookText descriptionText focus".split(
+			" ",
+		))
 			if (k in fields) base[k] = fields[k];
 		for (const [old, k] of Object.entries(aliases))
 			if (old in fields) base[k] = fields[old];

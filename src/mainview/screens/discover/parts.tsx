@@ -168,7 +168,7 @@ export const FollowButton = ({
 		await followStreamer(row);
 		setBusy(false);
 	};
-	if (mine?.auto_watch) {
+	if (mine) {
 		if (mine.live_job)
 			return (
 				<Button size={size} onClick={handleOpen}>
@@ -178,7 +178,11 @@ export const FollowButton = ({
 			);
 		return (
 			<Button size={size} icon="check" onClick={handleOpen}>
-				{row.live ? "Saved, starting soon" : "Saved, clips when live"}
+				{mine.auto_watch
+					? row.live
+						? "Saved, starting soon"
+						: "Saved, clips when live"
+					: "Saved"}
 			</Button>
 		);
 	}

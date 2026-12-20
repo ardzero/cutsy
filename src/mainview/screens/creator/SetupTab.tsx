@@ -264,15 +264,23 @@ const valuesOf = (creator: CreatorRow, fallbackTemplate: string): Values =>
 const opts = (entries: Record<string, string>) =>
 	Object.entries(entries).map(([value, label]) => ({ value, label }));
 
+const setupDrafts = new Map<string, Values>();
+
 export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 	const catalog = useTemplateCatalog().data;
 	const templates = allTemplates(catalog);
 	const saved = valuesOf(creator, catalog?.default ?? "");
-	const [values, setValues] = useState<Values>(saved);
+	const [values, setValues] = useState<Values>(
+		() => setupDrafts.get(creator.id) ?? saved,
+	);
 	const [busy, setBusy] = useState(false);
 	const dirty = FIELDS.some((k) => String(values[k]) !== String(saved[k]));
 	const set = (k: Key) => (v: string | number | boolean) =>
-		setValues((cur) => ({ ...cur, [k]: v }));
+		setValues((cur) => {
+			const next = { ...cur, [k]: v };
+			setupDrafts.set(creator.id, next);
+			return next;
+		});
 	const text = (k: Key) => String(values[k] ?? "");
 	const many = Object.keys(creator.channels ?? {}).length > 1;
 	const numField = (k: Key, label: string, min: number, max: number) => (
@@ -306,7 +314,10 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 				return [k, numeric && typeof v === "string" ? Number(v) : v];
 			}),
 		);
-		if (await updateCreator(creator.id, changed)) toast("Saved", "ok");
+		if (await updateCreator(creator.id, changed)) {
+			setupDrafts.delete(creator.id);
+			toast("Saved", "ok");
+		}
 		setBusy(false);
 	};
 	const handleDelete = async () => {
@@ -333,7 +344,10 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 			`${creator.name} deleted`,
 			"snapshot:",
 		);
-		if (ok) navigate({ view: "discover", tab: "mine" });
+		if (ok) {
+			setupDrafts.delete(creator.id);
+			navigate({ view: "discover", tab: "mine" });
+		}
 	};
 	const every = Number(values.ai_every_min) || 1;
 	return (
@@ -509,7 +523,13 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 				>
 					<Icon name="warn" className="size-4" />
 					<span className="flex-1 text-[13px] font-medium">You have unsaved changes</span>
-					<Button variant="ghost" onClick={() => setValues(saved)}>
+					<Button
+						variant="ghost"
+						onClick={() => {
+							setupDrafts.delete(creator.id);
+							setValues(saved);
+						}}
+					>
 						Discard
 					</Button>
 					<Button variant="primary" icon="check" disabled={busy} onClick={handleSave}>
