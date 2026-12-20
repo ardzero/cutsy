@@ -18,8 +18,6 @@ export default {
 			assets: "assets",
 			"native/out/libcutsy.dylib": "native/libcutsy.dylib",
 			LICENSE: "licenses/LICENSE",
-			NOTICE: "licenses/NOTICE",
-			"THIRD_PARTY_NOTICES.md": "licenses/THIRD_PARTY_NOTICES.md",
 		},
 		watchIgnore: ["dist/**", "native/out/**"],
 		mac: { bundleCEF: false },
