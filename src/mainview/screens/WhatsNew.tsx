@@ -149,8 +149,8 @@ const TourSteps = () => {
 		position();
 		const observer = new ResizeObserver(position);
 		observer.observe(target);
-		window.addEventListener("resize", position);
-		document.addEventListener("scroll", position, true);
+		window.addEventListener("resize", position, { passive: true });
+		document.addEventListener("scroll", position, { capture: true, passive: true });
 		return () => {
 			observer.disconnect();
 			window.removeEventListener("resize", position);

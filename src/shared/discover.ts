@@ -34,15 +34,6 @@ export const discoverRequestSchema = z.discriminatedUnion("action", [
 		kind: z.enum(["gaming", "all"]).default("gaming"),
 		count: z.number().int().min(1).max(60).default(24),
 	}),
-	z.object({
-		action: z.literal("games"),
-		games: z
-			.array(z.string().min(1).max(100))
-			.min(1)
-			.max(6)
-			.default(["Grand Theft Auto VI", "Grand Theft Auto V"]),
-		count: z.number().int().min(1).max(60).default(30),
-	}),
 	z.object({ action: z.literal("famous") }),
 	z.object({ action: z.literal("search"), query: z.string().max(200) }),
 	z.object({

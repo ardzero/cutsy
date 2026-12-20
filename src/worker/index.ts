@@ -1,15 +1,12 @@
-import { WatchRuntime } from "../bun/backend/live/watch-runtime";
+import { WatchRuntime } from "../bun/backend/live/watch";
 import { runLive } from "../bun/backend/live/lane";
-import { usageContext } from "../bun/backend/usage";
+import { usageContext } from "../bun/backend/maintenance";
 import { cpus } from "node:os";
-import { JobSources } from "../bun/backend/job-sources";
 import { AIClient } from "../bun/backend/ai";
-import { verificationFetch } from "../bun/backend/ai/verification";
 import { Store } from "../bun/backend/store";
 import { Tools, loadManifest } from "../bun/backend/tools";
 import { Pipeline } from "../bun/backend/pipeline";
 import { LoadMonitor, canAdmit } from "../bun/backend/load";
-import { optionsSchema } from "../shared/model";
 import type { Job } from "../shared/model";
 const root = process.env.CUTSY_DATA,
 	manifest = process.env.CUTSY_MANIFEST;
@@ -35,7 +32,6 @@ for (const job of store.jobs()) {
 	if (job.kind !== "live" || job.state !== "running") continue;
 	store.patchJob(job.id, { state: "queued", stage: "Recovering recording" });
 }
-let nextHousekeep = Date.now() + 120000;
 let quitting = false,
 	lastStart = 0;
 const stop = () => {
@@ -48,20 +44,12 @@ process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
 const launch = (job: Job) => {
 	const controller = new AbortController();
-	const pipeline = new Pipeline(
-		store,
-		tools,
-		new AIClient(store, verificationFetch(root) ?? fetch),
-	);
+	const pipeline = new Pipeline(store, tools, new AIClient(store));
 	const task = (async () => {
 		await Promise.resolve();
 		try {
 			if (job.kind === "live") {
 				await runLive(store, tools, job, controller.signal);
-			} else if (job.kind === "cleanup") {
-				await new JobSources(store, tools).housekeep(controller.signal);
-				controller.signal.throwIfAborted();
-				store.patchJob(job.id, { state: "succeeded", stage: "Ready", progress: 100 });
 			} else
 				await usageContext.run(
 					{ creator: job.options.creatorId ?? undefined, where: job.title },
@@ -100,24 +88,10 @@ while (!quitting) {
 		store.set("internal.loadBusy", busy);
 		store.bumpQueue();
 	}
-	if (process.env.CUTSY_TIDY === "1" && Date.now() >= nextHousekeep) {
-		if (
-			!store
-				.jobs()
-				.some(
-					(job) => job.kind === "cleanup" && ["queued", "running"].includes(job.state),
-				)
-		)
-			store.createJob("", "cleanup", optionsSchema.parse({}), "Source housekeeping");
-		nextHousekeep = Date.now() + 6 * 3600000;
-	}
 	for (const [id, item] of active)
 		if (store.job(id)?.state === "cancelled")
 			item.controller.abort(new DOMException("Cancelled", "AbortError"));
-	if (
-		!store.get("paused", false) &&
-		![...active.values()].some((item) => item.kind === "cleanup")
-	) {
+	if (!store.get("paused", false)) {
 		const quick = [...active.values()].filter((item) => item.kind === "render").length;
 		if (!quick) {
 			const job = store.claim("quick");
@@ -125,16 +99,10 @@ while (!quitting) {
 		}
 		const heavy = [...active.values()].filter((item) => item.kind !== "render").length;
 		if (canAdmit(heavy, lastStart, load.busy(), Date.now(), maxWorkers)) {
-			const waiting = store
-				.jobs()
-				.filter((job) => job.state === "queued" && job.kind !== "render")
-				.sort((a, b) => a.createdAt - b.createdAt)[0];
-			if (waiting && (waiting.kind !== "cleanup" || active.size === 0)) {
-				const job = store.claim("heavy");
-				if (job) {
-					lastStart = Date.now();
-					launch(job);
-				}
+			const job = store.claim("heavy");
+			if (job) {
+				lastStart = Date.now();
+				launch(job);
 			}
 		}
 	}

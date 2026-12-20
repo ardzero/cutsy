@@ -6,7 +6,8 @@ import { Settings } from "./Settings";
 import { WhatsNew } from "./WhatsNew";
 import { Schedule } from "./Schedule";
 import { Home } from "./home/Home";
-import { Library } from "./Library";
+import { Composer } from "./composer/Composer";
+import { JobList } from "./jobs/JobList";
 import { Streamers } from "./discover/Streamers";
 import { CreatorPage } from "./creator/CreatorPage";
 import { Campaigns } from "./campaigns/Campaigns";
@@ -26,7 +27,12 @@ export const Screen = ({ data, act }: Props) => {
 		case "home":
 			return <Home />;
 		case "library":
-			return <Library />;
+			return (
+				<div className="mx-auto grid w-full max-w-[1180px] gap-6 px-7 pt-5 pb-14">
+					<Composer variant="compact" />
+					<JobList />
+				</div>
+			);
 		case "styles":
 			return <Styles />;
 		case "settings":

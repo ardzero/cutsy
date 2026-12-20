@@ -35,7 +35,7 @@ const data: Snapshot = {
 		hasKey: false,
 	},
 };
-function setup() {
+const setup = () => {
 	const state = structuredClone(data);
 	mocks.snapshot.mockImplementation(async () => structuredClone(state));
 	mocks.action.mockImplementation(async (action) => {
@@ -43,7 +43,7 @@ function setup() {
 		return undefined;
 	});
 	render(<App />);
-}
+};
 test("sidebar button and Glassrune shortcuts collapse and restore with focus", async () => {
 	setup();
 	const toggle = await screen.findByRole("button", { name: "Collapse sidebar" });

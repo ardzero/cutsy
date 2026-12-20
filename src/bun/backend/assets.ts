@@ -1,7 +1,6 @@
-import { leaseMedia } from "./storage";
 import { existsSync, statSync } from "node:fs";
 import { Store } from "./store";
-export function rangeResponse(path: string, request: Request): Response {
+export const rangeResponse = (path: string, request: Request): Response => {
 	if (!existsSync(path)) return new Response("Media unavailable", { status: 404 });
 	const size = statSync(path).size;
 	const type = /\.(mp4|m4v)$/i.test(path)
@@ -43,11 +42,8 @@ export function rangeResponse(path: string, request: Request): Response {
 			"Content-Length": String(end - start + 1),
 		},
 	});
-}
-export function startAssetServer(
-	store: Store,
-	draftPath: (id: string) => string | undefined = () => undefined,
-) {
+};
+export const startAssetServer = (store: Store) => {
 	const capability = crypto.randomUUID() + crypto.randomUUID();
 	const server = Bun.serve({
 		hostname: "127.0.0.1",
@@ -60,46 +56,34 @@ export function startAssetServer(
 			)
 				return new Response("Not found", { status: 404 });
 			const match = url.pathname.match(
-				/^\/(clip|source|thumbnail|draft|style)\/([a-z0-9-]+)$/i,
+				/^\/(clip|source|thumbnail|style)\/([a-z0-9-]+)$/i,
 			);
 			if (!match) return new Response("Not found", { status: 404 });
 			const [, kind, id] = match;
-			const clip = kind === "clip" ? store.clip(id!) : undefined;
+			const styleFiles: Record<string, string> = {
+				sample: `${store.root}/style-sample.mp4`,
+				picture: `${store.root}/style-sample.jpg`,
+				blur: `${store.root}/style-sample-blur.jpg`,
+			};
 			const job = kind === "source" || kind === "thumbnail" ? store.job(id!) : undefined;
-			const thumbJob =
-				kind === "style" && id?.startsWith("thumb-") ? store.job(id.slice(6)) : undefined;
-			const stylePath = thumbJob
-				? `${store.root}/jobs/${thumbJob.id}/style-thumb.jpg`
-				: kind === "style"
-					? (
-							{
-								sample: `${store.root}/style-sample.mp4`,
-								picture: `${store.root}/style-sample.jpg`,
-								blur: `${store.root}/style-sample-blur.jpg`,
-							} as Record<string, string>
-						)[id!] ||
-						(/^(preview|picture)-[a-z0-9-]+$/i.test(id!)
-							? `${store.root}/style-previews/${id!.replace(/^(preview|picture)-/, "")}-1.${id!.startsWith("picture-") ? "jpg" : "mp4"}`
-							: undefined)
-					: undefined;
 			const path =
-				stylePath ??
-				(kind === "draft" ? draftPath(id!) : undefined) ??
-				clip?.file ??
-				(kind === "source"
-					? job?.checkpoint.source
-					: job
-						? `${store.root}/jobs/${job.id}/thumbnail.jpg`
-						: undefined);
+				kind === "style"
+					? styleFiles[id!]
+					: kind === "clip"
+						? store.clip(id!)?.file
+						: kind === "source"
+							? job?.checkpoint.source
+							: job
+								? `${store.root}/jobs/${job.id}/thumbnail.jpg`
+								: undefined;
 			if (typeof path !== "string") return new Response("Not found", { status: 404 });
-			leaseMedia(store, path);
 			return rangeResponse(path, request);
 		},
 	});
 	return {
 		server,
-		url(kind: "clip" | "source" | "thumbnail" | "draft" | "style", id: string) {
+		url(kind: "clip" | "source" | "thumbnail" | "style", id: string) {
 			return `http://127.0.0.1:${server.port}/${kind}/${encodeURIComponent(id)}?cap=${capability}`;
 		},
 	};
-}
+};

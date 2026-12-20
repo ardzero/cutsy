@@ -1,27 +1,0 @@
-[
-	{
-		"input": "  Visit\nhttps://example.com\t@creator​ now ",
-		"hook": "Visit https://example.com @creator now",
-		"description": "Visit\nhttps://example.com\t@creator  now"
-	},
-	{
-		"input": " @creator\r\nhttps://example.com  \r#campaign\u0001 ",
-		"hook": "@creator https://example.com #campaign",
-		"description": "@creator\nhttps://example.com\n#campaign"
-	},
-	{
-		"input": "مرحبا بكم اليوم",
-		"hook": "مرحبا بكم اليوم",
-		"description": "مرحبا بكم اليوم"
-	},
-	{
-		"input": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
-		"hook": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
-		"description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
-	},
-	{
-		"input": "a\t\tb\r\ncd",
-		"hook": "a b c d",
-		"description": "a\t\tb\nc d"
-	}
-]

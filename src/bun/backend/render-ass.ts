@@ -1,5 +1,4 @@
 import { drawable } from "./brain/roman";
-import metrics from "../../../assets/reference-font-metrics.json";
 import { openSync } from "fontkit";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,6 +30,7 @@ export class CaptionFont {
 	readonly asc: number;
 	readonly desc: number;
 	readonly cap: number;
+	private readonly advanceCache = new Map<string, number>();
 	constructor(
 		path: string,
 		readonly name: string,
@@ -49,28 +49,14 @@ export class CaptionFont {
 		return (size * this.font.unitsPerEm) / (this.asc + this.desc);
 	}
 	width(text: string, size: number) {
-		const table = (
-			metrics as Record<
-				string,
-				{ advances: Record<string, number>; kern: Record<string, number> }
-			>
-		)[this.name];
-		const chars = Array.from(text);
-		if (table && chars.every((ch) => table.advances[ch] !== undefined))
-			return (
-				(chars.reduce(
-					(sum, ch, i) =>
-						sum + table.advances[ch]! + (i ? table.kern[chars[i - 1] + ch] || 0 : 0),
-					0,
-				) *
-					this.em(size)) /
-				200
-			);
-		return (
-			(this.font.layout(text).positions.reduce((sum, p) => sum + p.xAdvance, 0) *
-				this.em(size)) /
-			this.font.unitsPerEm
-		);
+		let advance = this.advanceCache.get(text);
+		if (advance === undefined) {
+			advance = 0;
+			for (const pos of this.font.layout(text).positions) advance += pos.xAdvance;
+			if (this.advanceCache.size >= 4096) this.advanceCache.clear();
+			this.advanceCache.set(text, advance);
+		}
+		return (advance * this.em(size)) / this.font.unitsPerEm;
 	}
 	shift(size: number) {
 		return (((this.asc - this.desc) / 2 - this.cap / 2) * size) / (this.asc + this.desc);

@@ -6,7 +6,16 @@ import { api } from "../lib/api";
 import { errorText, navigate, toast, tryAct, useRoute } from "../lib/store";
 import { invalidateResources, useLive } from "../lib/resource";
 import { ask } from "../ui/dialog";
-import { Button, Card, Icon, Pill, Range, Segmented, Spinner, Toggle } from "../ui/kit";
+import {
+	Button,
+	Card,
+	Icon,
+	Pill,
+	Segmented,
+	SliderRow,
+	Spinner,
+	Toggle,
+} from "../ui/kit";
 import { cx } from "../lib/cx";
 import { DEFAULT_TRANSLUCENCY, opacityFor } from "../app/theme";
 
@@ -296,22 +305,18 @@ const Appearance = ({ settings }: { settings: Snapshot["settings"] }) => {
 				onChange={(reduceTransparency) => handleSave({ reduceTransparency })}
 			/>
 			{!solid && (
-				<div className="grid gap-2">
-					<div className="flex justify-between">
-						Translucency <span>{value}%</span>
-					</div>
-					<Range
-						label="Translucency"
-						min={0}
-						max={100}
-						value={value}
-						onChange={handleTranslucency}
-						onCommit={async (translucency) => {
-							if (!(await handleSave({ translucency })).ok)
-								handleTranslucency(Number(settings.translucency ?? DEFAULT_TRANSLUCENCY));
-						}}
-					/>
-				</div>
+				<SliderRow
+					label="Translucency"
+					min={0}
+					max={100}
+					value={value}
+					text={`${value}%`}
+					onChange={handleTranslucency}
+					onCommit={async (translucency) => {
+						if (!(await handleSave({ translucency })).ok)
+							handleTranslucency(Number(settings.translucency ?? DEFAULT_TRANSLUCENCY));
+					}}
+				/>
 			)}
 		</>
 	);

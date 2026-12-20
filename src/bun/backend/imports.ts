@@ -11,34 +11,22 @@ import { pickLinks, isChannel, channelNote } from "../../shared/import-links";
 import { validateSourceUrl, type Media } from "./media";
 import type { Store } from "./store";
 const limit = 5;
-const videoExtensions = new Set([
-	".mp4",
-	".mov",
-	".mkv",
-	".webm",
-	".m4v",
-	".avi",
-	".ts",
-	".flv",
-	".mpeg",
-	".mpg",
-	".wmv",
-	".m2ts",
-	".mts",
-	".3gp",
-	".3g2",
-]);
+const videoExtensions = new Set(
+	".mp4 .mov .mkv .webm .m4v .avi .ts .flv .mpeg .mpg .wmv .m2ts .mts .3gp .3g2".split(
+		" ",
+	),
+);
 interface ChosenFile extends StagedFile {
 	dropped?: boolean;
 	path: string;
 }
-export function importUrl(value: string): string {
+export const importUrl = (value: string) => {
 	const picked = pickLinks(value)[0];
 	if (!picked) throw new Error("Paste a full YouTube, Twitch or Kick video link.");
 	const url = validateSourceUrl(picked);
 	if (isChannel(url)) throw new Error(channelNote);
 	return url;
-}
+};
 export class ImportDrafts {
 	private readonly pending = new Map<string, ChosenFile>();
 	private readonly files = new Map<string, ChosenFile>();
@@ -47,9 +35,6 @@ export class ImportDrafts {
 		readonly picker: () => Promise<string[]>,
 		readonly metadata: Media["metadata"],
 	) {}
-	path(id: string): string | undefined {
-		return this.files.get(id)?.path;
-	}
 	discard(id: string): void {
 		const file = this.pending.get(id) ?? this.files.get(id);
 		if (file?.dropped) rmSync(file.path, { force: true });

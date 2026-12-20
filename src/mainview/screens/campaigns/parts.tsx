@@ -5,7 +5,16 @@ import { navigate, toast, errorText } from "../../lib/store";
 import { cx } from "../../lib/cx";
 import { Button, Icon, buttonClass } from "../../ui/kit";
 import { useRemoteImage } from "../../app/remote";
-import { useCampaignLibrary } from "../../app/data";
+import { useCampaignLibrary, type CampaignUsage } from "../../app/data";
+
+export const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+export const EMPTY_USAGE: CampaignUsage = {
+	streamers: [],
+	videos: 0,
+	clips: 0,
+	posted: 0,
+	planned: 0,
+};
 
 export type CampaignListing = {
 	id: string;

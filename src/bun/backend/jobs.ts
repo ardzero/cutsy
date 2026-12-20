@@ -1,22 +1,82 @@
-import { Creators } from "./creators";
-import { writeClipMetadata } from "./clip-metadata";
-import { optionsSchema, wordSchema } from "../../shared/model";
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import {
+	existsSync,
+	lstatSync,
+	readdirSync,
+	realpathSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
 	jobRequestSchema,
 	type JobResponse,
-	type TextChanges,
 	type RenderChanges,
+	type TextChanges,
 } from "../../shared/jobs";
-import type { Clip, Word } from "../../shared/model";
+import {
+	optionsSchema,
+	wordSchema,
+	type Clip,
+	type Job,
+	type Word,
+} from "../../shared/model";
+import { Creators } from "./creators";
 import type { Store } from "./store";
 import type { Templates } from "./templates";
+
+// User-facing process errors omit machine paths and downloader developer notes.
+export const friendly = (error: unknown, limit = 600): string => {
+	const message = error instanceof Error ? error.message : String(error);
+	if (/no video formats found/i.test(message))
+		return "The site didn't hand over this video's picture and sound. If it's a live stream that has only just started or ended, try again in a few minutes.".slice(
+			-limit,
+		);
+	const cleaned =
+		message
+			.replace(/[;.]?\s*please report this issue on[\s\S]*/i, "")
+			.replace(/^\s*ERROR:\s*(?:\[[^\]]*\]\s*(?:[\w-]+:\s*)?)?/, "")
+			.trim() || message;
+	return cleaned
+		.slice(-limit)
+		.replace(/(?:[A-Za-z]:)?[\\/][^\s'"<>]*[\\/][^\s'"<>]+/g, "[file]");
+};
+
+export const writeClipMetadata = (root: string, clip: Clip) => {
+	if (!clip.file || !existsSync(clip.file)) return;
+	const file = realpathSync(clip.file);
+	const rel = relative(realpathSync(root), file);
+	if (rel.startsWith("..") || isAbsolute(rel)) return;
+	const side = join(dirname(file), `${clip.id}.json`);
+	const temp = `${side}.${crypto.randomUUID()}.tmp`;
+	try {
+		writeFileSync(
+			temp,
+			JSON.stringify(
+				{
+					title: clip.title,
+					description: clip.description,
+					hashtags: clip.hashtags,
+					hook: clip.hook,
+					start: clip.start,
+					end: clip.end,
+					score: clip.score,
+				},
+				null,
+				1,
+			),
+		);
+		renameSync(temp, side);
+	} finally {
+		rmSync(temp, { force: true });
+	}
+};
 
 const wordTag = (value: unknown, limit: number) =>
 	Array.from(String(value).replace(/[^\p{L}\p{N}_]/gu, ""))
 		.slice(0, limit)
 		.join("");
+
 export const textTags = (value: TextChanges["hashtags"]): string[] => {
 	const raw = Array.isArray(value)
 		? value
@@ -28,17 +88,17 @@ export const textTags = (value: TextChanges["hashtags"]): string[] => {
 	}
 	return out.slice(0, 30);
 };
+
 export const cleanDraft = (value: TextChanges["draft"]): Clip["draft"] => {
-	const out: NonNullable<Clip["draft"]> = {};
 	if (!value) return;
+	const out: NonNullable<Clip["draft"]> = {};
 	if (value.words !== undefined)
 		out.words = wordSchema.array().max(20000).parse(value.words);
-	for (const key of ["hook", "style", "layout", "template"] as const) {
+	for (const key of ["hook", "style", "layout", "template"] as const)
 		if (key in value)
 			out[key] = Array.from(String(value[key]))
 				.slice(0, key === "hook" ? 60 : 20)
 				.join("");
-	}
 	for (const key of ["start", "end"] as const) {
 		if (!(key in value) || value[key] === null || typeof value[key] === "object")
 			continue;
@@ -47,11 +107,13 @@ export const cleanDraft = (value: TextChanges["draft"]): Clip["draft"] => {
 	}
 	return Object.keys(out).length ? out : undefined;
 };
+
 export class Jobs {
 	constructor(
 		readonly store: Store,
 		readonly templates: Templates,
 	) {}
+
 	options(raw: unknown) {
 		const overrides =
 			raw && typeof raw === "object" && !Array.isArray(raw)
@@ -81,7 +143,7 @@ export class Jobs {
 			...legacyRules,
 		};
 		const base: Record<string, unknown> = {};
-		const names: Record<string, string> = {
+		const aliases: Record<string, string> = {
 			max_clips: "maxClips",
 			min_len: "minLength",
 			max_len: "maxLength",
@@ -90,7 +152,7 @@ export class Jobs {
 			hook_text: "hookText",
 			description_text: "descriptionText",
 		};
-		for (const key of [
+		for (const k of [
 			"maxClips",
 			"minLength",
 			"maxLength",
@@ -101,9 +163,9 @@ export class Jobs {
 			"descriptionText",
 			"focus",
 		])
-			if (key in fields) base[key] = fields[key];
-		for (const [old, key] of Object.entries(names))
-			if (old in fields) base[key] = fields[old];
+			if (k in fields) base[k] = fields[k];
+		for (const [old, k] of Object.entries(aliases))
+			if (old in fields) base[k] = fields[old];
 		const selected = this.templates.pick(
 			typeof overrides.templateId === "string" ? overrides.templateId : undefined,
 			creator?.data,
@@ -125,26 +187,27 @@ export class Jobs {
 			},
 		});
 	}
+
 	sourceFiles(creatorId: string, limit = 8) {
 		const out: string[] = [];
 		for (const job of this.store
 			.jobs()
-			.filter((job) => job.options.creatorId === creatorId)) {
+			.filter((j) => j.options.creatorId === creatorId)) {
 			const candidates = [
 				job.checkpoint.source,
 				...this.store
 					.clips(job.id)
 					.reverse()
-					.map((clip) => clip.retainedSource?.path),
+					.map((c) => c.retainedSource?.path),
 			];
 			const folder = join(this.store.root, "jobs", job.id, "buffer");
 			if (existsSync(folder))
 				candidates.push(
 					...readdirSync(folder)
-						.filter((name) => name.endsWith(".ts"))
+						.filter((n) => n.endsWith(".ts"))
 						.sort()
 						.slice(-limit)
-						.map((name) => join(folder, name)),
+						.map((n) => join(folder, n)),
 				);
 			for (const path of candidates)
 				if (typeof path === "string" && existsSync(path) && !out.includes(path))
@@ -159,20 +222,17 @@ export class Jobs {
 		if (!clip) throw new Error("Clip not found");
 		return clip;
 	}
+
 	private enqueue(clip: Clip) {
 		const parent = this.store.job(clip.jobId);
 		if (!parent) throw new Error("Video not found");
-		if (
-			this.store.jobs().some((job) => job.kind === "cleanup" && job.state === "running")
-		)
-			throw new Error("Wait for source housekeeping to finish");
 		const busy = this.store
 			.jobs()
 			.some(
-				(job) =>
-					job.kind === "render" &&
-					job.checkpoint.clipId === clip.id &&
-					["running", "queued"].includes(job.state),
+				(j) =>
+					j.kind === "render" &&
+					j.checkpoint.clipId === clip.id &&
+					["running", "queued"].includes(j.state),
 			);
 		if (busy || clip.state === "running" || ["running", "queued"].includes(parent.state))
 			throw new Error("Wait for the current work to finish");
@@ -185,6 +245,7 @@ export class Jobs {
 		);
 		this.store.patchJob(job.id, { checkpoint: { clipId: clip.id } });
 	}
+
 	private change(clip: Clip, changes: RenderChanges): Clip {
 		const parent = this.store.job(clip.jobId)!;
 		const start = Math.max(
@@ -216,22 +277,17 @@ export class Jobs {
 			state: "queued",
 			error: null,
 		};
-		// Edits describe the pre-trim transcript, even if the same request extends the clip.
 		if (changes.words) {
 			const edits = clip.transcriptEdits ?? [];
-			const overlapping = edits.filter(
-				(edit) => edit.start <= clip.end && edit.end >= clip.start,
-			);
-			const preserved = overlapping.flatMap((edit) =>
-				edit.words.filter(
-					(word) => word.s < clip.start - 0.05 || word.s >= clip.end - 0.05,
-				),
+			const overlapping = edits.filter((e) => e.start <= clip.end && e.end >= clip.start);
+			const preserved = overlapping.flatMap((e) =>
+				e.words.filter((w) => w.s < clip.start - 0.05 || w.s >= clip.end - 0.05),
 			);
 			updated.transcriptEdits = [
-				...edits.filter((edit) => !overlapping.includes(edit)),
+				...edits.filter((e) => !overlapping.includes(e)),
 				{
-					start: Math.min(clip.start, ...overlapping.map((edit) => edit.start)),
-					end: Math.max(clip.end, ...overlapping.map((edit) => edit.end)),
+					start: Math.min(clip.start, ...overlapping.map((e) => e.start)),
+					end: Math.max(clip.end, ...overlapping.map((e) => e.end)),
 					words: [...preserved, ...changes.words].sort((a, b) => a.s - b.s),
 				},
 			];
@@ -241,6 +297,7 @@ export class Jobs {
 		delete updated.draft;
 		return updated;
 	}
+
 	restyle() {
 		this.store.db.transaction(() => {
 			for (const job of this.store.jobs()) {
@@ -259,53 +316,35 @@ export class Jobs {
 			}
 		})();
 	}
+
 	handle(raw: unknown): JobResponse {
 		const request = jobRequestSchema.parse(raw);
-		if (request.type === "housekeep")
-			return {
-				jobId: this.store.createJob(
-					"",
-					"cleanup",
-					optionsSchema.parse({}),
-					"Source housekeeping",
-				).id,
-			};
-		if (request.type === "restyle") {
-			this.restyle();
-			return {};
-		}
 		if (request.type === "queue") {
 			const jobs = this.store
 				.jobs()
-				.filter((job) => job.kind !== "render" && job.kind !== "live");
+				.filter((j) => j.kind !== "render" && j.kind !== "live");
 			const waiting = jobs
-				.filter((job) => job.state === "queued")
+				.filter((j) => j.state === "queued")
 				.sort((a, b) => a.createdAt - b.createdAt);
-			const running = jobs.filter((job) => job.state === "running").length;
+			const running = jobs.filter((j) => j.state === "running").length;
+			const clips = this.store.clips();
+			const pending = clips.filter(
+				(c) => c.state === "queued" || c.state === "running",
+			).length;
+			const done = clips.filter((c) => c.state === "succeeded").length;
+			const avgSec =
+				clips.reduce(
+					(sum, c) => sum + this.store.get<number>(`internal.clipSeconds.${c.id}`, 0),
+					0,
+				) / Math.max(1, done);
 			return {
 				queue: {
 					epoch: this.store.queueEpoch(),
 					busy: waiting.length + running,
 					waiting: waiting.length,
 					running,
-					etaSeconds: Math.round(
-						this.store
-							.clips()
-							.filter((clip) => clip.state === "queued" || clip.state === "running")
-							.length *
-							(this.store
-								.clips()
-								.reduce(
-									(out, clip) =>
-										out + this.store.get<number>(`internal.clipSeconds.${clip.id}`, 0),
-									0,
-								) /
-								Math.max(
-									1,
-									this.store.clips().filter((clip) => clip.state === "succeeded").length,
-								)),
-					),
-					ahead: Object.fromEntries(waiting.map((job, index) => [job.id, index])),
+					etaSeconds: Math.round(pending * avgSec),
+					ahead: Object.fromEntries(waiting.map((j, i) => [j.id, i])),
 				},
 			};
 		}
@@ -314,21 +353,21 @@ export class Jobs {
 				sourceJobIds: this.store
 					.jobs()
 					.filter(
-						(job) =>
-							job.options.creatorId === request.creatorId &&
-							typeof job.checkpoint.source === "string" &&
-							existsSync(job.checkpoint.source),
+						(j) =>
+							j.options.creatorId === request.creatorId &&
+							typeof j.checkpoint.source === "string" &&
+							existsSync(j.checkpoint.source),
 					)
 					.slice(0, request.limit)
-					.map((job) => job.id),
+					.map((j) => j.id),
 			};
 		if (request.type === "spoken") {
 			const clip = this.clip(request.id);
 			const words = this.store.get<Word[]>(`internal.transcript.${clip.jobId}`, []);
 			return {
 				spoken: words
-					.filter((word) => clip.start - 0.5 <= word.s && word.s <= clip.end + 0.5)
-					.map((word) => word.w)
+					.filter((w) => clip.start - 0.5 <= w.s && w.s <= clip.end + 0.5)
+					.map((w) => w.w)
 					.join(" "),
 			};
 		}
@@ -336,40 +375,37 @@ export class Jobs {
 			const changes = request.changes;
 			const clip = this.store.db
 				.transaction(() => {
-					const clip = this.clip(request.id);
+					const c = this.clip(request.id);
 					if (changes.title !== undefined)
-						clip.title = Array.from(changes.title).slice(0, 100).join("");
+						c.title = Array.from(changes.title).slice(0, 100).join("");
 					if (changes.description !== undefined)
-						clip.description = Array.from(changes.description).slice(0, 2000).join("");
+						c.description = Array.from(changes.description).slice(0, 2000).join("");
 					if (changes.hashtags !== undefined)
-						clip.hashtags =
+						c.hashtags =
 							request.type === "postText"
 								? (Array.isArray(changes.hashtags)
 										? changes.hashtags
 										: changes.hashtags.split(/\s+/u)
 									)
 										.slice(0, 50)
-										.map((value) => wordTag(value, 30))
+										.map((v) => wordTag(v, 30))
 										.filter(Boolean)
 										.slice(0, 8)
 								: textTags(changes.hashtags);
 					if (
 						request.type === "postText" &&
-						clip.hashtags_in_description &&
-						!clip.fixedDescription &&
+						c.hashtags_in_description &&
+						!c.fixedDescription &&
 						Object.keys(changes).length
 					) {
-						const description = clip.description
-							.replace(/(^|\s)#[\p{L}\p{N}_]+/gu, "")
-							.trim();
-						clip.description =
-							`${description}\n\n${clip.hashtags.map((tag) => `#${tag}`).join(" ")}`
-								.trim()
-								.slice(0, 2000);
+						const desc = c.description.replace(/(^|\s)#[\p{L}\p{N}_]+/gu, "").trim();
+						c.description = `${desc}\n\n${c.hashtags.map((t) => `#${t}`).join(" ")}`
+							.trim()
+							.slice(0, 2000);
 					}
-					if (changes.draft !== undefined) clip.draft = cleanDraft(changes.draft);
-					this.store.saveClip(clip);
-					return clip;
+					if (changes.draft !== undefined) c.draft = cleanDraft(changes.draft);
+					this.store.saveClip(c);
+					return c;
 				})
 				.immediate();
 			try {
@@ -403,3 +439,122 @@ export class Jobs {
 			.immediate();
 	}
 }
+
+export const publicClip = (clip: Clip): Clip => {
+	const {
+		retainedSource: _source,
+		heard: _heard,
+		transcriptEdits: _edited,
+		captionCache: _captions,
+		translationCache: _translations,
+		...out
+	} = clip;
+	return {
+		...out,
+		...(_source && { trimBounds: { start: _source.start, end: _source.end } }),
+		error: out.error ? friendly(out.error) : null,
+		file: clip.file ? clip.id : null,
+	};
+};
+
+const PUBLIC_CHECKPOINT_KEYS =
+	"duration live width height spokenLanguage transcriptFrom doneBlocks picked transcribed campaign campaignKey".split(
+		" ",
+	);
+
+export const publicJob = (job: Job, ahead?: number, held = false): Job => {
+	const checkpoint: Record<string, unknown> = {};
+	for (const k of PUBLIC_CHECKPOINT_KEYS)
+		if (k in job.checkpoint) checkpoint[k] = job.checkpoint[k];
+	let stage = job.stage;
+	if (job.state === "queued" && ahead !== undefined) {
+		if (ahead)
+			stage = `${held ? "High demand right now" : "Waiting in line"}: ${ahead} video${ahead === 1 ? "" : "s"} ahead of yours`;
+		else if (held) stage = "High demand right now: yours is next";
+	}
+	return {
+		...job,
+		error: job.error ? friendly(job.error) : null,
+		source: job.kind === "url" ? job.source : "",
+		checkpoint,
+		stage,
+	};
+};
+
+export const publicResult = (value: unknown): unknown => {
+	if (Array.isArray(value)) return value.map(publicResult);
+	if (!value || typeof value !== "object") return value;
+	const obj = value as Record<string, unknown>;
+	if (typeof obj.jobId === "string" && typeof obj.revision === "number")
+		return publicClip(value as Clip);
+	if (typeof obj.source === "string" && typeof obj.kind === "string" && obj.checkpoint)
+		return publicJob(value as Job);
+	return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, publicResult(v)]));
+};
+
+export const inside = (folder: string, path: string) => {
+	const rel = relative(folder, resolve(path));
+	return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
+};
+
+const rejectLinks = (path: string) => {
+	const info = lstatSync(path);
+	if (info.isSymbolicLink()) throw new Error("Refusing to delete a symbolic link");
+	if (info.isDirectory()) for (const n of readdirSync(path)) rejectLinks(join(path, n));
+};
+
+export const deleteJobFiles = (store: Store, id: string) => {
+	const job = store.job(id);
+	if (!job || ["queued", "running"].includes(job.state) || job.stage === "Stopping")
+		throw new Error("Cancel the job before deleting it");
+	const root = realpathSync(store.root);
+	const jobsDir = join(root, "jobs");
+	const folder = resolve(jobsDir, id);
+	if (!inside(jobsDir, folder) || id.includes("/") || id.includes("\\"))
+		throw new Error("Invalid job directory");
+	if (lstatSync(jobsDir).isSymbolicLink())
+		throw new Error("Refusing a linked jobs directory");
+	const clips = store.clips(id);
+	const ids = new Set(clips.map((c) => c.id));
+	if (store.posts().some((p) => ids.has(p.clipId) && p.state !== "cancelled"))
+		throw new Error("Keep posted assets to preserve history");
+	if (clips.some((c) => store.clipInUse(c.id)))
+		throw new Error("This video's assets are in use");
+	if (
+		store
+			.jobs()
+			.some(
+				(j) =>
+					j.kind === "render" &&
+					ids.has(String(j.checkpoint.clipId)) &&
+					["queued", "running"].includes(j.state),
+			)
+	)
+		throw new Error("Cancel all clip renders before deleting this video");
+	if (
+		store
+			.clips()
+			.some(
+				(c) =>
+					c.jobId !== id &&
+					[c.file, c.retainedSource?.path].some((p) => p && inside(folder, p)),
+			)
+	)
+		throw new Error("Another clip uses this video's assets");
+	if (
+		store
+			.jobs()
+			.some(
+				(j) =>
+					j.id !== id &&
+					typeof j.checkpoint.source === "string" &&
+					inside(folder, j.checkpoint.source),
+			)
+	)
+		throw new Error("Another job uses this video's source");
+	if (!existsSync(folder)) return;
+	rejectLinks(folder);
+	if (!inside(root, realpathSync(folder)))
+		throw new Error("Job directory is outside the workspace");
+	rmSync(folder, { recursive: true });
+};

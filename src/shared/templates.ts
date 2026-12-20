@@ -1,5 +1,3 @@
-import reference from "../../assets/reference-templates.json";
-
 export type Box = { x: number; y: number; w: number; h: number };
 export type Caption = {
 	show: boolean;
@@ -38,24 +36,89 @@ export type Look = {
 	game_src: Box | null;
 	cam_style: { r: number; bw: number; bc: string };
 };
-export const FONTS = reference.FONTS;
-export const ANIMS = reference.ANIMS;
-export const LAYOUT_NAMES = reference.LAYOUT_NAMES;
+
+export const FONTS: Record<string, string> = {
+	"Poppins ExtraBold": "Poppins-ExtraBold.ttf",
+	"Poppins Black": "Poppins-Black.ttf",
+	Anton: "Anton-Regular.ttf",
+	"Archivo Black": "ArchivoBlack-Regular.ttf",
+	"Bebas Neue": "BebasNeue-Regular.ttf",
+	Bangers: "Bangers-Regular.ttf",
+	"Luckiest Guy": "LuckiestGuy-Regular.ttf",
+	"Lilita One": "LilitaOne-Regular.ttf",
+	"Titan One": "TitanOne-Regular.ttf",
+	"Permanent Marker": "PermanentMarker-Regular.ttf",
+	Righteous: "Righteous-Regular.ttf",
+};
+
+export const ANIMS: Record<string, string> = {
+	pop: "Pop",
+	box: "Box",
+	fill: "Fill",
+	none: "Plain",
+};
+
+export const LAYOUT_NAMES: Record<string, string> = {
+	blur: "Full + blur",
+	zoom: "Zoomed in",
+	crop: "Fill the screen",
+	left: "Fill, keep the left side",
+	right: "Fill, keep the right side",
+	fit: "Full frame on black",
+	split: "Split screen (two people)",
+	gameplay: "Gameplay + facecam in the corner",
+	podcast: "Podcast split (follows the camera)",
+};
+
+export const CAP_LANGS: Record<string, string> = {
+	rom: "Hinglish (Roman Urdu / Hindi)",
+	en: "English",
+	ur: "Urdu",
+	hi: "Hindi",
+	es: "Spanish",
+	pt: "Portuguese",
+	fr: "French",
+	de: "German",
+	it: "Italian",
+	id: "Indonesian",
+	tr: "Turkish",
+};
+
+export const KEEP_LANGS = new Set(
+	"en hi ur es pt fr de it nl pl tr ro sv no nb da fi cs sk hu id ms tl ca hr sl et lv lt sq sw af eu gl is ga cy".split(
+		" ",
+	),
+);
+
+export const SCRIPT_NOTE: Record<string, string> = {
+	rom: " Write it in Roman letters, the way people type Urdu or Hindi in chats (Hinglish), English words they mix in staying English; never in Urdu or Devanagari script.",
+	ur: " Write it in Urdu script (as Urdu is written, right to left), never in Roman letters.",
+	hi: " Write it in Hindi, in Devanagari script, never in Roman letters.",
+};
+
+const LEGACY: Record<string, Partial<Caption>> = {
+	bounce: {},
+	hype: { font: "Anton", size: 152, hi: "FF3C3C", key: "FFD700", per: 2, pop: 114 },
+	clean: { size: 100, hi: "FFD76B", outline: 5, upper: false, per: 4, pop: 106 },
+};
+
 const record = (v: unknown): Record<string, unknown> =>
 	v !== null && typeof v === "object" && !Array.isArray(v)
 		? (v as Record<string, unknown>)
 		: {};
-// Python round uses ties to even, including negative numbers.
+
 export const roundEven = (v: number) => {
 	const lo = Math.floor(v);
 	return v - lo === 0.5 ? lo + (lo % 2 === 0 ? 0 : 1) : Math.round(v);
 };
+
 const looseBool = (v: unknown) =>
 	Array.isArray(v)
 		? v.length > 0
 		: v !== null && typeof v === "object"
 			? Object.keys(v).length > 0
 			: Boolean(v);
+
 const numeric = (v: unknown): number =>
 	v === null ||
 	v === undefined ||
@@ -63,10 +126,12 @@ const numeric = (v: unknown): number =>
 	!["number", "string", "boolean"].includes(typeof v)
 		? NaN
 		: Number(v);
+
 const num = (v: unknown, lo: number, hi: number, fallback: number) =>
 	Number.isFinite(numeric(v))
 		? Math.max(lo, Math.min(hi, roundEven(numeric(v))))
 		: fallback;
+
 const hex = (v: unknown, fallback: string) => {
 	const s = String(v || "")
 		.trim()
@@ -74,10 +139,12 @@ const hex = (v: unknown, fallback: string) => {
 		.toUpperCase();
 	return /^[0-9A-F]{6}$/.test(s) ? s : fallback;
 };
+
 const pct = (v: unknown) =>
 	Number.isFinite(numeric(v))
 		? Math.max(5, Math.min(95, roundEven(numeric(v) * 10) / 10))
 		: null;
+
 export const cleanBox = (value: unknown, destination = false): Box | null => {
 	const v = record(value);
 	if (![v.x, v.y, v.w, v.h].every((x) => Number.isFinite(numeric(x)))) return null;
@@ -95,6 +162,7 @@ export const cleanBox = (value: unknown, destination = false): Box | null => {
 		h: round(destination ? h : Math.max(0.03, Math.min(h, 1 - y))),
 	};
 };
+
 export const cleanLook = (value: unknown): Look => {
 	const raw = record(value),
 		c = record(raw.cap),
@@ -102,7 +170,7 @@ export const cleanLook = (value: unknown): Look => {
 		cs = record(raw.cam_style);
 	const font = (v: unknown) =>
 		typeof v === "string" && Object.hasOwn(FONTS, v) ? v : "Poppins ExtraBold";
-	const layout = reference.LAYOUTS.includes(String(raw.layout))
+	const layout = Object.hasOwn(LAYOUT_NAMES, String(raw.layout))
 		? String(raw.layout)
 		: "blur";
 	const bg = h.bg === undefined ? true : looseBool(h.bg);
@@ -146,20 +214,65 @@ export const cleanLook = (value: unknown): Look => {
 		},
 	};
 };
+
 export const legacyLook = (preset = "bounce", layout = "blur"): Look =>
-	cleanLook({
-		cap: {
-			...reference._CAP,
-			...reference.LEGACY[preset as keyof typeof reference.LEGACY],
-		},
-		hook: reference._HOOK,
-		layout,
-	});
-export const BUILTIN_TEMPLATES = reference.BUILTIN.map((t) => ({
-	...t,
-	look: cleanLook(t.look),
+	cleanLook({ cap: LEGACY[preset] ?? {}, layout });
+
+const builtin = (
+	id: string,
+	name: string,
+	cap: Partial<Caption> = {},
+	layout = "blur",
+	hook: Partial<Heading> = {},
+	cam: Box | null = null,
+): TemplateRecord => ({
+	id,
+	name,
+	look: cleanLook({ cap, hook, layout, cam }),
 	builtin: true,
-}));
+});
+
+export const BUILTIN_TEMPLATES: TemplateRecord[] = [
+	builtin("b-bounce", "Bounce"),
+	builtin("b-hype", "Hype", LEGACY.hype),
+	builtin("b-clean", "Clean", LEGACY.clean),
+	builtin("b-box", "Box", {
+		anim: "box",
+		font: "Poppins Black",
+		hi: "FF2E63",
+		outline: 0,
+		shadow: true,
+		size: 118,
+	}),
+	builtin("b-fill", "Fill", {
+		anim: "fill",
+		font: "Titan One",
+		hi: "4ADE80",
+		outline: 8,
+		size: 112,
+		per: 4,
+		upper: false,
+	}),
+	builtin("b-word", "One word", {
+		font: "Luckiest Guy",
+		hi: "FFE600",
+		outline: 9,
+		size: 172,
+		per: 1,
+		pop: 108,
+	}),
+	builtin(
+		"b-minimal",
+		"Minimal",
+		{ anim: "none", outline: 0, shadow: true, size: 80, per: 5, upper: false, y: 76 },
+		"blur",
+		{ show: false },
+	),
+	builtin("b-full", "Full screen", LEGACY.hype, "crop"),
+	builtin("b-podcast", "Podcast split", {}, "podcast"),
+	builtin("b-cam", "Cam on top", {}, "crop", {}, { x: 0, y: 0, w: 100, h: 40 }),
+];
+
 export const cleanTemplateName = (v: unknown) =>
 	Array.from(
 		String(v || "")

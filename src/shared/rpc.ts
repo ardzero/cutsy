@@ -1,4 +1,4 @@
-import type { TemplateCatalog, TemplateRecord } from "./templates";
+import type { TemplateCatalog } from "./templates";
 import type { RPCSchema } from "electrobun/view";
 import type { Action, ActionResult, Snapshot } from "./model";
 export type ExitReason = "quit" | "update";
@@ -38,32 +38,13 @@ export type AppRPC = {
 				response: import("./model").StagedFile | null;
 			};
 			snapshot: { params: undefined; response: Snapshot };
-			videoAnalysis: {
-				params: import("./analysis").AnalysisRequest;
-				response: import("./analysis").AnalysisResult;
-			};
 			templateCatalog: { params: undefined; response: TemplateCatalog };
-			templateMutation: {
-				params: Extract<
-					Action,
-					{
-						type:
-							| "templateAdd"
-							| "templateEdit"
-							| "templateDuplicate"
-							| "templateDelete"
-							| "templateDefault";
-					}
-				>;
-				response: TemplateRecord | null;
-			};
 			action: { params: Action; response: ActionResult };
 			mediaUrl: {
 				params: {
 					id: string;
 					source?: boolean;
 					thumbnail?: boolean;
-					draft?: boolean;
 					style?: boolean;
 				};
 				response: string;

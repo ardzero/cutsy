@@ -8,15 +8,11 @@ import type { DiscoverRequest, DiscoverResult } from "../../shared/discover";
 import type { ProfileRequest, ProfileResult } from "../../shared/profiles";
 import type { JobRequest, JobResponse } from "../../shared/jobs";
 import type { MaintenanceRequest, MaintenanceResult } from "../../shared/maintenance";
-import type { AnalysisRequest, AnalysisResult } from "../../shared/analysis";
 import type {
 	ClipDescriptionRequest,
 	ClipDescriptionResult,
 } from "../../shared/clip-description";
-import type { TemplateCatalog, TemplateRecord } from "../../shared/templates";
-
-type TemplateMutation = AppRPC["bun"]["requests"]["templateMutation"]["params"];
-type MediaRequest = AppRPC["bun"]["requests"]["mediaUrl"]["params"];
+import type { TemplateCatalog } from "../../shared/templates";
 
 let handleChanged = () => {};
 const createRpc = (Electroview: typeof ElectroviewClass) =>
@@ -55,8 +51,6 @@ export const api = {
 	},
 	templateCatalog: async (): Promise<TemplateCatalog> =>
 		(await rpc()).request.templateCatalog(undefined),
-	templateMutation: async (params: TemplateMutation): Promise<TemplateRecord | null> =>
-		(await rpc()).request.templateMutation(params),
 	campaign: async (params: CampaignRequest): Promise<CampaignResult> =>
 		(await rpc()).request.campaign(params),
 	creator: async (params: CreatorRequest): Promise<CreatorResult> =>
@@ -69,19 +63,13 @@ export const api = {
 		(await rpc()).request.jobs(params),
 	maintenance: async (params: MaintenanceRequest): Promise<MaintenanceResult> =>
 		(await rpc()).request.maintenance(params),
-	videoAnalysis: async (params: AnalysisRequest): Promise<AnalysisResult> =>
-		(await rpc()).request.videoAnalysis(params),
 	clipDescription: async (
 		params: ClipDescriptionRequest,
 	): Promise<ClipDescriptionResult> => (await rpc()).request.clipDescription(params),
-	media: async (params: MediaRequest): Promise<string> =>
-		(await rpc()).request.mediaUrl(params),
 	mediaUrl: async (id: string, source = false): Promise<string> =>
 		(await rpc()).request.mediaUrl({ id, source }),
 	styleUrl: async (id: string): Promise<string> =>
 		(await rpc()).request.mediaUrl({ id, style: true }),
-	draftUrl: async (id: string): Promise<string> =>
-		(await rpc()).request.mediaUrl({ id, draft: true }),
 	thumbnailUrl: async (id: string): Promise<string> =>
 		(await rpc()).request.mediaUrl({ id, thumbnail: true }),
 	ready: async () => (await rpc()).send.ready(undefined),

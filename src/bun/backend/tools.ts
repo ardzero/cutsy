@@ -1,17 +1,17 @@
 import { createHash } from "node:crypto";
 import {
 	createReadStream,
-	readdirSync,
 	createWriteStream,
 	existsSync,
 	mkdirSync,
+	readdirSync,
 	renameSync,
 	rmSync,
 	statSync,
 } from "node:fs";
-import { pipeline } from "node:stream/promises";
+import { dirname, join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
-import { join, resolve, sep, dirname } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { run } from "./process";
 import type { Store } from "./store";
@@ -26,33 +26,29 @@ export interface Artifact {
 	license: string;
 	source: string;
 }
-export async function loadManifest(path: string): Promise<Artifact[]> {
-	const artifacts = (await Bun.file(path).json()) as Artifact[];
-	return artifacts.map((artifact) => {
-		if (!artifact.url.startsWith("bundle:")) return artifact;
-		const name = artifact.url.slice(7);
+
+export const safeEntry = (entry: string) =>
+	!entry.startsWith("/") &&
+	!/^[a-z]:/i.test(entry) &&
+	!entry.split(/[\\/]/).includes("..") &&
+	!entry.includes("\0");
+
+export const loadManifest = async (path: string): Promise<Artifact[]> =>
+	((await Bun.file(path).json()) as Artifact[]).map((a) => {
+		if (!a.url.startsWith("bundle:")) return a;
+		const name = a.url.slice(7);
 		if (!safeEntry(name)) throw new Error("Unsafe bundled artifact path");
-		return { ...artifact, url: pathToFileURL(join(dirname(path), "tools", name)).href };
+		return { ...a, url: pathToFileURL(join(dirname(path), "tools", name)).href };
 	});
-}
-interface DownloadMetadata {
-	url: string;
-	etag: string;
-}
-export function safeEntry(entry: string): boolean {
-	return (
-		!entry.startsWith("/") &&
-		!/^[a-z]:/i.test(entry) &&
-		!entry.split(/[\\/]/).some((s) => s === "..") &&
-		!entry.includes("\0")
-	);
-}
-export async function sha256(path: string): Promise<string> {
+
+export const sha256 = async (path: string) => {
 	const hash = createHash("sha256");
 	for await (const bytes of createReadStream(path)) hash.update(bytes);
 	return hash.digest("hex");
-}
-const installingArtifacts = new Set<string>();
+};
+
+const installing = new Set<string>();
+
 export class Tools {
 	constructor(
 		readonly store: Store,
@@ -61,23 +57,27 @@ export class Tools {
 		private readonly write: typeof Bun.write = Bun.write,
 	) {}
 
+	private dir() {
+		return join(this.store.root, "tools");
+	}
+
 	private lock(id: string): () => void {
 		this.artifact(id);
-		const folder = join(this.store.root, "tools");
-		mkdirSync(folder, { recursive: true });
-		const lock = join(folder, `${id}.lock`);
+		mkdirSync(this.dir(), { recursive: true });
+		const lock = join(this.dir(), `${id}.lock`);
 		try {
 			mkdirSync(lock);
-		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code === "EEXIST")
+		} catch (e) {
+			if ((e as NodeJS.ErrnoException).code === "EEXIST")
 				throw new Error(`${id} is already installing or in use`);
-			throw error;
+			throw e;
 		}
 		return () => rmSync(lock, { recursive: true, force: true });
 	}
+
 	use(id: string): () => void {
 		const release = this.lock(id);
-		const lease = join(this.store.root, "tools", `${id}.use-${crypto.randomUUID()}`);
+		const lease = join(this.dir(), `${id}.use-${crypto.randomUUID()}`);
 		try {
 			this.path(id);
 			mkdirSync(lease);
@@ -86,214 +86,163 @@ export class Tools {
 		}
 		return () => rmSync(lease, { recursive: true, force: true });
 	}
-	remove(id: string): void {
+
+	remove(id: string) {
 		const release = this.lock(id);
 		try {
 			this.assertUnused(id);
-			rmSync(join(this.store.root, "tools", id), { recursive: true, force: true });
+			rmSync(join(this.dir(), id), { recursive: true, force: true });
 		} finally {
 			release();
 		}
 	}
-	private assertUnused(id: string): void {
-		if (
-			readdirSync(join(this.store.root, "tools")).some((name) =>
-				name.startsWith(`${id}.use-`),
-			)
-		)
+
+	private assertUnused(id: string) {
+		if (readdirSync(this.dir()).some((n) => n.startsWith(`${id}.use-`)))
 			throw new Error(`${id} is in use`);
 	}
-	private artifact(id: string): Artifact {
-		const artifact = this.artifacts.find((item) => item.id === id);
-		if (!artifact || !/^[a-f0-9]{64}$/.test(artifact.sha256))
+
+	private artifact(id: string) {
+		const a = this.artifacts.find((item) => item.id === id);
+		if (!a || !/^[a-f0-9]{64}$/.test(a.sha256))
 			throw new Error(`Missing verified manifest for ${id}`);
-		if (!safeEntry(artifact.entry)) throw new Error(`Unsafe entry for ${id}`);
-		return artifact;
+		if (!safeEntry(a.entry)) throw new Error(`Unsafe entry for ${id}`);
+		return a;
 	}
+
 	path(id: string): string {
-		const artifact = this.artifact(id);
-		const siblings = this.artifacts.filter((item) => item.sha256 === artifact.sha256);
-		const path = siblings
-			.map((item) => join(this.store.root, "tools", item.id, artifact.entry))
-			.find((candidate) => this.complete(artifact, candidate));
-		if (!path) throw new Error(`Install ${id} in first-run setup`);
-		return path;
+		const a = this.artifact(id);
+		const found = this.artifacts
+			.filter((item) => item.sha256 === a.sha256)
+			.map((item) => join(this.dir(), item.id, a.entry))
+			.find((p) => this.complete(a, p));
+		if (!found) throw new Error(`Install ${id} in first-run setup`);
+		return found;
 	}
-	private complete(artifact: Artifact, entry: string): boolean {
+
+	private complete(a: Artifact, entry: string) {
 		if (!existsSync(entry) || !statSync(entry).isFile()) return false;
-		if (!artifact.id.startsWith("speech-")) return true;
-		return ["encoder", "decoder", "joiner"].every((name) => {
-			const path = join(dirname(entry), `${name}.int8.onnx`);
-			return existsSync(path) && statSync(path).isFile() && statSync(path).size > 0;
+		if (!a.id.startsWith("speech-")) return true;
+		return ["encoder", "decoder", "joiner"].every((n) => {
+			const p = join(dirname(entry), `${n}.int8.onnx`);
+			return existsSync(p) && statSync(p).isFile() && statSync(p).size > 0;
 		});
 	}
 
 	status(): Record<string, boolean> {
 		return Object.fromEntries(
-			this.artifacts.map((artifact) => {
+			this.artifacts.map((a) => {
 				try {
-					this.path(artifact.id);
-					return [artifact.id, true];
+					this.path(a.id);
+					return [a.id, true];
 				} catch {
-					return [artifact.id, false];
+					return [a.id, false];
 				}
 			}),
 		);
 	}
 
 	private async download(
-		artifact: Artifact,
+		a: Artifact,
 		part: string,
 		signal?: AbortSignal,
 		onProgress?: (bytes: number, total: number) => void,
-	): Promise<void> {
-		if (existsSync(part) && (await sha256(part)) === artifact.sha256) return;
-		const metadataPath = part + ".json";
-		let size = existsSync(part) ? statSync(part).size : 0;
-		let metadata: DownloadMetadata | undefined;
-		try {
-			metadata = (await Bun.file(metadataPath).json()) as DownloadMetadata;
-		} catch {}
-		if (metadata?.url !== artifact.url || !metadata.etag) size = 0;
-		const request = (offset: number) =>
-			fetch(artifact.url, {
-				headers: offset ? { Range: `bytes=${offset}-`, "If-Range": metadata!.etag } : {},
-				signal,
-			});
-		let response = await request(size);
-		if (response.status === 416) {
-			await response.body?.cancel();
-			response = await request(0);
-			size = 0;
-		}
-		if (!response.ok || !response.body)
-			throw new Error(`Download failed: HTTP ${response.status}`);
-		if (response.status === 206) {
-			const range = response.headers
-				.get("content-range")
-				?.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
-			if (
-				!range ||
-				Number(range[1]) !== size ||
-				(size && response.headers.get("etag") !== metadata?.etag)
-			) {
-				await response.body.cancel();
-				response = await request(0);
-				size = 0;
-				if (response.status !== 200 || !response.body)
-					throw new Error("Server returned an inconsistent partial download");
-			}
-		} else size = 0;
-		await this.write(
-			metadataPath,
-			JSON.stringify({ url: artifact.url, etag: response.headers.get("etag") ?? "" }),
-		);
-		const total = size + Number(response.headers.get("content-length") ?? 0);
-		let downloaded = size;
-		const progress = new TransformStream<Uint8Array, Uint8Array>({
-			transform(bytes, controller) {
-				downloaded += bytes.length;
-				onProgress?.(downloaded, total);
-				controller.enqueue(bytes);
+	) {
+		if (existsSync(part) && (await sha256(part)) === a.sha256) return;
+		const res = await fetch(a.url, { signal });
+		if (!res.ok || !res.body) throw new Error(`Download failed: HTTP ${res.status}`);
+		const total = Number(res.headers.get("content-length") ?? 0);
+		let got = 0;
+		const track = new TransformStream<Uint8Array, Uint8Array>({
+			transform(chunk, ctrl) {
+				got += chunk.length;
+				onProgress?.(got, total);
+				ctrl.enqueue(chunk);
 			},
 		});
 		await pipeline(
-			Readable.fromWeb(response.body!.pipeThrough(progress) as never),
-			createWriteStream(part, { flags: size ? "a" : "w" }),
+			Readable.fromWeb(res.body.pipeThrough(track) as never),
+			createWriteStream(part),
 		);
 		signal?.throwIfAborted();
-		if ((await sha256(part)) !== artifact.sha256) {
+		if ((await sha256(part)) !== a.sha256) {
 			rmSync(part, { force: true });
-			rmSync(metadataPath, { force: true });
-			throw new Error(`Checksum failed for ${artifact.id}; no files installed`);
+			throw new Error(`Checksum failed for ${a.id}; no files installed`);
 		}
 	}
-	private async extract(
-		artifact: Artifact,
-		part: string,
-		stage: string,
-		signal?: AbortSignal,
-	): Promise<void> {
+
+	private async extract(a: Artifact, part: string, stage: string, signal?: AbortSignal) {
 		mkdirSync(stage, { recursive: true });
-		if (artifact.archive === "raw") {
-			mkdirSync(join(stage, artifact.entry, ".."), { recursive: true });
-			await this.write(join(stage, artifact.entry), Bun.file(part));
+		if (a.archive === "raw") {
+			mkdirSync(join(stage, a.entry, ".."), { recursive: true });
+			await this.write(join(stage, a.entry), Bun.file(part));
 			return;
 		}
-		const zipped = artifact.archive === "zip";
-		const listing = await run(
-			zipped ? ["/usr/bin/unzip", "-Z1", part] : ["/usr/bin/tar", "-tf", part],
-			{ signal },
+		const zip = a.archive === "zip";
+		const list = await run(
+			zip ? ["/usr/bin/unzip", "-Z1", part] : ["/usr/bin/tar", "-tf", part],
+			{
+				signal,
+			},
 		);
-		if (listing.stdout.split("\n").some((entry) => entry && !safeEntry(entry)))
+		if (list.stdout.split("\n").some((e) => e && !safeEntry(e)))
 			throw new Error("Archive contains unsafe paths");
-		const verbose = await run(
-			zipped ? ["/usr/bin/zipinfo", "-l", part] : ["/usr/bin/tar", "-tvf", part],
+		const verb = await run(
+			zip ? ["/usr/bin/zipinfo", "-l", part] : ["/usr/bin/tar", "-tvf", part],
 			{ signal },
 		);
-		if (verbose.stdout.split("\n").some((line) => /^[lh]/.test(line)))
+		if (verb.stdout.split("\n").some((l) => /^[lh]/.test(l)))
 			throw new Error("Archive contains links");
 		await run(
-			zipped
+			zip
 				? ["/usr/bin/unzip", "-q", part, "-d", stage]
 				: ["/usr/bin/tar", "-xf", part, "-C", stage],
 			{ signal },
 		);
 	}
-	private promote(stage: string, destination: string): void {
-		const previous = destination + ".previous";
-		if (existsSync(previous) && !existsSync(destination))
-			this.rename(previous, destination);
-		if (existsSync(previous)) rmSync(previous, { recursive: true, force: true });
-		const replacing = existsSync(destination);
-		if (replacing) this.rename(destination, previous);
-		try {
-			this.rename(stage, destination);
-		} catch (error) {
-			if (replacing) this.rename(previous, destination);
-			throw error;
-		}
-		rmSync(previous, { recursive: true, force: true });
-	}
+
 	async install(
 		id: string,
 		signal?: AbortSignal,
 		onProgress?: (bytes: number, total: number) => void,
-	): Promise<void> {
-		const installKey = resolve(this.store.root, "tools", id);
-		if (installingArtifacts.has(installKey))
-			throw new Error(`${id} is already installing`);
-		const artifact = this.artifact(id);
-		const destination = join(this.store.root, "tools", id);
-		const stage = destination + ".installing";
+	) {
+		const dest = resolve(this.dir(), id);
+		if (installing.has(dest)) throw new Error(`${id} is already installing`);
+		const a = this.artifact(id);
+		const stage = `${dest}.installing`;
+		const prev = `${dest}.previous`;
 		const part = join(this.store.root, "tmp", `${id}.part`);
 		const release = this.lock(id);
-		installingArtifacts.add(installKey);
+		installing.add(dest);
 		try {
 			signal?.throwIfAborted();
 			this.assertUnused(id);
-			if (!existsSync(destination) && existsSync(destination + ".previous"))
-				this.rename(destination + ".previous", destination);
-			await this.download(artifact, part, signal, onProgress);
+			if (!existsSync(dest) && existsSync(prev)) this.rename(prev, dest);
+			await this.download(a, part, signal, onProgress);
 			rmSync(stage, { recursive: true, force: true });
-			await this.extract(artifact, part, stage, signal);
-			const executable = resolve(stage, artifact.entry);
-			if (
-				!executable.startsWith(resolve(stage) + sep) ||
-				!this.complete(artifact, executable)
-			)
+			await this.extract(a, part, stage, signal);
+			const exe = resolve(stage, a.entry);
+			if (!exe.startsWith(resolve(stage) + sep) || !this.complete(a, exe))
 				throw new Error(`Expected ${id} entry missing`);
-			await run(["/bin/chmod", "+x", executable], { signal });
-			await this.write(join(stage, "artifact.json"), JSON.stringify(artifact, null, 2));
+			await run(["/bin/chmod", "+x", exe], { signal });
+			await this.write(join(stage, "artifact.json"), JSON.stringify(a, null, 2));
 			signal?.throwIfAborted();
-			this.promote(stage, destination);
+			rmSync(prev, { recursive: true, force: true });
+			const replacing = existsSync(dest);
+			if (replacing) this.rename(dest, prev);
+			try {
+				this.rename(stage, dest);
+			} catch (e) {
+				if (replacing) this.rename(prev, dest);
+				throw e;
+			}
+			rmSync(prev, { recursive: true, force: true });
 			rmSync(part, { force: true });
-			rmSync(part + ".json", { force: true });
 		} finally {
 			try {
 				rmSync(stage, { recursive: true, force: true });
 			} finally {
-				installingArtifacts.delete(installKey);
+				installing.delete(dest);
 				release();
 			}
 		}

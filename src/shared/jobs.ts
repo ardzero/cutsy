@@ -36,8 +36,6 @@ export const jobRequestSchema = z.discriminatedUnion("type", [
 		limit: z.number().int().min(1).max(100).default(8),
 	}),
 	z.object({ type: z.literal("queue") }),
-	z.object({ type: z.literal("restyle") }),
-	z.object({ type: z.literal("housekeep") }),
 ]);
 export type JobRequest = z.infer<typeof jobRequestSchema>;
 export type JobResponse = {

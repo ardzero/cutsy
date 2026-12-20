@@ -1,9 +1,16 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+	useRef,
+	useState,
+	type ChangeEvent,
+	type FocusEvent,
+	type FormEvent,
+} from "react";
 import type { CampaignRecord } from "../../../shared/creators";
+import { useCampaignLibrary } from "../../app/data";
 import { api } from "../../lib/api";
-import { invalidateResources } from "../../lib/resource";
-import { errorText, navigate, toast } from "../../lib/store";
 import { cx } from "../../lib/cx";
+import { readBase64 } from "../../lib/import-drafts";
+import { navigate, runSafe } from "../../lib/store";
 import { Modal, ask } from "../../ui/dialog";
 import {
 	Button,
@@ -16,11 +23,8 @@ import {
 	TextInput,
 	buttonClass,
 } from "../../ui/kit";
-import { useCampaignLibrary, type CampaignUsage } from "../../app/data";
 import { JobList } from "../jobs/JobList";
-import { CampaignBadge } from "./parts";
-
-const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+import { CampaignBadge, EMPTY_USAGE, usd } from "./parts";
 
 const POSITIONS = [
 	["tl", "Top left"],
@@ -36,19 +40,21 @@ const SIZES = [
 	["m", "Medium"],
 	["l", "Large"],
 ] as const;
+const RULES = [
+	["min_len", "Shortest", "s", 5, 120],
+	["max_len", "Longest", "s", 10, 180],
+	["max_clips", "Per video", "clips", 1, 20],
+	["live_per_hour", "Per hour live", "clips", 1, 60],
+	["min_score", "Lowest score", "", 0, 100],
+] as const;
 
-const saveCampaign = async (key: string, data: Record<string, unknown>) => {
-	try {
-		await api.creator({ action: "editCampaign", key, data });
-		invalidateResources("snapshot:");
-		return true;
-	} catch (error) {
-		toast(errorText(error), "error");
-		return false;
-	}
-};
+const saveCampaign = (key: string, data: Record<string, unknown>) =>
+	runSafe(
+		() => api.creator({ action: "editCampaign", key, data }),
+		undefined,
+		"snapshot:",
+	);
 
-/* What a campaign still needs before it can be turned on, read from its brief. */
 const needsOf = (entry: CampaignRecord) => {
 	const brief = String(entry.brief ?? "").toLowerCase();
 	return [
@@ -66,14 +72,6 @@ const needsOf = (entry: CampaignRecord) => {
 	].filter((item) => item.need || item.done);
 };
 
-const readBase64 = (file: File) =>
-	new Promise<string>((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-		reader.onerror = () => reject(reader.error);
-		reader.readAsDataURL(file);
-	});
-
 export const CampaignDetailsDialog = ({
 	campaign,
 	onClose,
@@ -86,26 +84,27 @@ export const CampaignDetailsDialog = ({
 	const [rate, setRate] = useState(String(campaign?.rate ?? ""));
 	const [brief, setBrief] = useState(String(campaign?.brief ?? ""));
 	const [busy, setBusy] = useState(false);
-	const handleSubmit = async (event: FormEvent) => {
-		event.preventDefault();
+	const handleSubmit = async (e: FormEvent) => {
+		e.preventDefault();
 		setBusy(true);
 		const data = { name: name.trim(), url: url.trim(), rate: Number(rate) || 0, brief };
-		try {
-			if (campaign)
-				await api.creator({ action: "editCampaign", key: campaign.key, data });
-			else {
-				const result = (await api.creator({ action: "addCampaign", data })) as {
-					campaign?: { key?: string };
-				};
-				if (result.campaign?.key)
-					navigate({ view: "campaigns", tab: result.campaign.key });
-			}
-			invalidateResources("snapshot:");
-			onClose();
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+		const ok = await runSafe(
+			async () => {
+				if (campaign)
+					await api.creator({ action: "editCampaign", key: campaign.key, data });
+				else {
+					const res = (await api.creator({ action: "addCampaign", data })) as {
+						campaign?: { key?: string };
+					};
+					if (res.campaign?.key) navigate({ view: "campaigns", tab: res.campaign.key });
+				}
+				return true;
+			},
+			undefined,
+			"snapshot:",
+		);
 		setBusy(false);
+		if (ok) onClose();
 	};
 	return (
 		<Modal
@@ -122,7 +121,7 @@ export const CampaignDetailsDialog = ({
 						// oxlint-disable-next-line jsx-a11y/no-autofocus -- focuses primary input when modal opens
 						autoFocus
 						value={name}
-						onChange={(event) => setName(event.target.value)}
+						onChange={(e) => setName(e.target.value)}
 					/>
 				</FieldRow>
 				<FieldRow label="Link to the campaign" htmlFor="campaign-url">
@@ -130,7 +129,7 @@ export const CampaignDetailsDialog = ({
 						id="campaign-url"
 						value={url}
 						placeholder="https://"
-						onChange={(event) => setUrl(event.target.value)}
+						onChange={(e) => setUrl(e.target.value)}
 					/>
 				</FieldRow>
 				<FieldRow label="Pay per 1K views (USD)" htmlFor="campaign-rate">
@@ -140,7 +139,7 @@ export const CampaignDetailsDialog = ({
 						min={0}
 						step={0.01}
 						value={rate}
-						onChange={(event) => setRate(event.target.value)}
+						onChange={(e) => setRate(e.target.value)}
 					/>
 				</FieldRow>
 				<FieldRow
@@ -152,7 +151,7 @@ export const CampaignDetailsDialog = ({
 						id="campaign-brief"
 						rows={5}
 						value={brief}
-						onChange={(event) => setBrief(event.target.value)}
+						onChange={(e) => setBrief(e.target.value)}
 					/>
 				</FieldRow>
 				<div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-line px-6 py-3.5">
@@ -168,11 +167,10 @@ export const CampaignDetailsDialog = ({
 	);
 };
 
-/* How a clip for this campaign looks: logo, big text, small text and captions on a 9:16 frame. */
 const Preview = ({ entry }: { entry: CampaignRecord }) => {
-	const position = String(entry.logo_pos || "tl");
+	const pos = String(entry.logo_pos || "tl");
 	const size = String(entry.logo_size || "m");
-	const full = position === "full";
+	const full = pos === "full";
 	return (
 		<div className="grid gap-2">
 			<div
@@ -198,11 +196,11 @@ const Preview = ({ entry }: { entry: CampaignRecord }) => {
 				<div
 					className={cx("absolute flex", {
 						"inset-0": full,
-						"top-[3%]": !full && position.startsWith("t"),
-						"bottom-[15.6%]": !full && position.startsWith("b"),
-						"left-[4%] justify-start": !full && position.endsWith("l"),
-						"right-[4%] justify-end": !full && position.endsWith("r"),
-						"inset-x-0 justify-center": !full && position.endsWith("c"),
+						"top-[3%]": !full && pos.startsWith("t"),
+						"bottom-[15.6%]": !full && pos.startsWith("b"),
+						"left-[4%] justify-start": !full && pos.endsWith("l"),
+						"right-[4%] justify-end": !full && pos.endsWith("r"),
+						"inset-x-0 justify-center": !full && pos.endsWith("c"),
 						"h-[3.6%] w-[20%]": !full && size === "s",
 						"h-[5.2%] w-[30%]": !full && size === "m",
 						"h-[6.8%] w-[39%]": !full && size === "l",
@@ -242,7 +240,7 @@ const Step = ({
 		<span
 			className={cx(
 				"grid size-7 flex-none place-items-center rounded-full text-xs font-semibold",
-				{ "bg-fg text-ink": done, "bg-strong": !done },
+				done ? "bg-fg text-ink" : "bg-strong",
 			)}
 		>
 			{done ? <Icon name="check" className="size-3.5" /> : number}
@@ -265,7 +263,7 @@ const Chips = ({
 }: {
 	items: readonly (readonly [string, string])[];
 	value: string;
-	onPick: (value: string) => void;
+	onPick: (v: string) => void;
 	disabled?: boolean;
 }) => (
 	<div className="flex flex-wrap gap-1.5">
@@ -278,10 +276,9 @@ const Chips = ({
 				onClick={() => onPick(key)}
 				className={cx(
 					"h-8 rounded-full border px-3 text-xs font-medium disabled:opacity-45",
-					{
-						"border-fg bg-fg text-ink": value === key,
-						"border-line text-dim hover:bg-muted hover:text-text": value !== key,
-					},
+					value === key
+						? "border-fg bg-fg text-ink"
+						: "border-line text-dim hover:bg-muted hover:text-text",
 				)}
 			>
 				{label}
@@ -290,65 +287,34 @@ const Chips = ({
 	</div>
 );
 
-const RULES = [
-	["min_len", "Shortest", "s", 5, 120],
-	["max_len", "Longest", "s", 10, 180],
-	["max_clips", "Per video", "clips", 1, 20],
-	["live_per_hour", "Per hour live", "clips", 1, 60],
-	["min_score", "Lowest score", "", 0, 100],
-] as const;
-
 const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 	const fileRef = useRef<HTMLInputElement>(null);
 	const [busy, setBusy] = useState(false);
 	const rules = entry.rules as Record<string, unknown>;
-	const handleLogoFile = async (event: ChangeEvent<HTMLInputElement>) => {
-		const file = event.target.files?.[0];
-		event.target.value = "";
-		if (!file) return;
+	const runBusy = async (task: () => Promise<unknown>) => {
 		setBusy(true);
-		try {
-			await api.creator({ action: "logo", key: entry.key, data: await readBase64(file) });
-			invalidateResources("snapshot:");
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+		await runSafe(task, undefined, "snapshot:");
 		setBusy(false);
 	};
-	const handleRemoveLogo = async () => {
-		try {
-			await api.creator({ action: "logo", key: entry.key, data: null });
-			invalidateResources("snapshot:");
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+	const handleLogoFile = async (e: ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		e.target.value = "";
+		if (file)
+			await runBusy(async () =>
+				api.creator({ action: "logo", key: entry.key, data: await readBase64(file) }),
+			);
 	};
-	const handleBrandLogo = async () => {
-		setBusy(true);
-		try {
-			await api.creator({ action: "brandLogo", key: entry.key });
-			invalidateResources("snapshot:");
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
-		setBusy(false);
-	};
-	const handleTags = (event: React.FocusEvent<HTMLInputElement>) => {
-		const tags = event.target.value
+	const handleTags = (e: FocusEvent<HTMLInputElement>) => {
+		const tags = e.target.value
 			.split(/[\s,]+/)
-			.map((tag) => tag.replace(/^#+/, ""))
+			.map((t) => t.replace(/^#+/, ""))
 			.filter(Boolean);
 		if (tags.join(" ") !== entry.hashtags.join(" "))
 			void saveCampaign(entry.key, { hashtags: tags });
 	};
-	const handleText = (event: React.FocusEvent<HTMLInputElement>) => {
-		if (event.target.value !== String(entry.overlay_text ?? ""))
-			void saveCampaign(entry.key, { overlay_text: event.target.value });
-	};
 	const handleRule =
-		(key: string) =>
-		(event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-			const value = key === "focus" ? event.target.value : Number(event.target.value);
+		(key: string) => (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+			const value = key === "focus" ? e.target.value : Number(e.target.value);
 			if (String(value) !== String(rules[key] ?? ""))
 				void saveCampaign(entry.key, { rules: { [key]: value } });
 		};
@@ -358,9 +324,7 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 				<p
 					className={cx(
 						"rounded-xl border border-line p-3 text-[13px] whitespace-pre-wrap",
-						{
-							"text-dim": !entry.brief,
-						},
+						{ "text-dim": !entry.brief },
 					)}
 				>
 					{String(entry.brief || "") ||
@@ -387,11 +351,28 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 						{entry.logo ? "Replace" : "Upload logo"}
 					</Button>
 					{entry.logo ? (
-						<Button size="sm" variant="ghost" onClick={handleRemoveLogo}>
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() =>
+								void runSafe(
+									() => api.creator({ action: "logo", key: entry.key, data: null }),
+									undefined,
+									"snapshot:",
+								)
+							}
+						>
 							Remove
 						</Button>
 					) : entry.id ? (
-						<Button size="sm" variant="ghost" disabled={busy} onClick={handleBrandLogo}>
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={busy}
+							onClick={() =>
+								void runBusy(() => api.creator({ action: "brandLogo", key: entry.key }))
+							}
+						>
 							Use the brand's picture
 						</Button>
 					) : null}
@@ -402,14 +383,14 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 						<Chips
 							items={POSITIONS}
 							value={String(entry.logo_pos || "tl")}
-							onPick={(value) => void saveCampaign(entry.key, { logo_pos: value })}
+							onPick={(v) => void saveCampaign(entry.key, { logo_pos: v })}
 						/>
 						<span className="text-xs text-dim">Size</span>
 						<Chips
 							items={SIZES}
 							value={String(entry.logo_size || "m")}
 							disabled={entry.logo_pos === "full"}
-							onPick={(value) => void saveCampaign(entry.key, { logo_size: value })}
+							onPick={(v) => void saveCampaign(entry.key, { logo_size: v })}
 						/>
 					</div>
 				)}
@@ -422,7 +403,7 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 			>
 				<TextInput
 					key={entry.hashtags.join(" ")}
-					defaultValue={entry.hashtags.map((tag) => `#${tag}`).join(" ")}
+					defaultValue={entry.hashtags.map((t) => `#${t}`).join(" ")}
 					placeholder="#brand #ad"
 					aria-label="Hashtags"
 					onBlur={handleTags}
@@ -440,7 +421,10 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 					maxLength={60}
 					placeholder="@brand, link in bio"
 					aria-label="Small text"
-					onBlur={handleText}
+					onBlur={(e) => {
+						if (e.target.value !== String(entry.overlay_text ?? ""))
+							void saveCampaign(entry.key, { overlay_text: e.target.value });
+					}}
 				/>
 			</Step>
 			<Step
@@ -498,14 +482,6 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 	);
 };
 
-const EMPTY_USAGE: CampaignUsage = {
-	streamers: [],
-	videos: 0,
-	clips: 0,
-	posted: 0,
-	planned: 0,
-};
-
 export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 	const library = useCampaignLibrary().data;
 	const [tab, setTab] = useState<"setup" | "videos">("setup");
@@ -546,16 +522,13 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 			))
 		)
 			return;
-		try {
-			await api.creator({ action: "dropCampaign", key: entry.key });
-			invalidateResources("snapshot:");
-			navigate({ view: "campaigns", tab: "mine" });
-			toast(`${entry.name} removed from your campaigns.`, "ok");
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+		const ok = await runSafe(
+			() => api.creator({ action: "dropCampaign", key: entry.key }),
+			`${entry.name} removed from your campaigns.`,
+			"snapshot:",
+		);
+		if (ok !== undefined) navigate({ view: "campaigns", tab: "mine" });
 	};
-	const handleReady = () => void saveCampaign(entry.key, { ready: true });
 	return (
 		<div className="grid gap-4">
 			<Card className="flex flex-wrap items-center gap-3 p-4">
@@ -589,7 +562,7 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 					<div className="grid flex-1">
 						<b className="text-[13px] font-semibold">
 							{left.length
-								? `Finish setting it up: ${left.map((item) => item.label.toLowerCase()).join(" and ")}`
+								? `Finish setting it up: ${left.map((i) => i.label.toLowerCase()).join(" and ")}`
 								: "Everything is in. Turn it on to start using it."}
 						</b>
 						<span className="text-xs text-dim">
@@ -600,7 +573,7 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 						variant="primary"
 						icon="check"
 						disabled={left.length > 0}
-						onClick={handleReady}
+						onClick={() => void saveCampaign(entry.key, { ready: true })}
 					>
 						Turn it on
 					</Button>
@@ -621,10 +594,9 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 						onClick={() => setTab(key)}
 						className={cx(
 							"flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium",
-							{
-								"bg-strong text-text": tab === key,
-								"text-dim hover:bg-muted hover:text-text": tab !== key,
-							},
+							tab === key
+								? "bg-strong text-text"
+								: "text-dim hover:bg-muted hover:text-text",
 						)}
 					>
 						<Icon name={icon} className="size-4" />
@@ -641,7 +613,7 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 						<Preview entry={entry} />
 					</aside>
 					<Card className="p-5">
-						<SetupSteps key={`${entry.key}`} entry={entry} />
+						<SetupSteps key={entry.key} entry={entry} />
 					</Card>
 				</div>
 			)}

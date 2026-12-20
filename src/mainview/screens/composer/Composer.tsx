@@ -1,28 +1,29 @@
 import { Input } from "@ui-sdk/react/input";
-import { useState, type FormEvent, type DragEvent } from "react";
-import languages from "../../../../assets/reference-caption-languages.json";
+import { useState, type DragEvent, type FormEvent } from "react";
 import { optionsSchema, type ImportOptions } from "../../../shared/model";
+import { CAP_LANGS } from "../../../shared/templates";
+import { CreatorAvatar } from "../../app/CreatorAvatar";
+import { useCampaignLibrary, useCreators } from "../../app/data";
+import { formatLength, formatSize } from "../../app/format";
+import { StyleMini } from "../../app/StyleMini";
+import { allTemplates, useTemplateCatalog } from "../../app/templates";
+import { cx } from "../../lib/cx";
 import { useImportDraft } from "../../lib/import-drafts";
 import { act, errorText, toast, useSnapshot } from "../../lib/store";
-import { cx } from "../../lib/cx";
 import {
 	Avatar,
 	Button,
 	Icon,
-	inputClass,
+	IconButton,
 	Segmented,
 	Select,
 	Spinner,
 	TextArea,
 	TextInput,
+	inputClass,
 } from "../../ui/kit";
 import { Picker } from "../../ui/Picker";
 import { Stepper } from "../../ui/Stepper";
-import { CreatorAvatar } from "../../app/CreatorAvatar";
-import { useCampaignLibrary, useCreators } from "../../app/data";
-import { allTemplates, useTemplateCatalog } from "../../app/templates";
-import { StyleMini } from "../../app/StyleMini";
-import { formatLength, formatSize } from "../../app/format";
 
 type Values = {
 	language: "en" | "ar";
@@ -48,6 +49,10 @@ const DEFAULTS: Values = {
 	from: "",
 	to: "",
 };
+const CAPTION_LANGUAGE_OPTIONS = [
+	{ value: "auto", label: "Auto (as spoken)" },
+	...Object.entries(CAP_LANGS).map(([value, label]) => ({ value, label })),
+];
 
 const OptionsPanel = ({
 	values,
@@ -64,7 +69,7 @@ const OptionsPanel = ({
 			<Segmented
 				label="Spoken language"
 				value={values.language}
-				onChange={(language) => set("language", language)}
+				onChange={(v) => set("language", v)}
 				items={[
 					{ value: "en", label: "English" },
 					{
@@ -80,7 +85,7 @@ const OptionsPanel = ({
 				<Stepper
 					label="How many"
 					value={values.count}
-					onChange={(value) => set("count", value)}
+					onChange={(v) => set("count", v)}
 					min={1}
 					max={20}
 				/>
@@ -88,7 +93,7 @@ const OptionsPanel = ({
 					label="Shortest"
 					unit="s"
 					value={values.minimum}
-					onChange={(value) => set("minimum", value)}
+					onChange={(v) => set("minimum", v)}
 					min={5}
 					max={120}
 					step={5}
@@ -97,7 +102,7 @@ const OptionsPanel = ({
 					label="Longest"
 					unit="s"
 					value={values.maximum}
-					onChange={(value) => set("maximum", value)}
+					onChange={(v) => set("maximum", v)}
 					min={10}
 					max={180}
 					step={5}
@@ -111,7 +116,7 @@ const OptionsPanel = ({
 			<TextInput
 				id="composer-hook"
 				value={values.hook}
-				onValueChange={(value) => set("hook", value)}
+				onValueChange={(v) => set("hook", v)}
 				maxLength={60}
 				autoComplete="off"
 				placeholder="Left empty, the AI writes a different one for each clip"
@@ -124,7 +129,7 @@ const OptionsPanel = ({
 			</span>
 			<TextArea
 				value={values.description}
-				onValueChange={(value) => set("description", value)}
+				onValueChange={(v) => set("description", v)}
 				rows={3}
 				maxLength={2000}
 				placeholder="Left empty, the AI writes a different one for each clip. Write it once here and it is the description of every clip, exactly as typed."
@@ -137,7 +142,7 @@ const OptionsPanel = ({
 					type="checkbox"
 					className="size-4 accent-current"
 					checked={values.captions}
-					onChange={(event) => set("captions", event.target.checked)}
+					onChange={(e) => set("captions", e.target.checked)}
 				/>
 				Generate captions
 			</label>
@@ -152,7 +157,7 @@ const OptionsPanel = ({
 						min={0}
 						step="any"
 						value={values.from}
-						onChange={(event) => set("from", event.target.value)}
+						onChange={(e) => set("from", e.target.value)}
 						placeholder="start"
 						aria-label="From minute"
 						className={cx(inputClass, "w-20 text-center")}
@@ -167,7 +172,7 @@ const OptionsPanel = ({
 						min={0}
 						step="any"
 						value={values.to}
-						onChange={(event) => set("to", event.target.value)}
+						onChange={(e) => set("to", e.target.value)}
 						placeholder="end"
 						aria-label="Up to minute"
 						className={cx(inputClass, "w-20 text-center")}
@@ -181,16 +186,59 @@ const OptionsPanel = ({
 			<Select
 				label="Caption language"
 				value={values.captionLanguage}
-				onChange={(value) => set("captionLanguage", value)}
-				options={[
-					{ value: "auto", label: "Auto (as spoken)" },
-					...Object.entries(languages.CAP_LANGS).map(([value, label]) => ({
-						value,
-						label,
-					})),
-				]}
+				onChange={(v) => set("captionLanguage", v)}
+				options={CAPTION_LANGUAGE_OPTIONS}
 			/>
 		</div>
+	</div>
+);
+
+const AttachmentRow = ({
+	thumb,
+	length,
+	title,
+	sub,
+	onRemove,
+	disabled,
+}: {
+	thumb?: string;
+	length?: string;
+	title: string;
+	sub: string;
+	onRemove: () => void;
+	disabled?: boolean;
+}) => (
+	<div className="flex animate-rise items-center gap-3 rounded-xl bg-muted p-2">
+		<div className="relative grid h-11 w-[78px] flex-none place-items-center overflow-hidden rounded-lg bg-strong">
+			{thumb ? (
+				<img src={thumb} alt="" className="size-full object-cover" />
+			) : (
+				<Icon name="film" className="size-5 text-dim" />
+			)}
+			{length && (
+				<span className="absolute right-1 bottom-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">
+					{length}
+				</span>
+			)}
+		</div>
+		<div className="grid min-w-0 flex-1">
+			<b className="truncate text-[13px] font-semibold" title={title}>
+				{title}
+			</b>
+			<span className="truncate text-xs text-dim">{sub}</span>
+		</div>
+		<span className="inline-flex items-center gap-1 text-xs font-medium text-dim">
+			<Icon name="check" className="size-3.5" />
+			Ready
+		</span>
+		{!disabled && (
+			<IconButton
+				icon="x"
+				label={`Remove ${title}`}
+				onClick={onRemove}
+				className="size-8"
+			/>
+		)}
 	</div>
 );
 
@@ -205,22 +253,26 @@ export const Composer = ({
 	const creators = useCreators().data ?? [];
 	const catalog = useTemplateCatalog().data;
 	const campaigns = (useCampaignLibrary().data?.campaigns ?? []).filter(
-		(item) => item.ready !== false,
+		(c) => c.ready !== false,
 	);
-
-	const draftKey = creatorId ? `creator:${creatorId}` : variant;
-	const importer = useImportDraft(draftKey, act);
+	const importer = useImportDraft(creatorId ? `creator:${creatorId}` : variant, act);
 	const { draft } = importer;
 
 	const [edited, setEdited] = useState<Partial<Values>>({});
 	const [creator, setCreator] = useState("");
 	const [template, setTemplate] = useState("");
 	const [campaignChoice, setCampaign] = useState<string>();
-	const picked = creators.find((item) => item.id === creator);
-	const inheritedCampaign = campaigns.find((item) => item.key === picked?.campaign_use);
+	const [optionsOpen, setOptionsOpen] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [dragging, setDragging] = useState(false);
+
+	const picked = creators.find((c) => c.id === creator);
+	const inheritedCampaign = campaigns.find((c) => c.key === picked?.campaign_use);
 	const campaign = campaignChoice ?? inheritedCampaign?.key ?? "";
-	const rules = campaigns.find((item) => item.key === campaign)?.rules;
-	const defaults: Record<string, unknown> = { ...picked, ...rules };
+	const defaults: Record<string, unknown> = {
+		...picked,
+		...campaigns.find((c) => c.key === campaign)?.rules,
+	};
 	const values: Values = {
 		...DEFAULTS,
 		language: defaults.lang === "ar" ? "ar" : "en",
@@ -233,26 +285,19 @@ export const Composer = ({
 		captions: defaults.captions !== false,
 		...edited,
 	};
-	const [optionsOpen, setOptionsOpen] = useState(false);
-	const [busy, setBusy] = useState(false);
 	const set = <K extends keyof Values>(key: K, value: Values[K]) =>
-		setEdited((current) => ({ ...current, [key]: value }));
+		setEdited((cur) => ({ ...cur, [key]: value }));
 	const templates = allTemplates(catalog);
-	const inheritedTemplate = templates.find((item) => item.id === picked?.template);
+	const inheritedTemplate = templates.find((t) => t.id === picked?.template);
 	const defaultTemplate =
-		inheritedTemplate ?? templates.find((item) => item.id === catalog?.default);
-	const chosenTemplate =
-		templates.find((item) => item.id === template) ?? defaultTemplate;
-	const ready =
-		draft.files.length + draft.links.filter((link) => link.state === "ok").length;
-	const used =
-		draft.files.length + draft.links.filter((link) => link.state !== "bad").length;
+		inheritedTemplate ?? templates.find((t) => t.id === catalog?.default);
+	const chosenTemplate = templates.find((t) => t.id === template) ?? defaultTemplate;
+	const ready = draft.files.length + draft.links.filter((l) => l.state === "ok").length;
+	const used = draft.files.length + draft.links.filter((l) => l.state !== "bad").length;
 
 	const buildOptions = (): ImportOptions => {
 		if (creatorId) return { creatorId };
 		if (values.minimum > values.maximum) throw Error("Shortest cannot exceed Longest.");
-		const from = values.from.trim() ? Number(values.from) * 60 : null;
-		const to = values.to.trim() ? Number(values.to) * 60 : null;
 		const parsed = optionsSchema.parse({
 			language: values.language,
 			captionLanguage: values.captionLanguage,
@@ -262,16 +307,16 @@ export const Composer = ({
 			hookText: values.hook,
 			descriptionText: values.description,
 			captions: values.captions,
-			rangeStart: from,
-			rangeEnd: to,
+			rangeStart: values.from.trim() ? Number(values.from) * 60 : null,
+			rangeEnd: values.to.trim() ? Number(values.to) * 60 : null,
 			creatorId: creator || null,
 			campaignId: campaign || null,
 			templateId: template || null,
 		});
 		if (creator || campaign) {
-			const { creatorId, campaignId, templateId, rangeStart, rangeEnd } = parsed;
+			const { creatorId: cid, campaignId, templateId, rangeStart, rangeEnd } = parsed;
 			return {
-				creatorId,
+				creatorId: cid,
 				...(campaignChoice !== undefined && { campaignId }),
 				templateId,
 				rangeStart,
@@ -292,38 +337,34 @@ export const Composer = ({
 		return { ...parsed, style: { ...parsed.style, captions: values.captions } };
 	};
 
-	const handleSubmit = async (event: FormEvent) => {
-		event.preventDefault();
+	const handleSubmit = async (e: FormEvent) => {
+		e.preventDefault();
 		if (busy) return;
 		setBusy(true);
 		try {
 			await importer.submit(buildOptions());
 			toast(ready > 1 ? `Making clips from ${ready} videos` : "Making clips", "ok");
-		} catch (error) {
-			toast(`Couldn't start: ${errorText(error)}`, "error");
+		} catch (err) {
+			toast(`Couldn't start: ${errorText(err)}`, "error");
 		} finally {
 			setBusy(false);
 		}
 	};
 	const handleUpload = () =>
-		void importer.chooseFiles().catch((error) => toast(errorText(error), "error"));
-	const handleRemoveFile = (id: string) =>
-		void importer.removeFile(id).catch((error) => toast(errorText(error), "error"));
-
-	const [dragging, setDragging] = useState(false);
-	const handleDragOver = (event: DragEvent<HTMLFormElement>) => {
-		if (!event.dataTransfer.types.includes("Files")) return;
-		event.preventDefault();
-		event.dataTransfer.dropEffect = "copy";
+		void importer.chooseFiles().catch((e) => toast(errorText(e), "error"));
+	const handleDragOver = (e: DragEvent<HTMLFormElement>) => {
+		if (!e.dataTransfer.types.includes("Files")) return;
+		e.preventDefault();
+		e.dataTransfer.dropEffect = "copy";
 		setDragging(true);
 	};
-	const handleDrop = (event: DragEvent<HTMLFormElement>) => {
-		if (!event.dataTransfer.files.length) return;
-		event.preventDefault();
+	const handleDrop = (e: DragEvent<HTMLFormElement>) => {
+		if (!e.dataTransfer.files.length) return;
+		e.preventDefault();
 		setDragging(false);
 		void importer
-			.dropFiles(Array.from(event.dataTransfer.files))
-			.catch((error) => toast(errorText(error), "error"));
+			.dropFiles(Array.from(e.dataTransfer.files))
+			.catch((err) => toast(errorText(err), "error"));
 	};
 	const hero = variant === "hero";
 	return (
@@ -331,9 +372,8 @@ export const Composer = ({
 		<form
 			onSubmit={handleSubmit}
 			onDragOver={handleDragOver}
-			onDragLeave={(event) => {
-				if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-					setDragging(false);
+			onDragLeave={(e) => {
+				if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
 			}}
 			onDrop={handleDrop}
 			aria-label="Add videos"
@@ -342,20 +382,18 @@ export const Composer = ({
 				{ "ring-2 ring-fg": dragging, "max-w-[820px]": hero, "mb-6": !hero },
 			)}
 		>
-			<div
-				className={cx("flex items-center gap-3 px-4", { "h-16": hero, "h-13": !hero })}
-			>
+			<div className={cx("flex items-center gap-3 px-4", hero ? "h-16" : "h-13")}>
 				<Icon name="link" className="size-[18px] text-dim" />
 				<Input
 					data-composer-link
 					aria-label="Video link"
 					autoComplete="off"
 					value={draft.input}
-					onChange={(event) => importer.setInput(event.target.value)}
-					onPaste={(event) => {
-						const text = event.clipboardData.getData("text");
+					onChange={(e) => importer.setInput(e.target.value)}
+					onPaste={(e) => {
+						const text = e.clipboardData.getData("text");
 						if (!text) return;
-						event.preventDefault();
+						e.preventDefault();
 						importer.setInput(text);
 					}}
 					placeholder={
@@ -363,7 +401,7 @@ export const Composer = ({
 					}
 					className={cx(
 						"h-full min-w-0 flex-1 border-0 bg-transparent p-0 shadow-none outline-none placeholder:text-faint",
-						{ "text-base": hero, "text-sm": !hero },
+						hero ? "text-base" : "text-sm",
 					)}
 				/>
 			</div>
@@ -387,11 +425,14 @@ export const Composer = ({
 									<span className="h-3 w-3/5 animate-shimmer rounded bg-strong" />
 									<span className="h-3 w-1/3 animate-shimmer rounded bg-strong" />
 								</div>
-								<RemoveButton
-									label="Remove link"
-									disabled={busy}
-									onClick={() => importer.removeLink(link.id)}
-								/>
+								{!busy && (
+									<IconButton
+										icon="x"
+										label="Remove link"
+										onClick={() => importer.removeLink(link.id)}
+										className="size-8"
+									/>
+								)}
 							</div>
 						) : link.state === "bad" ? (
 							<div
@@ -403,11 +444,14 @@ export const Composer = ({
 									<b className="truncate">{link.url}</b>
 									<span className="text-dim">{link.error}</span>
 								</span>
-								<RemoveButton
-									label="Remove link"
-									disabled={busy}
-									onClick={() => importer.removeLink(link.id)}
-								/>
+								{!busy && (
+									<IconButton
+										icon="x"
+										label="Remove link"
+										onClick={() => importer.removeLink(link.id)}
+										className="size-8"
+									/>
+								)}
 							</div>
 						) : (
 							<AttachmentRow
@@ -427,7 +471,11 @@ export const Composer = ({
 							title={file.name}
 							sub={`${formatSize(file.size)} · uploaded file`}
 							disabled={busy}
-							onRemove={() => handleRemoveFile(file.id)}
+							onRemove={() =>
+								void importer
+									.removeFile(file.id)
+									.catch((e) => toast(errorText(e), "error"))
+							}
 						/>
 					))}
 					{used > 0 && used < 5 && !busy && (
@@ -465,10 +513,10 @@ export const Composer = ({
 								label: "No campaign",
 								leading: <Icon name="money" className="size-4 text-dim" />,
 							},
-							...campaigns.map((item) => ({
-								value: item.key,
-								label: item.name,
-								leading: <Avatar name={item.name} className="size-5 text-[10px]" />,
+							...campaigns.map((c) => ({
+								value: c.key,
+								label: c.name,
+								leading: <Avatar name={c.name} className="size-5 text-[10px]" />,
 							})),
 						]}
 					/>
@@ -484,10 +532,10 @@ export const Composer = ({
 								label: "No streamer",
 								leading: <Icon name="user" className="size-4 text-dim" />,
 							},
-							...creators.map((item) => ({
-								value: item.id,
-								label: item.name,
-								leading: <CreatorAvatar creator={item} className="size-5 text-[10px]" />,
+							...creators.map((c) => ({
+								value: c.id,
+								label: c.name,
+								leading: <CreatorAvatar creator={c} className="size-5 text-[10px]" />,
 							})),
 						]}
 					/>
@@ -504,10 +552,10 @@ export const Composer = ({
 								hint: inheritedTemplate ? "Streamer style" : "Your default style",
 								leading: <StyleMini look={defaultTemplate?.look} />,
 							},
-							...templates.map((item) => ({
-								value: item.id,
-								label: item.name,
-								leading: <StyleMini look={item.look} />,
+							...templates.map((t) => ({
+								value: t.id,
+								label: t.name,
+								leading: <StyleMini look={t.look} />,
 							})),
 						]}
 					/>
@@ -552,10 +600,10 @@ export const Composer = ({
 			{!creatorId && (
 				<div
 					inert={!optionsOpen}
-					className={cx("grid transition-[grid-template-rows] duration-300 ease-out", {
-						"grid-rows-[1fr]": optionsOpen,
-						"grid-rows-[0fr]": !optionsOpen,
-					})}
+					className={cx(
+						"grid transition-[grid-template-rows] duration-300 ease-out",
+						optionsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+					)}
 				>
 					<div className="overflow-hidden">
 						<OptionsPanel
@@ -569,65 +617,3 @@ export const Composer = ({
 		</form>
 	);
 };
-
-const RemoveButton = ({
-	label,
-	onClick,
-	disabled,
-}: {
-	label: string;
-	onClick: () => void;
-	disabled?: boolean;
-}) =>
-	disabled ? null : (
-		<button
-			type="button"
-			aria-label={label}
-			onClick={onClick}
-			className="grid size-8 flex-none place-items-center rounded-lg text-dim hover:bg-strong hover:text-text"
-		>
-			<Icon name="x" className="size-4" />
-		</button>
-	);
-
-const AttachmentRow = ({
-	thumb,
-	length,
-	title,
-	sub,
-	onRemove,
-	disabled,
-}: {
-	thumb?: string;
-	length?: string;
-	title: string;
-	sub: string;
-	onRemove: () => void;
-	disabled?: boolean;
-}) => (
-	<div className="flex animate-rise items-center gap-3 rounded-xl bg-muted p-2">
-		<div className="relative grid h-11 w-[78px] flex-none place-items-center overflow-hidden rounded-lg bg-strong">
-			{thumb ? (
-				<img src={thumb} alt="" className="size-full object-cover" />
-			) : (
-				<Icon name="film" className="size-5 text-dim" />
-			)}
-			{length && (
-				<span className="absolute right-1 bottom-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">
-					{length}
-				</span>
-			)}
-		</div>
-		<div className="grid min-w-0 flex-1">
-			<b className="truncate text-[13px] font-semibold" title={title}>
-				{title}
-			</b>
-			<span className="truncate text-xs text-dim">{sub}</span>
-		</div>
-		<span className="inline-flex items-center gap-1 text-xs font-medium text-dim">
-			<Icon name="check" className="size-3.5" />
-			Ready
-		</span>
-		<RemoveButton label={`Remove ${title}`} onClick={onRemove} disabled={disabled} />
-	</div>
-);

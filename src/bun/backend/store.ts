@@ -1,19 +1,27 @@
-import { AlertOutbox } from "./alert-runtime";
-import { Notices } from "./notices";
 import { Database } from "bun:sqlite";
 import { mkdirSync, statfsSync } from "node:fs";
 import { join } from "node:path";
-import type { Job, Clip, Entity, Usage, Event, Post, Options } from "../../shared/model";
+import type { Clip, Entity, Event, Job, Options, Post, Usage } from "../../shared/model";
+import { AlertOutbox } from "./alerts";
+import { Notices } from "./maintenance";
+
+const JOB_LABELS: Record<string, string> = {
+	running: "started",
+	succeeded: "finished",
+	failed: "failed",
+	cancelled: "cancelled",
+};
 
 export class Store {
 	readonly db: Database;
+
 	constructor(readonly root: string) {
 		mkdirSync(root, { recursive: true });
 		for (const d of ["jobs", "clips", "tools", "models", "tmp", "fonts"])
 			mkdirSync(join(root, d), { recursive: true });
 		this.db = new Database(join(root, "cutsy.sqlite"));
 		this.db
-			.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;
+			.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA temp_store=MEMORY; PRAGMA cache_size=-16000; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;
   CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,state TEXT NOT NULL,created INTEGER NOT NULL,data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS clips(id TEXT PRIMARY KEY,job_id TEXT NOT NULL REFERENCES jobs(id),data TEXT NOT NULL);
@@ -23,14 +31,19 @@ export class Store {
   CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY,at INTEGER,state TEXT,data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS leases(key TEXT PRIMARY KEY,owner TEXT,expires INTEGER);
   CREATE TABLE IF NOT EXISTS live_commands(id TEXT PRIMARY KEY,job_id TEXT NOT NULL REFERENCES jobs(id),kind TEXT NOT NULL,seconds REAL,state TEXT NOT NULL DEFAULT 'queued',error TEXT);
+  CREATE INDEX IF NOT EXISTS idx_clips_job ON clips(job_id);
+  CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
+  CREATE INDEX IF NOT EXISTS idx_entities_kind ON entities(kind);
   PRAGMA user_version=2;`);
 	}
+
 	get<T>(key: string, fallback: T): T {
 		const r = this.db
 			.query<{ value: string }, [string]>("SELECT value FROM settings WHERE key=?")
 			.get(key);
 		return r ? (JSON.parse(r.value) as T) : fallback;
 	}
+
 	set(key: string, value: unknown) {
 		this.db
 			.query(
@@ -38,6 +51,7 @@ export class Store {
 			)
 			.run(key, JSON.stringify(value));
 	}
+
 	settings(): Record<string, unknown> {
 		return Object.fromEntries(
 			this.db
@@ -47,24 +61,23 @@ export class Store {
 				.map((r) => [r.key, JSON.parse(r.value)]),
 		);
 	}
-	jobs(): Job[] {
-		return this.db
+
+	jobs = (): Job[] =>
+		this.db
 			.query<{ data: string }, []>("SELECT data FROM jobs ORDER BY created DESC")
 			.all()
 			.map((r) => JSON.parse(r.data) as Job);
-	}
-	job(id: string): Job | undefined {
+
+	job = (id: string): Job | undefined => {
 		const r = this.db
 			.query<{ data: string }, [string]>("SELECT data FROM jobs WHERE id=?")
 			.get(id);
 		return r ? (JSON.parse(r.data) as Job) : undefined;
-	}
-	queueEpoch() {
-		return this.get<number>("internal.queueEpoch", 0);
-	}
-	bumpQueue() {
-		this.set("internal.queueEpoch", this.queueEpoch() + 1);
-	}
+	};
+
+	queueEpoch = () => this.get<number>("internal.queueEpoch", 0);
+	bumpQueue = () => this.set("internal.queueEpoch", this.queueEpoch() + 1);
+
 	saveJob(j: Job) {
 		const before = this.job(j.id);
 		if (!before || before.state !== j.state) this.bumpQueue();
@@ -74,33 +87,21 @@ export class Store {
 				"INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
 			)
 			.run(j.id, j.state, j.createdAt, JSON.stringify(j));
-		if (
-			before &&
-			before.state !== j.state &&
-			["running", "succeeded", "failed", "cancelled"].includes(j.state)
-		) {
+		if (before && before.state !== j.state && JOB_LABELS[j.state]) {
 			const kind = j.kind === "live" ? "Recording" : "Video";
 			this.event(
-				kind +
-					" " +
-					(
-						{
-							running: "started",
-							succeeded: "finished",
-							failed: "failed",
-							cancelled: "cancelled",
-						} as Record<string, string>
-					)[j.state],
-				j.title + (j.error ? ": " + j.error : ""),
-				"job:" + j.id + ":" + j.state,
+				`${kind} ${JOB_LABELS[j.state]}`,
+				j.title + (j.error ? `: ${j.error}` : ""),
+				`job:${j.id}:${j.state}`,
 			);
 		}
 	}
+
 	patchJob(id: string, patch: Partial<Job>) {
 		const j = this.job(id);
-		if (!j) return;
-		this.saveJob({ ...j, ...patch });
+		if (j) this.saveJob({ ...j, ...patch });
 	}
+
 	createJob(source: string, kind: Job["kind"], options: Options, title: string): Job {
 		const j: Job = {
 			id: crypto.randomUUID(),
@@ -119,6 +120,7 @@ export class Store {
 		this.saveJob(j);
 		return j;
 	}
+
 	claim(lane?: "quick" | "heavy"): Job | undefined {
 		return this.db.transaction(() => {
 			if (
@@ -126,9 +128,15 @@ export class Store {
 				this.get("internal.storageMigrating", false)
 			)
 				return;
+			const filter =
+				lane === "quick"
+					? "AND json_extract(data,'$.kind')='render'"
+					: lane === "heavy"
+						? "AND json_extract(data,'$.kind')!='render'"
+						: "";
 			const r = this.db
 				.query<{ data: string }, []>(
-					`SELECT data FROM jobs WHERE state='queued' ${lane === "quick" ? "AND json_extract(data,'$.kind')='render'" : lane === "heavy" ? "AND json_extract(data,'$.kind')!='render'" : ""} ORDER BY CASE WHEN json_extract(data,'$.kind')='render' THEN 0 ELSE 1 END, created LIMIT 1`,
+					`SELECT data FROM jobs WHERE state='queued' ${filter} ORDER BY CASE WHEN json_extract(data,'$.kind')='render' THEN 0 ELSE 1 END, created LIMIT 1`,
 				)
 				.get();
 			if (!r) return;
@@ -138,6 +146,7 @@ export class Store {
 			return j;
 		})();
 	}
+
 	acquireClip(id: string, owner: string, expires: number) {
 		return this.db.transaction(() => {
 			this.db
@@ -150,56 +159,59 @@ export class Store {
 			);
 		})();
 	}
-	releaseClip(id: string, owner: string) {
+
+	releaseClip = (id: string, owner: string) =>
 		this.db.query("DELETE FROM leases WHERE key=? AND owner=?").run(`clip:${id}`, owner);
-	}
-	clipInUse(id: string) {
-		return !!this.db
+
+	clipInUse = (id: string) =>
+		!!this.db
 			.query("SELECT key FROM leases WHERE key=? AND expires>?")
 			.get(`clip:${id}`, Date.now());
-	}
 
-	hasActiveWork(includeQueued = true) {
-		return (
-			this.jobs().some(
-				(job) => job.state === "running" || (includeQueued && job.state === "queued"),
-			) || !!this.db.query("SELECT 1 FROM leases WHERE expires>? LIMIT 1").get(Date.now())
-		);
-	}
+	hasActiveWork = (includeQueued = true) =>
+		!!this.db
+			.query(
+				includeQueued
+					? "SELECT 1 FROM jobs WHERE state IN ('running','queued') LIMIT 1"
+					: "SELECT 1 FROM jobs WHERE state='running' LIMIT 1",
+			)
+			.get() ||
+		!!this.db.query("SELECT 1 FROM leases WHERE expires>? LIMIT 1").get(Date.now());
 
-	clips(jobId?: string): Clip[] {
-		const rows = jobId
+	clips = (jobId?: string): Clip[] =>
+		(jobId
 			? this.db
 					.query<{ data: string }, [string]>("SELECT data FROM clips WHERE job_id=?")
 					.all(jobId)
-			: this.db.query<{ data: string }, []>("SELECT data FROM clips").all();
-		return rows.map((r) => JSON.parse(r.data) as Clip);
-	}
-	clip(id: string): Clip | undefined {
+			: this.db.query<{ data: string }, []>("SELECT data FROM clips").all()
+		).map((r) => JSON.parse(r.data) as Clip);
+
+	clip = (id: string): Clip | undefined => {
 		const r = this.db
 			.query<{ data: string }, [string]>("SELECT data FROM clips WHERE id=?")
 			.get(id);
 		return r ? (JSON.parse(r.data) as Clip) : undefined;
-	}
-	// Worker checkpoints and editor saves use separate SQLite connections.
+	};
+
 	savePipelineClip(clip: Clip) {
 		this.db
 			.transaction(() => {
-				const current = this.clip(clip.id);
-				if (!current || current.revision !== clip.revision) return;
-				clip.title = current.title;
-				clip.description = current.description;
-				clip.hashtags = current.hashtags;
-				clip.draft = current.draft;
-				clip.style = current.style;
+				const cur = this.clip(clip.id);
+				if (!cur || cur.revision !== clip.revision) return;
+				clip.title = cur.title;
+				clip.description = cur.description;
+				clip.hashtags = cur.hashtags;
+				clip.draft = cur.draft;
+				clip.style = cur.style;
 				this.saveClip(clip);
 			})
 			.immediate();
 	}
+
 	saveClip(c: Clip, revive = false) {
-		const current = this.clip(c.id);
+		const cur = this.clip(c.id);
 		const cancelled = this.job(c.jobId)?.state === "cancelled";
-		if ((cancelled || (!revive && current?.state === "dropped")) && c.state !== "dropped")
+		if ((cancelled || (!revive && cur?.state === "dropped")) && c.state !== "dropped")
 			c = { ...c, state: "dropped", error: null };
 		this.db
 			.query(
@@ -207,18 +219,20 @@ export class Store {
 			)
 			.run(c.id, c.jobId, JSON.stringify(c));
 	}
-	entities(kind: string): Entity[] {
-		return this.db
+
+	entities = (kind: string): Entity[] =>
+		this.db
 			.query<{ data: string }, [string]>("SELECT data FROM entities WHERE kind=?")
 			.all(kind)
 			.map((r) => JSON.parse(r.data) as Entity);
-	}
-	entity(id: string): Entity | undefined {
+
+	entity = (id: string): Entity | undefined => {
 		const r = this.db
 			.query<{ data: string }, [string]>("SELECT data FROM entities WHERE id=?")
 			.get(id);
 		return r ? (JSON.parse(r.data) as Entity) : undefined;
-	}
+	};
+
 	saveEntity(e: Entity) {
 		this.db
 			.query(
@@ -226,6 +240,7 @@ export class Store {
 			)
 			.run(e.id, e.kind, JSON.stringify(e));
 	}
+
 	event(title: string, detail = "", ref?: string) {
 		try {
 			new Notices(this).add("activity", title, detail, "", ref);
@@ -233,17 +248,15 @@ export class Store {
 			this.db
 				.query("INSERT INTO events(time,title,detail) VALUES(?,?,?)")
 				.run(Date.now(), title, detail);
-		} catch {
-			/* Activity delivery must never fail a job. */
-		}
+		} catch {}
 	}
 
-	events(): Event[] {
-		return this.db
+	events = (): Event[] =>
+		this.db
 			.query<Event, []>("SELECT * FROM events ORDER BY id DESC LIMIT 100")
 			.all()
 			.map((e) => ({ ...e, read: Boolean(e.read) }));
-	}
+
 	usage(
 		input: number,
 		output: number,
@@ -266,17 +279,16 @@ export class Store {
 				jobId,
 			);
 	}
-	usages(): Usage[] {
-		return this.db
-			.query<Usage, []>("SELECT * FROM usage ORDER BY id DESC LIMIT 2000")
-			.all();
-	}
-	posts(): Post[] {
-		return this.db
+
+	usages = (): Usage[] =>
+		this.db.query<Usage, []>("SELECT * FROM usage ORDER BY id DESC LIMIT 2000").all();
+
+	posts = (): Post[] =>
+		this.db
 			.query<{ data: string }, []>("SELECT data FROM posts ORDER BY at")
 			.all()
 			.map((r) => JSON.parse(r.data) as Post);
-	}
+
 	savePost(p: Post) {
 		this.db
 			.query(
@@ -284,18 +296,20 @@ export class Store {
 			)
 			.run(p.id, p.at, p.state, JSON.stringify(p));
 	}
+
 	storage() {
 		const s = statfsSync(this.root);
 		return { path: this.root, free: s.bavail * s.bsize, total: s.blocks * s.bsize };
 	}
+
 	recover() {
 		this.db.exec("DELETE FROM leases");
-		for (const j of this.jobs())
-			if (j.state === "cancelled" && j.stage === "Stopping") {
+		for (const j of this.jobs()) {
+			if (j.state === "cancelled" && j.stage === "Stopping")
 				this.patchJob(j.id, { stage: "Cancelled" });
-			} else if (j.state === "running") {
+			else if (j.state === "running")
 				this.patchJob(j.id, { state: "queued", stage: "Recovering after restart" });
-			}
+		}
 		for (const p of this.posts())
 			if (p.state === "uploading")
 				this.savePost({
@@ -305,7 +319,6 @@ export class Store {
 						"Upload interrupted. Check the platform before retrying to avoid a duplicate.",
 				});
 	}
-	close() {
-		this.db.close();
-	}
+
+	close = () => this.db.close();
 }

@@ -1,22 +1,27 @@
 import { useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
-import { editingPaused, registerEditor } from "../../lib/editor-save";
 import type { TextChanges } from "../../../shared/jobs";
 import type { Clip, Job } from "../../../shared/model";
+import { useCreators } from "../../app/data";
+import { formatLength, formatTrim } from "../../app/format";
+import { StyleMini } from "../../app/StyleMini";
+import { allTemplates, useTemplateCatalog } from "../../app/templates";
 import { api } from "../../lib/api";
-import { invalidateResources } from "../../lib/resource";
+import { editingPaused, registerEditor } from "../../lib/editor-save";
 import {
 	act,
 	errorText,
 	openClip,
+	refreshSnapshot,
+	runSafe,
 	toast,
 	useOpenClip,
-	refreshSnapshot,
 	useSnapshot,
 } from "../../lib/store";
 import { Modal, ask } from "../../ui/dialog";
 import {
 	Button,
 	DisabledNote,
+	FieldRow,
 	Icon,
 	IconButton,
 	Spinner,
@@ -24,69 +29,37 @@ import {
 	TextInput,
 } from "../../ui/kit";
 import { Picker } from "../../ui/Picker";
-import { StyleMini } from "../../app/StyleMini";
-import { allTemplates, useTemplateCatalog } from "../../app/templates";
-import { useCreators } from "../../app/data";
-import { formatLength, formatTrim } from "../../app/format";
-import { useClipUrl, useJobThumb, copyPostText } from "../jobs/ClipTile";
+import { copyPostText, useClipUrl, useJobThumb } from "../jobs/ClipTile";
 
 const SAVE_DELAY = 600;
-const invalidWord = (word: Clip["words"][number]) =>
-	!Number.isFinite(word.s) || !Number.isFinite(word.e) || word.s < 0 || word.e < word.s;
-
+const invalidWord = (w: Clip["words"][number]) =>
+	!Number.isFinite(w.s) || !Number.isFinite(w.e) || w.s < 0 || w.e < w.s;
 const tagsText = (tags: string[]) =>
-	tags.map((tag) => `#${tag.replace(/^#+/, "")}`).join(" ");
+	tags.map((t) => `#${t.replace(/^#+/, "")}`).join(" ");
 const tagsList = (text: string) =>
 	text
 		.split(/\s+/)
-		.map((tag) => tag.replace(/^#+/, ""))
+		.map((t) => t.replace(/^#+/, ""))
 		.filter(Boolean);
 
-const PauseGlyph = () => (
-	<svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-		<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
-		<rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
-	</svg>
-);
 const SoundGlyph = ({ muted }: { muted: boolean }) => (
 	<svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
 		<path
 			d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6a.8.8 0 0 0 1.3-.6V5.5a.8.8 0 0 0-1.3-.6L8 8.5H5a1 1 0 0 0-1 1Z"
 			fill="currentColor"
 		/>
-		{muted ? (
-			<path
-				d="m17 9.5 5 5m0-5-5 5"
-				stroke="currentColor"
-				strokeWidth="1.8"
-				strokeLinecap="round"
-			/>
-		) : (
-			<path
-				d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
-				stroke="currentColor"
-				strokeWidth="1.8"
-				fill="none"
-				strokeLinecap="round"
-			/>
-		)}
-	</svg>
-);
-const FullGlyph = () => (
-	<svg
-		viewBox="0 0 24 24"
-		className="size-4"
-		fill="none"
-		stroke="currentColor"
-		strokeWidth="1.9"
-		strokeLinecap="round"
-		aria-hidden="true"
-	>
-		<path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" />
+		<path
+			d={
+				muted ? "m17 9.5 5 5m0-5-5 5" : "M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
+			}
+			stroke="currentColor"
+			strokeWidth="1.8"
+			fill="none"
+			strokeLinecap="round"
+		/>
 	</svg>
 );
 
-/* The clip's own player: a big play button, then one thin bar with play, seek, time, sound and full screen. */
 const Player = ({ src, poster }: { src: string; poster?: string }) => {
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const boxRef = useRef<HTMLDivElement>(null);
@@ -94,30 +67,25 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 	const [muted, setMuted] = useState(false);
 	const [time, setTime] = useState({ current: 0, duration: 0 });
 	const handleToggle = () => {
-		const video = videoRef.current;
-		if (!video) return;
-		if (video.paused) void video.play().catch(() => {});
-		else video.pause();
+		const v = videoRef.current;
+		if (v) void (v.paused ? v.play().catch(() => {}) : v.pause());
 	};
-	const handleTime = (event: SyntheticEvent<HTMLVideoElement>) =>
+	const handleTime = (e: SyntheticEvent<HTMLVideoElement>) =>
 		setTime({
-			current: event.currentTarget.currentTime,
-			duration: event.currentTarget.duration || 0,
+			current: e.currentTarget.currentTime,
+			duration: e.currentTarget.duration || 0,
 		});
-	const handleSeek = (event: ChangeEvent<HTMLInputElement>) => {
-		const video = videoRef.current;
-		if (!video?.duration) return;
-		video.currentTime = (Number(event.target.value) / 1000) * video.duration;
+	const handleSeek = (e: ChangeEvent<HTMLInputElement>) => {
+		const v = videoRef.current;
+		if (v?.duration) v.currentTime = (Number(e.target.value) / 1000) * v.duration;
 	};
 	const handleMute = () => {
-		const video = videoRef.current;
-		if (!video) return;
-		video.muted = !video.muted;
+		if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
 	};
-	const handleFullscreen = () => {
-		if (document.fullscreenElement) return void document.exitFullscreen();
-		void boxRef.current?.requestFullscreen?.();
-	};
+	const handleFullscreen = () =>
+		void (document.fullscreenElement
+			? document.exitFullscreen()
+			: boxRef.current?.requestFullscreen?.());
 	const progress = time.duration ? Math.round((time.current / time.duration) * 1000) : 0;
 	return (
 		<div
@@ -134,7 +102,7 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 				onClick={handleToggle}
 				onPlay={() => setPaused(false)}
 				onPause={() => setPaused(true)}
-				onVolumeChange={(event) => setMuted(event.currentTarget.muted)}
+				onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
 				onTimeUpdate={handleTime}
 				onLoadedMetadata={handleTime}
 				className="size-full object-contain"
@@ -156,7 +124,7 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 					onClick={handleToggle}
 					className="grid size-7 place-items-center rounded-md hover:bg-white/15"
 				>
-					{paused ? <Icon name="play_f" className="size-4" /> : <PauseGlyph />}
+					<Icon name={paused ? "play_f" : "pause"} className="size-4" />
 				</button>
 				<input
 					type="range"
@@ -188,7 +156,17 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 					onClick={handleFullscreen}
 					className="grid size-7 place-items-center rounded-md hover:bg-white/15"
 				>
-					<FullGlyph />
+					<svg
+						viewBox="0 0 24 24"
+						className="size-4"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.9"
+						strokeLinecap="round"
+						aria-hidden="true"
+					>
+						<path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" />
+					</svg>
 				</button>
 			</div>
 		</div>
@@ -213,32 +191,14 @@ const Stage = ({ clip }: { clip: Clip }) => {
 				</span>
 			</div>
 		);
-	if (!url) return null;
-	return <Player key={`${clip.id}:${clip.renderedRevision}`} src={url} poster={thumb} />;
+	return url ? (
+		<Player key={`${clip.id}:${clip.renderedRevision}`} src={url} poster={thumb} />
+	) : null;
 };
-
-const Field = ({
-	label,
-	extra,
-	children,
-}: {
-	label: string;
-	extra?: React.ReactNode;
-	children: React.ReactNode;
-}) => (
-	<label className="grid gap-1.5">
-		<span className="flex min-h-7 items-center gap-2 text-xs font-medium text-dim">
-			{label}
-			{extra}
-		</span>
-		{children}
-	</label>
-);
 
 const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const creators = useCreators().data ?? [];
-	const catalog = useTemplateCatalog().data;
-	const templates = allTemplates(catalog);
+	const templates = allTemplates(useTemplateCatalog().data);
 	const creator = creators.find((item) => item.id === job.options.creatorId);
 	const done = clip.state === "succeeded" && Boolean(clip.file);
 	const editable = done || clip.state === "failed";
@@ -248,6 +208,12 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const [saved, setSaved] = useState("");
 	const [writing, setWriting] = useState(false);
 	const [draft, setDraft] = useState<NonNullable<Clip["draft"]>>(clip.draft ?? {});
+	const [remaking, setRemaking] = useState(false);
+	const [closing, setClosing] = useState(false);
+	const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const pending = useRef<TextChanges>({});
+	const saving = useRef(Promise.resolve());
+
 	const template = draft.template ?? "";
 	const corrections = draft.words;
 	const hook = draft.hook ?? clip.hook;
@@ -255,30 +221,19 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	const end = draft.end ?? clip.end;
 	const words = corrections ?? clip.words;
 	const currentStyle = templates.find(
-		(item) =>
-			clip.style.look && JSON.stringify(item.look) === JSON.stringify(clip.style.look),
+		(t) => clip.style.look && JSON.stringify(t.look) === JSON.stringify(clip.style.look),
 	);
 	const invalidWords = words.some(invalidWord);
-	const handleWord = (index: number, patch: Partial<Clip["words"][number]>) =>
-		handleDraft({
-			words: words.map((word, i) => (i === index ? { ...word, ...patch } : word)),
-		});
-	const [remaking, setRemaking] = useState(false);
-	const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const pending = useRef<TextChanges>({});
-	const saving = useRef(Promise.resolve());
-	const [closing, setClosing] = useState(false);
-	const hasChanges = (value: NonNullable<Clip["draft"]>) =>
+	const hasChanges = (v: NonNullable<Clip["draft"]>) =>
 		Boolean(
-			value.template ||
-			value.words ||
-			(value.hook ?? clip.hook) !== clip.hook ||
-			(value.start ?? clip.start) !== clip.start ||
-			(value.end ?? clip.end) !== clip.end,
+			v.template ||
+			v.words ||
+			(v.hook ?? clip.hook) !== clip.hook ||
+			(v.start ?? clip.start) !== clip.start ||
+			(v.end ?? clip.end) !== clip.end,
 		);
 	const changedLook = hasChanges(draft);
 
-	// Serialize autosaves and keep failed fields pending for the next save or close.
 	const flush = (patch: TextChanges = {}) => {
 		clearTimeout(saveTimer.current);
 		Object.assign(pending.current, patch);
@@ -303,7 +258,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		Object.assign(pending.current, patch);
 		clearTimeout(saveTimer.current);
 		saveTimer.current = setTimeout(
-			() => void flush().catch((error) => toast(errorText(error), "error")),
+			() => void flush().catch((e) => toast(errorText(e), "error")),
 			SAVE_DELAY,
 		);
 	};
@@ -314,30 +269,30 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		if (!next.words?.some(invalidWord))
 			queueSave({ draft: hasChanges(next) ? next : null });
 	};
-	const handleEditorRef = (node: HTMLDivElement | null) => {
-		if (!node) return;
-		return registerEditor(async () => {
-			try {
-				if (corrections && invalidWords)
-					throw Error("Fix the word times or discard the changes before quitting.");
-				await flush();
-			} catch (error) {
-				toast(errorText(error), "error");
-				throw error;
-			}
-		});
-	};
+	const handleWord = (index: number, patch: Partial<Clip["words"][number]>) =>
+		handleDraft({ words: words.map((w, i) => (i === index ? { ...w, ...patch } : w)) });
+	const handleEditorRef = (node: HTMLDivElement | null) =>
+		node
+			? registerEditor(async () => {
+					try {
+						if (corrections && invalidWords)
+							throw Error("Fix the word times or discard the changes before quitting.");
+						await flush();
+					} catch (e) {
+						toast(errorText(e), "error");
+						throw e;
+					}
+				})
+			: undefined;
 	const handleOpenChange = async (open: boolean) => {
 		if (open || closing || editingPaused()) return;
-		if (writing || remaking) {
-			toast(
+		if (writing || remaking)
+			return toast(
 				writing
 					? "Wait for the caption to finish writing."
 					: "Wait for the remake to start.",
 				"info",
 			);
-			return;
-		}
 		const discardInvalid = invalidWords && corrections;
 		if (
 			discardInvalid &&
@@ -353,29 +308,14 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		try {
 			await flush(discardInvalid ? { draft: null } : {});
 			openClip(null);
-		} catch (error) {
-			toast(errorText(error), "error");
+		} catch (e) {
+			toast(errorText(e), "error");
 			setClosing(false);
 		}
 	};
-	const handleTitle = (event: ChangeEvent<HTMLInputElement>) => {
-		if (editingPaused()) return;
-		setTitle(event.target.value);
-		queueSave({ title: event.target.value });
-	};
-	const handleDescription = (event: ChangeEvent<HTMLTextAreaElement>) => {
-		if (editingPaused()) return;
-		setDescription(event.target.value);
-		queueSave({ description: event.target.value });
-	};
-	const handleHashtags = (event: ChangeEvent<HTMLInputElement>) => {
-		if (editingPaused()) return;
-		setHashtags(event.target.value);
-		queueSave({ hashtags: tagsList(event.target.value) });
-	};
 	const handleWrite = async () => {
 		setWriting(true);
-		try {
+		await runSafe(async () => {
 			const spoken = await api.jobs({ type: "spoken", id: clip.id });
 			const pick = await api.clipDescription({
 				mode: "refresh",
@@ -384,55 +324,41 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 				uploader: creator?.name ?? "",
 				game: job.options.game,
 			});
-			if (editingPaused()) {
-				setWriting(false);
-				return;
-			}
-			const next = {
+			if (editingPaused()) return;
+			setTitle(pick.title);
+			setDescription(pick.description);
+			setHashtags(tagsText(pick.hashtags));
+			await flush({
 				title: pick.title,
 				description: pick.description,
-				hashtags: tagsText(pick.hashtags),
-			};
-			setTitle(next.title);
-			setDescription(next.description);
-			setHashtags(next.hashtags);
-			await flush({ ...next, hashtags: pick.hashtags });
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+				hashtags: pick.hashtags,
+			});
+		});
 		setWriting(false);
 	};
 	const handleRemake = async () => {
 		setRemaking(true);
-		try {
-			await flush();
-			await api.jobs({
-				type: "render",
-				id: clip.id,
-				changes: {
-					hook,
-					start,
-					end,
-					...(template ? { templateId: template } : {}),
-					...(corrections ? { words: corrections } : {}),
-				},
-			});
-			await refreshSnapshot();
-			setDraft({});
-			invalidateResources("snapshot:");
-			toast("Making the clip again. It updates here when it's ready.", "ok");
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+		await runSafe(
+			async () => {
+				await flush();
+				await api.jobs({
+					type: "render",
+					id: clip.id,
+					changes: {
+						hook,
+						start,
+						end,
+						...(template ? { templateId: template } : {}),
+						...(corrections ? { words: corrections } : {}),
+					},
+				});
+				await refreshSnapshot();
+				setDraft({});
+			},
+			"Making the clip again. It updates here when it's ready.",
+			"snapshot:",
+		);
 		setRemaking(false);
-	};
-	const handleReset = async () => {
-		setDraft({});
-		try {
-			await flush({ draft: null });
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
 	};
 	const handleDelete = async () => {
 		const name = clip.title || clip.hook || "this clip";
@@ -445,10 +371,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 		openClip(null);
 		await act({ type: "deleteClip", id: clip.id }).catch(() => {});
 	};
-	const handleDownload = () =>
-		void act({ type: "exportClip", id: clip.id }).catch(() => {});
-	const handleCopy = () =>
-		void copyPostText({ ...clip, title, description, hashtags: tagsList(hashtags) });
+
 	const duration = Number(job.checkpoint.duration);
 	const earliest = clip.trimBounds?.start ?? 0;
 	const latestEnd = Math.min(
@@ -457,264 +380,299 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 	);
 	const validTrim =
 		end - start >= 3 && end - start <= 180 && start >= earliest && end <= latestEnd;
-	const nudge = (value: number, delta: number, min: number, max: number) =>
-		Math.max(min, Math.min(max, Math.round((value + delta) * 100) / 100));
+	const nudge = (v: number, d: number, min: number, max: number) =>
+		Math.max(min, Math.min(max, Math.round((v + d) * 100) / 100));
 
-	const panel = (
-		<div
-			ref={handleEditorRef}
-			inert={closing || remaking || writing}
-			className="flex min-h-0 flex-col"
-		>
-			<div className="grid flex-1 content-start gap-4 overflow-y-auto px-6 pb-5">
-				<Field
-					label="Title"
-					extra={
-						<>
-							<small className="text-faint" aria-live="polite">
-								{saved}
-							</small>
-							<Button
-								size="sm"
-								variant="ghost"
-								icon="bolt"
-								disabled={writing}
-								onClick={handleWrite}
-								className="ml-auto"
-							>
-								{writing ? "Writing" : "Write again with AI"}
-							</Button>
-						</>
-					}
-				>
-					<TextInput
-						value={title}
-						maxLength={100}
-						onChange={handleTitle}
-						placeholder="What the post is called"
-					/>
-				</Field>
-				<Field label="Caption">
-					<TextArea
-						value={description}
-						rows={3}
-						maxLength={2000}
-						onChange={handleDescription}
-						placeholder="Write a caption"
-					/>
-				</Field>
-				<Field label="Hashtags">
-					<TextInput
-						value={hashtags}
-						onChange={handleHashtags}
-						placeholder="#gaming #clips"
-					/>
-				</Field>
-				{editable && (
-					<div className="grid gap-3 rounded-xl border border-line p-3">
-						<div className="flex flex-wrap items-center gap-2">
-							<span className="text-xs font-medium text-dim">Style</span>
-							<Picker
-								label="Style"
-								value={template}
-								onChange={(template) => handleDraft({ template })}
-								className="border border-line"
-								items={[
-									{
-										value: "",
-										label: currentStyle?.name ?? "Current look",
-										leading: <StyleMini look={clip.style.look} />,
-									},
-									...templates
-										.filter((item) => item.id !== currentStyle?.id)
-										.map((item) => ({
-											value: item.id,
-											label: item.name,
-											leading: <StyleMini look={item.look} />,
-										})),
-								]}
-							/>
-						</div>
-						<Field label="Big text">
-							<TextInput
-								value={hook}
-								maxLength={60}
-								onChange={(event) => handleDraft({ hook: event.target.value })}
-								placeholder="The text on top of the clip"
-							/>
-						</Field>
-						<div className="flex flex-wrap items-center gap-3 text-xs text-dim">
-							<span className="font-medium">Trim</span>
-							{(
-								[
-									["Start", start, "start", Math.max(earliest, end - 180), end - 3],
-									["End", end, "end", start + 3, Math.min(latestEnd, start + 180)],
-								] as const
-							).map(([name, value, field, min, max]) => (
-								<span key={name} className="flex items-center gap-1">
-									<IconButton
-										icon="minus"
-										label={`${name} earlier`}
-										className="size-7"
-										disabled={value <= min || min > max}
-										onClick={() => handleDraft({ [field]: nudge(value, -0.5, min, max) })}
-									/>
-									<span className="min-w-14 text-center text-text tabular-nums">
-										{formatTrim(value)}
-									</span>
-									<IconButton
-										icon="plus"
-										label={`${name} later`}
-										className="size-7"
-										disabled={value >= max || min > max}
-										onClick={() => handleDraft({ [field]: nudge(value, 0.5, min, max) })}
-									/>
-								</span>
-							))}
-							<span className="ml-auto tabular-nums">{formatTrim(end - start)} long</span>
-						</div>
-						{words.length > 0 && (
-							<details>
-								<summary className="cursor-pointer text-sm font-medium">
-									Transcript and timing ({words.length})
-								</summary>
-								<p className="my-2 text-xs text-dim">
-									Edit captions and source times in seconds. Make again applies your
-									changes.
-								</p>
-								<div className="grid max-h-52 gap-1.5 overflow-auto p-1">
-									<div className="grid grid-cols-[1fr_5rem_5rem] gap-2 text-xs text-dim">
-										<span>Word</span>
-										<span>Start</span>
-										<span>End</span>
-									</div>
-									{words.map((word, index) => (
-										<div
-											key={index}
-											className="grid grid-cols-[minmax(0,1fr)_5rem_5rem] gap-2"
-										>
-											<TextInput
-												aria-label={"Word " + (index + 1)}
-												maxLength={200}
-												value={word.w}
-												onChange={(event) => handleWord(index, { w: event.target.value })}
-											/>
-											{(["s", "e"] as const).map((field) => (
-												<input
-													key={field}
-													type="number"
-													min={0}
-													step="0.01"
-													aria-label={
-														(field === "s" ? "Start" : "End") + " of word " + (index + 1)
-													}
-													className="min-w-0 rounded-lg border border-line bg-muted px-2 text-xs"
-													value={Number.isFinite(word[field]) ? word[field] : ""}
-													onChange={(event) =>
-														handleWord(index, {
-															[field]: event.currentTarget.valueAsNumber,
-														})
-													}
-												/>
-											))}
-										</div>
-									))}
-								</div>
-							</details>
-						)}
-						{invalidWords && (
-							<p className="text-xs text-bad">
-								Each word needs a start time and an end at or after its start.
-							</p>
-						)}
-						{!validTrim && (
-							<p className="text-xs text-bad">
-								Choose between 3 and 180 seconds within the available video.
-							</p>
-						)}
-						{(changedLook || clip.state === "failed") && (
-							<div className="flex items-center gap-2">
-								{changedLook && (
-									<Button size="sm" variant="ghost" onClick={handleReset}>
-										Discard
-									</Button>
-								)}
-								<Button
-									size="sm"
-									variant="primary"
-									icon="scissors"
-									disabled={remaking || invalidWords || !validTrim}
-									onClick={handleRemake}
-									className="ml-auto"
-								>
-									{changedLook ? "Make again" : "Try again"}
-								</Button>
-							</div>
-						)}
-					</div>
-				)}
-				<div className="h-px bg-line" />
-				{done ? (
-					<DisabledNote>
-						Posting to YouTube, TikTok and Instagram isn't available in this version.
-						Download the clip or copy its post text to post it yourself.
-					</DisabledNote>
-				) : (
-					<p className="text-[13px] text-dim">
-						{clip.state === "failed"
-							? "This clip couldn't be made, so it can't be downloaded yet."
-							: "It can be downloaded once it's made."}
-					</p>
-				)}
-			</div>
-			<footer className="flex items-center gap-2 border-t border-line px-6 py-3">
-				{done && (
-					<Button size="sm" variant="ghost" icon="down" onClick={handleDownload}>
-						Download
-					</Button>
-				)}
-				<Button size="sm" variant="ghost" icon="copy" onClick={handleCopy}>
-					Copy post text
-				</Button>
-				<span className="grow" />
-				<Button size="sm" variant="ghost" icon="trash" onClick={handleDelete}>
-					Delete
-				</Button>
-			</footer>
-		</div>
-	);
-	const meta = [
-		formatTrim(clip.end - clip.start),
-		creator?.name,
-		clip.score ? `Score ${clip.score}` : "",
-	]
-		.filter(Boolean)
-		.join(", ");
 	return (
 		<Modal
 			open
 			onOpenChange={handleOpenChange}
 			size="xl"
 			title={clip.title || clip.hook || "Untitled clip"}
-			description={meta}
+			description={[
+				formatTrim(clip.end - clip.start),
+				creator?.name,
+				clip.score ? `Score ${clip.score}` : "",
+			]
+				.filter(Boolean)
+				.join(", ")}
 			className="h-[min(820px,calc(100vh-72px))]"
 			flush
 		>
 			<div className="aspect-[9/16] h-full flex-none bg-black">
 				<Stage clip={clip} />
 			</div>
-			<div className="flex min-w-[360px] flex-1 flex-col pt-4">{panel}</div>
+			<div className="flex min-w-[360px] flex-1 flex-col pt-4">
+				<div
+					ref={handleEditorRef}
+					inert={closing || remaking || writing}
+					className="flex min-h-0 flex-col"
+				>
+					<div className="grid flex-1 content-start gap-4 overflow-y-auto px-6 pb-5">
+						<FieldRow
+							label="Title"
+							extra={
+								<>
+									<small className="text-faint" aria-live="polite">
+										{saved}
+									</small>
+									<Button
+										size="sm"
+										variant="ghost"
+										icon="bolt"
+										disabled={writing}
+										onClick={handleWrite}
+										className="ml-auto"
+									>
+										{writing ? "Writing" : "Write again with AI"}
+									</Button>
+								</>
+							}
+						>
+							<TextInput
+								value={title}
+								maxLength={100}
+								onChange={(e) => {
+									if (editingPaused()) return;
+									setTitle(e.target.value);
+									queueSave({ title: e.target.value });
+								}}
+								placeholder="What the post is called"
+							/>
+						</FieldRow>
+						<FieldRow label="Caption">
+							<TextArea
+								value={description}
+								rows={3}
+								maxLength={2000}
+								onChange={(e) => {
+									if (editingPaused()) return;
+									setDescription(e.target.value);
+									queueSave({ description: e.target.value });
+								}}
+								placeholder="Write a caption"
+							/>
+						</FieldRow>
+						<FieldRow label="Hashtags">
+							<TextInput
+								value={hashtags}
+								onChange={(e) => {
+									if (editingPaused()) return;
+									setHashtags(e.target.value);
+									queueSave({ hashtags: tagsList(e.target.value) });
+								}}
+								placeholder="#gaming #clips"
+							/>
+						</FieldRow>
+						{editable && (
+							<div className="grid gap-3 rounded-xl border border-line p-3">
+								<div className="flex flex-wrap items-center gap-2">
+									<span className="text-xs font-medium text-dim">Style</span>
+									<Picker
+										label="Style"
+										value={template}
+										onChange={(t) => handleDraft({ template: t })}
+										className="border border-line"
+										items={[
+											{
+												value: "",
+												label: currentStyle?.name ?? "Current look",
+												leading: <StyleMini look={clip.style.look} />,
+											},
+											...templates
+												.filter((item) => item.id !== currentStyle?.id)
+												.map((item) => ({
+													value: item.id,
+													label: item.name,
+													leading: <StyleMini look={item.look} />,
+												})),
+										]}
+									/>
+								</div>
+								<FieldRow label="Big text">
+									<TextInput
+										value={hook}
+										maxLength={60}
+										onChange={(e) => handleDraft({ hook: e.target.value })}
+										placeholder="The text on top of the clip"
+									/>
+								</FieldRow>
+								<div className="flex flex-wrap items-center gap-3 text-xs text-dim">
+									<span className="font-medium">Trim</span>
+									{(
+										[
+											["Start", start, "start", Math.max(earliest, end - 180), end - 3],
+											["End", end, "end", start + 3, Math.min(latestEnd, start + 180)],
+										] as const
+									).map(([name, value, field, min, max]) => (
+										<span key={name} className="flex items-center gap-1">
+											<IconButton
+												icon="minus"
+												label={`${name} earlier`}
+												className="size-7"
+												disabled={value <= min || min > max}
+												onClick={() =>
+													handleDraft({ [field]: nudge(value, -0.5, min, max) })
+												}
+											/>
+											<span className="min-w-14 text-center text-text tabular-nums">
+												{formatTrim(value)}
+											</span>
+											<IconButton
+												icon="plus"
+												label={`${name} later`}
+												className="size-7"
+												disabled={value >= max || min > max}
+												onClick={() =>
+													handleDraft({ [field]: nudge(value, 0.5, min, max) })
+												}
+											/>
+										</span>
+									))}
+									<span className="ml-auto tabular-nums">
+										{formatTrim(end - start)} long
+									</span>
+								</div>
+								{words.length > 0 && (
+									<details>
+										<summary className="cursor-pointer text-sm font-medium">
+											Transcript and timing ({words.length})
+										</summary>
+										<p className="my-2 text-xs text-dim">
+											Edit captions and source times in seconds. Make again applies your
+											changes.
+										</p>
+										<div className="grid max-h-52 gap-1.5 overflow-auto p-1">
+											<div className="grid grid-cols-[1fr_5rem_5rem] gap-2 text-xs text-dim">
+												<span>Word</span>
+												<span>Start</span>
+												<span>End</span>
+											</div>
+											{words.map((word, index) => (
+												<div
+													key={index}
+													className="grid grid-cols-[minmax(0,1fr)_5rem_5rem] gap-2"
+												>
+													<TextInput
+														aria-label={`Word ${index + 1}`}
+														maxLength={200}
+														value={word.w}
+														onChange={(e) => handleWord(index, { w: e.target.value })}
+													/>
+													{(["s", "e"] as const).map((f) => (
+														<input
+															key={f}
+															type="number"
+															min={0}
+															step="0.01"
+															aria-label={`${f === "s" ? "Start" : "End"} of word ${index + 1}`}
+															className="min-w-0 rounded-lg border border-line bg-muted px-2 text-xs"
+															value={Number.isFinite(word[f]) ? word[f] : ""}
+															onChange={(e) =>
+																handleWord(index, { [f]: e.currentTarget.valueAsNumber })
+															}
+														/>
+													))}
+												</div>
+											))}
+										</div>
+									</details>
+								)}
+								{invalidWords && (
+									<p className="text-xs text-bad">
+										Each word needs a start time and an end at or after its start.
+									</p>
+								)}
+								{!validTrim && (
+									<p className="text-xs text-bad">
+										Choose between 3 and 180 seconds within the available video.
+									</p>
+								)}
+								{(changedLook || clip.state === "failed") && (
+									<div className="flex items-center gap-2">
+										{changedLook && (
+											<Button
+												size="sm"
+												variant="ghost"
+												onClick={() => {
+													setDraft({});
+													void runSafe(() => flush({ draft: null }));
+												}}
+											>
+												Discard
+											</Button>
+										)}
+										<Button
+											size="sm"
+											variant="primary"
+											icon="scissors"
+											disabled={remaking || invalidWords || !validTrim}
+											onClick={handleRemake}
+											className="ml-auto"
+										>
+											{changedLook ? "Make again" : "Try again"}
+										</Button>
+									</div>
+								)}
+							</div>
+						)}
+						<div className="h-px bg-line" />
+						{done ? (
+							<DisabledNote>
+								Posting to YouTube, TikTok and Instagram isn't available in this version.
+								Download the clip or copy its post text to post it yourself.
+							</DisabledNote>
+						) : (
+							<p className="text-[13px] text-dim">
+								{clip.state === "failed"
+									? "This clip couldn't be made, so it can't be downloaded yet."
+									: "It can be downloaded once it's made."}
+							</p>
+						)}
+					</div>
+					<footer className="flex items-center gap-2 border-t border-line px-6 py-3">
+						{done && (
+							<Button
+								size="sm"
+								variant="ghost"
+								icon="down"
+								onClick={() =>
+									void act({ type: "exportClip", id: clip.id }).catch(() => {})
+								}
+							>
+								Download
+							</Button>
+						)}
+						<Button
+							size="sm"
+							variant="ghost"
+							icon="copy"
+							onClick={() =>
+								void copyPostText({
+									...clip,
+									title,
+									description,
+									hashtags: tagsList(hashtags),
+								})
+							}
+						>
+							Copy post text
+						</Button>
+						<span className="grow" />
+						<Button size="sm" variant="ghost" icon="trash" onClick={handleDelete}>
+							Delete
+						</Button>
+					</footer>
+				</div>
+			</div>
 		</Modal>
 	);
 };
 
-/* The clip editor as a dialog over whatever page opened it. */
 export const ClipDialog = () => {
 	const clipId = useOpenClip();
 	const data = useSnapshot();
-
 	const clip = clipId ? data?.clips.find((item) => item.id === clipId) : undefined;
 	const job = clip ? data?.jobs.find((item) => item.id === clip.jobId) : undefined;
-	if (!clip || !job) return null;
-	return <ClipPanel key={clip.id} clip={clip} job={job} />;
+	return clip && job ? <ClipPanel key={clip.id} clip={clip} job={job} /> : null;
 };

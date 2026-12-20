@@ -1,31 +1,39 @@
-import { liveClipSettings } from "./live/settings";
+import { liveClipSettings } from "./live/clips";
 import { Creators } from "./creators";
 import { Jobs } from "./jobs";
 import { Templates } from "./templates";
-import { renderClip } from "./pipeline/render";
-import { prepare } from "./pipeline/prepare";
-import { hearClip } from "./pipeline/hearing";
-import { cpus } from "node:os";
-import { abortable, abortableWait } from "./pipeline/wait";
+import {
+	TranscriptSource,
+	absolutePick,
+	abortable,
+	abortableWait,
+	prepare,
+	relativeWords,
+	renderClip,
+	sourceRange,
+} from "./pipeline/stages";
 import { neededHeight } from "./render-layout";
 import { legacyLook } from "../../shared/templates";
 import { JobSources } from "./job-sources";
+import { cpus } from "node:os";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { type Job, type Clip, type Word } from "../../shared/model";
 import { Store } from "./store";
 import { AIClient } from "./ai";
-import { Media } from "./media";
+import { Media, motionMap, rejectStatic, staticRanges } from "./media";
 import { Speech } from "./speech";
 import { Renderer, wordsInRange } from "./render";
-import { sourceRange, relativeWords, absolutePick } from "./pipeline/range";
 import { WordTiming } from "./ai/timing";
-import { TranscriptSource } from "./pipeline/transcript";
 import { findClips } from "./brain";
 import { detect } from "./games";
 import { apply as applyHashtags } from "./hashtags";
 import type { Tools } from "./tools";
-import { motionMap, staticRanges, rejectStatic } from "./quality";
+
+const isRendered = (clip: Clip) =>
+	clip.state === "succeeded" &&
+	clip.renderedRevision === clip.revision &&
+	Boolean(clip.file && existsSync(clip.file));
 
 export class Pipeline {
 	clipTimeoutMs = 900000;
@@ -95,25 +103,6 @@ export class Pipeline {
 		);
 	}
 
-	private async hearClip(
-		job: Job,
-		clip: Clip,
-		source: string,
-		folder: string,
-		words: Word[],
-		signal: AbortSignal,
-	): Promise<boolean> {
-		return hearClip(
-			{ ...this, hearClip: this.hearClip.bind(this) },
-			job,
-			clip,
-			source,
-			folder,
-			words,
-			signal,
-		);
-	}
-
 	async execute(job: Job, parentSignal: AbortSignal): Promise<void> {
 		const lifetime = new AbortController();
 		const signal = AbortSignal.any([parentSignal, lifetime.signal]);
@@ -160,13 +149,7 @@ export class Pipeline {
 			await this.exclusive(clip, signal, async (bounded) => {
 				const current = this.store.clip(clip.id);
 				if (!current) throw new Error("Clip is missing");
-				if (
-					current.state === "succeeded" &&
-					current.renderedRevision === current.revision &&
-					current.file &&
-					existsSync(current.file)
-				)
-					return;
+				if (isRendered(current)) return;
 				const resolved = await new JobSources(this.store, this.tools, this.media).resolve(
 					parent,
 					current,
@@ -179,7 +162,8 @@ export class Pipeline {
 						? parent.checkpoint.audio
 						: resolved.source;
 
-				await this.prepare(
+				await prepare(
+					this,
 					parent,
 					current,
 					audio,
@@ -188,7 +172,7 @@ export class Pipeline {
 					bounded,
 				);
 				bounded.throwIfAborted();
-				await this.renderClip(resolved.source, current, folder, bounded, (p) =>
+				await renderClip(this, resolved.source, current, folder, bounded, (p) =>
 					this.update(job, "Rendering clip", p),
 				);
 			});
@@ -308,15 +292,7 @@ export class Pipeline {
 		const scheduled = new Set<string>();
 		let failure: unknown;
 		const schedule = (clip: Clip, words: Word[]) => {
-			if (
-				scheduled.has(clip.id) ||
-				clip.state === "dropped" ||
-				(clip.state === "succeeded" &&
-					clip.renderedRevision === clip.revision &&
-					clip.file &&
-					existsSync(clip.file))
-			)
-				return;
+			if (scheduled.has(clip.id) || clip.state === "dropped" || isRendered(clip)) return;
 			scheduled.add(clip.id);
 			const task = this.make(
 				structuredClone(job),
@@ -529,80 +505,23 @@ export class Pipeline {
 	) {
 		await this.exclusive(clip, signal, async (bounded) => {
 			const current = this.store.clip(clip.id);
-			if (
-				!current ||
-				current.state === "dropped" ||
-				(current.state === "succeeded" &&
-					current.renderedRevision === current.revision &&
-					current.file &&
-					existsSync(current.file))
-			)
-				return;
-			await this.makeUnlocked(job, current, source, folder, words, bounded, whole);
-		});
-	}
-
-	private async makeUnlocked(
-		job: Job,
-		clip: Clip,
-		source: string,
-		folder: string,
-		words: Word[],
-		signal: AbortSignal,
-		whole: () => Promise<string | null>,
-	) {
-		const cached = await abortable(whole(), signal);
-		signal.throwIfAborted();
-		let video = cached;
-		if (!video) {
-			const resolved = await new JobSources(this.store, this.tools, this.media).fetch(
-				job,
-				clip,
-				signal,
+			if (!current || current.state === "dropped" || isRendered(current)) return;
+			const cached = await abortable(whole(), bounded);
+			bounded.throwIfAborted();
+			const video =
+				cached ??
+				(
+					await new JobSources(this.store, this.tools, this.media).fetch(
+						job,
+						current,
+						bounded,
+					)
+				).source;
+			bounded.throwIfAborted();
+			if (!(await prepare(this, job, current, source, folder, words, bounded))) return;
+			await renderClip(this, video, current, folder, bounded, (p) =>
+				this.update(job, `Rendering clip ${current.title}`, 65 + p * 0.34),
 			);
-			signal.throwIfAborted();
-			video = resolved.source;
-		}
-		if (!(await this.prepare(job, clip, source, folder, words, signal))) return;
-
-		await this.renderClip(video, clip, folder, signal, (p) =>
-			this.update(job, `Rendering clip ${clip.title}`, 65 + p * 0.34),
-		);
-	}
-
-	private async prepare(
-		job: Job,
-		clip: Clip,
-		source: string,
-		folder: string,
-		words: Word[],
-		signal: AbortSignal,
-	): Promise<boolean> {
-		return prepare(
-			{ ...this, hearClip: this.hearClip.bind(this) },
-			job,
-			clip,
-			source,
-			folder,
-			words,
-			signal,
-		);
-	}
-
-	private async renderClip(
-		source: string,
-		clip: Clip,
-		folder: string,
-		signal: AbortSignal,
-		onProgress: (percent: number) => void,
-	) {
-		return renderClip(
-			{ ...this, hearClip: this.hearClip.bind(this) },
-			source,
-			clip,
-			folder,
-			signal,
-			onProgress,
-		);
+		});
 	}
 }

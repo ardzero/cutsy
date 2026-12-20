@@ -1,6 +1,0 @@
-[
-	{ "start": 17968, "length": 20000, "expectedTime": 2.0, "result": 1.123 },
-	{ "start": 32000, "length": 16000, "expectedTime": 1.8, "result": 2.0 },
-	{ "start": 0, "length": 24000, "expectedTime": 0, "result": 0.0 },
-	{ "start": 100, "length": 1000, "expectedTime": 0.5, "result": 0.5 }
-]

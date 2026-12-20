@@ -1,108 +1,67 @@
-import { verificationLiveSource } from "./live/verification";
-import { describeClip } from "./brain/description";
-import { friendly } from "./safe";
-import { ProviderRequests } from "./provider-requests";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { campaignRequestSchema, type CampaignResult } from "../../shared/campaigns";
+import type { ClipDescriptionRequest } from "../../shared/clip-description";
 import { creatorRequestSchema, type CreatorResult } from "../../shared/creators";
 import { discoverRequestSchema, type DiscoverResult } from "../../shared/discover";
-import { campaignRequestSchema, type CampaignResult } from "../../shared/campaigns";
-import { CreatorRoutes } from "./creator-routes";
-import { Artwork } from "./artwork";
-import { ProfileMetadata } from "./profile-metadata";
-import { Campaigns } from "./campaigns";
-import { Creators } from "./creators";
-import { Discover } from "./discover";
-import { Profiles } from "./profiles";
-import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
-import { publicClip, publicJob, publicResult } from "./job-public";
-import { deleteJobFiles } from "./job-delete";
-import { Jobs } from "./jobs";
-import { Maintenance } from "./maintenance";
-import { basename, join } from "node:path";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import {
 	actionSchema,
-	optionsSchema,
 	type Action,
 	type ActionResult,
 	type Snapshot,
-	type Clip,
 } from "../../shared/model";
-import { Renderer } from "./render";
-import { analysisRequestSchema, type AnalysisResult } from "../../shared/analysis";
-import { planSplit } from "./split-plan";
-import { findCamera } from "./camera-ai";
-import { motionMap, staticRanges, rejectStatic } from "./quality";
+import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
+import { AIClient } from "./ai";
+import { Artwork } from "./artwork";
+import { describeClip } from "./brain/captions";
+import { Campaigns } from "./campaigns";
+import { CreatorRoutes, Creators } from "./creators";
+import { Discover } from "./discover";
+import { ImportDrafts } from "./imports";
+import {
+	Jobs,
+	deleteJobFiles,
+	friendly,
+	publicClip,
+	publicJob,
+	publicResult,
+} from "./jobs";
+import { Maintenance } from "./maintenance";
+import { Media, validateSourceUrl } from "./media";
+import { ProfileMetadata, Profiles } from "./profiles";
+import { ProviderRequests } from "./provider-http";
+import type { Store } from "./store";
 import { StyleSample } from "./style-sample";
 import { Templates } from "./templates";
-import { AIClient } from "./ai";
-import { validateSourceUrl, Media } from "./media";
-import { ImportDrafts } from "./imports";
-import type { Store } from "./store";
 import type { Tools } from "./tools";
+
 export interface NativeServices {
 	pickFiles(): Promise<string[]>;
 	pickFolder(): Promise<string | null>;
 	openPath(path: string): void;
 }
+
+const ALLOWED_SETTINGS = new Set(
+	"theme setupDone notifications keepAwake reduceTransparency translucency skipStatic sidebarCollapsed paused publicUrl googleClientId instagramClientId tiktokClientId dayLimit gapMinutes autoUpdate language".split(
+		" ",
+	),
+);
+
 export class AppService {
 	readonly requests = new ProviderRequests();
-	async creator(raw: unknown): Promise<CreatorResult> {
-		const input = creatorRequestSchema.parse(raw);
-		if (["follow", "brandLogo", "logo", "cameraFind"].includes(input.action))
-			this.requests.check(`creator:${input.action}`, 20, 600000);
-		if (["update", "addCampaign", "editCampaign"].includes(input.action))
-			this.requests.check(`creator:${input.action}`, 60, 600000);
-		if (input.action === "delete") this.requests.check("creator:delete", 30, 600000);
-		return this.creatorRoutes.handle(input);
-	}
-	async discovery(raw: unknown): Promise<DiscoverResult> {
-		const input = discoverRequestSchema.parse(raw);
-		if (input.action !== "image" && input.action !== "catalog")
-			this.requests.check(
-				input.action === "search" ? "search" : "discover",
-				input.action === "search" ? 30 : 40,
-				60000,
-			);
-		return input.action === "search"
-			? this.requests.lookup(() => this.discover.handle(input))
-			: this.discover.handle(input);
-	}
-	async campaign(raw: unknown): Promise<CampaignResult> {
-		const input = campaignRequestSchema.parse(raw);
-		if (input.action === "list" || input.action === "detail")
-			this.requests.check(
-				`campaign:${input.action}`,
-				input.action === "list" ? 30 : 60,
-				60000,
-			);
-		return this.campaigns.handle(input);
-	}
 	readonly creatorRoutes: CreatorRoutes;
 	readonly creators: Creators;
 	readonly profiles: Profiles;
 	readonly discover: Discover;
 	readonly campaigns: Campaigns;
-	async profile(raw: unknown): Promise<ProfileResult> {
-		const request = profileRequestSchema.parse(raw);
-		if (request.action === "preview") {
-			this.requests.check("preview", 12, 60000);
-			return this.requests.lookup(() => this.profiles.handle(request));
-		}
-		if (request.action === "avatar")
-			return this.profiles.avatar(this.store, request.creatorId, request.platform);
-		return request.action === "refresh"
-			? this.profiles.refresh(this.store, request.creatorId, request.force)
-			: this.profiles.handle(request);
-	}
 	readonly jobs: Jobs;
 	readonly maintenance: Maintenance;
 	readonly ai: AIClient;
-	clipDescription(raw: import("../../shared/clip-description").ClipDescriptionRequest) {
-		return describeClip(this.ai, raw, new AbortController().signal);
-	}
 	readonly templates: Templates;
 	readonly styleSample: StyleSample;
+	readonly media: Media;
 	readonly imports: ImportDrafts;
+
 	constructor(
 		readonly store: Store,
 		readonly tools: Tools,
@@ -134,63 +93,78 @@ export class AppService {
 		);
 		this.jobs = new Jobs(store, this.templates);
 		this.styleSample = new StyleSample(tools);
-		const media = new Media(tools);
+		this.media = new Media(tools);
 		this.imports = new ImportDrafts(
 			store,
 			native.pickFiles.bind(native),
-			media.preview.bind(media),
+			this.media.preview.bind(this.media),
 		);
 	}
-	async videoAnalysis(raw: unknown): Promise<AnalysisResult> {
-		const input = analysisRequestSchema.parse(raw);
-		const job = this.store.job(input.jobId);
-		const source = job?.checkpoint.source;
-		if (typeof source !== "string" || !existsSync(source))
-			throw new Error("Source video unavailable");
-		const signal = AbortSignal.timeout(900000);
-		const media = new Media(this.tools);
-		const info = await media.probe(source, signal);
-		if (input.end > info.duration) throw new Error("Range exceeds source duration");
-		if (input.mode === "camera")
-			return { camera: await findCamera(this.tools, [source], signal) };
-		if (input.mode === "speakers")
-			return {
-				speakers: await planSplit(
-					this.tools,
-					source,
-					input.start,
-					input.end,
-					info.width,
-					info.height,
-					signal,
-				),
-			};
-		const ranges = staticRanges(await motionMap(this.tools, source, signal));
-		return {
-			staticRanges: ranges,
-			rejected: rejectStatic(input.start, input.end, ranges),
-		};
+
+	async creator(raw: unknown): Promise<CreatorResult> {
+		const input = creatorRequestSchema.parse(raw);
+		if (["follow", "brandLogo", "logo", "cameraFind"].includes(input.action))
+			this.requests.check(`creator:${input.action}`, 20, 600000);
+		if (["update", "addCampaign", "editCampaign"].includes(input.action))
+			this.requests.check(`creator:${input.action}`, 60, 600000);
+		if (input.action === "delete") this.requests.check("creator:delete", 30, 600000);
+		return this.creatorRoutes.handle(input);
 	}
+
+	async discovery(raw: unknown): Promise<DiscoverResult> {
+		const input = discoverRequestSchema.parse(raw);
+		if (input.action !== "image" && input.action !== "catalog")
+			this.requests.check(
+				input.action === "search" ? "search" : "discover",
+				input.action === "search" ? 30 : 40,
+				60000,
+			);
+		return input.action === "search"
+			? this.requests.lookup(() => this.discover.handle(input))
+			: this.discover.handle(input);
+	}
+
+	async campaign(raw: unknown): Promise<CampaignResult> {
+		const input = campaignRequestSchema.parse(raw);
+		if (input.action === "list" || input.action === "detail")
+			this.requests.check(
+				`campaign:${input.action}`,
+				input.action === "list" ? 30 : 60,
+				60000,
+			);
+		return this.campaigns.handle(input);
+	}
+
+	async profile(raw: unknown): Promise<ProfileResult> {
+		const request = profileRequestSchema.parse(raw);
+		if (request.action === "preview") {
+			this.requests.check("preview", 12, 60000);
+			return this.requests.lookup(() => this.profiles.handle(request));
+		}
+		if (request.action === "avatar")
+			return this.profiles.avatar(this.store, request.creatorId, request.platform);
+		return request.action === "refresh"
+			? this.profiles.refresh(this.store, request.creatorId, request.force)
+			: this.profiles.handle(request);
+	}
+
+	clipDescription(raw: ClipDescriptionRequest) {
+		return describeClip(this.ai, raw, new AbortController().signal);
+	}
+
 	async snapshot(): Promise<Snapshot> {
-		const waiting = this.store
-			.jobs()
-			.filter((job) => job.state === "queued" && ["file", "url"].includes(job.kind))
+		const jobs = this.store.jobs();
+		const waiting = jobs
+			.filter((j) => j.state === "queued" && ["file", "url"].includes(j.kind))
 			.sort((a, b) => a.createdAt - b.createdAt);
-		const positions = new Map(waiting.map((job, index) => [job.id, index]));
+		const positions = new Map(waiting.map((j, i) => [j.id, i]));
+		const held = this.store.get("internal.loadBusy", false);
 		return {
 			queueEpoch: this.store.queueEpoch(),
-			jobs: this.store
-				.jobs()
-				.map((job) =>
-					publicJob(
-						job,
-						positions.get(job.id),
-						this.store.get("internal.loadBusy", false),
-					),
-				),
+			jobs: jobs.map((j) => publicJob(j, positions.get(j.id), held)),
 			clips: this.store
 				.clips()
-				.filter((clip) => clip.state !== "dropped")
+				.filter((c) => c.state !== "dropped")
 				.map(publicClip),
 			creators: this.store.entities("creator"),
 			templates: this.store.entities("template"),
@@ -205,34 +179,24 @@ export class AppService {
 			ai: await this.ai.public(),
 		};
 	}
+
 	private requireJob(id: string) {
 		const job = this.store.job(id);
 		if (!job) throw new Error("Video not found");
 		return job;
 	}
+
 	private requireClip(id: string) {
 		const clip = this.store.clip(id);
 		if (!clip) throw new Error("Clip not found");
 		return clip;
 	}
-	private enqueueRender(clip: Clip) {
-		const parent = this.requireJob(clip.jobId);
-		const job = this.store.createJob(
-			parent.source,
-			"render",
-			parent.options,
-			`Render: ${clip.title}`,
-		);
-		this.store.patchJob(job.id, { checkpoint: { clipId: clip.id } });
-	}
+
 	async action(input: Action): Promise<ActionResult> {
 		try {
 			const parsed = actionSchema.parse(input);
-			// Keep omitted fields distinct from defaults when resolving the validated import.
 			if (
-				(input.type === "importBatch" ||
-					input.type === "importFiles" ||
-					input.type === "importUrl") &&
+				(input.type === "importBatch" || input.type === "importUrl") &&
 				parsed.type === input.type
 			)
 				parsed.options = this.jobs.options(input.options);
@@ -241,12 +205,8 @@ export class AppService {
 			return { ok: false, error: friendly(error) };
 		}
 	}
+
 	private async perform(action: ReturnType<typeof actionSchema.parse>): Promise<unknown> {
-		if (
-			["saveClip", "manualClip", "deleteClip", "deleteJob"].includes(action.type) &&
-			this.store.jobs().some((job) => job.kind === "cleanup" && job.state === "running")
-		)
-			throw new Error("Wait for source housekeeping to finish");
 		switch (action.type) {
 			case "batchDelete": {
 				const results: { id: string; error?: string }[] = [];
@@ -261,79 +221,37 @@ export class AppService {
 				}
 				return results;
 			}
-			case "exportClips": {
-				const clips = [...new Set(action.ids)].map((id) => this.requireClip(id));
-				if (clips.some((clip) => !clip.file || !existsSync(clip.file)))
+			case "exportClips":
+			case "exportClip": {
+				const ids = action.type === "exportClip" ? [action.id] : [...new Set(action.ids)];
+				const clips = ids.map((id) => this.requireClip(id));
+				if (clips.some((c) => !c.file || !existsSync(c.file)))
 					throw Error("Render all selected clips first");
 				const folder = await this.native.pickFolder();
 				if (!folder) return;
-				const targets = clips.map((clip) =>
-					join(folder, `Cutsy-${clip.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.mp4`),
-				);
+				const targets = clips.map((c) => {
+					if (action.type === "exportClip") {
+						const safeName =
+							c.title.replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 100) || "Cutsy clip";
+						return join(folder, `${safeName}-${c.id.slice(0, 8)}.mp4`);
+					}
+					return join(folder, `Cutsy-${c.id.replace(/[^a-zA-Z0-9_-]/g, "_")}.mp4`);
+				});
 				if (targets.some(existsSync))
 					throw Error("An export already exists. Choose another folder.");
-				clips.forEach((clip, index) => copyFileSync(clip.file!, targets[index]!));
-				return targets;
+				clips.forEach((c, i) => copyFileSync(c.file!, targets[i]!));
+				return action.type === "exportClip" ? targets[0] : targets;
 			}
-			case "templatePreview": {
-				const sample = await this.styleSample.sample();
-				const folder = join(this.store.root, "style-previews");
-				mkdirSync(folder, { recursive: true });
-				const clip: Clip = {
-					id: action.id,
-					jobId: "style-preview",
-					start: 0,
-					end: action.duration,
-					hook: "A great moment 😭",
-					title: "Style preview",
-					description: "",
-					hashtags: [],
-					highlight_words: ["great"],
-					score: 0,
-					category: "other",
-					reason: "",
-					words: ["This", "is", "great.", "An", "extraordinary", "moment!"].map(
-						(w, i) => ({ w, s: i * 0.35, e: i * 0.35 + 0.3 }),
-					),
-					style: optionsSchema.parse({}).style,
-					state: "queued",
-					error: null,
-					revision: 1,
-					renderedRevision: 0,
-					file: null,
-				};
-				clip.style.look = action.look;
-				const video = await new Renderer(this.tools).render(
-					sample.video,
-					clip,
-					folder,
-					new AbortController().signal,
-					() => {},
-				);
-				return { id: action.id, video, picture: video.replace(/\.mp4$/, ".jpg") };
-			}
-			case "analyzeVideo":
-				return this.videoAnalysis(action);
 			case "templateSampleVideos":
 				return this.styleSample.videos();
-			case "templateSampleThumb":
-				return this.styleSample.videoThumb(action.jobId);
 			case "templateSample":
-				return await this.styleSample.sample();
+				return this.styleSample.sample();
 			case "templateSamplePick":
-				return await this.styleSample.pick(action.jobId);
-			case "templateList":
-				return {
-					...this.templates.all(),
-					sample_cam: await this.styleSample.sampleCam(),
-					sample_v: this.styleSample.version(),
-				};
+				return this.styleSample.pick(action.jobId);
 			case "templateAdd":
 				return this.templates.add(action.name, action.look, action.default);
 			case "templateEdit":
 				return this.templates.edit(action.id, action);
-			case "templateDuplicate":
-				return this.templates.duplicate(action.id, action.name);
 			case "templateDelete":
 				this.templates.drop(action.id);
 				return { ok: true };
@@ -349,14 +267,6 @@ export class AppService {
 			case "importBatch":
 				await this.ai.requireReady();
 				return this.imports.queue(action.fileIds, action.urls, action.options);
-
-			case "importFiles": {
-				await this.ai.requireReady();
-				const paths = await this.native.pickFiles();
-				return paths.map((path) =>
-					this.store.createJob(path, "file", action.options, basename(path)),
-				);
-			}
 			case "importUrl":
 				await this.ai.requireReady();
 				return this.store.createJob(
@@ -365,7 +275,7 @@ export class AppService {
 					action.options,
 					action.url,
 				);
-			case "cancelJob":
+			case "cancelJob": {
 				const cancelling = this.requireJob(action.id);
 				if (!["queued", "running"].includes(cancelling.state)) return;
 				for (const clip of this.store.clips(
@@ -382,6 +292,7 @@ export class AppService {
 					error: null,
 				});
 				return;
+			}
 			case "retryJob": {
 				const job = this.requireJob(action.id);
 				if (!["failed", "cancelled"].includes(job.state))
@@ -400,7 +311,7 @@ export class AppService {
 			}
 			case "deleteJob": {
 				const job = this.requireJob(action.id);
-				if (job.state === "running" || job.state === "queued" || job.stage === "Stopping")
+				if (["running", "queued"].includes(job.state) || job.stage === "Stopping")
 					throw new Error("Cancel the job before removing it");
 				const posted = new Set(
 					this.store
@@ -426,10 +337,10 @@ export class AppService {
 				const busy = this.store
 					.jobs()
 					.some(
-						(job) =>
-							job.kind === "render" &&
-							job.checkpoint.clipId === clip.id &&
-							["queued", "running"].includes(job.state),
+						(j) =>
+							j.kind === "render" &&
+							j.checkpoint.clipId === clip.id &&
+							["queued", "running"].includes(j.state),
 					);
 				if (
 					busy ||
@@ -438,9 +349,7 @@ export class AppService {
 				)
 					throw new Error("Cancel the render before removing this clip");
 				if (
-					this.store
-						.posts()
-						.some((post) => post.clipId === clip.id && post.state !== "cancelled")
+					this.store.posts().some((p) => p.clipId === clip.id && p.state !== "cancelled")
 				)
 					throw new Error(
 						"This clip has queued or posted history. Keep it to preserve that history.",
@@ -448,44 +357,19 @@ export class AppService {
 				this.store.db.query("DELETE FROM clips WHERE id=?").run(clip.id);
 				return;
 			}
-
-			case "saveClip": {
-				const clip = this.requireClip(action.id);
-				if (this.store.clipInUse(clip.id))
-					throw new Error("Wait for this clip to finish rendering");
-				if (action.changes.end <= action.changes.start)
-					throw new Error("Clip end must follow its start");
-				const parent = this.requireJob(clip.jobId);
-				const duration = Number(parent.checkpoint.duration);
-				if (action.changes.end > duration + 0.01)
-					throw new Error("Clip extends past the source video");
-				const updated = {
-					...clip,
-					...action.changes,
-					asked: true,
-					revision: clip.revision + 1,
-					state: "queued" as const,
-					error: null,
-				};
-				this.store.saveClip(updated);
-				if (action.render) this.enqueueRender(updated);
-				return updated;
-			}
 			case "startLive": {
 				const creator = action.creatorId
 					? this.store.entity(action.creatorId)
 					: undefined;
-				const requested = action.url ?? String(creator?.data.channel ?? "");
-				const url =
-					verificationLiveSource(this.store, requested) ?? validateSourceUrl(requested);
+				const url = validateSourceUrl(action.url ?? String(creator?.data.channel ?? ""));
 				if (
 					this.store
 						.jobs()
 						.some(
-							(job) =>
-								job.kind === "live" &&
-								job.source === url &&
-								["queued", "running"].includes(job.state),
+							(j) =>
+								j.kind === "live" &&
+								j.source === url &&
+								["queued", "running"].includes(j.state),
 						)
 				)
 					throw Error("This channel is already recording");
@@ -508,22 +392,8 @@ export class AppService {
 				});
 				return this.store.job(job.id);
 			}
-			case "liveState": {
-				const job = this.requireJob(action.id);
-				if (job.kind !== "live") throw Error("Recording not found");
-				return {
-					id: job.id,
-					state: job.state,
-					...(job.checkpoint.live as object),
-					verdicts: this.store
-						.get<object[]>(`internal.liveVerdicts.${job.id}`, [])
-						.slice()
-						.reverse(),
-				};
-			}
 			case "stopLive":
-			case "clipLast":
-			case "clipLive": {
+			case "clipLast": {
 				const job = this.requireJob(action.id);
 				if (job.kind !== "live" || !["queued", "running"].includes(job.state))
 					throw Error("Recording is not active");
@@ -547,76 +417,9 @@ export class AppService {
 					);
 				return { commandId: id };
 			}
-			case "manualClip": {
-				const job = this.requireJob(action.jobId);
-				const duration = Number(job.checkpoint.duration);
-				if (!(action.end > action.start) || action.end > duration)
-					throw new Error("Choose a range inside the video");
-				const all = this.store.get<Clip["words"]>(`internal.transcript.${job.id}`, []);
-				const clip: Clip = {
-					id: crypto.randomUUID(),
-					jobId: job.id,
-					start: action.start,
-					end: action.end,
-					score: 0,
-					category: "other",
-					hook: "",
-					title: `Clip from ${job.title}`,
-					description: "",
-					hashtags: [],
-					highlight_words: [],
-					reason: "Clipped by hand",
-					asked: true,
-					words: all.filter((w) => w.s >= action.start && w.s < action.end),
-					style: job.options.style,
-					state: "queued",
-					error: null,
-					revision: 1,
-					renderedRevision: 0,
-					file: null,
-				};
-				this.store.saveClip(clip);
-				this.enqueueRender(clip);
-				return clip;
-			}
-			case "saveEntity": {
-				const entity = {
-					id: action.entity.id ?? crypto.randomUUID(),
-					kind: action.entity.kind,
-					name: action.entity.name,
-					data: action.entity.data,
-					updatedAt: Date.now(),
-				};
-				if (entity.kind === "template") optionsSchema.parse({ style: entity.data });
-				this.store.saveEntity(entity);
-				if (entity.kind === "template") this.templates.migrate();
-				return entity;
-			}
-			case "deleteEntity":
-				this.store.db.query("DELETE FROM entities WHERE id=?").run(action.id);
-				return;
 			case "saveSettings": {
-				const allowed = new Set([
-					"theme",
-					"setupDone",
-					"notifications",
-					"keepAwake",
-					"reduceTransparency",
-					"translucency",
-					"skipStatic",
-					"sidebarCollapsed",
-					"paused",
-					"publicUrl",
-					"googleClientId",
-					"instagramClientId",
-					"tiktokClientId",
-					"dayLimit",
-					"gapMinutes",
-					"autoUpdate",
-					"language",
-				]);
 				for (const [key, value] of Object.entries(action.settings)) {
-					if (!allowed.has(key)) throw new Error(`Unknown setting: ${key}`);
+					if (!ALLOWED_SETTINGS.has(key)) throw new Error(`Unknown setting: ${key}`);
 					if (["skipStatic", "keepAwake"].includes(key) && typeof value !== "boolean")
 						throw new Error("skipStatic must be a boolean");
 					if (
@@ -644,71 +447,23 @@ export class AppService {
 				return this.ai.models(undefined, action.draft);
 			case "testAI":
 				return this.ai.test();
-			case "readEvents":
-				this.store.db.exec("UPDATE events SET read=1");
-				return;
-			case "openStorage":
-				this.native.openPath(this.store.root);
-				return;
-			case "pickStorage": {
-				const path = await this.native.pickFolder();
-				if (path) this.store.set("internal.nextStorage", path);
-				return path;
-			}
-			case "openClip": {
-				const clip = this.requireClip(action.id);
-				if (!clip.file || !existsSync(clip.file))
-					throw new Error("Render this clip first");
-				this.native.openPath(clip.file);
-				return;
-			}
-			case "exportClip": {
-				const clip = this.requireClip(action.id);
-				if (!clip.file || !existsSync(clip.file))
-					throw new Error("Render this clip first");
-				const folder = await this.native.pickFolder();
-				if (!folder) return;
-				const safeName =
-					clip.title.replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 100) || "Cutsy clip";
-				const target = join(folder, `${safeName}-${clip.id.slice(0, 8)}.mp4`);
-				if (existsSync(target))
-					throw new Error("That export already exists. Choose another folder.");
-				copyFileSync(clip.file, target);
-				return target;
-			}
 			case "installSpeech":
 				return this.tools.install(action.id);
-			case "removeTool": {
+			case "removeTool":
 				if (!action.id.startsWith("speech-"))
 					throw new Error("Only speech models can be removed");
-				if (this.store.jobs().some((job) => ["running", "queued"].includes(job.state)))
+				if (this.store.jobs().some((j) => ["running", "queued"].includes(j.state)))
 					throw new Error("Tools are in use by pending jobs");
 				this.tools.remove(action.id);
 				return;
-			}
-			case "setupTools": {
+			case "setupTools":
 				for (const artifact of this.tools.artifacts) {
 					if (artifact.id === "speech-ar" || this.tools.status()[artifact.id]) continue;
 					this.store.event("Installing tool", artifact.id);
 					await this.tools.install(artifact.id);
 				}
-				const fonts = join(this.store.root, "fonts");
-				mkdirSync(fonts, { recursive: true });
+				mkdirSync(join(this.store.root, "fonts"), { recursive: true });
 				return;
-			}
-			case "saveSecret": {
-				if (action.value)
-					await Bun.secrets.set({
-						service: "com.ardzero.cutsy",
-						name: action.name,
-						value: action.value,
-					});
-				else
-					await Bun.secrets.delete({ service: "com.ardzero.cutsy", name: action.name });
-				return;
-			}
-			default:
-				throw new Error(`This operation is not yet connected: ${action.type}`);
 		}
 	}
 }

@@ -144,16 +144,12 @@ const NOTICE_ICON: Record<string, IconName> = {
 const BellPopover = () => {
 	const notices = useNotices();
 	const unread = notices.data?.unread ?? 0;
-	const handleOpenChange = (open: boolean) => {
-		if (open && unread)
-			setTimeout(async () => {
-				await api.maintenance({ type: "readNotices" });
-				invalidateResources("snapshot:notices");
-			}, 1500);
-	};
 	const handleMarkRead = async () => {
 		await api.maintenance({ type: "readNotices" });
 		invalidateResources("snapshot:notices");
+	};
+	const handleOpenChange = (open: boolean) => {
+		if (open && unread) setTimeout(() => void handleMarkRead(), 1500);
 	};
 	const handleOpenNotice = (link: string) => {
 		const match = link.match(/creators\/([^/]+)/);
@@ -227,10 +223,25 @@ const BellPopover = () => {
 	);
 };
 
+const MORE_ITEMS: { icon: IconName; label: string; kbd?: string; run: () => void }[] = [
+	{ icon: "bolt", label: "AI", run: () => navigate({ view: "ai" }) },
+	{ icon: "play", label: "Take the tour", run: startTour },
+	{ icon: "up", label: "What's new", run: () => navigate({ view: "updates" }) },
+	{
+		icon: "upright",
+		label: "Check for updates",
+		run: () => navigate({ view: "settings", tab: "updates" }),
+	},
+	{
+		icon: "search",
+		label: "Commands",
+		kbd: "⌘P",
+		run: () => setShell({ palette: true }),
+	},
+];
+
 const MoreMenu = () => {
 	const [open, setOpen] = useState(false);
-	const itemClass =
-		"flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm hover:bg-muted disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-dim";
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
@@ -251,43 +262,18 @@ const MoreMenu = () => {
 				onClick={() => setOpen(false)}
 			>
 				<PopoverTitle className="sr-only">More</PopoverTitle>
-				<button
-					type="button"
-					className={itemClass}
-					onClick={() => navigate({ view: "ai" })}
-				>
-					<Icon name="bolt" />
-					AI
-				</button>
-				<button type="button" className={itemClass} onClick={startTour}>
-					<Icon name="play" />
-					Take the tour
-				</button>
-				<button
-					type="button"
-					className={itemClass}
-					onClick={() => navigate({ view: "updates" })}
-				>
-					<Icon name="up" />
-					What's new
-				</button>
-				<button
-					type="button"
-					className={itemClass}
-					onClick={() => navigate({ view: "settings", tab: "updates" })}
-				>
-					<Icon name="upright" />
-					Check for updates
-				</button>
-				<button
-					type="button"
-					className={itemClass}
-					onClick={() => setShell({ palette: true })}
-				>
-					<Icon name="search" />
-					Commands
-					<kbd className="ml-auto text-xs text-faint">⌘P</kbd>
-				</button>
+				{MORE_ITEMS.map((item) => (
+					<button
+						key={item.label}
+						type="button"
+						className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm hover:bg-muted disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-dim"
+						onClick={item.run}
+					>
+						<Icon name={item.icon} />
+						{item.label}
+						{item.kbd && <kbd className="ml-auto text-xs text-faint">{item.kbd}</kbd>}
+					</button>
+				))}
 			</PopoverContent>
 		</Popover>
 	);
@@ -335,14 +321,17 @@ export const Sidebar = () => {
 	const route = useRoute();
 	const shell = useShell();
 	const collapsed = shell.collapsed ?? Boolean(data?.settings.sidebarCollapsed);
-	const jobs =
-		data?.jobs.filter((job) => job.kind !== "render" && job.kind !== "cleanup") ?? [];
-	const making = jobs.filter(
-		(job) => ["queued", "running"].includes(job.state) && job.kind !== "live",
-	).length;
-	const recording = jobs.filter(
-		(job) => job.kind === "live" && ["queued", "running"].includes(job.state),
-	).length;
+	let jobCount = 0;
+	let making = 0;
+	let recording = 0;
+	for (const job of data?.jobs ?? []) {
+		if (job.kind === "render" || job.kind === "cleanup") continue;
+		jobCount++;
+		if (job.state === "queued" || job.state === "running") {
+			if (job.kind === "live") recording++;
+			else making++;
+		}
+	}
 	const working = making + recording;
 	const rows = [...(creators.data ?? [])].sort(
 		(a, b) =>
@@ -398,8 +387,8 @@ export const Sidebar = () => {
 								<span className="size-1.5 animate-pulse-dot rounded-full bg-fg" />
 								{working} working
 							</span>
-						) : jobs.length ? (
-							<Count>{jobs.length}</Count>
+						) : jobCount ? (
+							<Count>{jobCount}</Count>
 						) : null
 					}
 				/>

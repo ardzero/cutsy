@@ -3,12 +3,14 @@ import type { CampaignRecord } from "../../../shared/creators";
 import { navigate, useRoute, useSnapshot } from "../../lib/store";
 import { cx } from "../../lib/cx";
 import { Button, Card, Empty, Icon, Select } from "../../ui/kit";
-import { jobCampaignKey, useCampaignLibrary, type CampaignUsage } from "../../app/data";
+import { jobCampaignKey, useCampaignLibrary } from "../../app/data";
 import { CardGridSkeleton, DiscoveryNote } from "../discover/parts";
 import {
 	CampaignBadge,
 	CampaignCard,
+	EMPTY_USAGE,
 	retryCampaigns,
+	usd,
 	useCampaignListing,
 	type CampaignListing,
 } from "./parts";
@@ -172,15 +174,6 @@ const FindCampaigns = () => {
 			)}
 		</div>
 	);
-};
-
-const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-const EMPTY_USAGE: CampaignUsage = {
-	streamers: [],
-	videos: 0,
-	clips: 0,
-	posted: 0,
-	planned: 0,
 };
 
 export const NewCampaignButton = () => {

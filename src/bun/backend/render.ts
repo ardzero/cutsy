@@ -1,60 +1,34 @@
-import { SourceCamera } from "./source-camera";
 import { join } from "node:path";
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { cleanLook, legacyLook } from "../../shared/templates";
-import { buildASS, cleanASS } from "./render-ass";
+import { buildASS } from "./render-ass";
 import {
-	geometry,
-	videoFilter,
-	camPlan,
 	camFilter,
+	camFrame,
+	camPlan,
+	emojiFile,
+	emojiPNG,
 	even,
+	geometry,
 	logoFilter,
+	videoFilter,
 	type Logo,
 } from "./render-layout";
-import { camFrame, emojiFile, emojiPNG } from "./render-images";
 import { Media } from "./media";
-import { planSplit } from "./split-plan";
-import { findCamera, findAI } from "./camera-ai";
-import { detectCamera } from "./camera-borders";
-import { graph as splitGraph, capPlaces } from "./split";
+import { SourceCamera, findCamera } from "./camera";
+import { capPlaces, graph as splitGraph, planSplit } from "./split";
 import { run } from "./process";
 import type { Tools } from "./tools";
 import type { Clip, Word } from "../../shared/model";
 
-export const assText = cleanASS;
-export const captionsASS = (clip: Clip, folder = "assets/fonts"): string => {
-	const look = clip.style.look || legacyLook(clip.style.preset, clip.style.layout);
-	const geo = geometry(1920, 1080, look.layout);
-	return buildASS(
-		{
-			words: clip.style.captions ? wordsInRange(clip.words, clip.start, clip.end) : [],
-			start: clip.start,
-			end: clip.end,
-			hook: clip.hook,
-			cap: look.cap,
-			heading: { ...look.hook, show: look.hook.show && clip.style.hook },
-			hookY: look.hook.y === null ? geo.hookY : Math.trunc((1920 * look.hook.y) / 100),
-			capY: look.cap.y === null ? geo.capY : Math.trunc((1920 * look.cap.y) / 100),
-			highlight: clip.highlight_words,
-			script: clip.script,
-		},
-		folder,
-	);
-};
-function filterPath(path: string): string {
-	return path
+const filterPath = (path: string) =>
+	path
 		.replaceAll("\\", "\\\\")
 		.replaceAll(":", "\\:")
 		.replaceAll("'", "'\\''")
 		.replaceAll(",", "\\,")
 		.replaceAll("[", "\\[")
 		.replaceAll("]", "\\]");
-}
-export const layoutFilter = (layout: string): string => {
-	const geo = geometry(1920, 1080, layout);
-	return videoFilter(geo.layout, geo.fg).replace("[v0];", "[layout]");
-};
 export class Renderer {
 	constructor(
 		readonly tools: Tools,
@@ -120,18 +94,14 @@ export class Renderer {
 		let face =
 			geo.layout === "gameplay" && !cam && !gs ? clip.facecam || clip.style.cam : null;
 		if (geo.layout === "gameplay" && !cam && !gs && !face) {
-			const detected = await detectCamera(
-				this.tools,
-				source,
-				signal,
-				this.tools.store.get("ai", null)
-					? async (path) => {
-							const answer = await findAI(this.tools, [path], signal);
-							return { looked: answer.looked, box: answer.box };
-						}
-					: undefined,
-			);
-			if (detected) face = [detected.x, detected.y, detected.w, detected.h];
+			const detected = await findCamera(this.tools, [source], signal);
+			if (detected)
+				face = [
+					Math.round(detected.x * sourceInfo.width),
+					Math.round(detected.y * sourceInfo.height),
+					Math.round(detected.w * sourceInfo.width),
+					Math.round(detected.h * sourceInfo.height),
+				];
 		}
 		let hookY = cam?.stack ? (cam.by === 0 ? 1540 : 300) : geo.hookY;
 		if (geo.layout === "gameplay" && face && face[2] > 8)
@@ -323,9 +293,8 @@ export class Renderer {
 // Keep source timing for later edits. Only the rendered subtitles stop at the trim.
 export const sourceWordsInRange = (words: Word[], start: number, end: number) =>
 	words.filter((word) => word.s >= start - 0.05 && word.s < end - 0.05);
-export function wordsInRange(words: Word[], start: number, end: number): Word[] {
-	return sourceWordsInRange(words, start, end).map((word) => ({
+export const wordsInRange = (words: Word[], start: number, end: number): Word[] =>
+	sourceWordsInRange(words, start, end).map((word) => ({
 		...word,
 		e: Math.min(word.e, end),
 	}));
-}

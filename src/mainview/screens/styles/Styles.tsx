@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
 import { cx } from "../../lib/cx";
 import { useLive, invalidateResources } from "../../lib/resource";
-import { act, errorText, navigate, toast, useRoute } from "../../lib/store";
+import { act, navigate, runSafe, toast, useRoute } from "../../lib/store";
 import { Button, Empty, Icon, IconButton, Skeleton, Spinner } from "../../ui/kit";
 import { Modal, ask } from "../../ui/dialog";
 import { allTemplates, useTemplateCatalog } from "../../app/templates";
@@ -34,16 +34,8 @@ const writeDraft = (draft: Draft | null) => {
 };
 
 const refreshStyles = () => invalidateResources("snapshot:templates");
-const run = async (action: Parameters<typeof act>[0], done?: string) => {
-	try {
-		await act(action);
-		refreshStyles();
-		if (done) toast(done, "ok");
-		return true;
-	} catch {
-		return false;
-	}
-};
+const run = (action: Parameters<typeof act>[0], done?: string) =>
+	runSafe(() => act(action), done, "snapshot:templates");
 
 /* ---------- Preview video dialog ---------- */
 
@@ -127,18 +119,14 @@ const PreviewVideoDialog = ({
 	const [busy, setBusy] = useState("");
 	const handlePick = async (id: string) => {
 		setBusy(id);
-		try {
+		const ok = await runSafe(async () => {
 			await api.action({ type: "templateSamplePick", jobId: id });
 			reloadStyleSample();
 			invalidateResources("snapshot:style-videos");
 			refreshStyles();
-			toast("Styles now preview on that video.", "ok");
-			onOpenChange(false);
-		} catch (cause) {
-			toast(errorText(cause), "error");
-		} finally {
-			setBusy("");
-		}
+		}, "Styles now preview on that video.");
+		setBusy("");
+		if (ok) onOpenChange(false);
 	};
 	return (
 		<Modal
@@ -265,14 +253,12 @@ const StyleCard = ({
 					</Button>
 				)}
 				{!template.builtin && (
-					<>
-						<IconButton
-							icon="trash"
-							label={`Delete ${template.name}`}
-							className="size-8"
-							onClick={() => void handleDelete()}
-						/>
-					</>
+					<IconButton
+						icon="trash"
+						label={`Delete ${template.name}`}
+						className="size-8"
+						onClick={() => void handleDelete()}
+					/>
 				)}
 			</div>
 		</article>

@@ -17,28 +17,24 @@ type Selection = { jobs: Set<string>; clips: Set<string> };
 const JobCard = ({
 	job,
 	clips,
-	showCreator,
+	creatorName,
 	selection,
 	onToggleJob,
 	onToggleClip,
 }: {
 	job: Job;
 	clips: Clip[];
-	showCreator: boolean;
+	creatorName: string;
 	selection: Selection;
 	onToggleJob: (checked: boolean) => void;
 	onToggleClip: (id: string, checked: boolean) => void;
 }) => {
 	const thumb = useJobThumb(job.id);
-	const creators = useCreators().data ?? [];
 	const busy = isBusy(job);
 	const duration = Number(job.checkpoint.duration ?? 0);
 	const visible = clips.filter((clip) => clip.state !== "dropped");
-	const who = showCreator
-		? creators.find((item) => item.id === job.options.creatorId)?.name
-		: "";
 	const meta = [
-		who,
+		creatorName,
 		duration ? `${formatLength(duration)} long` : "",
 		visible.length ? `${visible.length} clip${visible.length === 1 ? "" : "s"}` : "",
 		job.kind === "live" ? `recording, ${job.stage.toLowerCase()}` : "",
@@ -301,15 +297,27 @@ export const JobList = ({
 	campaignKey?: string;
 }) => {
 	const data = useSnapshot();
+	const creators = useCreators().data ?? [];
 	const [picked, setSelection] = useState<Selection>({
 		jobs: new Set(),
 		clips: new Set(),
 	});
 	if (!data) return null;
+	const creatorNames = new Map(creators.map((c) => [c.id, c.name]));
+	const clipsByJob = new Map<string, Clip[]>();
+	for (const clip of data.clips) {
+		const list = clipsByJob.get(clip.jobId);
+		if (list) list.push(clip);
+		else clipsByJob.set(clip.jobId, [clip]);
+	}
 	const all = data.jobs
-		.filter((job) => job.kind !== "render" && job.kind !== "cleanup")
-		.filter((job) => !creatorId || job.options.creatorId === creatorId)
-		.filter((job) => !campaignKey || jobCampaignKey(job) === campaignKey)
+		.filter(
+			(job) =>
+				job.kind !== "render" &&
+				job.kind !== "cleanup" &&
+				(!creatorId || job.options.creatorId === creatorId) &&
+				(!campaignKey || jobCampaignKey(job) === campaignKey),
+		)
 		.sort((a, b) => b.createdAt - a.createdAt);
 	const emptyText = campaignKey
 		? {
@@ -339,8 +347,8 @@ export const JobList = ({
 			visibleClips.filter((clip) => picked.clips.has(clip.id)).map((clip) => clip.id),
 		),
 	};
-	const clipsOf = (jobId: string) => data.clips.filter((clip) => clip.jobId === jobId);
-	const toggle = (kind: keyof Selection, id: string, checked: boolean) =>
+	const clipsOf = (jobId: string) => clipsByJob.get(jobId) ?? [];
+	const handleToggle = (kind: keyof Selection, id: string, checked: boolean) =>
 		setSelection((current) => {
 			const next = new Set(current[kind]);
 			if (checked) next.add(id);
@@ -368,10 +376,12 @@ export const JobList = ({
 								key={job.id}
 								job={job}
 								clips={clipsOf(job.id)}
-								showCreator={!creatorId}
+								creatorName={
+									creatorId ? "" : (creatorNames.get(job.options.creatorId ?? "") ?? "")
+								}
 								selection={selection}
-								onToggleJob={(checked) => toggle("jobs", job.id, checked)}
-								onToggleClip={(id, checked) => toggle("clips", id, checked)}
+								onToggleJob={(checked) => handleToggle("jobs", job.id, checked)}
+								onToggleClip={(id, checked) => handleToggle("clips", id, checked)}
 							/>
 						),
 					)}

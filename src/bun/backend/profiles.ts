@@ -1,19 +1,73 @@
-import type { Store } from "./store";
-import type { ChannelProfile } from "../../shared/profiles";
-import { ProviderHTTP } from "./provider-http";
-import { ProviderCache } from "./provider-cache";
 import {
 	profileRequestSchema,
+	type ChannelProfile,
+	type Platform,
 	type Profile,
 	type ProfileResult,
-	type Platform,
 	type WatchData,
 } from "../../shared/profiles";
+import { run } from "./process";
+import { ProviderCache, ProviderHTTP, providerUrl } from "./provider-http";
+import type { Store } from "./store";
+import type { Tools } from "./tools";
+
 const pages = new Set(
 	"videos about clips streams live featured shorts schedule home playlists community posts vods followers following".split(
 		" ",
 	),
 );
+const metadataHosts =
+	"youtube.com www.youtube.com m.youtube.com youtu.be youtubei.googleapis.com www.youtube-nocookie.com gql.twitch.tv www.twitch.tv twitch.tv kick.com www.kick.com".split(
+		" ",
+	);
+
+export class ProfileMetadata {
+	constructor(
+		readonly tools: Tools,
+		readonly execute = run,
+	) {}
+
+	async read(
+		url: string,
+		list = false,
+		signal?: AbortSignal,
+	): Promise<Record<string, unknown>> {
+		providerUrl(url, metadataHosts);
+		const deadline = AbortSignal.timeout(30_000);
+		const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
+		try {
+			const { stdout } = await this.execute(
+				[
+					this.tools.path("yt-dlp"),
+					"--ignore-config",
+					"--socket-timeout",
+					"10",
+					"--retries",
+					"0",
+					"--extractor-retries",
+					"0",
+					"--skip-download",
+					"--no-check-formats",
+					"--no-warnings",
+					"--dump-single-json",
+					...(list ? ["--flat-playlist", "--playlist-end", "30"] : ["--no-playlist"]),
+					"--",
+					url,
+				],
+				{ signal: combined, timeout: 30_000, outputLimit: 3_000_001 },
+			);
+			if (Buffer.byteLength(stdout) > 3_000_000)
+				throw Error("Metadata response too large");
+			const result = JSON.parse(stdout);
+			if (!result || typeof result !== "object" || Array.isArray(result))
+				throw Error("Invalid metadata");
+			return result;
+		} catch {
+			throw new Error("Channel metadata unavailable");
+		}
+	}
+}
+
 export const platformOf = (raw: string): Platform | "" => {
 	try {
 		const host = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname;
@@ -25,6 +79,7 @@ export const platformOf = (raw: string): Platform | "" => {
 		return "";
 	}
 };
+
 export const channelLink = (raw: string): string => {
 	raw = raw.trim();
 	if (!raw) return raw;
@@ -34,8 +89,8 @@ export const channelLink = (raw: string): string => {
 	} catch {
 		return raw;
 	}
-	const parts = url.pathname.split("/").filter(Boolean),
-		first = parts[0] || "";
+	const parts = url.pathname.split("/").filter(Boolean);
+	const first = parts[0] || "";
 	const pageOnly =
 		parts.length === 1 || (parts.length === 2 && pages.has(parts[1]!.toLowerCase()));
 	const platform = platformOf(url.href);
@@ -74,6 +129,7 @@ export const channelLink = (raw: string): string => {
 	}
 	return raw;
 };
+
 export const shortCount = (n: number): string => {
 	for (const [div, suffix] of [
 		[1e9, "B"],
@@ -84,6 +140,7 @@ export const shortCount = (n: number): string => {
 			return (n / div).toFixed(n / div < 100 ? 1 : 0).replace(/\.0$/, "") + suffix;
 	return String(n);
 };
+
 export const meta = (html: string, prop: string): string =>
 	html
 		.match(
@@ -92,6 +149,7 @@ export const meta = (html: string, prop: string): string =>
 			),
 		)?.[1]
 		?.replaceAll("&amp;", "&") || "";
+
 export const noDate = (title: string): string =>
 	title
 		.replace(
@@ -99,6 +157,27 @@ export const noDate = (title: string): string =>
 			"",
 		)
 		.trim();
+
+export interface KickChannel {
+	followers_count?: number | string;
+	user?: { username?: string; profile_pic?: string };
+	offline_banner_image?: { src?: string };
+	banner_image?: { url?: string };
+	livestream?: {
+		start_time?: string;
+		created_at?: string;
+		viewer_count?: number;
+		session_title?: string;
+		categories?: { name?: string }[];
+		thumbnail?: { src?: string; url?: string };
+	};
+}
+
+export const fetchKickChannel = (http: ProviderHTTP, slug: string) => {
+	if (!/^[\w-]{2,40}$/.test(slug)) throw new Error("Invalid Kick channel");
+	return http.json<KickChannel>(`https://kick.com/api/v2/channels/${slug}`);
+};
+
 const offline = (): WatchData => ({
 	live: false,
 	viewers: null,
@@ -106,6 +185,7 @@ const offline = (): WatchData => ({
 	started: null,
 	embed: "",
 });
+
 export class Profiles {
 	private liveFailures = new Map<string, number>();
 	private stopped = false;
@@ -114,6 +194,7 @@ export class Profiles {
 	private refreshing = new Map<string, Promise<Record<string, ChannelProfile>>>();
 	readonly cache: ProviderCache;
 	readonly liveCache: ProviderCache;
+
 	constructor(
 		readonly http = new ProviderHTTP(),
 		readonly info?: (url: string) => Promise<Record<string, unknown>>,
@@ -123,12 +204,12 @@ export class Profiles {
 		this.cache = new ProviderCache(now, 3000);
 		this.liveCache = new ProviderCache(now, 5000);
 	}
+
 	async handle(raw: unknown): Promise<ProfileResult> {
 		const request = profileRequestSchema.parse(raw);
 		if (request.action === "videos") return this.videos(request.channel);
-		if (request.action === "avatar") throw new Error("Use creator avatar handler");
-		if (request.action === "refresh")
-			throw new Error("Use the creator profile refresh handler");
+		if (request.action === "avatar" || request.action === "refresh")
+			throw new Error(`Use creator ${request.action} handler`);
 		if (request.action === "preview") {
 			const profile = await this.fetch(request.channel);
 			return {
@@ -138,6 +219,7 @@ export class Profiles {
 		}
 		return this.liveShared(request.channel, request.force);
 	}
+
 	async fetch(raw: string): Promise<Profile> {
 		const channel = channelLink(raw);
 		const platform = platformOf(channel);
@@ -146,16 +228,12 @@ export class Profiles {
 			throw new Error("Couldn't find that channel. Check the link.");
 		return this.cache
 			.shared(channel, 3600_000, async () => {
-				let name = "",
-					followers = "",
-					picture = "";
+				let name = "";
+				let followers = "";
+				let picture = "";
 				const slug = new URL(channel).pathname.split("/").filter(Boolean)[0] || "";
 				if (platform === "Kick") {
-					if (!/^[\w-]{2,40}$/.test(slug)) throw new Error("Invalid Kick channel");
-					const data = await this.http.json<{
-						user?: { username?: string; profile_pic?: string };
-						followers_count?: number | string;
-					}>(`https://kick.com/api/v2/channels/${slug}`);
+					const data = await fetchKickChannel(this.http, slug);
 					name = data.user?.username || slug;
 					picture = data.user?.profile_pic || "";
 					if (/^\d+$/.test(String(data.followers_count || "")))
@@ -179,9 +257,7 @@ export class Profiles {
 								if (Number.isInteger(user.followers?.totalCount))
 									followers = `${shortCount(user.followers!.totalCount!)} followers`;
 							}
-						} catch {
-							/* The public page is the fallback. */
-						}
+						} catch {}
 					if (!name) {
 						const html = await this.http.text(channel);
 						name = meta(html, "og:title");
@@ -197,11 +273,10 @@ export class Profiles {
 				if (!name || ["youtube", "twitch"].includes(name.toLowerCase()))
 					throw new Error("Couldn't find that channel. Check the link.");
 				let pic: Profile["pic"] = null;
-				try {
-					if (picture) pic = await this.http.image(picture);
-				} catch {
-					/* Profiles work without avatars. */
-				}
+				if (picture)
+					try {
+						pic = await this.http.image(picture);
+					} catch {}
 				return { platform, name: name.slice(0, 80), followers, pic };
 			})
 			.catch((error) => {
@@ -210,6 +285,7 @@ export class Profiles {
 				throw error;
 			});
 	}
+
 	async refresh(
 		store: Store,
 		creatorId: string,
@@ -218,8 +294,7 @@ export class Profiles {
 		const active = this.refreshing.get(creatorId);
 		if (active) {
 			await active;
-			if (force) return this.refresh(store, creatorId, true);
-			return active;
+			return force ? this.refresh(store, creatorId, true) : active;
 		}
 		const entity = store.entity(creatorId);
 		if (!entity || entity.kind !== "creator") throw new Error("Creator not found");
@@ -229,10 +304,10 @@ export class Profiles {
 		if (
 			!force &&
 			Object.entries(channels).every(
-				([key, url]) =>
-					old[key]?.channel === url &&
-					now - (old[key]?.at || 0) < 86400 &&
-					now - (old[key]?.live_at || 0) < 115,
+				([k, url]) =>
+					old[k]?.channel === url &&
+					now - (old[k]?.at || 0) < 86400 &&
+					now - (old[k]?.live_at || 0) < 115,
 			)
 		)
 			return structuredClone(old);
@@ -246,11 +321,13 @@ export class Profiles {
 						const live = this.liveShared(url, force).catch(() => null);
 						if (force || !profile.at || now - profile.at > 86400)
 							try {
-								const result = await this.fetch(url);
-								profile = { ...profile, ...result, channel: url, at: now };
-							} catch {
-								/* Keep last known profile. */
-							}
+								profile = {
+									...profile,
+									...(await this.fetch(url)),
+									channel: url,
+									at: now,
+								};
+							} catch {}
 						const watch = await live;
 						if (watch) Object.assign(profile, watch);
 						profile.live_at = now;
@@ -282,17 +359,7 @@ export class Profiles {
 		if (!platform) return offline();
 		const slug = new URL(channel).pathname.split("/").filter(Boolean)[0] || "";
 		if (platform === "Kick") {
-			if (!/^[\w-]{2,40}$/.test(slug)) throw new Error("Invalid Kick channel");
-			const live = (
-				await this.http.json<{
-					livestream?: {
-						start_time?: string;
-						created_at?: string;
-						viewer_count?: number;
-						session_title?: string;
-					};
-				}>(`https://kick.com/api/v2/channels/${slug}`)
-			).livestream;
+			const live = (await fetchKickChannel(this.http, slug)).livestream;
 			if (!live) return offline();
 			const started = Date.parse(`${live.start_time || live.created_at}Z`) / 1000;
 			return {
@@ -327,9 +394,7 @@ export class Profiles {
 						started: Number(data.release_timestamp || data.timestamp) || null,
 						embed: String(data.id || "") || result.embed,
 					});
-			} catch {
-				/* Keep the public page's live result. */
-			}
+			} catch {}
 			return result;
 		}
 		if (/^\w{2,40}$/.test(slug))
@@ -357,9 +422,7 @@ export class Profiles {
 					started: Number.isFinite(started) ? started : null,
 					embed: (user.login || slug).toLowerCase(),
 				};
-			} catch {
-				/* Metadata adapter is the fallback. */
-			}
+			} catch {}
 		try {
 			const data = await this.info?.(channel);
 			if (!data?.is_live) return offline();
@@ -384,15 +447,18 @@ export class Profiles {
 			return offline();
 		}
 	}
+
 	needsRefresh(data: Record<string, unknown>): boolean {
 		const profiles = (data.profiles || {}) as Record<string, ChannelProfile>;
+		const now = this.now() / 1000;
 		return Object.entries((data.channels || {}) as Record<string, string>).some(
-			([key, url]) =>
-				profiles[key]?.channel !== url ||
-				this.now() / 1000 - (profiles[key]?.at || 0) > 86400 ||
-				this.now() / 1000 - (profiles[key]?.live_at || 0) > 120,
+			([k, url]) =>
+				profiles[k]?.channel !== url ||
+				now - (profiles[k]?.at || 0) > 86400 ||
+				now - (profiles[k]?.live_at || 0) > 120,
 		);
 	}
+
 	start(store: Store, every = 30_000) {
 		if (this.timer) return;
 		this.stopped = false;
@@ -406,11 +472,13 @@ export class Profiles {
 		this.timer.unref();
 		tick();
 	}
+
 	stop() {
 		this.stopped = true;
 		if (this.timer) clearInterval(this.timer);
 		this.timer = undefined;
 	}
+
 	avatar(store: Store, id: string, platform = "") {
 		const creator = store.entity(id);
 		if (creator?.kind !== "creator") throw Error("Creator not found");
@@ -421,10 +489,11 @@ export class Profiles {
 			((creator.data.profiles || {}) as Record<string, ChannelProfile>)[key]?.pic || null
 		);
 	}
+
 	async videos(channel: string) {
 		if (!this.listingInfo) throw Error("Video listing adapter unavailable");
-		const base = channelLink(channel),
-			platform = platformOf(base);
+		const base = channelLink(channel);
+		const platform = platformOf(base);
 		if (!platform) throw Error("Unsupported channel");
 		const url = platform === "YouTube" ? `${base}/streams` : `${base}/videos`;
 		return this.cache.shared(`videos:${base}`, 120_000, async () => {
@@ -432,30 +501,31 @@ export class Profiles {
 			const entries = Array.isArray(info.entries) ? info.entries : [];
 			return entries
 				.slice(0, 30)
-				.filter((entry): entry is Record<string, unknown> =>
-					Boolean(entry && typeof entry === "object" && "id" in entry && entry.id),
+				.filter((e): e is Record<string, unknown> =>
+					Boolean(e && typeof e === "object" && "id" in e && e.id),
 				)
-				.map((entry) => ({
-					id: String(entry.id).slice(0, 120),
-					title: String(entry.title || "").slice(0, 200),
+				.map((e) => ({
+					id: String(e.id).slice(0, 120),
+					title: String(e.title || "").slice(0, 200),
 					url:
-						typeof entry.webpage_url === "string"
-							? entry.webpage_url
-							: typeof entry.url === "string" && entry.url.startsWith("https://")
-								? entry.url
+						typeof e.webpage_url === "string"
+							? e.webpage_url
+							: typeof e.url === "string" && e.url.startsWith("https://")
+								? e.url
 								: platform === "YouTube"
-									? `https://www.youtube.com/watch?v=${encodeURIComponent(String(entry.id))}`
+									? `https://www.youtube.com/watch?v=${encodeURIComponent(String(e.id))}`
 									: "",
-					duration: Number(entry.duration) || 0,
-					timestamp: Number(entry.timestamp || entry.release_timestamp) || null,
-					live: !!entry.is_live,
-					viewers: Number(entry.concurrent_view_count) || null,
+					duration: Number(e.duration) || 0,
+					timestamp: Number(e.timestamp || e.release_timestamp) || null,
+					live: !!e.is_live,
+					viewers: Number(e.concurrent_view_count) || null,
 				}));
 		});
 	}
+
 	async liveShared(channel: string, force = false): Promise<WatchData> {
-		const key = channelLink(channel).toLowerCase(),
-			failure = this.liveFailures.get(key);
+		const key = channelLink(channel).toLowerCase();
+		const failure = this.liveFailures.get(key);
 		if (force || (failure !== undefined && this.now() >= failure)) {
 			this.liveCache.clear(key);
 			this.liveFailures.delete(key);

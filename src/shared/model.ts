@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { analysisRequestSchema } from "./analysis";
 import { cleanLook } from "./templates";
 import { cleanHook, cleanDescription } from "./clip-text";
 
@@ -183,12 +182,6 @@ export interface Snapshot {
 	storage: { path: string; free: number; total: number };
 	ai: { provider: string; models: string[]; baseUrl: string; hasKey: boolean };
 }
-export const entityInput = z.object({
-	id: z.string().optional(),
-	kind: z.enum(["creator", "template", "campaign"]),
-	name: z.string().trim().min(1).max(200),
-	data: z.record(z.string(), z.unknown()),
-});
 export const stagedFileSchema = z.object({
 	id: z.uuid(),
 	name: z.string().min(1).max(500),
@@ -236,27 +229,10 @@ export const actionSchema = z.discriminatedUnion("type", [
 		name: z.string().optional(),
 		look: z.unknown().transform(cleanLook).optional(),
 	}),
-	z.object({
-		type: z.literal("templateDuplicate"),
-		id: z.string(),
-		name: z.string().optional(),
-	}),
 	z.object({ type: z.enum(["templateDelete", "templateDefault"]), id: z.string() }),
-	z.object({ type: z.literal("templateList") }),
 	z.object({ type: z.literal("templateSample") }),
 	z.object({ type: z.literal("templateSampleVideos") }),
-	z.object({ type: z.literal("templateSampleThumb"), jobId: z.string() }),
-	z.object({
-		type: z.literal("templatePreview"),
-		id: z
-			.string()
-			.regex(/^[a-z0-9-]+$/)
-			.max(80),
-		look: z.unknown().transform(cleanLook),
-		duration: z.number().min(0.25).max(10).default(3),
-	}),
 	z.object({ type: z.literal("templateSamplePick"), jobId: z.string() }),
-	analysisRequestSchema.safeExtend({ type: z.literal("analyzeVideo") }),
 	z.object({
 		type: z.literal("pickImportFiles"),
 		existing: z.array(z.uuid()).max(5).default([]),
@@ -270,37 +246,14 @@ export const actionSchema = z.discriminatedUnion("type", [
 		urls: z.array(z.string().min(1).max(2000)).max(5),
 		options: importFields,
 	}),
-
 	z.object({
 		type: z.literal("importUrl"),
 		url: z.url().max(2000),
 		options: importFields,
 	}),
-	z.object({ type: z.literal("importFiles"), options: importFields }),
 	z.object({
 		type: z.enum(["cancelJob", "retryJob", "deleteJob", "deleteClip"]),
 		id: z.string(),
-	}),
-	z.object({
-		type: z.literal("saveClip"),
-		id: z.string(),
-		changes: z.object({
-			start: z.number().nonnegative(),
-			end: z.number().positive(),
-			hook: z.string().max(120),
-			title: z.string().max(200),
-			description: z.string().max(2000),
-			hashtags: z.array(z.string().max(60)).max(12),
-			words: z.array(wordSchema).max(20000),
-			style: styleSchema,
-		}),
-		render: z.boolean().default(false),
-	}),
-	z.object({
-		type: z.literal("manualClip"),
-		jobId: z.string(),
-		start: z.number().nonnegative(),
-		end: z.number().positive(),
 	}),
 	z.object({
 		type: z.literal("listModels"),
@@ -314,8 +267,6 @@ export const actionSchema = z.discriminatedUnion("type", [
 	}),
 	z.object({ type: z.literal("installSpeech"), id: z.enum(["speech-en", "speech-ar"]) }),
 	z.object({ type: z.literal("removeTool"), id: z.string() }),
-	z.object({ type: z.literal("saveEntity"), entity: entityInput }),
-	z.object({ type: z.literal("deleteEntity"), id: z.string() }),
 	z.object({
 		type: z.literal("saveSettings"),
 		settings: z.record(z.string(), z.unknown()),
@@ -327,60 +278,21 @@ export const actionSchema = z.discriminatedUnion("type", [
 		baseUrl: z.string().max(500),
 		key: z.string().max(1000).optional(),
 	}),
-	z.object({
-		type: z.enum(["testAI", "readEvents", "setupTools", "openStorage", "pickStorage"]),
-	}),
-	z.object({ type: z.enum(["openClip", "exportClip"]), id: z.string() }),
+	z.object({ type: z.enum(["testAI", "setupTools"]) }),
+	z.object({ type: z.literal("exportClip"), id: z.string() }),
 	z.object({
 		type: z.literal("startLive"),
 		creatorId: z.string().optional(),
 		url: z.string().optional(),
 		options: optionsSchema.optional(),
 	}),
-	z.object({ type: z.enum(["resumeLive", "liveState"]), id: z.string() }),
+	z.object({ type: z.literal("resumeLive"), id: z.string() }),
 	z.object({
 		type: z.literal("clipLast"),
 		id: z.string(),
 		seconds: z.number().min(5).max(180),
 	}),
 	z.object({ type: z.literal("stopLive"), id: z.string() }),
-	z.object({
-		type: z.literal("clipLive"),
-		id: z.string(),
-		seconds: z.number().min(5).max(180),
-	}),
-	z.object({
-		type: z.literal("discover"),
-		query: z.string().max(200),
-		category: z.enum(["live", "famous", "campaigns", "search"]),
-	}),
-	z.object({
-		type: z.literal("connect"),
-		platform: z.enum(["youtube", "instagram", "tiktok"]),
-	}),
-	z.object({
-		type: z.literal("queuePost"),
-		clipId: z.string(),
-		accountId: z.string(),
-		at: z.number().nonnegative(),
-	}),
-	z.object({
-		type: z.literal("postAction"),
-		id: z.string(),
-		action: z.enum(["cancel", "retry", "now"]),
-	}),
-	z.object({
-		type: z.literal("saveSecret"),
-		name: z.enum([
-			"googleClientSecret",
-			"instagramClientSecret",
-			"tiktokClientSecret",
-			"discordWebhook",
-			"telegramToken",
-		]),
-		value: z.string().max(2000),
-	}),
-	z.object({ type: z.literal("checkUpdates") }),
 ]);
 type ParsedAction = z.infer<typeof actionSchema>;
 export type Action =

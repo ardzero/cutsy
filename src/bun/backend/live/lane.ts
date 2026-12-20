@@ -1,26 +1,18 @@
 import { LiveAnalysis } from "./analysis";
 import { Speech } from "../speech";
 import { AIClient } from "../ai";
-import { verificationFetch } from "../ai/verification";
-import { followChat } from "./chat";
-import { ChatSignals } from "./chat-signals";
-import { nativeChatTransport, chatTarget } from "./chat-transport";
-import { verificationLiveSource, verificationLiveAutomation } from "./verification";
-import { submitLiveClip } from "./manual";
-import { join } from "node:path";
+import { ChatSignals, chatTarget, followChat, nativeChatTransport } from "./chat";
 import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import type { Job } from "../../../shared/model";
+import { isTwitch, startAdRelay } from "../adskip";
+import { Media } from "../media";
+import { abortableWait } from "../pipeline/stages";
 import type { Store } from "../store";
 import type { Tools } from "../tools";
-import { Media } from "../media";
-import { isTwitch, startAdRelay } from "../adskip";
-import { abortableWait } from "../pipeline/wait";
-import { nativeCaptureDriver } from "./capture";
-import { LiveRecorder } from "./recorder";
-import { resolveLive } from "./resolve";
-import { LiveSession } from "./session";
-import { recoverRecording } from "./recovery";
-import { activeFor } from "./settings";
+import { activeFor, submitLiveClip } from "./clips";
+import { recoverRecording, resolveLive } from "./resolve";
+import { LiveRecorder, LiveSession, nativeCaptureDriver } from "./session";
 
 /** The worker owns this lane for the entire recording, including recorder retries. */
 export const runLive = async (
@@ -38,12 +30,7 @@ export const runLive = async (
 	let chatOnline = false;
 	let audioSeconds = 0;
 	const startChat = (videoId?: string) => {
-		if (
-			chatTask ||
-			chatController.signal.aborted ||
-			verificationLiveAutomation(store, job.source)
-		)
-			return;
+		if (chatTask || chatController.signal.aborted) return;
 		const target = chatTarget(job.source, videoId);
 		if (!target) return;
 		chatTask = followChat(
@@ -63,57 +50,12 @@ export const runLive = async (
 		nativeCaptureDriver,
 		async (path) => (await media.probe(path, signal)).duration,
 	);
-	const automate = verificationLiveAutomation(store, job.source);
-	if (automate) {
-		for (let second = 0; second < 30; second++) chat.add(second, "fixture-person");
-	}
-	let fixtureSeconds = 0;
-	const fixtureSpeech = {
-		transcribe: async (_source: string, _folder: string, duration: number) => {
-			fixtureSeconds += duration;
-			return Array.from({ length: 12 }, (_, i) => ({
-				w:
-					i === 0 && fixtureSeconds >= 15 ? "clip" : i % 4 === 3 ? "fixture." : "fixture",
-				s: (i * duration) / 12,
-				e: ((i + 1) * duration) / 12,
-			}));
-		},
-	} as unknown as Speech;
-	const fixtureAI = {
-		generate: async (_prompt: string, _schema: unknown, purpose: string) =>
-			purpose.includes("reaction")
-				? [{ start: 0, end: 30, score: 95, reason: "Fixture reaction" }]
-				: [
-						{
-							start: 0,
-							end: 12,
-							score: 95,
-							title: "Fixture automatic clip",
-							category: "other",
-							reason: "Fixture words",
-						},
-						{
-							start: 14,
-							end: 27,
-							score: 94,
-							title: "Second fixture automatic clip",
-							category: "other",
-							reason: "Second fixture words",
-						},
-					],
-	} as unknown as AIClient;
-	const speech = automate ? fixtureSpeech : new Speech(tools, media);
-	const ai = automate
-		? fixtureAI
-		: new AIClient(store, verificationFetch(store.root) ?? fetch);
+	const speech = new Speech(tools, media);
+	const ai = new AIClient(store);
 	const analysis = new LiveAnalysis(store, job, speech, ai, chat, directory, signal);
 	let resolved: Awaited<ReturnType<typeof resolveLive>> | undefined;
-	const resolveSource = async (recordingSignal: AbortSignal) => {
-		const local = verificationLiveSource(store, job.source);
-		return local
-			? { urls: [local], title: "Growing HLS fixture", id: job.id, uploader: "Verifier" }
-			: resolveLive(media, job.source, 720, recordingSignal);
-	};
+	const resolveSource = (recordingSignal: AbortSignal) =>
+		resolveLive(media, job.source, 720, recordingSignal);
 	const session = new LiveSession(recorder, tools.path("ffmpeg"), {
 		resolve: async (recordingSignal) => {
 			const info = resolved ?? (await resolveSource(recordingSignal));

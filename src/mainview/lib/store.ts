@@ -102,6 +102,22 @@ export const tryAct = async (action: Action) => {
 	}
 };
 
+export const runSafe = async <T>(
+	task: () => Promise<T>,
+	okToast?: string,
+	invalidate?: string,
+): Promise<T | undefined> => {
+	try {
+		const result = await task();
+		if (invalidate) invalidateResources(invalidate);
+		if (okToast) toast(okToast, "ok");
+		return result;
+	} catch (error) {
+		toast(errorText(error), "error");
+		return undefined;
+	}
+};
+
 /* Navigation. */
 export type View =
 	| "home"
@@ -116,18 +132,11 @@ export type View =
 	| "creator";
 export type Route = { view: View; tab?: string; id?: string };
 const routeStore = createStore<Route>({ view: "home" });
-const historyStack: Route[] = [];
 export const navigate = (route: Route) => {
-	historyStack.push(routeStore.get());
 	routeStore.set(route);
 	document.getElementById("main")?.scrollTo?.(0, 0);
 };
-export const goBack = () => {
-	const previous = historyStack.pop();
-	if (previous) routeStore.set(previous);
-};
 export const useRoute = () => useStore(routeStore);
-export const getRoute = routeStore.get;
 
 /* Clip dialog. */
 const openClipStore = createStore<string | null>(null);

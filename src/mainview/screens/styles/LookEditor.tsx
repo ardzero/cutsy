@@ -1,11 +1,11 @@
 import type { PointerEvent, ReactNode } from "react";
-import { cx } from "../../lib/cx";
-import { Button, Range, Segmented, Toggle } from "../../ui/kit";
+import type { Box, Caption, Heading, Look } from "../../../shared/templates";
 import { useTemplateCatalog } from "../../app/templates";
+import { cx } from "../../lib/cx";
 import { handleBoxDrag } from "../../lib/style-box-drag";
 import { tplFit, tplGeo } from "../../lib/style-geometry";
 import { CAP_PRESETS, HOOK_PRESETS, LAYOUT_PRESETS } from "../../lib/style-presets";
-import type { Box, Caption, Heading, Look } from "../../../shared/templates";
+import { Button, Segmented, SliderRow, Toggle } from "../../ui/kit";
 import { BoxCorners, StylePreview, useStyleSample } from "./StylePreview";
 
 export type EditorTab = "captions" | "heading" | "layout";
@@ -28,19 +28,33 @@ const CAM_AT: Record<"top" | "bottom" | "corner", Box> = {
 	bottom: { x: 0, y: 60, w: 100, h: 40 },
 	corner: { x: 4, y: 4, w: 44, h: 17 },
 };
-const WORD_COUNTS = ["1", "2", "3", "4", "5"] as const;
+const WORD_COUNTS = (["1", "2", "3", "4", "5"] as const).map((v) => ({
+	value: v,
+	label: v,
+}));
+const TABS = [
+	{ value: "captions" as const, label: "Captions" },
+	{ value: "heading" as const, label: "Heading" },
+	{ value: "layout" as const, label: "Layout" },
+];
+const CAM_SRCS = [
+	{ value: "ai" as const, label: "AI picks it" },
+	{ value: "draw" as const, label: "Draw it" },
+];
+const GAME_SRCS = [
+	{ value: "all" as const, label: "All of it" },
+	{ value: "part" as const, label: "Pick a part" },
+];
 
 const same = (current: object, preset: object) =>
 	Object.entries(preset).every(
-		([key, value]) =>
-			JSON.stringify((current as Record<string, unknown>)[key] ?? null) ===
-			JSON.stringify(value ?? null),
+		([k, v]) =>
+			JSON.stringify((current as Record<string, unknown>)[k] ?? null) ===
+			JSON.stringify(v ?? null),
 	);
-const sizeText = (value: number, small: number, medium: number) =>
-	value < small ? "Small" : value < medium ? "Medium" : "Large";
-const noneOr = (value: number, unit = "") => (value ? `${value}${unit}` : "None");
-
-/* ---------- Small building blocks ---------- */
+const sizeText = (v: number, s: number, m: number) =>
+	v < s ? "Small" : v < m ? "Medium" : "Large";
+const noneOr = (v: number, unit = "") => (v ? `${v}${unit}` : "None");
 
 const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
 	<section className="grid gap-3 border-t border-line py-4 first:border-t-0 first:pt-0">
@@ -63,13 +77,11 @@ const Tile = ({
 	label,
 	onClick,
 	children,
-	className,
 }: {
 	selected: boolean;
 	label: string;
 	onClick: () => void;
 	children: ReactNode;
-	className?: string;
 }) => (
 	<button
 		type="button"
@@ -80,7 +92,6 @@ const Tile = ({
 		className={cx(
 			"grid min-w-0 gap-1.5 rounded-xl border border-line bg-muted p-1.5 text-left hover:border-line-2",
 			{ "border-fg! ring-1 ring-fg": selected },
-			className,
 		)}
 	>
 		{children}
@@ -95,7 +106,7 @@ const Swatches = ({
 }: {
 	label: string;
 	value: string;
-	onChange: (value: string) => void;
+	onChange: (v: string) => void;
 }) => (
 	<Row label={label}>
 		<div
@@ -129,36 +140,12 @@ const Swatches = ({
 					type="color"
 					aria-label={`${label}: any colour`}
 					value={`#${value}`}
-					onChange={(event) => onChange(event.target.value.slice(1).toUpperCase())}
+					onChange={(e) => onChange(e.target.value.slice(1).toUpperCase())}
 					className="absolute inset-0 cursor-default opacity-0"
 				/>
 			</label>
 		</div>
 	</Row>
-);
-
-const Slider = ({
-	label,
-	value,
-	min,
-	max,
-	text,
-	onChange,
-}: {
-	label: string;
-	value: number;
-	min: number;
-	max: number;
-	text: string;
-	onChange: (value: number) => void;
-}) => (
-	<div className="grid gap-1.5">
-		<div className="flex items-center justify-between text-sm">
-			<span className="font-medium">{label}</span>
-			<span className="text-dim tabular-nums">{text}</span>
-		</div>
-		<Range label={label} value={value} min={min} max={max} onChange={onChange} />
-	</div>
 );
 
 const Place = ({ value, onAuto }: { value: number | null; onAuto: () => void }) => (
@@ -233,7 +220,6 @@ const HeadingSample = ({ preset }: { preset: Partial<Heading> }) => {
 	);
 };
 
-/* A part of the source video, drawn as a box on a picture of it. Boxes are shares (0 to 1). */
 const SourcePicker = ({
 	kind,
 	box,
@@ -249,13 +235,12 @@ const SourcePicker = ({
 }) => {
 	const picture = useStyleSample().data?.picture;
 	const fit = tplFit(kind, look, box);
-	const percent = { x: box.x * 100, y: box.y * 100, w: box.w * 100, h: box.h * 100 };
-	const handleDrag = (event: PointerEvent<HTMLElement>) =>
+	const pct = { x: box.x * 100, y: box.y * 100, w: box.w * 100, h: box.h * 100 };
+	const handleDrag = (e: PointerEvent<HTMLElement>) =>
 		handleBoxDrag(
-			event,
-			percent,
-			(next) =>
-				onChange({ x: next.x / 100, y: next.y / 100, w: next.w / 100, h: next.h / 100 }),
+			e,
+			pct,
+			(n) => onChange({ x: n.x / 100, y: n.y / 100, w: n.w / 100, h: n.h / 100 }),
 			4,
 			4,
 		);
@@ -270,10 +255,10 @@ const SourcePicker = ({
 					onPointerDown={handleDrag}
 					className="absolute cursor-move touch-none border-2 border-white bg-white/10"
 					style={{
-						left: `${percent.x}%`,
-						top: `${percent.y}%`,
-						width: `${percent.w}%`,
-						height: `${percent.h}%`,
+						left: `${pct.x}%`,
+						top: `${pct.y}%`,
+						width: `${pct.w}%`,
+						height: `${pct.h}%`,
 					}}
 				>
 					<i
@@ -294,8 +279,6 @@ const SourcePicker = ({
 		</div>
 	);
 };
-
-/* ---------- The three tabs ---------- */
 
 const CaptionControls = ({ look, onChange }: Props) => {
 	const catalog = useTemplateCatalog().data;
@@ -378,7 +361,7 @@ const CaptionControls = ({ look, onChange }: Props) => {
 				)}
 			</Section>
 			<Section title="Size and shape">
-				<Slider
+				<SliderRow
 					label="Size"
 					value={c.size}
 					min={60}
@@ -386,7 +369,7 @@ const CaptionControls = ({ look, onChange }: Props) => {
 					text={sizeText(c.size, 95, 140)}
 					onChange={(size) => set({ size })}
 				/>
-				<Slider
+				<SliderRow
 					label="Outline"
 					value={c.outline}
 					min={0}
@@ -402,8 +385,8 @@ const CaptionControls = ({ look, onChange }: Props) => {
 				<Row label="Words at a time">
 					<Segmented
 						label="Words at a time"
-						value={String(c.per) as (typeof WORD_COUNTS)[number]}
-						items={WORD_COUNTS.map((count) => ({ value: count, label: count }))}
+						value={String(c.per) as (typeof WORD_COUNTS)[number]["value"]}
+						items={WORD_COUNTS}
 						onChange={(per) => set({ per: Number(per) })}
 					/>
 				</Row>
@@ -461,17 +444,17 @@ const HeadingControls = ({ look, onChange }: Props) => {
 				{h.bg && (
 					<Swatches label="Box colour" value={h.bgc} onChange={(bgc) => set({ bgc })} />
 				)}
-				<Slider
+				<SliderRow
 					label="Outline"
 					value={outline}
 					min={0}
 					max={14}
 					text={noneOr(outline)}
-					onChange={(next) => set({ outline: next })}
+					onChange={(v) => set({ outline: v })}
 				/>
 			</Section>
 			<Section title="Size and letters">
-				<Slider
+				<SliderRow
 					label="Size"
 					value={h.size || 96}
 					min={60}
@@ -500,17 +483,6 @@ const LayoutControls = ({ look, onChange }: Props) => {
 	const set = (patch: Partial<Look>) => onChange({ ...look, ...patch });
 	const setCamStyle = (patch: Partial<Look["cam_style"]>) =>
 		set({ cam_style: { ...camStyle, ...patch } });
-	const handleLayout = (layout: string) =>
-		set({ layout, cam: layout === "podcast" ? null : look.cam });
-	const camButton = (key: keyof typeof CAM_AT, label: string) => (
-		<Button
-			size="sm"
-			variant={cam && same(cam, CAM_AT[key]) ? "primary" : "default"}
-			onClick={() => set({ cam: CAM_AT[key] })}
-		>
-			{label}
-		</Button>
-	);
 	const tileLook = (patch: Partial<Look>): Look => ({
 		...look,
 		...patch,
@@ -539,7 +511,9 @@ const LayoutControls = ({ look, onChange }: Props) => {
 							key={key}
 							label={name}
 							selected={look.layout === key}
-							onClick={() => handleLayout(key)}
+							onClick={() =>
+								set({ layout: key, cam: key === "podcast" ? null : look.cam })
+							}
 						>
 							<StylePreview
 								still
@@ -574,9 +548,22 @@ const LayoutControls = ({ look, onChange }: Props) => {
 								it, pull its corner to resize it.
 							</p>
 							<div className="flex flex-wrap items-center gap-2">
-								{camButton("top", "Top half")}
-								{camButton("bottom", "Bottom half")}
-								{camButton("corner", "Corner")}
+								{(
+									[
+										["top", "Top half"],
+										["bottom", "Bottom half"],
+										["corner", "Corner"],
+									] as const
+								).map(([key, label]) => (
+									<Button
+										key={key}
+										size="sm"
+										variant={same(cam, CAM_AT[key]) ? "primary" : "default"}
+										onClick={() => set({ cam: CAM_AT[key] })}
+									>
+										{label}
+									</Button>
+								))}
 								<span className="grow" />
 								<Button
 									size="sm"
@@ -587,7 +574,7 @@ const LayoutControls = ({ look, onChange }: Props) => {
 									Remove
 								</Button>
 							</div>
-							<Slider
+							<SliderRow
 								label="Rounded corners"
 								value={camStyle.r}
 								min={0}
@@ -595,7 +582,7 @@ const LayoutControls = ({ look, onChange }: Props) => {
 								text={camStyle.r >= 50 ? "Round" : noneOr(camStyle.r, "%")}
 								onChange={(r) => setCamStyle({ r })}
 							/>
-							<Slider
+							<SliderRow
 								label="Border"
 								value={camStyle.bw}
 								min={0}
@@ -614,10 +601,7 @@ const LayoutControls = ({ look, onChange }: Props) => {
 								<Segmented
 									label="Where's the cam in the stream?"
 									value={look.cam_src ? "draw" : "ai"}
-									items={[
-										{ value: "ai", label: "AI picks it" },
-										{ value: "draw", label: "Draw it" },
-									]}
+									items={CAM_SRCS}
 									onChange={(mode) =>
 										set({
 											cam_src:
@@ -665,10 +649,7 @@ const LayoutControls = ({ look, onChange }: Props) => {
 					<Segmented
 						label="Part of the video"
 						value={look.game_src ? "part" : "all"}
-						items={[
-							{ value: "all", label: "All of it" },
-							{ value: "part", label: "Pick a part" },
-						]}
+						items={GAME_SRCS}
 						onChange={(mode) =>
 							set({
 								game_src: mode === "part" ? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 } : null,
@@ -702,11 +683,7 @@ export const LookEditor = ({
 			value={tab}
 			onChange={onTab}
 			className="self-start"
-			items={[
-				{ value: "captions", label: "Captions" },
-				{ value: "heading", label: "Heading" },
-				{ value: "layout", label: "Layout" },
-			]}
+			items={TABS}
 		/>
 		<div className="rounded-2xl border border-line bg-panel/60 p-4">
 			{tab === "captions" ? (

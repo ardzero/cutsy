@@ -4,12 +4,11 @@ import type { Store } from "../store";
 import type { Job, Word, Pick } from "../../../shared/model";
 import { AIClient } from "../ai";
 import { Speech } from "../speech";
-import type { ChatSignals } from "./chat-signals";
+import type { ChatSignals } from "./chat";
 import { judgeTranscript, judgeSignals } from "../brain";
-import { loudZscore } from "../brain/signals";
-import { atomicJson, readJson } from "./capture";
-import defaults from "../creator-defaults.json";
-import { Creators } from "../creators";
+import { loudZscore } from "../brain/text";
+import { atomicJson, readJson } from "./session";
+import { CREATOR_DEFAULTS, Creators } from "../creators";
 
 export class LiveAnalysis {
 	private state: {
@@ -55,17 +54,17 @@ export class LiveAnalysis {
 		const persisted = this.store.job(this.job.id)?.checkpoint.liveSettings;
 		if (persisted)
 			return {
-				...defaults.DEFAULTS,
+				...CREATOR_DEFAULTS,
 				...(persisted as object),
-			} as typeof defaults.DEFAULTS;
+			} as typeof CREATOR_DEFAULTS;
 		const creators = new Creators(this.store);
 		const creator = this.job.options.creatorId
 			? creators.get(this.job.options.creatorId)
 			: null;
 		return {
-			...defaults.DEFAULTS,
+			...CREATOR_DEFAULTS,
 			...(creator ? creators.settingsFor(creator.id, creator.campaign_use) : {}),
-		} as typeof defaults.DEFAULTS;
+		} as typeof CREATOR_DEFAULTS;
 	}
 	consume = async (pcm: Buffer, start: number) => {
 		const skip = Math.max(0, this.state.samples - start) * 2;
@@ -116,9 +115,28 @@ export class LiveAnalysis {
 		while (Buffer.from(this.state.pending, "base64").length >= 32000)
 			await this.tick(true);
 	};
+	private chatAt(second: number) {
+		return this.chat.people.get(second)?.size ?? this.chat.messages.get(second) ?? 0;
+	}
+	private wavBytes(pcm: Buffer) {
+		const header = Buffer.alloc(44);
+		header.write("RIFF");
+		header.writeUInt32LE(36 + pcm.length, 4);
+		header.write("WAVEfmt ", 8);
+		header.writeUInt32LE(16, 16);
+		header.writeUInt16LE(1, 20);
+		header.writeUInt16LE(1, 22);
+		header.writeUInt32LE(16000, 24);
+		header.writeUInt32LE(32000, 28);
+		header.writeUInt16LE(2, 32);
+		header.writeUInt16LE(16, 34);
+		header.write("data", 36);
+		header.writeUInt32LE(pcm.length, 40);
+		return Buffer.concat([header, pcm]);
+	}
 	tick = async (hurry = false) => {
 		const st = this.settings();
-		let pending = Buffer.from(this.state.pending, "base64");
+		const pending = Buffer.from(this.state.pending, "base64");
 		if (pending.length < (hurry ? 32000 : 160000)) return;
 		// Quietest 50ms frame between 2.5 and 4.5 seconds avoids splitting speech.
 		let cut = Math.min(144000, pending.length),
@@ -134,21 +152,8 @@ export class LiveAnalysis {
 		const pcm = pending.subarray(0, cut),
 			duration = pcm.length / 32000,
 			base = this.state.base / 16000;
-		const header = Buffer.alloc(44);
-		header.write("RIFF");
-		header.writeUInt32LE(36 + pcm.length, 4);
-		header.write("WAVEfmt ", 8);
-		header.writeUInt32LE(16, 16);
-		header.writeUInt16LE(1, 20);
-		header.writeUInt16LE(1, 22);
-		header.writeUInt32LE(16000, 24);
-		header.writeUInt32LE(32000, 28);
-		header.writeUInt16LE(2, 32);
-		header.writeUInt16LE(16, 34);
-		header.write("data", 36);
-		header.writeUInt32LE(pcm.length, 40);
 		const path = join(this.directory, "analysis.wav");
-		writeFileSync(path, Buffer.concat([header, pcm]));
+		writeFileSync(path, this.wavBytes(pcm));
 		const words = await this.speech.transcribe(
 			path,
 			this.directory,
@@ -203,12 +208,8 @@ export class LiveAnalysis {
 			const pct = Math.max(0.2, Math.min(3, (st.auto_jump_pct || 60) / 100));
 			const loud =
 				average(values.slice(-5)) / Math.max(1e-6, average(values.slice(0, -10))) - 1;
-			const counts = Array.from(
-				{ length: Math.min(n, 190) },
-				(_, i) =>
-					this.chat.people.get(n - Math.min(n, 190) + i)?.size ??
-					this.chat.messages.get(n - Math.min(n, 190) + i) ??
-					0,
+			const counts = Array.from({ length: Math.min(n, 190) }, (_, i) =>
+				this.chatAt(n - Math.min(n, 190) + i),
 			);
 			if (
 				loud >= pct ||
@@ -325,11 +326,7 @@ export class LiveAnalysis {
 			this.ai,
 			loudZscore(this.state.levels).slice(lo, hi),
 			this.chat.total
-				? Array.from(
-						{ length: hi - lo },
-						(_, i) =>
-							this.chat.people.get(lo + i)?.size ?? this.chat.messages.get(lo + i) ?? 0,
-					)
+				? Array.from({ length: hi - lo }, (_, i) => this.chatAt(lo + i))
 				: null,
 			lo,
 			end,

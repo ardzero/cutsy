@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { recoverUpdate, type RecoveryPlan } from "./update-recovery";
+import { recoverUpdate, type RecoveryPlan } from "./updates";
 const path = process.argv[2];
 if (!path) throw Error("Update watchdog requires a recovery journal");
 const plan = JSON.parse(readFileSync(path, "utf8")) as RecoveryPlan;

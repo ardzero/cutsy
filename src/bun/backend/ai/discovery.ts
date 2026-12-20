@@ -47,20 +47,21 @@ const rank = (id: string) => {
 		low,
 	};
 };
-export const compareModels = (a: string, b: string) => {
-	const x = rank(a),
-		y = rank(b);
-	if (x.unfinished !== y.unfinished) return x.unfinished - y.unfinished;
-	if (x.cheap !== y.cheap) return x.cheap - y.cheap;
-	for (let i = 0; i < Math.min(x.nums.length, y.nums.length); i++) {
-		if (x.nums[i] !== y.nums[i]) return y.nums[i]! - x.nums[i]!;
-	}
-	return x.nums.length - y.nums.length || (x.low < y.low ? -1 : x.low > y.low ? 1 : 0);
-};
 export const modelPolicy = (ids: string[]) =>
 	[...new Set(ids.filter((id) => id && writesText(id)))]
-		.sort(compareModels)
-		.slice(0, 400);
+		.map((id) => ({ id, r: rank(id) }))
+		.sort((a, b) => {
+			if (a.r.unfinished !== b.r.unfinished) return a.r.unfinished - b.r.unfinished;
+			if (a.r.cheap !== b.r.cheap) return a.r.cheap - b.r.cheap;
+			for (let i = 0; i < Math.min(a.r.nums.length, b.r.nums.length); i++)
+				if (a.r.nums[i] !== b.r.nums[i]) return b.r.nums[i]! - a.r.nums[i]!;
+			return (
+				a.r.nums.length - b.r.nums.length ||
+				(a.r.low < b.r.low ? -1 : a.r.low > b.r.low ? 1 : 0)
+			);
+		})
+		.slice(0, 400)
+		.map((item) => item.id);
 export class ModelProbes {
 	private cache = new Map<string, { at: number; models: string[] }>();
 	constructor(

@@ -72,27 +72,29 @@ const TITLES: Partial<Record<Route["view"], [string, string]>> = {
 	updates: ["What's new", "The biggest changes, in one place."],
 };
 
-const CreatorTitle = ({ creator }: { creator: CreatorRow }) => (
-	<div className="flex min-w-0 items-center gap-3">
-		<CreatorAvatar creator={creator} className="size-[34px] text-sm" />
-		<div className="min-w-0">
-			<h1 className="truncate text-[15px] font-semibold tracking-tight">
-				{creator.name}
-			</h1>
-			<p className="flex items-center gap-1.5 text-xs text-dim">
-				<span
-					className={cx("size-1.5 rounded-full", {
-						"animate-pulse-dot bg-fg":
-							statusText(creator) !== "No channel yet" &&
-							!statusText(creator).startsWith("Offline"),
-						"bg-faint": statusText(creator).startsWith("Offline"),
-					})}
-				/>
-				{statusText(creator)}
-			</p>
+const CreatorTitle = ({ creator }: { creator: CreatorRow }) => {
+	const status = statusText(creator);
+	const offline = status.startsWith("Offline");
+	return (
+		<div className="flex min-w-0 items-center gap-3">
+			<CreatorAvatar creator={creator} className="size-[34px] text-sm" />
+			<div className="min-w-0">
+				<h1 className="truncate text-[15px] font-semibold tracking-tight">
+					{creator.name}
+				</h1>
+				<p className="flex items-center gap-1.5 text-xs text-dim">
+					<span
+						className={cx("size-1.5 rounded-full", {
+							"animate-pulse-dot bg-fg": status !== "No channel yet" && !offline,
+							"bg-faint": offline,
+						})}
+					/>
+					{status}
+				</p>
+			</div>
 		</div>
-	</div>
-);
+	);
+};
 
 export const Topbar = () => {
 	const route = useRoute();
@@ -199,14 +201,26 @@ export const Banner = () => {
 	const route = useRoute();
 	const usage = useUsage();
 	if (!data) return null;
-	const bar = (icon: IconName, text: ReactNode, action?: ReactNode, role = "status") => (
+	const bar = (
+		icon: IconName,
+		text: ReactNode,
+		action: { label: string; to: Route; icon?: IconName },
+		role = "status",
+	) => (
 		<div
 			role={role}
 			className="mx-7 mt-3 flex animate-rise items-center gap-3 rounded-xl border border-line bg-muted py-2.5 pr-2.5 pl-4 text-sm"
 		>
 			<Icon name={icon} className="size-[18px]" />
 			<span className="min-w-0 flex-1">{text}</span>
-			{action}
+			<Button
+				size="sm"
+				variant="primary"
+				icon={action.icon}
+				onClick={() => navigate(action.to)}
+			>
+				{action.label}
+			</Button>
 		</div>
 	);
 	if (data.tools.ffmpeg === false)
@@ -216,13 +230,7 @@ export const Banner = () => {
 				<b>Cutsy can't make clips yet: its video tools are missing.</b> Open Settings,
 				Storage to repair them.
 			</>,
-			<Button
-				size="sm"
-				variant="primary"
-				onClick={() => navigate({ view: "settings", tab: "storage" })}
-			>
-				Open Storage
-			</Button>,
+			{ label: "Open Storage", to: { view: "settings", tab: "storage" } },
 			"alert",
 		);
 	if (data.storage.total > 0 && data.storage.free < 2e9 && route.view !== "settings")
@@ -232,13 +240,7 @@ export const Banner = () => {
 				<b>The drive Cutsy saves to is almost full, so it can't take new videos.</b> Free
 				up space on it, or move Cutsy's folder to a bigger drive.
 			</>,
-			<Button
-				size="sm"
-				variant="primary"
-				onClick={() => navigate({ view: "settings", tab: "storage" })}
-			>
-				Open Storage
-			</Button>,
+			{ label: "Open Storage", to: { view: "settings", tab: "storage" } },
 			"alert",
 		);
 	if (usage.data?.ready && usage.data.problem && route.view !== "ai")
@@ -248,22 +250,13 @@ export const Banner = () => {
 				<b>The AI isn't answering.</b> {usage.data.problem} Cutsy can't pick clips until
 				this is fixed.
 			</>,
-			<Button size="sm" variant="primary" onClick={() => navigate({ view: "ai" })}>
-				Open AI
-			</Button>,
+			{ label: "Open AI", to: { view: "ai" } },
 		);
 	if (usage.data && !usage.data.ready && route.view !== "ai")
 		return bar(
 			"bolt",
 			"Add your AI key. Cutsy can't make clips or record until you do.",
-			<Button
-				size="sm"
-				variant="primary"
-				icon="plus"
-				onClick={() => navigate({ view: "ai" })}
-			>
-				Add AI key
-			</Button>,
+			{ label: "Add AI key", to: { view: "ai" }, icon: "plus" },
 		);
 	return null;
 };

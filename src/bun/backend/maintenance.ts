@@ -1,18 +1,178 @@
-import { AIClient } from "./ai";
-import { AlertRuntime } from "./alert-runtime";
-import { join, dirname } from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { dirname, join } from "node:path";
 import {
 	maintenanceSchema,
 	type MaintenanceRequest,
 	type MaintenanceResult,
 } from "../../shared/maintenance";
-import type { Store } from "./store";
+import type { Usage } from "../../shared/model";
+import type { UsageStatus } from "../../shared/usage";
+import { AIClient } from "./ai";
+import { AlertRuntime } from "./alerts";
 import type { NativeServices } from "./service";
-import { UsageLedger } from "./usage";
-import { Notices } from "./notices";
 import { Storage, cleanupStorage } from "./storage";
+import type { Store } from "./store";
 import { Updates, currentVersion } from "./updates";
-import { Alerts } from "./alerts";
+
+export interface Notice {
+	id: number;
+	t: number;
+	kind: string;
+	title: string;
+	body: string;
+	link: string;
+	read: boolean;
+}
+
+export class Notices {
+	constructor(readonly store: Store) {
+		store.db.exec(
+			"CREATE TABLE IF NOT EXISTS notices(id INTEGER PRIMARY KEY AUTOINCREMENT,t REAL,kind TEXT,title TEXT,body TEXT,link TEXT,ref TEXT UNIQUE,read_at REAL)",
+		);
+	}
+
+	add(kind: string, title: string, body = "", link = "", ref?: string) {
+		this.store.db.transaction(() => {
+			this.store.db
+				.query(
+					"INSERT OR IGNORE INTO notices(t,kind,title,body,link,ref) VALUES(?,?,?,?,?,?)",
+				)
+				.run(
+					Date.now() / 1000,
+					kind.slice(0, 20),
+					title.slice(0, 160),
+					body.slice(0, 400),
+					link.slice(0, 200),
+					ref || null,
+				);
+			this.store.db.exec(
+				"DELETE FROM notices WHERE id NOT IN (SELECT id FROM notices ORDER BY t DESC,id DESC LIMIT 100)",
+			);
+		})();
+	}
+
+	mine(limit = 40) {
+		const items = this.store.db
+			.query<Omit<Notice, "read"> & { read_at: number | null }, [number]>(
+				"SELECT * FROM notices ORDER BY t DESC,id DESC LIMIT ?",
+			)
+			.all(Math.min(100, Math.max(1, Math.trunc(limit))))
+			.map(({ read_at, ...r }) => ({ ...r, read: read_at !== null }));
+		return { unread: this.unread(), items };
+	}
+
+	unread() {
+		return this.store.db
+			.query<{ n: number }, []>("SELECT count(*) AS n FROM notices WHERE read_at IS NULL")
+			.get()!.n;
+	}
+
+	readAll() {
+		this.store.db
+			.query("UPDATE notices SET read_at=? WHERE read_at IS NULL")
+			.run(Date.now() / 1000);
+	}
+}
+
+export const usageContext = new AsyncLocalStorage<{ creator?: string; where?: string }>();
+const dayKey = (time: number) => {
+	const d = new Date(time);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export class UsageLedger {
+	constructor(readonly store: Store) {
+		store.db.exec(
+			"CREATE TABLE IF NOT EXISTS usage_context(id INTEGER PRIMARY KEY REFERENCES usage(id), creator TEXT, place TEXT)",
+		);
+	}
+
+	record(
+		input: number,
+		output: number,
+		provider: string,
+		model: string,
+		purpose: string,
+		jobId: string | null,
+	) {
+		this.store.db.transaction(() => {
+			this.store.usage(input, output, provider, model, purpose.slice(0, 60), jobId);
+			const job = jobId ? this.store.job(jobId) : undefined;
+			const context = usageContext.getStore() ?? {
+				creator: job?.options.creatorId,
+				where: job?.title,
+			};
+			this.store.db
+				.query("INSERT INTO usage_context VALUES(last_insert_rowid(),?,?)")
+				.run(context?.creator ?? null, (context?.where ?? "").slice(0, 200));
+		})();
+	}
+
+	overview(
+		status: UsageStatus,
+		creatorNames: Record<string, string> = {},
+		now = Date.now(),
+	) {
+		return { ...status, ...this.summary(creatorNames, now) };
+	}
+
+	summary(creatorNames: Record<string, string> = {}, now = Date.now()) {
+		const rows = this.store.db
+			.query<Usage & { creator: string | null; place: string | null }, []>(
+				"SELECT usage.*, usage_context.creator, usage_context.place FROM usage LEFT JOIN usage_context ON usage.id=usage_context.id ORDER BY usage.time DESC, usage.id DESC",
+			)
+			.all();
+		const daily = Array.from({ length: 30 }, (_, i) => ({
+			day: dayKey(now - (29 - i) * 86400000),
+			tokens: 0,
+			calls: 0,
+		}));
+		const byDay = new Map(daily.map((d) => [d.day, d]));
+		const purposes = new Map<string, [string, number, number]>();
+		const creators = new Map<string, [string, number, number]>();
+		const add = (map: typeof purposes, name: string, tokens: number) => {
+			const entry = map.get(name) ?? [name, 0, 0];
+			entry[1] += tokens;
+			entry[2]++;
+			map.set(name, entry);
+		};
+		let today_calls = 0;
+		let today_tokens = 0;
+		let tokens_total = 0;
+		const midnight = new Date(now).setHours(0, 0, 0, 0);
+		for (const r of rows) {
+			const tokens = r.input + r.output;
+			tokens_total += tokens;
+			if (r.time >= midnight) {
+				today_calls++;
+				today_tokens += tokens;
+			}
+			const bucket = byDay.get(dayKey(r.time));
+			if (bucket) {
+				bucket.tokens += tokens;
+				bucket.calls++;
+			}
+			add(purposes, r.purpose, tokens);
+			add(creators, creatorNames[r.creator ?? ""] ?? "No creator", tokens);
+		}
+		return {
+			today_calls,
+			today_tokens,
+			calls_total: rows.length,
+			tokens_total,
+			daily,
+			by_purpose: [...purposes.values()].sort((a, b) => b[1] - a[1]),
+			by_creator: [...creators.values()].sort((a, b) => b[1] - a[1]),
+			recent: rows.slice(0, 60).map((r) => ({
+				t: r.time / 1000,
+				tokens: r.input + r.output,
+				purpose: r.purpose,
+				where: r.place ?? "",
+				creator_name: creatorNames[r.creator ?? ""] ?? "",
+			})),
+		};
+	}
+}
 
 export class Maintenance {
 	readonly alertRuntime: AlertRuntime;
@@ -20,6 +180,7 @@ export class Maintenance {
 	readonly notices: Notices;
 	readonly storage: Storage;
 	readonly updates: Updates;
+
 	constructor(
 		readonly store: Store,
 		readonly native: NativeServices,
@@ -33,14 +194,10 @@ export class Maintenance {
 			process.env.CUTSY_STORAGE_FILE ?? join(dirname(store.root), "cutsy-storage.json"),
 			Boolean(process.env.CUTSY_DATA),
 		);
-		this.updates = new Updates(
-			store,
-			currentVersion(process.cwd()),
-			() => currentVersion(process.cwd()),
-			fetcher,
-		);
+		this.updates = new Updates(store, currentVersion(process.cwd()));
 		this.updates.noteVersion(store.jobs().length > 0);
 	}
+
 	private async alertConfig() {
 		const s = this.store.get("alerts", {
 			telegramChat: "",
@@ -55,6 +212,7 @@ export class Maintenance {
 			telegramToken: await secret("telegram"),
 		};
 	}
+
 	async handle(raw: MaintenanceRequest): Promise<MaintenanceResult> {
 		const r = maintenanceSchema.parse(raw);
 		switch (r.type) {
@@ -86,12 +244,11 @@ export class Maintenance {
 				this.store.set("autoUpdate", r.on);
 				this.updates.native?.setAuto(r.on);
 				return null;
-			case "updateInstall": {
+			case "updateInstall":
 				if (!this.updates.native?.canInstall()[0])
 					throw Error("Configure the native release URL first");
 				await this.updates.native.installSoon();
 				return null;
-			}
 			case "updates":
 				if (this.updates.native) await this.updates.native.checkOnly();
 				return {
@@ -99,51 +256,6 @@ export class Maintenance {
 					state: this.updates.state(),
 					updated: this.updates.updated(),
 				};
-			case "alertSettings": {
-				const c = await this.alertConfig();
-				return {
-					discordConfigured: Boolean(c.discordWebhook),
-					telegramConfigured: Boolean(c.telegramToken && c.telegramChat),
-					telegramChat: c.telegramChat,
-					digestHour: c.digestHour,
-				};
-			}
-			case "alertSave": {
-				if (r.discordWebhook) {
-					const u = new URL(r.discordWebhook);
-					if (
-						u.protocol !== "https:" ||
-						!["discord.com", "discordapp.com"].includes(u.hostname) ||
-						!u.pathname.startsWith("/api/webhooks/") ||
-						u.username ||
-						u.password
-					)
-						throw new Error("Enter a Discord webhook URL");
-				}
-				for (const [name, value] of [
-					["discord", r.discordWebhook],
-					["telegram", r.telegramToken],
-				] as const) {
-					if (value === undefined) continue;
-					if (value)
-						await Bun.secrets.set({ service: "com.ardzero.cutsy.alerts", name, value });
-					else await Bun.secrets.delete({ service: "com.ardzero.cutsy.alerts", name });
-				}
-				this.store.set("alerts", {
-					...this.store.get("alerts", {}),
-					telegramChat: r.telegramChat,
-					digestHour: r.digestHour,
-				});
-				return null;
-			}
-			case "alertTest": {
-				const c = await this.alertConfig();
-				return {
-					problems: await new Alerts(() => c, this.notices, this.fetcher).send(
-						"Cutsy: your alerts are connected.",
-					),
-				};
-			}
 		}
 	}
 }

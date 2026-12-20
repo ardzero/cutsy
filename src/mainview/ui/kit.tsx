@@ -228,21 +228,44 @@ export const TextArea = ({ className, ...props }: ComponentProps<typeof SdkTexta
 export const FieldRow = ({
 	label,
 	help,
+	extra,
+	className,
 	children,
 	htmlFor,
 }: {
 	label: string;
 	help?: ReactNode;
+	extra?: ReactNode;
+	className?: string;
 	children: ReactNode;
 	htmlFor?: string;
 }) => (
-	<div className="grid gap-1.5">
-		<label htmlFor={htmlFor} className="text-[13px] font-medium">
+	<div className={cx("grid content-start gap-1.5", className)}>
+		<label htmlFor={htmlFor} className="flex items-center gap-2 text-[13px] font-medium">
 			{label}
+			{extra}
 		</label>
 		{children}
 		{help && <p className="text-xs text-dim">{help}</p>}
 	</div>
+);
+
+export const FormSection = ({
+	title,
+	help,
+	children,
+}: {
+	title: string;
+	help?: ReactNode;
+	children: ReactNode;
+}) => (
+	<Card className="grid gap-4 p-5">
+		<div>
+			<h2 className="text-[15px] font-semibold">{title}</h2>
+			{help && <p className="mt-1 max-w-2xl text-xs text-dim">{help}</p>}
+		</div>
+		{children}
+	</Card>
 );
 
 export const Toggle = ({
@@ -430,6 +453,42 @@ export const Avatar = ({
 			{(name || "?").slice(0, 1).toUpperCase()}
 		</span>
 	);
+
+export const SliderRow = ({
+	label,
+	value,
+	min,
+	max,
+	step,
+	text,
+	onChange,
+	onCommit,
+}: {
+	label: string;
+	value: number;
+	min: number;
+	max: number;
+	step?: number;
+	text: string;
+	onChange: (value: number) => void;
+	onCommit?: (value: number) => void;
+}) => (
+	<div className="grid gap-1.5">
+		<div className="flex items-center justify-between text-sm">
+			<span className="font-medium">{label}</span>
+			<span className="text-dim tabular-nums">{text}</span>
+		</div>
+		<Range
+			label={label}
+			value={value}
+			min={min}
+			max={max}
+			step={step}
+			onChange={onChange}
+			onCommit={onCommit}
+		/>
+	</div>
+);
 
 export const DisabledNote = ({ children }: { children: ReactNode }) => (
 	<div className="flex items-start gap-2.5 rounded-xl border border-dashed border-line-2 px-3.5 py-3 text-[13px] text-dim">

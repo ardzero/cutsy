@@ -134,7 +134,7 @@ SOFTWARE.
 ## fontkit
 
 Fontkit 3.0.0 and its runtime dependencies are used to read bundled font metrics
-and shape characters outside the recorded reference metric set. Fontkit is MIT
+and shape characters. Fontkit is MIT
 licensed, copyright Devon Govett. The package and dependency license texts are
 included in `assets/licenses/fontkit-dependencies.txt`.
 
@@ -183,14 +183,6 @@ loss of use, data, or profits; or business interruption) however caused
 and on any theory of liability, whether in contract, strict liability,
 or tort (including negligence or otherwise) arising in any way out of
 the use of this software, even if advised of the possibility of such damage.
-
-## OpenCV.js image processing
-
-@techstark/opencv-js 4.12.0-release.1, Apache-2.0.
-Source: https://github.com/TechStark/opencv-js and https://github.com/opencv/opencv/tree/4.12.0
-The unmodified runtime and embedded WebAssembly are pinned by bun.lock integrity.
-License text is shipped in assets/licenses/opencv.txt. Used for grayscale, Canny
-edges and resizing in the backend; no network, browser or Python is required.
 
 ## FFmpeg decoder and tone-mapping dependencies
 

@@ -117,20 +117,64 @@ const HomeCampaigns = () => {
 	);
 };
 
-/* Workspace numbers, computed from the local snapshot. */
 const overviewOf = (data: Snapshot, creators: CreatorRow[]) => {
-	const videos = data.jobs.filter(
-		(job) => job.kind === "file" || job.kind === "url" || job.kind === "live",
-	);
-	const jobDay = new Map(videos.map((job) => [job.id, dayKey(job.createdAt)]));
-	const madeClips = data.clips.filter(
-		(clip) => clip.state === "succeeded" && jobDay.has(clip.jobId),
-	);
-	const today = dayKey(Date.now());
+	const now = Date.now();
+	const today = dayKey(now);
+	const cutoff = now - 14 * DAY;
+	const videos: Snapshot["jobs"] = [];
+	const jobDay = new Map<string, string>();
+	const jobCreator = new Map<string, string>();
+	const creatorStats = new Map<
+		string,
+		{ videos: number; clips: number; clipsToday: number }
+	>();
+	let recording = 0;
+	let working = 0;
+	let videos14 = 0;
+
+	for (const job of data.jobs) {
+		if (job.kind !== "file" && job.kind !== "url" && job.kind !== "live") continue;
+		videos.push(job);
+		jobDay.set(job.id, dayKey(job.createdAt));
+		if (job.createdAt > cutoff) videos14++;
+		if (job.kind === "live" && job.state === "running") recording++;
+		else if (job.kind !== "live" && (job.state === "queued" || job.state === "running"))
+			working++;
+		const cid = job.options.creatorId;
+		if (cid) {
+			jobCreator.set(job.id, cid);
+			const s = creatorStats.get(cid) ?? { videos: 0, clips: 0, clipsToday: 0 };
+			s.videos++;
+			creatorStats.set(cid, s);
+		}
+	}
+
+	const dayCounts = new Map<string, number>();
+	let total = 0;
+	let clipsToday = 0;
+	for (const clip of data.clips) {
+		if (clip.state !== "succeeded") continue;
+		const day = jobDay.get(clip.jobId);
+		if (!day) continue;
+		total++;
+		dayCounts.set(day, (dayCounts.get(day) ?? 0) + 1);
+		if (day === today) clipsToday++;
+		const cid = jobCreator.get(clip.jobId);
+		if (cid) {
+			const s = creatorStats.get(cid);
+			if (s) {
+				s.clips++;
+				if (day === today) s.clipsToday++;
+			}
+		}
+	}
+
+	let clips14 = 0;
 	const bars: Bar[] = Array.from({ length: 14 }, (_, index) => {
-		const time = Date.now() - (13 - index) * DAY;
+		const time = now - (13 - index) * DAY;
 		const key = dayKey(time);
-		const value = madeClips.filter((clip) => jobDay.get(clip.jobId) === key).length;
+		const value = dayCounts.get(key) ?? 0;
+		clips14 += value;
 		const label =
 			index === 13
 				? "Today"
@@ -142,30 +186,22 @@ const overviewOf = (data: Snapshot, creators: CreatorRow[]) => {
 			detail: `${label}: ${value} clip${value === 1 ? "" : "s"} made`,
 		};
 	});
-	const perCreator = creators.map((creator) => {
-		const jobs = videos.filter((job) => job.options.creatorId === creator.id);
-		const ids = new Set(jobs.map((job) => job.id));
-		const clips = madeClips.filter((clip) => ids.has(clip.jobId));
-		return {
-			creator,
-			videos: jobs.length,
-			clips: clips.length,
-			clipsToday: clips.filter((clip) => jobDay.get(clip.jobId) === today).length,
-		};
-	});
+
+	const perCreator = creators.map((creator) => ({
+		creator,
+		...(creatorStats.get(creator.id) ?? { videos: 0, clips: 0, clipsToday: 0 }),
+	}));
+
 	return {
-		recording: videos.filter((job) => job.kind === "live" && job.state === "running")
-			.length,
-		clipsToday: madeClips.filter((clip) => jobDay.get(clip.jobId) === today).length,
-		working: videos.filter(
-			(job) => job.kind !== "live" && (job.state === "queued" || job.state === "running"),
-		).length,
-		total: madeClips.length,
+		recording,
+		clipsToday,
+		working,
+		total,
 		videos: videos.length,
 		bars,
 		perCreator,
-		clips14: bars.reduce((sum, bar) => sum + bar.value, 0),
-		videos14: videos.filter((job) => job.createdAt > Date.now() - 14 * DAY).length,
+		clips14,
+		videos14,
 	};
 };
 

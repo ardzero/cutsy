@@ -3,7 +3,7 @@ import { z } from "zod";
 import { wordSchema } from "../../../shared/model";
 import type { Word } from "../../../shared/model";
 import type { AIClient } from "../ai";
-import { AIError, abortableDelay } from "./retry";
+import { AIError, abortableDelay } from "./helpers";
 const responseSchema = z.object({
 	steps: z
 		.array(
@@ -28,7 +28,7 @@ const responseSchema = z.object({
 });
 const seconds = (value: unknown) =>
 	Math.round(Number(String(value ?? 0).replace(/s+$/, "")) * 100) / 100;
-export function parseWordTimes(value: unknown) {
+export const parseWordTimes = (value: unknown) => {
 	const data = responseSchema.parse(value);
 	const words: Word[] = [];
 	for (const step of data.steps)
@@ -56,7 +56,7 @@ export function parseWordTimes(value: unknown) {
 		input: data.usage.total_input_tokens,
 		output: data.usage.total_output_tokens + data.usage.total_thought_tokens,
 	};
-}
+};
 export class WordTiming {
 	private offUntil = 0;
 	constructor(readonly ai: AIClient) {}

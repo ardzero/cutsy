@@ -1,8 +1,7 @@
 import { useState } from "react";
-import languages from "../../../../assets/reference-caption-languages.json";
+import { CAP_LANGS } from "../../../shared/templates";
 import { api } from "../../lib/api";
-import { invalidateResources } from "../../lib/resource";
-import { act, errorText, toast } from "../../lib/store";
+import { act, runSafe } from "../../lib/store";
 import { cx } from "../../lib/cx";
 import { ask } from "../../ui/dialog";
 import { Button, Card, Icon, LiveDot, buttonClass } from "../../ui/kit";
@@ -20,16 +19,8 @@ import {
 import { Composer } from "../composer/Composer";
 import { JobList } from "../jobs/JobList";
 
-export const updateCreator = async (id: string, data: Record<string, unknown>) => {
-	try {
-		await api.creator({ action: "update", id, data });
-		invalidateResources("snapshot:");
-		return true;
-	} catch (error) {
-		toast(errorText(error), "error");
-		return false;
-	}
-};
+export const updateCreator = (id: string, data: Record<string, unknown>) =>
+	runSafe(() => api.creator({ action: "update", id, data }), undefined, "snapshot:");
 
 const sinceText = (started: number | null | undefined) => {
 	if (!started) return "";
@@ -136,20 +127,19 @@ const CampaignBar = ({ creator }: { creator: CreatorRow }) => {
 	const template = String(creator.template || catalog?.default || "");
 	const handleSave = async () => {
 		const values = { max_clips: clips, min_len: shortest, max_len: longest };
-		try {
-			if (current)
-				await api.creator({
-					action: "editCampaign",
-					key: current.key,
-					data: { rules: { ...current.rules, ...values } },
-				});
-			else await api.creator({ action: "update", id: creator.id, data: values });
-			invalidateResources("snapshot:");
-			toast("Clip settings saved", "ok");
-			setOpen(false);
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+		const ok = await runSafe(
+			() =>
+				current
+					? api.creator({
+							action: "editCampaign",
+							key: current.key,
+							data: { rules: { ...current.rules, ...values } },
+						})
+					: api.creator({ action: "update", id: creator.id, data: values }),
+			"Clip settings saved",
+			"snapshot:",
+		);
+		if (ok) setOpen(false);
 	};
 	return (
 		<Card className="p-2">
@@ -198,10 +188,7 @@ const CampaignBar = ({ creator }: { creator: CreatorRow }) => {
 					onChange={(code) => void updateCreator(creator.id, { cap_lang: code })}
 					items={[
 						{ value: "", label: "Auto (as spoken)" },
-						...Object.entries(languages.CAP_LANGS).map(([value, label]) => ({
-							value,
-							label,
-						})),
+						...Object.entries(CAP_LANGS).map(([value, label]) => ({ value, label })),
 					]}
 				/>
 				<span className="grow" />

@@ -268,6 +268,23 @@ const MyStreamers = () => {
 				Find one and Cutsy clips them every time they go live.
 			</Empty>
 		);
+	const campaignByKey = new Map(library.map((entry) => [entry.key, entry]));
+	const jobCountByCreator = new Map<string, number>();
+	const creatorByJob = new Map<string, string>();
+	for (const job of data?.jobs ?? []) {
+		if (job.kind === "render" || !job.options.creatorId) continue;
+		creatorByJob.set(job.id, job.options.creatorId);
+		jobCountByCreator.set(
+			job.options.creatorId,
+			(jobCountByCreator.get(job.options.creatorId) ?? 0) + 1,
+		);
+	}
+	const clipCountByCreator = new Map<string, number>();
+	for (const clip of data?.clips ?? []) {
+		if (clip.state !== "succeeded") continue;
+		const cid = creatorByJob.get(clip.jobId);
+		if (cid) clipCountByCreator.set(cid, (clipCountByCreator.get(cid) ?? 0) + 1);
+	}
 	return (
 		<div className="grid gap-3">
 			<div className="flex items-center justify-between">
@@ -282,10 +299,11 @@ const MyStreamers = () => {
 				<table className="w-full text-left text-[13px]">
 					<thead className="text-xs text-dim">
 						<tr className="border-b border-line">
-							<th className="px-4 py-2.5 font-medium">Streamer</th>
-							<th className="px-4 py-2.5 font-medium">Now</th>
-							<th className="px-4 py-2.5 font-medium">Auto-record</th>
-							<th className="px-4 py-2.5 font-medium">Campaign</th>
+							{["Streamer", "Now", "Auto-record", "Campaign"].map((head) => (
+								<th key={head} className="px-4 py-2.5 font-medium">
+									{head}
+								</th>
+							))}
 							<th className="px-4 py-2.5 text-right font-medium">Videos</th>
 							<th className="px-4 py-2.5 text-right font-medium">Clips</th>
 							<th className="w-8" aria-label="Actions" />
@@ -293,17 +311,8 @@ const MyStreamers = () => {
 					</thead>
 					<tbody>
 						{sorted.map((creator) => {
-							const jobs = (data?.jobs ?? []).filter(
-								(job) => job.options.creatorId === creator.id && job.kind !== "render",
-							);
-							const ids = new Set(jobs.map((job) => job.id));
-							const clips = (data?.clips ?? []).filter(
-								(clip) => ids.has(clip.jobId) && clip.state === "succeeded",
-							).length;
 							const live = liveOn(creator);
-							const campaign = library.find(
-								(entry) => entry.key === creator.campaign_use,
-							);
+							const campaign = campaignByKey.get(creator.campaign_use);
 							const handleOpen = () =>
 								navigate({ view: "creator", id: creator.id, tab: "clips" });
 							return (
@@ -352,8 +361,12 @@ const MyStreamers = () => {
 									<td className="px-4 py-2.5">
 										{campaign ? campaign.name : <span className="text-faint">None</span>}
 									</td>
-									<td className="px-4 py-2.5 text-right tabular-nums">{jobs.length}</td>
-									<td className="px-4 py-2.5 text-right tabular-nums">{clips}</td>
+									<td className="px-4 py-2.5 text-right tabular-nums">
+										{jobCountByCreator.get(creator.id) ?? 0}
+									</td>
+									<td className="px-4 py-2.5 text-right tabular-nums">
+										{clipCountByCreator.get(creator.id) ?? 0}
+									</td>
 									<td className="pr-3 text-dim">
 										<Icon name="arrowr" className="size-4" />
 									</td>

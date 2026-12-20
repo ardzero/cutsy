@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Tools } from "./tools";
 import { run } from "./process";
 import { Media } from "./media";
-import { findCamera } from "./camera-ai";
+import { findCamera } from "./camera";
 
 export class StyleSample {
 	private pending?: Promise<{
@@ -74,38 +74,6 @@ export class StyleSample {
 				picked: j.id === picked,
 				live: j.kind === "live" && j.state === "running",
 			}));
-	}
-	async videoThumb(jobId: string) {
-		const job = this.tools.store.job(jobId);
-		if (!job) return null;
-		const out = join(this.tools.store.root, "jobs", jobId, "style-thumb.jpg");
-		if (existsSync(out)) return out;
-		for (const src of this.jobSources(jobId).slice(0, 3)) {
-			try {
-				await run(
-					[
-						this.tools.path("ffmpeg"),
-						"-y",
-						"-v",
-						"error",
-						"-ss",
-						"1",
-						"-i",
-						src,
-						"-frames:v",
-						"1",
-						"-vf",
-						"scale=480:-2",
-						"-q:v",
-						"5",
-						out,
-					],
-					{ timeout: 60000 },
-				);
-				if (existsSync(out) && statSync(out).size > 1000) return out;
-			} catch {}
-		}
-		return null;
 	}
 	async sampleCam() {
 		const video = join(this.tools.store.root, "style-sample.mp4"),

@@ -1,6 +1,6 @@
 import { mkdirSync, openSync, closeSync, writeSync } from "node:fs";
 import { dirname } from "node:path";
-export async function run(
+export const run = async (
 	command: string[],
 	options: {
 		signal?: AbortSignal;
@@ -12,7 +12,7 @@ export async function run(
 		onLine?: (line: string) => void;
 		onStdoutBytes?: (bytes: Uint8Array) => void;
 	} = {},
-) {
+) => {
 	options.signal?.throwIfAborted();
 	const proc = Bun.spawn(command, {
 		cwd: options.cwd,
@@ -88,4 +88,4 @@ export async function run(
 		options.signal?.removeEventListener("abort", kill);
 		if (fd !== undefined) closeSync(fd);
 	}
-}
+};

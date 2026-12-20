@@ -1,10 +1,5 @@
-import { use, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
-/* Small request cache for RPC reads, so screens load data without effects.
-   - useResource suspends until the first answer (use with Suspense).
-   - useLive never suspends: it returns the last answer and refreshes in the
-     background after invalidation, like stale-while-revalidate.
-   Keys starting with "snapshot:" are invalidated on every backend change. */
 type Entry = {
 	promise: Promise<unknown>;
 	value?: unknown;
@@ -12,14 +7,18 @@ type Entry = {
 	pending: boolean;
 	settled: boolean;
 	stale: boolean;
+	version: number;
 };
+
 const cache = new Map<string, Entry>();
-const listeners = new Set<() => void>();
-let version = 0;
-const notify = () => {
-	version += 1;
-	listeners.forEach((listener) => listener());
+const keyListeners = new Map<string, Set<() => void>>();
+
+const notifyKey = (key: string) => {
+	const entry = cache.get(key);
+	if (entry) entry.version += 1;
+	keyListeners.get(key)?.forEach((listener) => listener());
 };
+
 const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entry => {
 	const entry: Entry = {
 		promise: Promise.resolve(),
@@ -27,6 +26,7 @@ const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entr
 		pending: true,
 		settled: previous?.settled ?? false,
 		stale: false,
+		version: (previous?.version ?? 0) + 1,
 	};
 	entry.promise = loader().then(
 		(value) => {
@@ -34,14 +34,14 @@ const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entr
 			entry.error = undefined;
 			entry.pending = false;
 			entry.settled = true;
-			notify();
+			notifyKey(key);
 			return value;
 		},
 		(error) => {
 			entry.error = error;
 			entry.pending = false;
 			entry.settled = true;
-			notify();
+			notifyKey(key);
 			throw error;
 		},
 	);
@@ -49,41 +49,52 @@ const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entr
 	cache.set(key, entry);
 	return entry;
 };
+
 const ensure = <T>(key: string, loader: () => Promise<T>) => {
 	const entry = cache.get(key);
 	if (!entry) return start(key, loader);
 	if (entry.stale && !entry.pending) return start(key, loader, entry);
 	return entry;
 };
+
 export const invalidateResources = (prefix: string) => {
-	let changed = false;
-	for (const [key, entry] of cache)
-		if (key.startsWith(prefix)) {
-			entry.stale = true;
-			changed = true;
-		}
-	if (changed) notify();
+	for (const [key, entry] of cache) {
+		if (!key.startsWith(prefix)) continue;
+		entry.stale = true;
+		notifyKey(key);
+	}
 };
+
 export const dropResource = (key: string) => {
 	cache.delete(key);
-	notify();
+	keyListeners.get(key)?.forEach((listener) => listener());
 };
-const subscribe = (listener: () => void) => {
-	listeners.add(listener);
-	return () => listeners.delete(listener);
-};
-const getVersion = () => version;
 
-export const useResource = <T>(key: string, loader: () => Promise<T>): T => {
-	useSyncExternalStore(subscribe, getVersion, getVersion);
-	const entry = ensure(key, loader);
-	if (entry.settled && entry.error === undefined) return entry.value as T;
-	return use(entry.promise as Promise<T>);
+const useKeyVersion = (key: string | null) => {
+	const subscribe = useCallback(
+		(listener: () => void) => {
+			if (!key) return () => {};
+			let set = keyListeners.get(key);
+			if (!set) {
+				set = new Set();
+				keyListeners.set(key, set);
+			}
+			set.add(listener);
+			return () => {
+				set?.delete(listener);
+				if (set && !set.size) keyListeners.delete(key);
+			};
+		},
+		[key],
+	);
+	const snapshot = useCallback(() => (key ? (cache.get(key)?.version ?? 0) : 0), [key]);
+	useSyncExternalStore(subscribe, snapshot, snapshot);
 };
 
 export type Live<T> = { data: T | undefined; error: string; loading: boolean };
+
 export const useLive = <T>(key: string | null, loader: () => Promise<T>): Live<T> => {
-	useSyncExternalStore(subscribe, getVersion, getVersion);
+	useKeyVersion(key);
 	if (!key) return { data: undefined, error: "", loading: false };
 	const entry = ensure(key, loader);
 	return {

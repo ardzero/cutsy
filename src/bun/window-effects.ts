@@ -35,7 +35,7 @@ const symbols = {
 type Lib = ReturnType<typeof dlopen<typeof symbols>>["symbols"];
 let lib: Lib | null | undefined;
 
-function load(): Lib | null {
+const load = (): Lib | null => {
 	if (lib !== undefined) return lib;
 	const path = resolve(PATHS.RESOURCES_FOLDER, "app/native/libcutsy.dylib");
 	if (process.platform !== "darwin" || !existsSync(path)) {
@@ -45,35 +45,33 @@ function load(): Lib | null {
 	}
 	lib = dlopen(path, symbols).symbols;
 	return lib;
-}
+};
 
-function withPtr(win: BrowserWindow, run: (lib: Lib, ptr: Pointer) => void) {
+const withPtr = (win: BrowserWindow, run: (lib: Lib, ptr: Pointer) => void) => {
 	const native = load();
 	const ptr = win.ptr;
 	if (!native || !ptr) return;
 	run(native, ptr);
-}
+};
 
 /** Writer's `windowEffects: { effects: ["hudWindow"], state:
  *  "followsWindowActiveState" }`. */
-export function applyVibrancy(
+export const applyVibrancy = (
 	win: BrowserWindow,
 	material: number = VisualEffectMaterial.HudWindow,
 	state: number = VisualEffectState.FollowsWindowActiveState,
-) {
+) => {
 	withPtr(win, (native, ptr) => {
 		if (!native.cutsy_apply_vibrancy(ptr, material, state)) {
 			console.warn("window-effects: vibrancy not applied (no content view)");
 		}
 	});
-}
+};
 
 /** Writer's `minWidth` / `minHeight` (content size, in points). */
-export function setContentMinSize(win: BrowserWindow, width: number, height: number) {
+export const setContentMinSize = (win: BrowserWindow, width: number, height: number) =>
 	withPtr(win, (native, ptr) => native.cutsy_set_content_min_size(ptr, width, height));
-}
 
 /** Electrobun disables the shadow on transparent windows; Tauri keeps it. */
-export function setHasShadow(win: BrowserWindow, hasShadow: boolean) {
+export const setHasShadow = (win: BrowserWindow, hasShadow: boolean) =>
 	withPtr(win, (native, ptr) => native.cutsy_set_has_shadow(ptr, hasShadow));
-}

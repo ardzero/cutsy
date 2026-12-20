@@ -1,26 +1,24 @@
-import { publicResult } from "./backend/job-public";
-import { NativeUpdates } from "./backend/native-updates";
-import { ElectrobunUpdater } from "./backend/electrobun-updater";
-import { startStorage } from "./backend/storage-migration";
 import Electrobun, {
 	ApplicationMenu,
 	BrowserView,
 	BrowserWindow,
 	PATHS,
-	Utils,
 	Updater,
+	Utils,
 } from "electrobun/main";
-import { join, dirname, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { mkdirSync, existsSync, copyFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import type { JobResponse } from "../shared/jobs";
 import type { AppRPC, ExitReason } from "../shared/rpc";
-import { loadManifest } from "./backend/tools";
-import { Store } from "./backend/store";
-import { Tools } from "./backend/tools";
-import { AppService } from "./backend/service";
 import { startAssetServer } from "./backend/assets";
-import { startVerificationBridge } from "./verification";
-import { applyVibrancy, setHasShadow, setContentMinSize } from "./window-effects";
+import { publicResult } from "./backend/jobs";
+import { AppService } from "./backend/service";
+import { startStorage } from "./backend/storage";
+import { Store } from "./backend/store";
+import { Tools, loadManifest } from "./backend/tools";
+import { ElectrobunUpdater, NativeUpdates } from "./backend/updates";
+import { applyVibrancy, setContentMinSize, setHasShadow } from "./window-effects";
 
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
 const defaultRoot = join(
@@ -35,93 +33,66 @@ const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
 mkdirSync(root, { recursive: true });
 const store = new Store(root);
 store.set("internal.appPid", process.pid);
-for await (const font of new Bun.Glob("*.ttf").scan(join(resources, "assets/fonts"))) {
-	const target = join(root, "fonts", font);
-	if (!existsSync(target)) copyFileSync(join(resources, "assets/fonts", font), target);
-}
 store.recover();
-mkdirSync(join(root, "emoji"), { recursive: true });
-for await (const image of new Bun.Glob("*.png").scan(join(resources, "assets/emoji"))) {
-	const target = join(root, "emoji", image);
-	if (!existsSync(target)) copyFileSync(join(resources, "assets/emoji", image), target);
+
+for (const [sub, glob] of [
+	["fonts", "*.ttf"],
+	["emoji", "*.png"],
+] as const) {
+	mkdirSync(join(root, sub), { recursive: true });
+	for await (const file of new Bun.Glob(glob).scan(join(resources, "assets", sub))) {
+		const target = join(root, sub, file);
+		if (!existsSync(target)) copyFileSync(join(resources, "assets", sub, file), target);
+	}
 }
+
 const manifest = join(resources, "assets/tool-manifest.json");
 const tools = new Tools(store, await loadManifest(manifest));
 const service = new AppService(store, tools, {
-	async pickFiles() {
-		const fixture = process.env.CUTSY_VERIFY_FILE;
-		if (
-			fixture &&
-			process.env.CUTSY_VERIFY_UI_DIRECTORY?.startsWith(
-				"/private/tmp/cutsy-ui-review/run-",
-			) &&
-			root.startsWith("/private/tmp/cutsy-ui-review/run-") &&
-			fixture === join(root, "tmp", "fixture.mp4")
-		)
-			return [fixture];
-		return Utils.openFileDialog({
+	pickFiles: () =>
+		Utils.openFileDialog({
 			allowedFileTypes:
 				"public.movie,mp4,mov,mkv,webm,m4v,avi,ts,flv,mpeg,mpg,wmv,m2ts,mts,3gp",
 			canChooseFiles: true,
 			canChooseDirectory: false,
 			allowsMultipleSelection: true,
-		});
-	},
-	async pickFolder() {
-		const paths = await Utils.openFileDialog({
-			canChooseFiles: false,
-			canChooseDirectory: true,
-			allowsMultipleSelection: false,
-		});
-		return paths[0] ?? null;
-	},
-	openPath(path) {
-		Utils.openPath(path);
-	},
+		}),
+	pickFolder: async () =>
+		(
+			await Utils.openFileDialog({
+				canChooseFiles: false,
+				canChooseDirectory: true,
+				allowsMultipleSelection: false,
+			})
+		)[0] ?? null,
+	openPath: (path) => Utils.openPath(path),
 });
-const media = startAssetServer(store, (id) => service.imports.path(id));
+
+const media = startAssetServer(store);
 let uiReady = false;
 let confirmNativeBoot: (() => Promise<void>) | undefined;
 const rpc = BrowserView.defineRPC<AppRPC>({
 	maxRequestTime: 600000,
 	handlers: {
 		requests: {
-			dropChunk: (chunk) => service.imports.dropChunk(chunk),
+			dropChunk: (c) => service.imports.dropChunk(c),
 			snapshot: () => service.snapshot(),
-			campaign: (params) => service.campaign(params),
-			creator: (params) => service.creator(params),
-			discovery: (params) => service.discovery(params),
-			profile: (params) => service.profile(params),
-			jobs: (params) =>
-				publicResult(service.jobs.handle(params)) as import("../shared/jobs").JobResponse,
-			maintenance: (params) => service.maintenance.handle(params),
-			videoAnalysis: (params) => service.videoAnalysis(params),
-			clipDescription: (params) => service.clipDescription(params),
+			campaign: (p) => service.campaign(p),
+			creator: (p) => service.creator(p),
+			discovery: (p) => service.discovery(p),
+			profile: (p) => service.profile(p),
+			jobs: (p) => publicResult(service.jobs.handle(p)) as JobResponse,
+			maintenance: (p) => service.maintenance.handle(p),
+			clipDescription: (p) => service.clipDescription(p),
 			templateCatalog: async () => ({
 				...service.templates.all(),
 				sample_cam: await service.styleSample.sampleCam(),
 				sample_v: service.styleSample.version(),
 			}),
-			templateMutation: async (params) => {
-				const result = await service.action(params);
-				if (!result.ok) throw new Error(result.error);
-				if (params.type === "templateDelete") return null;
-				if (params.type === "templateDefault")
-					return service.templates.get(params.id) || null;
-				return result.data as import("../shared/templates").TemplateRecord;
-			},
-			action: (params) => service.action(params),
-			mediaUrl: ({ id, source, thumbnail, draft, style }) =>
+			action: (p) => service.action(p),
+			mediaUrl: ({ id, source, thumbnail, style }) =>
 				media.url(
-					style
-						? "style"
-						: draft
-							? "draft"
-							: thumbnail
-								? "thumbnail"
-								: source
-									? "source"
-									: "clip",
+					style ? "style" : thumbnail ? "thumbnail" : source ? "source" : "clip",
 					id,
 				),
 		},
@@ -130,25 +101,18 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 				uiReady = true;
 				void confirmNativeBoot?.().catch(() => {});
 				window.show();
-				if (process.env.CUTSY_SMOKE_REPORT)
-					void Bun.write(
-						process.env.CUTSY_SMOKE_REPORT,
-						JSON.stringify({ ready: true, root, time: Date.now(), pid: process.pid }),
-					);
 			},
 		},
 	},
 });
-const flushEditor = async (reason: ExitReason) => {
-	if (!uiReady) return true;
-	const timeout = 5000;
-	return Promise.race([
-		rpc.request
-			.flushEditor({ reason, deadline: Date.now() + timeout })
-			.catch(() => false),
-		Bun.sleep(timeout).then(() => false),
+
+const flushEditor = async (reason: ExitReason) =>
+	!uiReady ||
+	Promise.race([
+		rpc.request.flushEditor({ reason, deadline: Date.now() + 5000 }).catch(() => false),
+		Bun.sleep(5000).then(() => false),
 	]);
-};
+
 const window = new BrowserWindow({
 	title: "Cutsy",
 	url: "views://mainview/index.html",
@@ -163,9 +127,7 @@ applyVibrancy(window);
 setHasShadow(window, true);
 setContentMinSize(window, 1000, 680);
 setTimeout(() => window.show(), 3000);
-const stopVerification = startVerificationBridge(window, (input) =>
-	service.action(input),
-);
+
 ApplicationMenu.setApplicationMenu([
 	{
 		label: "Cutsy",
@@ -189,14 +151,11 @@ ApplicationMenu.setApplicationMenu([
 	},
 	{
 		label: "Edit",
-		submenu: [
-			{ role: "undo" },
-			{ role: "redo" },
-			{ role: "cut" },
-			{ role: "copy" },
-			{ role: "paste" },
-			{ role: "selectAll" },
-		],
+		submenu: (["undo", "redo", "cut", "copy", "paste", "selectAll"] as const).map(
+			(role) => ({
+				role,
+			}),
+		),
 	},
 	{
 		label: "View",
@@ -211,16 +170,8 @@ ApplicationMenu.setApplicationMenu([
 				action: "shell:commands",
 				accelerator: "CommandOrControl+P",
 			},
-			{
-				label: "Home",
-				action: "shell:home",
-				accelerator: "CommandOrControl+1",
-			},
-			{
-				label: "All videos",
-				action: "shell:library",
-				accelerator: "CommandOrControl+2",
-			},
+			{ label: "Home", action: "shell:home", accelerator: "CommandOrControl+1" },
+			{ label: "All videos", action: "shell:library", accelerator: "CommandOrControl+2" },
 			{ label: "Streamers", action: "shell:discover", accelerator: "CommandOrControl+3" },
 		],
 	},
@@ -247,16 +198,16 @@ const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")],
 service.maintenance.alertRuntime.start();
 service.profiles.start(store);
 service.discover.start();
-// The embedded release URL is build-time configuration, never an arbitrary UI URL.
-let configuredReleaseURL = process.env.CUTSY_RELEASE_URL ?? "";
+
+let releaseURL = process.env.CUTSY_RELEASE_URL ?? "";
 try {
-	const version = await Bun.file(join(PATHS.RESOURCES_FOLDER, "version.json")).json();
-	configuredReleaseURL ||= typeof version.baseUrl === "string" ? version.baseUrl : "";
+	const v = await Bun.file(join(PATHS.RESOURCES_FOLDER, "version.json")).json();
+	releaseURL ||= typeof v.baseUrl === "string" ? v.baseUrl : "";
 } catch {}
-if (configuredReleaseURL) {
+if (releaseURL) {
 	const nativeUpdater = new ElectrobunUpdater(
 		Updater,
-		configuredReleaseURL,
+		releaseURL,
 		resolve(PATHS.RESOURCES_FOLDER, "../.."),
 		join(root, "updates"),
 		join(resources, "worker/update-watchdog.js"),
@@ -266,7 +217,7 @@ if (configuredReleaseURL) {
 		service.maintenance.updates.native = new NativeUpdates(
 			store,
 			nativeUpdater,
-			configuredReleaseURL,
+			releaseURL,
 			() => !store.hasActiveWork(),
 			async () => {
 				if (!(await flushEditor("update"))) throw Error("Editor save was not confirmed.");
@@ -288,39 +239,41 @@ if (configuredReleaseURL) {
 		);
 	}
 }
-// Local writes and commits from the worker use different SQLite counters.
+
 const revision = store.db.query<{ value: string }, []>(
 	"SELECT total_changes() || ':' || data_version AS value FROM pragma_data_version",
 );
-let previousRevision = revision.get()?.value;
+let prevRev = revision.get()?.value;
 const changes = setInterval(() => {
-	const current = revision.get()?.value;
-	if (current === previousRevision) return;
-	previousRevision = current;
+	const cur = revision.get()?.value;
+	if (cur === prevRev) return;
+	prevRev = cur;
 	rpc.send.changed(undefined);
 }, 1000);
+
 let shuttingDown = false;
-async function shutdown(): Promise<void> {
-	if (shuttingDown) return;
-	shuttingDown = true;
+const stopServices = () => {
 	clearInterval(changes);
 	service.imports.discardDrops();
 	service.maintenance.alertRuntime.stop();
 	service.profiles.stop();
 	service.discover.stop();
 	service.maintenance.updates.native?.stop();
-	stopVerification();
+};
+const shutdown = async () => {
+	if (shuttingDown) return;
+	shuttingDown = true;
+	stopServices();
 	worker.kill("SIGTERM");
 	await Promise.race([worker.exited, Bun.sleep(5000)]);
 	Utils.quit();
-}
+};
 let checkingQuit = false;
 const requestQuit = async () => {
 	if (checkingQuit) return;
 	checkingQuit = true;
 	try {
-		const saved = await flushEditor("quit");
-		if (!saved) {
+		if (!(await flushEditor("quit"))) {
 			window.show();
 			window.activate();
 			const { response } = await Utils.showMessageBox({
@@ -340,19 +293,12 @@ const requestQuit = async () => {
 		checkingQuit = false;
 	}
 };
+
 Electrobun.events.on("before-quit", (event) => {
 	if (shuttingDown) return;
 	if (store.get("internal.updateApplying", false) && !store.hasActiveWork(false)) {
-		// Electrobun has requested approval for its native apply/relaunch transaction.
-		// The durable claim barrier keeps the worker idle until this approved shutdown.
 		shuttingDown = true;
-		clearInterval(changes);
-		service.imports.discardDrops();
-		service.maintenance.alertRuntime.stop();
-		service.profiles.stop();
-		service.discover.stop();
-		service.maintenance.updates.native?.stop();
-		stopVerification();
+		stopServices();
 		worker.kill("SIGTERM");
 		return;
 	}
@@ -360,9 +306,4 @@ Electrobun.events.on("before-quit", (event) => {
 	void requestQuit();
 });
 process.on("SIGTERM", () => void shutdown());
-
-process.on("exit", () => {
-	service.maintenance.alertRuntime.stop();
-	service.profiles.stop();
-	service.discover.stop();
-});
+process.on("exit", stopServices);

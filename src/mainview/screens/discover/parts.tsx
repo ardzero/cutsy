@@ -7,8 +7,8 @@ import {
 	useStore,
 	navigate,
 	refreshSnapshot,
+	runSafe,
 	toast,
-	errorText,
 	act,
 } from "../../lib/store";
 import { cx } from "../../lib/cx";
@@ -106,8 +106,8 @@ const peekStore = createStore<DiscoveryRow | null>(null);
 
 export const peekStreamer = (row: DiscoveryRow) => peekStore.set(row);
 
-export const followStreamer = async (row: DiscoveryRow) => {
-	try {
+export const followStreamer = (row: DiscoveryRow) =>
+	runSafe(async () => {
 		const result = (await api.creator({
 			action: "follow",
 			name: row.name,
@@ -121,10 +121,7 @@ export const followStreamer = async (row: DiscoveryRow) => {
 		if (!result.recording && !alreadyAuto)
 			followStore.set({ row, creator: result.creator, existed: result.existed });
 		navigate({ view: "creator", id: result.creator.id, tab: "clips" });
-	} catch (error) {
-		toast(errorText(error), "error");
-	}
-};
+	});
 
 const StreamerPicture = ({
 	row,
@@ -462,7 +459,7 @@ const FirstAskDialog = ({ state }: { state: NonNullable<FollowState> }) => {
 	const handleClose = () => followStore.set(null);
 	const handleDone = async (record: boolean) => {
 		handleClose();
-		try {
+		await runSafe(async () => {
 			if (record) await act({ type: "startLive", creatorId: creator.id });
 			if (always) {
 				await api.creator({
@@ -482,9 +479,7 @@ const FirstAskDialog = ({ state }: { state: NonNullable<FollowState> }) => {
 					`${creator.name}'s streams will be recorded automatically from now on.`,
 					"ok",
 				);
-		} catch (error) {
-			toast(errorText(error), "error");
-		}
+		});
 	};
 	return (
 		<Modal

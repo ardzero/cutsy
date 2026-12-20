@@ -1,7 +1,21 @@
 import { z } from "zod";
 import { validateSourceUrl, type Media } from "../media";
 import { run } from "../process";
-import { normalizeLiveUrl } from "./watch-policy";
+
+export const normalizeLiveUrl = (input: string) => {
+	const url = new URL(
+		validateSourceUrl(input.includes("://") ? input : `https://${input}`),
+	);
+	if (
+		(url.hostname === "youtube.com" || url.hostname === "www.youtube.com") &&
+		/^\/(?:@[^/?#]+|channel\/[^/?#]+|c\/[^/?#]+)\/?$/.test(url.pathname)
+	) {
+		url.pathname = `${url.pathname.replace(/\/$/, "")}/live`;
+		url.search = "";
+		url.hash = "";
+	}
+	return url.href;
+};
 
 const infoSchema = z.object({
 	is_live: z.boolean().optional(),
@@ -13,7 +27,9 @@ const infoSchema = z.object({
 	url: z.string().optional(),
 	requested_formats: z.array(z.object({ url: z.string().optional() })).optional(),
 });
+
 export class NotLive extends Error {}
+
 export const liveMetadata = (raw: unknown) => {
 	const info = infoSchema.parse(raw);
 	if (!info.is_live) throw new NotLive("This channel is not live right now.");
@@ -38,7 +54,6 @@ export const liveMetadata = (raw: unknown) => {
 	};
 };
 
-/** The bounded subprocess runner owns yt-dlp, cancellation and process-group teardown. */
 export const resolveLive = async (
 	media: Pick<Media, "downloaderArgs">,
 	url: string,
@@ -63,4 +78,51 @@ export const resolveLive = async (
 		{ signal, timeout: 60000, outputLimit: 2000000 },
 	);
 	return liveMetadata(JSON.parse(stdout));
+};
+
+export interface RecoveryDependencies {
+	wait(milliseconds: number, signal: AbortSignal): Promise<void>;
+	resolve(): Promise<void>;
+	allowed(): boolean;
+	resume(): Promise<boolean>;
+	finish(): Promise<void>;
+	fresh(): Promise<void>;
+}
+
+export const recoverRecording = async (
+	dependencies: RecoveryDependencies,
+	signal: AbortSignal,
+): Promise<"resumed" | "fresh" | "finished"> => {
+	await dependencies.wait(5000, signal);
+	let finished = false;
+	const finish = async () => {
+		if (finished) return;
+		await dependencies.finish();
+		finished = true;
+	};
+	for (let attempt = 0; attempt < 6; attempt++) {
+		signal.throwIfAborted();
+		if (!dependencies.allowed()) {
+			await finish();
+			return "finished";
+		}
+		try {
+			await dependencies.resolve();
+			signal.throwIfAborted();
+			if (!finished && (await dependencies.resume())) return "resumed";
+			await finish();
+			signal.throwIfAborted();
+			await dependencies.fresh();
+			return "fresh";
+		} catch (error) {
+			signal.throwIfAborted();
+			if (error instanceof NotLive) {
+				await finish();
+				return "finished";
+			}
+		}
+		await dependencies.wait(30000, signal);
+	}
+	await finish();
+	return "finished";
 };

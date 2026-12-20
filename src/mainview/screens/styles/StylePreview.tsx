@@ -104,7 +104,10 @@ export const StylePreview = ({
 	const sample = useStyleSample();
 	const metrics = useTemplateCatalog().data;
 	const [visible, setVisible] = useState(false);
-	const time = useSyncExternalStore(visible ? subscribe : idle, () => clock);
+	const time = useSyncExternalStore(
+		visible && look.cap.show ? subscribe : idle,
+		() => clock,
+	);
 	const handleMount = useCallback((node: HTMLDivElement | null) => {
 		if (!node) return;
 		const observer = new IntersectionObserver(

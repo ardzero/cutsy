@@ -1,26 +1,25 @@
-import { remoteBytes, remoteImage } from "./media/remote";
-import { readdirSync, statSync, lstatSync } from "node:fs";
-import { youtubeRoutes } from "./media/routes";
+import { mkdirSync, readdirSync, statSync, lstatSync } from "node:fs";
 import { z } from "zod";
 import { join } from "node:path";
 import { run } from "./process";
 import { isTwitch, startAdRelay } from "./adskip";
-import { readPCM16 } from "./brain/wav";
-import { SpeechFrames } from "./speech/chunks";
-import { PCMLevels } from "./brain/levels";
+import { PCMLevels, SpeechFrames, readPCM16 } from "./speech";
 import { obj } from "./ai";
 import {
-	isYoutube,
-	selectSpokenTrack,
-	selectEnglishTrack,
-	captionWords,
-	captionURL,
 	boundedJSON,
-} from "./media/captions";
+	captionURL,
+	captionWords,
+	isYoutube,
+	remoteBytes,
+	remoteImage,
+	selectEnglishTrack,
+	selectSpokenTrack,
+	youtubeRoutes,
+} from "./media/helpers";
 import type { Word } from "../../shared/model";
 import type { Tools } from "./tools";
 
-export function validateSourceUrl(value: string): string {
+export const validateSourceUrl = (value: string) => {
 	const url = new URL(value);
 	const host = url.hostname.toLowerCase();
 	const allowed = ["youtube.com", "youtu.be", "twitch.tv", "kick.com"];
@@ -34,7 +33,7 @@ export function validateSourceUrl(value: string): string {
 		throw new Error("Use a YouTube, Twitch or Kick HTTPS link");
 	}
 	return url.toString();
-}
+};
 export const metadataThumbnail = (
 	data: Record<string, unknown>,
 	source: string,
@@ -175,6 +174,25 @@ export class Media {
 			options.signal,
 		);
 	}
+	private onProgressLine(onProgress: (percent: number) => void) {
+		return (line: string) => {
+			const match = line.match(/download:\s*([\d.]+)%/);
+			if (match) onProgress(Number(match[1]));
+		};
+	}
+	private async dumpJson(url: string, signal?: AbortSignal, outputLimit?: number) {
+		const { stdout } = await this.downloadRun(
+			url,
+			[
+				...this.downloaderArgs(),
+				"--skip-download",
+				"--dump-single-json",
+				validateSourceUrl(url),
+			],
+			{ signal, timeout: 120000, outputLimit },
+		);
+		return JSON.parse(stdout) as unknown;
+	}
 	async downloadAudio(
 		url: string,
 		folder: string,
@@ -198,13 +216,7 @@ export class Media {
 				output,
 				validateSourceUrl(url),
 			],
-			{
-				signal,
-				onLine: (line) => {
-					const match = line.match(/download:\s*([\d.]+)%/);
-					if (match) onProgress(Number(match[1]));
-				},
-			},
+			{ signal, onLine: this.onProgressLine(onProgress) },
 		);
 		return output;
 	}
@@ -227,7 +239,6 @@ export class Media {
 		)
 			throw new Error("Invalid video section");
 		const output = join(folder, `${stem}.mp4`);
-		const { mkdirSync } = await import("node:fs");
 		mkdirSync(folder, { recursive: true });
 		await this.downloadRun(
 			url,
@@ -320,17 +331,7 @@ export class Media {
 		];
 	}
 	async metadata(url: string, signal?: AbortSignal) {
-		const { stdout } = await this.downloadRun(
-			url,
-			[
-				...this.downloaderArgs(),
-				"--skip-download",
-				"--dump-single-json",
-				validateSourceUrl(url),
-			],
-			{ signal, timeout: 120000 },
-		);
-		const data = obj(JSON.parse(stdout));
+		const data = obj(await this.dumpJson(url, signal));
 		if (
 			["playlist", "multi_video"].includes(String(data._type)) ||
 			!String(data.title ?? "").trim()
@@ -353,17 +354,7 @@ export class Media {
 		english = false,
 	): Promise<{ words: Word[]; language: string } | null> {
 		if (!isYoutube(url)) return null;
-		const { stdout } = await this.downloadRun(
-			url,
-			[
-				...this.downloaderArgs(),
-				"--skip-download",
-				"--dump-single-json",
-				validateSourceUrl(url),
-			],
-			{ signal, timeout: 120000, outputLimit: 16000000 },
-		);
-		const metadata: unknown = JSON.parse(stdout);
+		const metadata = await this.dumpJson(url, signal, 16000000);
 		const spoken = english ? null : selectSpokenTrack(metadata);
 		const track = english ? selectEnglishTrack(metadata) : spoken?.url;
 		if (!track) return null;
@@ -414,10 +405,7 @@ export class Media {
 			{
 				signal,
 				log: join(folder, "download.log"),
-				onLine(line) {
-					const match = line.match(/download:\s*([\d.]+)%/);
-					if (match) onProgress(Number(match[1]));
-				},
+				onLine: this.onProgressLine(onProgress),
 			},
 		);
 		return biggest(folder, "source");
@@ -595,3 +583,96 @@ export class Media {
 		);
 	}
 }
+
+export type MotionPair = [number, number];
+export type TimeRange = [number, number];
+
+export const bucketMotion = (pairs: MotionPair[], bucket = 2): MotionPair[] => {
+	const values = pairs.length > 1 ? pairs.slice(1) : pairs;
+	const buckets = new Map<number, number[]>();
+	for (const [time, value] of values) {
+		const idx = Math.trunc(time / bucket);
+		const group = buckets.get(idx) ?? [];
+		group.push(value);
+		buckets.set(idx, group);
+	}
+	return [...buckets]
+		.sort(([a], [b]) => a - b)
+		.map(([idx, group]) => [
+			idx * bucket,
+			group.reduce((sum, v) => sum + v, 0) / group.length,
+		]);
+};
+
+export const staticRanges = (
+	pairs: MotionPair[],
+	bucket = 2,
+	threshold = 0.4,
+	minSeconds = 6,
+): TimeRange[] => {
+	const ranges: TimeRange[] = [];
+	let start: number | null = null;
+	for (const [time, value] of pairs) {
+		if (value < threshold) start ??= time;
+		else if (start !== null) {
+			ranges.push([start, time]);
+			start = null;
+		}
+	}
+	if (start !== null) ranges.push([start, pairs.at(-1)![0] + bucket]);
+	return ranges.filter(([a, b]) => b - a >= minSeconds);
+};
+
+export const staticOverlap = (start: number, end: number, ranges: TimeRange[]): number =>
+	ranges.reduce(
+		(sum, [a, b]) => sum + Math.max(0, Math.min(b, end) - Math.max(a, start)),
+		0,
+	);
+
+export const rejectStatic = (start: number, end: number, ranges: TimeRange[]): boolean =>
+	staticOverlap(start, end, ranges) > 0.5 * Math.max(1, end - start);
+
+export const motionMap = async (
+	tools: Tools,
+	path: string,
+	signal?: AbortSignal,
+	bucket = 2,
+): Promise<MotionPair[]> => {
+	const pairs: MotionPair[] = [];
+	let time = 0;
+	try {
+		await run(
+			[
+				tools.path("ffmpeg"),
+				"-hide_banner",
+				"-loglevel",
+				"error",
+				"-i",
+				path,
+				"-vf",
+				"tblend=all_mode=difference,signalstats,metadata=print:file=-",
+				"-an",
+				"-f",
+				"null",
+				"-",
+			],
+			{
+				signal,
+				timeout: 900000,
+				onLine: (line) => {
+					const pts = line.match(/pts_time:([0-9.]+)/);
+					if (pts) {
+						time = Number(pts[1]);
+						return;
+					}
+					const value = line.match(/lavfi\.signalstats\.YAVG=([0-9.]+)/);
+					if (value) pairs.push([time, Number(value[1])]);
+				},
+			},
+		);
+	} catch {
+		signal?.throwIfAborted();
+		return [];
+	}
+	return bucketMotion(pairs, bucket);
+};

@@ -1,4 +1,4 @@
-import { CreatorSignals } from "./creator-signals";
+import { CreatorSignals } from "./creators";
 import { Jobs } from "./jobs";
 import { getFont } from "./render-ass";
 import { neededHeight } from "./render-layout";
@@ -42,9 +42,6 @@ export class Templates {
 		return own?.kind === "template"
 			? { id: own.id, name: own.name, look: cleanLook(own.data.look), builtin: false }
 			: undefined;
-	}
-	label(id: string) {
-		return this.get(id)?.name || "";
 	}
 	defaultId() {
 		const id = this.store.get<string>("templateDefault", "b-bounce");
@@ -136,17 +133,5 @@ export class Templates {
 		new Jobs(this.store, this).restyle();
 		const signals = new CreatorSignals(this.store);
 		for (const creator of this.store.entities("creator")) signals.publish(creator.id);
-	}
-	forLegacy(style: string, layout: string) {
-		const preset = ["bounce", "clean", "hype"].includes(style) ? style : "bounce";
-		const look = legacyLook(preset, layout);
-		if (look.layout === "blur") return `b-${preset}`;
-		if (preset === "hype" && layout === "crop") return "b-full";
-		const same = this.all().own.find(
-			(t) => JSON.stringify(t.look) === JSON.stringify(look),
-		);
-		if (same) return same.id;
-		if (this.all().own.length >= 30) return `b-${preset}`;
-		return this.add(`${preset} · ${layout}`, look).id;
 	}
 }

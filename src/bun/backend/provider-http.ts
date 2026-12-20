@@ -2,78 +2,59 @@ import { request } from "node:https";
 import { Readable } from "node:stream";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-export const pictureHosts = [
-	"yt3.googleusercontent.com",
-	"yt3.ggpht.com",
-	"static-cdn.jtvnw.net",
-	"files.kick.com",
-	"crusercontent.com",
-];
+import { artworkType } from "./artwork";
+import { publicAddress } from "./media/helpers";
+
+export { publicAddress } from "./media/helpers";
+export const pictureHosts =
+	"yt3.googleusercontent.com yt3.ggpht.com static-cdn.jtvnw.net files.kick.com crusercontent.com".split(
+		" ",
+	);
 const hosts = [
 	...pictureHosts,
-	"youtube.com",
-	"www.youtube.com",
-	"m.youtube.com",
-	"twitch.tv",
-	"www.twitch.tv",
-	"m.twitch.tv",
-	"kick.com",
-	"gql.twitch.tv",
-	"contentrewards.com",
+	..."youtube.com www.youtube.com m.youtube.com twitch.tv www.twitch.tv m.twitch.tv kick.com gql.twitch.tv contentrewards.com".split(
+		" ",
+	),
 ];
-export const publicAddress = (address: string): boolean => {
-	if (isIP(address) === 4) {
-		const [a, b] = address.split(".").map(Number) as [number, number];
-		return (
-			a !== 0 &&
-			a !== 10 &&
-			a !== 127 &&
-			a < 224 &&
-			!(a === 169 && b === 254) &&
-			!(a === 172 && b >= 16 && b <= 31) &&
-			!(a === 192 && (b === 168 || b === 0)) &&
-			!(a === 100 && b >= 64 && b <= 127) &&
-			!(a === 198 && (b === 18 || b === 19))
-		);
-	}
-	return (
-		isIP(address) === 6 &&
-		/^2[0-9a-f]{3}:/i.test(address) &&
-		!/^2001:(?:db8|0):/i.test(address)
-	);
-};
-export const providerUrl = (raw: string, allowed = hosts): URL => {
+
+export const providerUrl = (raw: string, allowed: string[] | null = hosts): URL => {
 	const url = new URL(raw);
 	if (
 		url.protocol !== "https:" ||
 		url.username ||
 		url.password ||
 		(url.port && url.port !== "443") ||
-		!allowed.includes(url.hostname)
+		(allowed !== null && !allowed.includes(url.hostname))
 	)
 		throw new Error("Provider address is not allowed");
 	return url;
 };
+
 export class ProviderStatusError extends Error {
 	constructor(readonly status: number) {
 		super(`Provider returned ${status}`);
 	}
 }
+
 export class ProviderHTTP {
 	constructor(
 		readonly fetcher?: typeof fetch,
 		readonly resolve = async (host: string) =>
 			(await lookup(host, { all: true })).map((x) => x.address),
 	) {}
+
 	async get(
 		raw: string,
 		init: RequestInit = {},
 		limit = 3_000_000,
-		allowed = hosts,
+		allowed: string[] | null = hosts,
+		maxHops = 5,
 	): Promise<{ bytes: Uint8Array; type: string }> {
-		const signal = AbortSignal.timeout(10_000);
+		const signal = init.signal
+			? AbortSignal.any([init.signal, AbortSignal.timeout(10_000)])
+			: AbortSignal.timeout(10_000);
 		let url = providerUrl(raw, allowed);
-		for (let hop = 0; hop < 5; hop++) {
+		for (let hop = 0; hop < maxHops; hop++) {
 			const addresses = await this.resolve(url.hostname);
 			if (!addresses.length || addresses.some((a) => !publicAddress(a)))
 				throw new Error("Private provider address rejected");
@@ -88,16 +69,16 @@ export class ProviderHTTP {
 								method: init.method || "GET",
 								headers: Object.fromEntries(new Headers(init.headers)),
 								signal,
-								lookup: (_host, _options, callback) =>
+								lookup: (_host, _options, cb) =>
 									_options.all
-										? callback(null, [{ address, family: isIP(address) }])
-										: callback(null, address, isIP(address)),
+										? cb(null, [{ address, family: isIP(address) }])
+										: cb(null, address, isIP(address)),
 							},
 							(res) => {
 								const headers = new Headers();
-								for (const [key, value] of Object.entries(res.headers))
-									if (value !== undefined)
-										headers.set(key, Array.isArray(value) ? value.join(", ") : value);
+								for (const [k, v] of Object.entries(res.headers))
+									if (v !== undefined)
+										headers.set(k, Array.isArray(v) ? v.join(", ") : v);
 								resolve(
 									new Response(
 										Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>,
@@ -142,25 +123,22 @@ export class ProviderHTTP {
 				} finally {
 					await reader.cancel();
 				}
-			const bytes = new Uint8Array(size);
-			let offset = 0;
-			for (const chunk of chunks) {
-				bytes.set(chunk, offset);
-				offset += chunk.length;
-			}
 			return {
-				bytes,
+				bytes: Buffer.concat(chunks, size),
 				type: response.headers.get("content-type")?.split(";")[0]?.trim() || "",
 			};
 		}
 		throw new Error("Too many provider redirects");
 	}
+
 	async text(url: string) {
 		return new TextDecoder().decode((await this.get(url)).bytes);
 	}
+
 	async json<T = Record<string, unknown>>(url: string, init?: RequestInit): Promise<T> {
 		return JSON.parse(new TextDecoder().decode((await this.get(url, init)).bytes)) as T;
 	}
+
 	async gql<T = Record<string, unknown>>(
 		query: string,
 		variables: Record<string, unknown>,
@@ -179,6 +157,7 @@ export class ProviderHTTP {
 		if (result.errors && !result.data) throw new Error("Twitch lookup failed");
 		return (result.data ?? {}) as T;
 	}
+
 	async image(url: string, limit = 600_000) {
 		providerUrl(url, pictureHosts);
 		const { bytes } = await this.get(
@@ -187,18 +166,90 @@ export class ProviderHTTP {
 			limit,
 			pictureHosts,
 		);
-		const type =
-			bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
-				? "image/jpeg"
-				: Buffer.from(bytes.subarray(0, 8)).equals(
-							Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-					  )
-					? "image/png"
-					: Buffer.from(bytes.subarray(0, 4)).toString() === "RIFF" &&
-						  Buffer.from(bytes.subarray(8, 12)).toString() === "WEBP"
-						? "image/webp"
-						: "";
-		if (!type) throw new Error("Invalid image content");
+		const type = artworkType(bytes);
+		if (!["image/jpeg", "image/png", "image/webp"].includes(type))
+			throw new Error("Invalid image content");
 		return { type, data: Buffer.from(bytes).toString("base64") };
+	}
+}
+
+export class ProviderRequests {
+	private requests = new Map<string, number[]>();
+	private lookups = 0;
+	constructor(readonly now = Date.now) {}
+
+	check(key: string, limit: number, window: number) {
+		const now = this.now();
+		const times = (this.requests.get(key) || []).filter((at) => now - at < window);
+		if (times.length >= limit) throw Error("Too many requests at once. Wait a moment.");
+		times.push(now);
+		this.requests.set(key, times);
+	}
+
+	async lookup<T>(task: () => Promise<T>): Promise<T> {
+		if (this.lookups >= 16)
+			throw Error(
+				"Lots of people are looking things up right now. Try again in a few seconds.",
+			);
+		this.lookups++;
+		try {
+			return await task();
+		} finally {
+			this.lookups--;
+		}
+	}
+}
+
+export class ProviderCache {
+	private values = new Map<string, { at: number; value: unknown }>();
+	private pending = new Map<string, Promise<unknown>>();
+	constructor(
+		readonly now = Date.now,
+		readonly capacity = 400,
+	) {}
+
+	peek<T>(key: string): T | undefined {
+		return structuredClone(this.values.get(key)?.value) as T | undefined;
+	}
+
+	put(key: string, value: unknown, ttlAge = 0) {
+		this.values.delete(key);
+		this.values.set(key, { at: this.now() - ttlAge, value: structuredClone(value) });
+		while (this.values.size > this.capacity)
+			this.values.delete(this.values.keys().next().value!);
+	}
+
+	clear(key: string) {
+		this.values.delete(key);
+	}
+
+	async shared<T>(
+		key: string,
+		ttl: number,
+		load: () => Promise<T>,
+		stale = false,
+	): Promise<T> {
+		const old = this.values.get(key);
+		if (old && this.now() - old.at < ttl) return structuredClone(old.value) as T;
+		let task = this.pending.get(key) as Promise<T> | undefined;
+		if (!task) {
+			task = Promise.resolve()
+				.then(load)
+				.then((value) => {
+					this.put(key, value);
+					return value;
+				})
+				.catch((error) => {
+					if (old) return old.value as T;
+					throw error;
+				})
+				.finally(() => this.pending.delete(key));
+			this.pending.set(key, task);
+		}
+		if (old && stale) {
+			void task.catch(() => {});
+			return structuredClone(old.value) as T;
+		}
+		return structuredClone(await task);
 	}
 }
