@@ -55,10 +55,10 @@ const NewStreamerForm = () => {
 		setPreview({ state: "busy" });
 		timer.current = setTimeout(async () => {
 			try {
-				const profile = (await api.profile({
+				const profile = await api.profile({
 					action: "preview",
 					channel: value.trim(),
-				})) as ProfilePreview;
+				});
 				if (current !== sequence.current) return;
 				setPreview({ state: "ok", profile });
 				setName((previous) => {
@@ -76,10 +76,10 @@ const NewStreamerForm = () => {
 		event.preventDefault();
 		setBusy(true);
 		try {
-			const creator = (await api.creator({
+			const creator = await api.creator({
 				action: "create",
 				data: { name: name.trim(), channel: channel.trim() },
-			})) as { id: string; channel?: string };
+			});
 			await refreshSnapshot();
 			invalidateResources("snapshot:");
 			handleClose();

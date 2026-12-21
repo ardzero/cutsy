@@ -1,26 +1,25 @@
-import { useSyncExternalStore } from "react";
+import { useStore as useZustandStore } from "zustand";
+import { createStore as createZustandStore } from "zustand/vanilla";
 import { api } from "./api";
 import { invalidateResources } from "./resource";
 import type { Action, Snapshot } from "../../shared/model";
 
-type Listener = () => void;
+/* Thin value-box adapter over Zustand vanilla stores so any value (primitives, null, objects) works uniformly. */
 export const createStore = <T>(initial: T) => {
-	let value = initial;
-	const listeners = new Set<Listener>();
+	const box = createZustandStore<{ value: T }>(() => ({ value: initial }));
 	return {
-		get: () => value,
-		set: (next: T | ((current: T) => T)) => {
-			value = typeof next === "function" ? (next as (current: T) => T)(value) : next;
-			listeners.forEach((listener) => listener());
-		},
-		subscribe: (listener: Listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
-		},
+		box,
+		get: () => box.getState().value,
+		set: (next: T | ((current: T) => T)) =>
+			box.setState((state) => ({
+				value:
+					typeof next === "function" ? (next as (current: T) => T)(state.value) : next,
+			})),
+		subscribe: (listener: () => void) => box.subscribe(() => listener()),
 	};
 };
 export const useStore = <T>(store: ReturnType<typeof createStore<T>>) =>
-	useSyncExternalStore(store.subscribe, store.get, store.get);
+	useZustandStore(store.box, (state) => state.value);
 
 /* Snapshot of the local workspace, refreshed on every backend change. */
 const snapshotStore = createStore<Snapshot | null>(null);

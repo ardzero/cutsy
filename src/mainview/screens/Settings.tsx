@@ -137,11 +137,9 @@ const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean })
 };
 
 const Storage = ({ tools }: { tools: Snapshot["tools"] }) => {
-	const { data, error } = useLive("settings:storage", async () => {
-		const result = await api.maintenance({ type: "storage" });
-		if (!result || !("free_gb" in result)) throw Error("Storage details unavailable.");
-		return result;
-	});
+	const { data, error } = useLive("settings:storage", () =>
+		api.maintenance({ type: "storage" }),
+	);
 	const { busy, handleRequest } = useMaintenance();
 	const [move, setMove] = useState(true);
 	const handleCleanup = async () => {
@@ -221,7 +219,6 @@ const Storage = ({ tools }: { tools: Snapshot["tools"] }) => {
 const Updates = () => {
 	const { data, error, loading } = useLive("settings:updates", async () => {
 		const result = await api.maintenance({ type: "updates" });
-		if (!result || !("state" in result)) throw Error("Update status unavailable.");
 		return result.state;
 	});
 	const { busy, handleRequest } = useMaintenance();

@@ -142,10 +142,7 @@ const CamCard = ({ creator }: { creator: CreatorRow }) => {
 	)?.id;
 	const frameKey = `cam-frame:${creator.id}:${sourceId ?? "live"}`;
 	const frame = useLive(frameKey, async () => {
-		const pic = (await api.creator({ action: "cameraFrame", id: creator.id })) as {
-			type: string;
-			data: string;
-		} | null;
+		const pic = await api.creator({ action: "cameraFrame", id: creator.id });
 		return pic ? `data:${pic.type};base64,${pic.data}` : "";
 	}).data;
 	const box = creator.cam as { x: number; y: number; w: number; h: number } | null;
@@ -153,10 +150,7 @@ const CamCard = ({ creator }: { creator: CreatorRow }) => {
 	const handleFind = async () => {
 		setBusy(true);
 		const res = await runSafe(
-			() =>
-				api.creator({ action: "cameraFind", id: creator.id }) as Promise<{
-					found: boolean;
-				}>,
+			() => api.creator({ action: "cameraFind", id: creator.id }),
 			undefined,
 			"snapshot:",
 		);

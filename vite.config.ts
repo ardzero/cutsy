@@ -17,5 +17,11 @@ export default defineConfig({
 	server: {
 		port: 5173,
 		strictPort: true,
+		proxy: {
+			"/__cutsy": {
+				target: `http://127.0.0.1:${process.env.CUTSY_DEV_PORT ?? "4174"}`,
+				changeOrigin: false,
+			},
+		},
 	},
 });

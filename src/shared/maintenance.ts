@@ -16,15 +16,21 @@ export const maintenanceSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("updateInstall") }),
 ]);
 export type MaintenanceRequest = z.input<typeof maintenanceSchema>;
-export type MaintenanceResult =
-	| ReturnType<import("../bun/backend/maintenance").UsageLedger["overview"]>
-	| ReturnType<import("../bun/backend/maintenance").Notices["mine"]>
-	| ReturnType<import("../bun/backend/storage").Storage["info"]>
-	| {
-			update: null;
-			state: ReturnType<import("../bun/backend/updates").Updates["state"]>;
-			updated: ReturnType<import("../bun/backend/updates").Updates["updated"]>;
-	  }
-	| { path: string; move: boolean }
-	| { removed: number; bytes: number }
-	| null;
+export type MaintenanceResultMap = {
+	usage: ReturnType<import("../bun/backend/maintenance").UsageLedger["overview"]>;
+	notices: ReturnType<import("../bun/backend/maintenance").Notices["mine"]>;
+	readNotices: null;
+	storage: ReturnType<import("../bun/backend/storage").Storage["info"]>;
+	storageCleanup: { removed: number; bytes: number };
+	storageChoose: { path: string; move: boolean } | null;
+	storageCancel: null;
+	storageOpen: null;
+	updates: {
+		update: null;
+		state: ReturnType<import("../bun/backend/updates").Updates["state"]>;
+		updated: ReturnType<import("../bun/backend/updates").Updates["updated"]>;
+	};
+	updateAuto: null;
+	updateInstall: null;
+};
+export type MaintenanceResult = MaintenanceResultMap[keyof MaintenanceResultMap];

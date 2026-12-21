@@ -38,6 +38,7 @@ export {
 export class AIClient {
 	private readonly probes = new ModelProbes((...args) => this.fetcher(...args));
 	private readonly ledger: UsageLedger;
+	private readonly keyCache = new Map<string, string>();
 
 	constructor(
 		readonly store: Store,
@@ -60,9 +61,12 @@ export class AIClient {
 
 	async key(provider = this.config().provider) {
 		if (provider === "ollama" || provider === "lmstudio") return "";
-		return (
-			(await Bun.secrets.get({ service: "com.ardzero.cutsy.ai", name: provider })) ?? ""
-		);
+		const cached = this.keyCache.get(provider);
+		if (cached !== undefined) return cached;
+		const secret =
+			(await Bun.secrets.get({ service: "com.ardzero.cutsy.ai", name: provider })) ?? "";
+		this.keyCache.set(provider, secret);
+		return secret;
 	}
 
 	async ready() {
@@ -171,6 +175,7 @@ export class AIClient {
 				});
 			else
 				await Bun.secrets.delete({ service: "com.ardzero.cutsy.ai", name: c.provider });
+			this.keyCache.set(c.provider, key);
 		}
 		this.store.set("ai", c);
 		this.clearProblem();

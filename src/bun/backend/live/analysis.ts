@@ -26,6 +26,9 @@ export class LiveAnalysis {
 		spikeWhy?: string;
 		said: number | null;
 	};
+	private pendingBuf: Buffer;
+	private levelBuf: Buffer;
+	private lastSavedAt = 0;
 	readonly path: string;
 	constructor(
 		readonly store: Store,
@@ -49,6 +52,14 @@ export class LiveAnalysis {
 			spike: null,
 			said: null,
 		};
+		this.pendingBuf = Buffer.from(this.state.pending, "base64");
+		this.levelBuf = Buffer.from(this.state.levelPending ?? "", "base64");
+	}
+	private persist() {
+		this.state.pending = this.pendingBuf.toString("base64");
+		this.state.levelPending = this.levelBuf.toString("base64");
+		this.lastSavedAt = Date.now();
+		atomicJson(this.path, this.state);
 	}
 	private settings() {
 		const persisted = this.store.job(this.job.id)?.checkpoint.liveSettings;
@@ -70,23 +81,23 @@ export class LiveAnalysis {
 		const skip = Math.max(0, this.state.samples - start) * 2;
 		if (skip >= pcm.length) return;
 		pcm = pcm.subarray(skip);
-		const pending = Buffer.concat([Buffer.from(this.state.pending, "base64"), pcm]);
+		this.pendingBuf = this.pendingBuf.length
+			? Buffer.concat([this.pendingBuf, pcm])
+			: Buffer.from(pcm);
 		this.state.samples = start + skip / 2 + pcm.length / 2;
-		this.state.pending = pending.toString("base64");
-		const levelBuffer = Buffer.concat([
-			Buffer.from(this.state.levelPending ?? "", "base64"),
-			pcm,
-		]);
+		this.levelBuf = this.levelBuf.length
+			? Buffer.concat([this.levelBuf, pcm])
+			: Buffer.from(pcm);
 		let levelOffset = 0;
-		while (levelOffset + 32000 <= levelBuffer.length) {
+		while (levelOffset + 32000 <= this.levelBuf.length) {
 			let sum = 0;
 			for (let i = levelOffset; i < levelOffset + 32000; i += 2)
-				sum += Math.fround(Math.fround(levelBuffer.readInt16LE(i) / 32768) ** 2);
+				sum += Math.fround(Math.fround(this.levelBuf.readInt16LE(i) / 32768) ** 2);
 			this.state.levels.push(20 * Math.log10(Math.sqrt(sum / 16000 + 1e-10)));
 			levelOffset += 32000;
 		}
-		this.state.levelPending = levelBuffer.subarray(levelOffset).toString("base64");
-		atomicJson(this.path, this.state);
+		if (levelOffset) this.levelBuf = Buffer.from(this.levelBuf.subarray(levelOffset));
+		if (Date.now() - this.lastSavedAt >= 5000) this.persist();
 	};
 	private queue(pick: Partial<Pick> & { start: number; end: number }, reason: string) {
 		const id = crypto.randomUUID();
@@ -112,8 +123,8 @@ export class LiveAnalysis {
 		this.store.set(key, history.slice(-6));
 	}
 	finish = async () => {
-		while (Buffer.from(this.state.pending, "base64").length >= 32000)
-			await this.tick(true);
+		while (this.pendingBuf.length >= 32000) await this.tick(true);
+		this.persist();
 	};
 	private chatAt(second: number) {
 		return this.chat.people.get(second)?.size ?? this.chat.messages.get(second) ?? 0;
@@ -136,7 +147,7 @@ export class LiveAnalysis {
 	}
 	tick = async (hurry = false) => {
 		const st = this.settings();
-		const pending = Buffer.from(this.state.pending, "base64");
+		const pending = this.pendingBuf;
 		if (pending.length < (hurry ? 32000 : 160000)) return;
 		// Quietest 50ms frame between 2.5 and 4.5 seconds avoids splitting speech.
 		let cut = Math.min(144000, pending.length),
@@ -166,7 +177,7 @@ export class LiveAnalysis {
 		this.state.words.push(...shifted);
 		this.store.set(`internal.transcript.${this.job.id}`, this.state.words);
 		this.state.base += cut / 2;
-		this.state.pending = pending.subarray(cut).toString("base64");
+		this.pendingBuf = Buffer.from(pending.subarray(cut));
 		const now = this.state.base / 16000;
 		for (const word of shifted) {
 			if (
@@ -229,7 +240,7 @@ export class LiveAnalysis {
 				this.state.lastSpike = n;
 			}
 		}
-		atomicJson(this.path, this.state);
+		this.persist();
 		if (hurry) return;
 		let start = Math.max(0, now - Math.max(st.ai_every_min, 3) * 60 - 90),
 			end = now;
@@ -246,7 +257,7 @@ export class LiveAnalysis {
 			this.state.spike = null;
 		} else if (now - this.state.checked < (st.ai_every_min || 1) * 60) return;
 		this.state.checked = now;
-		atomicJson(this.path, this.state);
+		this.persist();
 		const pendingPicks = this.store.db
 			.query<{ id: string }, [string]>(
 				"SELECT id FROM live_commands WHERE job_id=? AND kind='clip' AND state IN ('queued','running')",

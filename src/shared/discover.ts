@@ -43,8 +43,11 @@ export const discoverRequestSchema = z.discriminatedUnion("action", [
 	}),
 ]);
 export type DiscoverRequest = z.input<typeof discoverRequestSchema>;
-export type DiscoverResult =
-	| DiscoveryRow[]
-	| { type: string; data: string }
-	| { langs: Record<string, string>; groups: Record<string, string> }
-	| null;
+export type DiscoverResultMap = {
+	catalog: { langs: Record<string, string>; groups: Record<string, string> };
+	live: DiscoveryRow[];
+	famous: DiscoveryRow[];
+	search: DiscoveryRow[];
+	image: { type: string; data: string } | null;
+};
+export type DiscoverResult = DiscoverResultMap[keyof DiscoverResultMap];

@@ -14,6 +14,7 @@ const JOB_LABELS: Record<string, string> = {
 
 export class Store {
 	readonly db: Database;
+	private readonly stmts;
 
 	constructor(readonly root: string) {
 		mkdirSync(root, { recursive: true });
@@ -35,43 +36,75 @@ export class Store {
   CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
   CREATE INDEX IF NOT EXISTS idx_entities_kind ON entities(kind);
   PRAGMA user_version=2;`);
+		this.stmts = {
+			getSetting: this.db.prepare<{ value: string }, [string]>(
+				"SELECT value FROM settings WHERE key=?",
+			),
+			setSetting: this.db.prepare(
+				"INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+			),
+			allSettings: this.db.prepare<{ key: string; value: string }, []>(
+				"SELECT * FROM settings",
+			),
+			allJobs: this.db.prepare<{ data: string }, []>(
+				"SELECT data FROM jobs ORDER BY created DESC",
+			),
+			getJob: this.db.prepare<{ data: string }, [string]>(
+				"SELECT data FROM jobs WHERE id=?",
+			),
+			upsertJob: this.db.prepare(
+				"INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
+			),
+			allClips: this.db.prepare<{ data: string }, []>("SELECT data FROM clips"),
+			jobClips: this.db.prepare<{ data: string }, [string]>(
+				"SELECT data FROM clips WHERE job_id=?",
+			),
+			getClip: this.db.prepare<{ data: string }, [string]>(
+				"SELECT data FROM clips WHERE id=?",
+			),
+			upsertClip: this.db.prepare(
+				"INSERT INTO clips VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+			),
+			kindEntities: this.db.prepare<{ data: string }, [string]>(
+				"SELECT data FROM entities WHERE kind=?",
+			),
+			getEntity: this.db.prepare<{ data: string }, [string]>(
+				"SELECT data FROM entities WHERE id=?",
+			),
+			upsertEntity: this.db.prepare(
+				"INSERT INTO entities VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+			),
+			hasActiveJob: this.db.prepare(
+				"SELECT 1 FROM jobs WHERE state IN ('running','queued') LIMIT 1",
+			),
+			hasRunningJob: this.db.prepare("SELECT 1 FROM jobs WHERE state='running' LIMIT 1"),
+			hasActiveLease: this.db.prepare("SELECT 1 FROM leases WHERE expires>? LIMIT 1"),
+			clipInUse: this.db.prepare("SELECT key FROM leases WHERE key=? AND expires>?"),
+		};
 	}
 
 	get<T>(key: string, fallback: T): T {
-		const r = this.db
-			.query<{ value: string }, [string]>("SELECT value FROM settings WHERE key=?")
-			.get(key);
+		const r = this.stmts.getSetting.get(key);
 		return r ? (JSON.parse(r.value) as T) : fallback;
 	}
 
 	set(key: string, value: unknown) {
-		this.db
-			.query(
-				"INSERT INTO settings VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-			)
-			.run(key, JSON.stringify(value));
+		this.stmts.setSetting.run(key, JSON.stringify(value));
 	}
 
 	settings(): Record<string, unknown> {
 		return Object.fromEntries(
-			this.db
-				.query<{ key: string; value: string }, []>("SELECT * FROM settings")
+			this.stmts.allSettings
 				.all()
 				.filter((r) => !r.key.startsWith("internal."))
 				.map((r) => [r.key, JSON.parse(r.value)]),
 		);
 	}
 
-	jobs = (): Job[] =>
-		this.db
-			.query<{ data: string }, []>("SELECT data FROM jobs ORDER BY created DESC")
-			.all()
-			.map((r) => JSON.parse(r.data) as Job);
+	jobs = (): Job[] => this.stmts.allJobs.all().map((r) => JSON.parse(r.data) as Job);
 
 	job = (id: string): Job | undefined => {
-		const r = this.db
-			.query<{ data: string }, [string]>("SELECT data FROM jobs WHERE id=?")
-			.get(id);
+		const r = this.stmts.getJob.get(id);
 		return r ? (JSON.parse(r.data) as Job) : undefined;
 	};
 
@@ -82,11 +115,7 @@ export class Store {
 		const before = this.job(j.id);
 		if (!before || before.state !== j.state) this.bumpQueue();
 		j.updatedAt = Date.now();
-		this.db
-			.query(
-				"INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
-			)
-			.run(j.id, j.state, j.createdAt, JSON.stringify(j));
+		this.stmts.upsertJob.run(j.id, j.state, j.createdAt, JSON.stringify(j));
 		if (before && before.state !== j.state && JOB_LABELS[j.state]) {
 			const kind = j.kind === "live" ? "Recording" : "Video";
 			this.event(
@@ -163,33 +192,19 @@ export class Store {
 	releaseClip = (id: string, owner: string) =>
 		this.db.query("DELETE FROM leases WHERE key=? AND owner=?").run(`clip:${id}`, owner);
 
-	clipInUse = (id: string) =>
-		!!this.db
-			.query("SELECT key FROM leases WHERE key=? AND expires>?")
-			.get(`clip:${id}`, Date.now());
+	clipInUse = (id: string) => !!this.stmts.clipInUse.get(`clip:${id}`, Date.now());
 
 	hasActiveWork = (includeQueued = true) =>
-		!!this.db
-			.query(
-				includeQueued
-					? "SELECT 1 FROM jobs WHERE state IN ('running','queued') LIMIT 1"
-					: "SELECT 1 FROM jobs WHERE state='running' LIMIT 1",
-			)
-			.get() ||
-		!!this.db.query("SELECT 1 FROM leases WHERE expires>? LIMIT 1").get(Date.now());
+		!!(includeQueued ? this.stmts.hasActiveJob.get() : this.stmts.hasRunningJob.get()) ||
+		!!this.stmts.hasActiveLease.get(Date.now());
 
 	clips = (jobId?: string): Clip[] =>
-		(jobId
-			? this.db
-					.query<{ data: string }, [string]>("SELECT data FROM clips WHERE job_id=?")
-					.all(jobId)
-			: this.db.query<{ data: string }, []>("SELECT data FROM clips").all()
-		).map((r) => JSON.parse(r.data) as Clip);
+		(jobId ? this.stmts.jobClips.all(jobId) : this.stmts.allClips.all()).map(
+			(r) => JSON.parse(r.data) as Clip,
+		);
 
 	clip = (id: string): Clip | undefined => {
-		const r = this.db
-			.query<{ data: string }, [string]>("SELECT data FROM clips WHERE id=?")
-			.get(id);
+		const r = this.stmts.getClip.get(id);
 		return r ? (JSON.parse(r.data) as Clip) : undefined;
 	};
 
@@ -213,32 +228,19 @@ export class Store {
 		const cancelled = this.job(c.jobId)?.state === "cancelled";
 		if ((cancelled || (!revive && cur?.state === "dropped")) && c.state !== "dropped")
 			c = { ...c, state: "dropped", error: null };
-		this.db
-			.query(
-				"INSERT INTO clips VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
-			)
-			.run(c.id, c.jobId, JSON.stringify(c));
+		this.stmts.upsertClip.run(c.id, c.jobId, JSON.stringify(c));
 	}
 
 	entities = (kind: string): Entity[] =>
-		this.db
-			.query<{ data: string }, [string]>("SELECT data FROM entities WHERE kind=?")
-			.all(kind)
-			.map((r) => JSON.parse(r.data) as Entity);
+		this.stmts.kindEntities.all(kind).map((r) => JSON.parse(r.data) as Entity);
 
 	entity = (id: string): Entity | undefined => {
-		const r = this.db
-			.query<{ data: string }, [string]>("SELECT data FROM entities WHERE id=?")
-			.get(id);
+		const r = this.stmts.getEntity.get(id);
 		return r ? (JSON.parse(r.data) as Entity) : undefined;
 	};
 
 	saveEntity(e: Entity) {
-		this.db
-			.query(
-				"INSERT INTO entities VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
-			)
-			.run(e.id, e.kind, JSON.stringify(e));
+		this.stmts.upsertEntity.run(e.id, e.kind, JSON.stringify(e));
 	}
 
 	event(title: string, detail = "", ref?: string) {

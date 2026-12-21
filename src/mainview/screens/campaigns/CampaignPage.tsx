@@ -93,9 +93,7 @@ export const CampaignDetailsDialog = ({
 				if (campaign)
 					await api.creator({ action: "editCampaign", key: campaign.key, data });
 				else {
-					const res = (await api.creator({ action: "addCampaign", data })) as {
-						campaign?: { key?: string };
-					};
+					const res = await api.creator({ action: "addCampaign", data });
 					if (res.campaign?.key) navigate({ view: "campaigns", tab: res.campaign.key });
 				}
 				return true;

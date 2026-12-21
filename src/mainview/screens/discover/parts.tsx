@@ -24,25 +24,20 @@ import {
 
 /* Discovery data: famous streamers and who is live right now. */
 export const useFamous = () =>
-	useLive("discover:famous", async () => {
-		const rows = (await api.discovery({ action: "famous" })) as DiscoveryRow[] | null;
-		return rows ?? [];
-	});
+	useLive(
+		"discover:famous",
+		async () => (await api.discovery({ action: "famous" })) ?? [],
+	);
 export const useLiveStreams = (lang = "en", kind: "gaming" | "all" = "gaming") =>
-	useLive(`discover:live:${lang}:${kind}`, async () => {
-		const rows = (await api.discovery({ action: "live", lang, kind })) as
-			| DiscoveryRow[]
-			| null;
-		return rows ?? [];
-	});
+	useLive(
+		`discover:live:${lang}:${kind}`,
+		async () => (await api.discovery({ action: "live", lang, kind })) ?? [],
+	);
 export const useDiscoverCatalog = () =>
-	useLive("discover:catalog", async () => {
-		const result = (await api.discovery({ action: "catalog" })) as {
-			langs: Record<string, string>;
-			groups: Record<string, string>;
-		} | null;
-		return result ?? { langs: {}, groups: {} };
-	});
+	useLive(
+		"discover:catalog",
+		async () => (await api.discovery({ action: "catalog" })) ?? { langs: {}, groups: {} },
+	);
 export const retryDiscovery = () => invalidateResources("discover:");
 
 const channelKey = (url: string) =>
@@ -108,13 +103,13 @@ export const peekStreamer = (row: DiscoveryRow) => peekStore.set(row);
 
 export const followStreamer = (row: DiscoveryRow) =>
 	runSafe(async () => {
-		const result = (await api.creator({
+		const result = await api.creator({
 			action: "follow",
 			name: row.name,
 			channels: row.channels,
 			record: false,
 			liveOn: row.live?.platform ?? "",
-		})) as { creator: CreatorRow; existed: boolean; recording: boolean };
+		});
 		await refreshSnapshot();
 		invalidateResources("snapshot:");
 		const alreadyAuto = result.existed && Boolean(result.creator.auto_watch) && !row.live;

@@ -1,67 +1,23 @@
 import { api } from "../lib/api";
 import { useLive } from "../lib/resource";
-import type { CampaignRecord, CreatorRecord } from "../../shared/creators";
-import type { ChannelProfile } from "../../shared/profiles";
+import type { CampaignLibrary, CampaignUsage, CreatorRow } from "../../shared/creators";
+import type { MaintenanceResultMap } from "../../shared/maintenance";
 
-export type CreatorRow = CreatorRecord & {
-	live_job: string | null;
-	log?: { t: number; msg: string }[];
-	profile?: ChannelProfile;
-	profiles?: Record<string, ChannelProfile>;
-	auto_watch?: boolean;
-	lang?: string;
-};
+export type { CampaignLibrary, CampaignUsage, CreatorRow };
 
 export const useCreators = () =>
 	useLive("snapshot:creators", async () => {
 		const rows = await api.creator({ action: "list" });
-		return (Array.isArray(rows) ? rows : []) as CreatorRow[];
+		return Array.isArray(rows) ? rows : [];
 	});
 
-export type UsageOverview = {
-	ready: boolean;
-	provider: string;
-	model: string;
-	problem: string;
-	today_calls: number;
-	today_tokens: number;
-	calls_total: number;
-	tokens_total: number;
-	daily: { day: string; tokens: number; calls: number }[];
-	by_purpose: [string, number, number][];
-	by_creator: [string, number, number][];
-	recent: {
-		t: number;
-		tokens: number;
-		purpose: string;
-		where: string;
-		creator_name: string;
-	}[];
-};
+export type UsageOverview = MaintenanceResultMap["usage"];
 export const useUsage = () =>
-	useLive(
-		"snapshot:usage",
-		async () => (await api.maintenance({ type: "usage" })) as unknown as UsageOverview,
-	);
+	useLive("snapshot:usage", () => api.maintenance({ type: "usage" }));
 
-export type Notice = {
-	id: number;
-	t: number;
-	kind: string;
-	title: string;
-	body: string;
-	link: string;
-	read: boolean;
-};
+export type Notice = MaintenanceResultMap["notices"]["items"][number];
 export const useNotices = () =>
-	useLive(
-		"snapshot:notices",
-		async () =>
-			(await api.maintenance({ type: "notices", limit: 40 })) as unknown as {
-				unread: number;
-				items: Notice[];
-			},
-	);
+	useLive("snapshot:notices", () => api.maintenance({ type: "notices", limit: 40 }));
 
 /* Live status of one channel profile, used for Live and Rec tags. */
 export const liveOn = (creator: CreatorRow) =>
@@ -113,19 +69,8 @@ export const greeting = () => {
 export const jobCampaignKey = (job: { checkpoint: Record<string, unknown> }) =>
 	String(job.checkpoint.campaign || job.checkpoint.campaignKey || "");
 
-export type CampaignUsage = {
-	streamers: { id: string; name: string; use: boolean }[];
-	videos: number;
-	clips: number;
-	posted: number;
-	planned: number;
-};
-export type CampaignLibrary = {
-	campaigns: CampaignRecord[];
-	usage: Record<string, CampaignUsage>;
-};
 export const useCampaignLibrary = () =>
 	useLive("snapshot:campaign-library", async () => {
-		const result = (await api.creator({ action: "library" })) as CampaignLibrary | null;
+		const result = await api.creator({ action: "library" });
 		return { campaigns: result?.campaigns ?? [], usage: result?.usage ?? {} };
 	});

@@ -1,7 +1,12 @@
 import { ProviderStatusError } from "./provider-http";
 import { Discover, picture } from "./discover";
 import { briefTags } from "./creators";
-import { campaignRequestSchema, type CampaignResult } from "../../shared/campaigns";
+import {
+	campaignRequestSchema,
+	type CampaignDetail,
+	type CampaignListing as CampaignRow,
+	type CampaignResult,
+} from "../../shared/campaigns";
 const page = "https://contentrewards.com/c/campaigns/",
 	source = "Content Rewards";
 const platforms: Record<string, string> = {
@@ -81,47 +86,6 @@ const arrayAt = (input: string, start: number): unknown[] => {
 	}
 	return [];
 };
-type CampaignRow = {
-	id: string;
-	title: string;
-	brand: string;
-	category: string;
-	about: string;
-	rate: number;
-	pool: boolean;
-	budget: number;
-	spent: number;
-	left: number;
-	creators: number;
-	platforms: (string | undefined)[];
-	verified: boolean;
-	apply: boolean;
-	launched: number;
-	thumb: string;
-	logo: string;
-	url: string;
-};
-
-type CampaignPayout = {
-	platform: string | undefined;
-	rate: number;
-	min: number;
-	max: number;
-};
-
-type CampaignDetail = {
-	id: string;
-	title: string;
-	brief: string;
-	payouts: CampaignPayout[];
-	rules: number;
-	requirements: number;
-	files: number;
-	approval: boolean;
-	url: string;
-	source: string;
-};
-
 const isRecord = (v: unknown): v is Record<string, unknown> =>
 	Boolean(v && typeof v === "object" && !Array.isArray(v));
 

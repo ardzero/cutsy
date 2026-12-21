@@ -259,14 +259,16 @@ export const findAI = async (
 	)
 		return { looked: false, box: null };
 	const frames = await sampleFrames(tools, paths, signal, 8);
-	const faces: [number, number, number, number][] = [];
-	for (const frame of frames) {
-		try {
-			faces.push(...(await detectFaces(tools, frame, FW, FH, signal)));
-		} catch {
-			signal.throwIfAborted();
-		}
-	}
+	const faces = (
+		await Promise.all(
+			frames.map((frame) =>
+				detectFaces(tools, frame, FW, FH, signal).catch(() => {
+					signal.throwIfAborted();
+					return [] as [number, number, number, number][];
+				}),
+			),
+		)
+	).flat();
 	if (
 		faces.length &&
 		!faces.some(

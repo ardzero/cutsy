@@ -18,13 +18,6 @@ import { App } from "../../src/mainview/App";
 const data: Snapshot = {
 	jobs: [],
 	clips: [],
-	creators: [],
-	templates: [],
-	campaigns: [],
-	accounts: [],
-	posts: [],
-	events: [],
-	usage: [],
 	settings: { setupDone: true },
 	tools: {},
 	storage: { path: "/fixture", free: 1000, total: 2000 },

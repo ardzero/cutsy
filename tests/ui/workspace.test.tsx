@@ -37,13 +37,6 @@ const importAction = async (action: { type: string; url?: string }) =>
 const data: Snapshot = {
 	jobs: [],
 	clips: [],
-	creators: [],
-	templates: [],
-	campaigns: [],
-	accounts: [],
-	posts: [],
-	events: [],
-	usage: [],
 	settings: {},
 	tools: {},
 	storage: { path: "/fixture", free: 1000, total: 2000 },

@@ -1,110 +1,72 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { QueryClient, notifyManager, useQuery } from "@tanstack/react-query";
 
-type Entry = {
-	promise: Promise<unknown>;
-	value?: unknown;
-	error?: unknown;
-	pending: boolean;
-	settled: boolean;
-	stale: boolean;
-	version: number;
-};
+const UNDEFINED = Symbol("undefined");
 
-const cache = new Map<string, Entry>();
-const keyListeners = new Map<string, Set<() => void>>();
+notifyManager.setScheduler((callback) => queueMicrotask(callback));
 
-const notifyKey = (key: string) => {
-	const entry = cache.get(key);
-	if (entry) entry.version += 1;
-	keyListeners.get(key)?.forEach((listener) => listener());
-};
-
-const start = <T>(key: string, loader: () => Promise<T>, previous?: Entry): Entry => {
-	const entry: Entry = {
-		promise: Promise.resolve(),
-		value: previous?.value,
-		pending: true,
-		settled: previous?.settled ?? false,
-		stale: false,
-		version: (previous?.version ?? 0) + 1,
-	};
-	entry.promise = loader().then(
-		(value) => {
-			entry.value = value;
-			entry.error = undefined;
-			entry.pending = false;
-			entry.settled = true;
-			notifyKey(key);
-			return value;
+export const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: {
+			retry: false,
+			staleTime: Number.POSITIVE_INFINITY,
+			gcTime: 10 * 60_000,
+			refetchOnWindowFocus: false,
+			refetchOnReconnect: false,
 		},
-		(error) => {
-			entry.error = error;
-			entry.pending = false;
-			entry.settled = true;
-			notifyKey(key);
-			throw error;
-		},
-	);
-	entry.promise.catch(() => {});
-	cache.set(key, entry);
-	return entry;
-};
+	},
+});
 
-const ensure = <T>(key: string, loader: () => Promise<T>) => {
-	const entry = cache.get(key);
-	if (!entry) return start(key, loader);
-	if (entry.stale && !entry.pending) return start(key, loader, entry);
-	return entry;
-};
+// Coalesce invalidations that arrive while a query is already in-flight into a single follow-up fetch.
+const dirtyWhileFetching = new Set<string>();
+queryClient.getQueryCache().subscribe((event) => {
+	if (event.type !== "updated") return;
+	if (event.action.type !== "success" && event.action.type !== "error") return;
+	const key = event.query.queryKey[0];
+	if (typeof key !== "string" || !dirtyWhileFetching.delete(key)) return;
+	void queryClient.invalidateQueries({ queryKey: [key], exact: true });
+});
 
 export const invalidateResources = (prefix: string) => {
-	for (const [key, entry] of cache) {
-		if (!key.startsWith(prefix)) continue;
-		entry.stale = true;
-		notifyKey(key);
+	for (const query of queryClient.getQueryCache().getAll()) {
+		const key = query.queryKey[0];
+		if (typeof key !== "string" || !key.startsWith(prefix)) continue;
+		if (query.state.fetchStatus === "fetching") {
+			dirtyWhileFetching.add(key);
+			continue;
+		}
+		void queryClient.invalidateQueries({ queryKey: [key], exact: true });
 	}
 };
 
 export const dropResource = (key: string) => {
-	cache.delete(key);
-	keyListeners.get(key)?.forEach((listener) => listener());
-};
-
-const useKeyVersion = (key: string | null) => {
-	const subscribe = useCallback(
-		(listener: () => void) => {
-			if (!key) return () => {};
-			let set = keyListeners.get(key);
-			if (!set) {
-				set = new Set();
-				keyListeners.set(key, set);
-			}
-			set.add(listener);
-			return () => {
-				set?.delete(listener);
-				if (set && !set.size) keyListeners.delete(key);
-			};
-		},
-		[key],
-	);
-	const snapshot = useCallback(() => (key ? (cache.get(key)?.version ?? 0) : 0), [key]);
-	useSyncExternalStore(subscribe, snapshot, snapshot);
+	dirtyWhileFetching.delete(key);
+	queryClient.removeQueries({ queryKey: [key], exact: true });
 };
 
 export type Live<T> = { data: T | undefined; error: string; loading: boolean };
 
 export const useLive = <T>(key: string | null, loader: () => Promise<T>): Live<T> => {
-	useKeyVersion(key);
+	// Pass queryClient directly so standalone tests and hooks work without requiring a wrapping provider.
+	const query = useQuery<T | typeof UNDEFINED>(
+		{
+			queryKey: [key ?? "__cutsy_disabled__"],
+			queryFn: async () => {
+				const value = await loader();
+				return value === undefined ? UNDEFINED : value;
+			},
+			enabled: key !== null,
+		},
+		queryClient,
+	);
 	if (!key) return { data: undefined, error: "", loading: false };
-	const entry = ensure(key, loader);
 	return {
-		data: entry.value as T | undefined,
+		data: query.data === UNDEFINED ? undefined : query.data,
 		error:
-			entry.error === undefined
+			query.error == null
 				? ""
-				: entry.error instanceof Error
-					? entry.error.message
-					: String(entry.error),
-		loading: entry.pending,
+				: query.error instanceof Error
+					? query.error.message
+					: String(query.error),
+		loading: query.isFetching,
 	};
 };

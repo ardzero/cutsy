@@ -46,11 +46,11 @@ export const profileRequestSchema = z.discriminatedUnion("action", [
 	}),
 ]);
 export type ProfileRequest = z.input<typeof profileRequestSchema>;
-export type ProfileResult =
-	| Profile
-	| WatchData
-	| Record<string, ChannelProfile>
-	| ChannelVideo[]
-	| Picture
-	| ProfilePreview
-	| null;
+export type ProfileResultMap = {
+	videos: ChannelVideo[];
+	avatar: Picture | null;
+	refresh: Record<string, ChannelProfile>;
+	preview: ProfilePreview;
+	watch: WatchData;
+};
+export type ProfileResult = ProfileResultMap[keyof ProfileResultMap] | Profile;

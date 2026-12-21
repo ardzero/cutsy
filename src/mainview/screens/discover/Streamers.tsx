@@ -126,9 +126,7 @@ const FindStreamers = () => {
 		setSearch({ state: "busy" });
 		timer.current = setTimeout(async () => {
 			try {
-				const rows = (await api.discovery({ action: "search", query: value.trim() })) as
-					| DiscoveryRow[]
-					| null;
+				const rows = await api.discovery({ action: "search", query: value.trim() });
 				if (current === sequence.current) setSearch({ state: "done", rows: rows ?? [] });
 			} catch (error) {
 				if (current === sequence.current)

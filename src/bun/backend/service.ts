@@ -166,13 +166,6 @@ export class AppService {
 				.clips()
 				.filter((c) => c.state !== "dropped")
 				.map(publicClip),
-			creators: this.store.entities("creator"),
-			templates: this.store.entities("template"),
-			campaigns: this.store.entities("campaign"),
-			accounts: this.store.entities("account"),
-			posts: this.store.posts(),
-			events: this.store.events(),
-			usage: this.store.usages(),
 			settings: this.store.settings(),
 			tools: this.tools.status(),
 			storage: this.store.storage(),

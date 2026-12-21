@@ -3,7 +3,6 @@ import { useLive } from "../lib/resource";
 import { cx } from "../lib/cx";
 import { Avatar } from "../ui/kit";
 import { liveOn, type CreatorRow } from "./data";
-import type { Picture } from "../../shared/profiles";
 
 export const useCreatorPicture = (creator: CreatorRow, platform = "") => {
 	const profile = platform ? creator.profiles?.[platform] : creator.profile;
@@ -11,11 +10,11 @@ export const useCreatorPicture = (creator: CreatorRow, platform = "") => {
 	const { data } = useLive(
 		hasPicture ? `avatar:${creator.id}:${platform}:${profile?.at ?? 0}` : null,
 		async () => {
-			const picture = (await api.profile({
+			const picture = await api.profile({
 				action: "avatar",
 				creatorId: creator.id,
 				platform,
-			})) as Picture | null;
+			});
 			return picture ? `data:${picture.type};base64,${picture.data}` : "";
 		},
 	);

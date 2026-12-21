@@ -170,13 +170,6 @@ export interface Snapshot {
 	queueEpoch?: number;
 	jobs: Job[];
 	clips: Clip[];
-	creators: Entity[];
-	templates: Entity[];
-	campaigns: Entity[];
-	accounts: Entity[];
-	posts: Post[];
-	events: Event[];
-	usage: Usage[];
 	settings: Record<string, unknown>;
 	tools: Record<string, boolean>;
 	storage: { path: string; free: number; total: number };

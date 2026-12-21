@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { CampaignListing } from "../../../shared/campaigns";
 import { api } from "../../lib/api";
 import { useLive, invalidateResources } from "../../lib/resource";
 import { navigate, toast, errorText } from "../../lib/store";
@@ -16,31 +17,12 @@ export const EMPTY_USAGE: CampaignUsage = {
 	planned: 0,
 };
 
-export type CampaignListing = {
-	id: string;
-	title: string;
-	brand: string;
-	category: string;
-	about: string;
-	rate: number;
-	pool: boolean;
-	budget: number;
-	spent: number;
-	left: number;
-	creators: number;
-	platforms: string[];
-	verified: boolean;
-	apply: boolean;
-	launched: number;
-	thumb: string;
-	logo: string;
-	url: string;
-};
+export type { CampaignListing };
 
 export const useCampaignListing = () =>
 	useLive("campaigns:list", async () => {
 		const rows = await api.campaign({ action: "list" });
-		return (Array.isArray(rows) ? rows : []) as CampaignListing[];
+		return Array.isArray(rows) ? rows : [];
 	});
 export const retryCampaigns = () => invalidateResources("campaigns:");
 
@@ -75,12 +57,10 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 	const handleAdd = async () => {
 		setBusy(true);
 		try {
-			const added = (await api.creator({
+			const added = await api.creator({
 				action: "addCampaign",
 				data: { id: row.id },
-			})) as {
-				campaign?: { key?: string };
-			} | null;
+			});
 			invalidateResources("snapshot:");
 			toast(
 				`${row.title} is in your campaigns. Set it up once and it's ready to use.`,
@@ -184,10 +164,7 @@ export const CampaignBadge = ({
 	const { data } = useLive(
 		hasLogo ? `snapshot:campaign-logo:${campaign.key}:${String(campaign.logo)}` : null,
 		async () => {
-			const picture = (await api.creator({ action: "logoFile", key: campaign.key })) as {
-				type: string;
-				data: string;
-			};
+			const picture = await api.creator({ action: "logoFile", key: campaign.key });
 			return `data:${picture.type};base64,${picture.data}`;
 		},
 	);

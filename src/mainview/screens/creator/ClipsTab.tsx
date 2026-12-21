@@ -128,14 +128,16 @@ const CampaignBar = ({ creator }: { creator: CreatorRow }) => {
 	const handleSave = async () => {
 		const values = { max_clips: clips, min_len: shortest, max_len: longest };
 		const ok = await runSafe(
-			() =>
-				current
-					? api.creator({
-							action: "editCampaign",
-							key: current.key,
-							data: { rules: { ...current.rules, ...values } },
-						})
-					: api.creator({ action: "update", id: creator.id, data: values }),
+			async () => {
+				if (current)
+					await api.creator({
+						action: "editCampaign",
+						key: current.key,
+						data: { rules: { ...current.rules, ...values } },
+					});
+				else await api.creator({ action: "update", id: creator.id, data: values });
+				return true;
+			},
 			"Clip settings saved",
 			"snapshot:",
 		);
