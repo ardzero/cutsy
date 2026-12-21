@@ -11,5 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.hutch
+          key: hutch-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('hutch.config.ts') }}
+      - name: Install Hutch
+        run: |
+          if [ ! -x "$HOME/.hutch/bin/hutch" ]; then
+            curl -fsSL https://hutch.blackboard.sh/hutch/install.sh | sh -s -- --no-modify-path
+          fi
+          echo "$HOME/.hutch/bin" >> "$GITHUB_PATH"
+      - name: Prepare Electrobun devkit
+        run: hutch electrobun prepare
       - run: bun install --frozen-lockfile
       - run: bun run verify
