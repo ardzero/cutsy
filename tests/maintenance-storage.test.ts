@@ -31,7 +31,7 @@ test("Storage migration moves workspace safely and rewrites SQLite paths", () =>
 		const choice = join(base, "storage.json");
 		const store = new Store(source);
 		store.set("samplePath", join(source, "clips", "a.mp4"));
-		store.db.close();
+		store.close();
 		writeFileSync(join(source, "clips", "a.mp4"), "clip-bytes");
 
 		const storage = new Storage(source, choice, false, 0);

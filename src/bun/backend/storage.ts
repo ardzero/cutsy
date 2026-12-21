@@ -113,7 +113,7 @@ const rewriteMediaPaths = (dbPath: string, old: string, target: string) => {
 			throw new Error("Migrated database failed integrity verification");
 		db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
 	} finally {
-		db.close();
+		db.close(true);
 	}
 };
 
@@ -146,7 +146,7 @@ export const resolveStorage = (
 					throw Error("The workspace is still in use");
 				db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
 			} finally {
-				db.close();
+				db.close(true);
 			}
 		}
 		cpSync(source, staging, { recursive: true, dereference: false });

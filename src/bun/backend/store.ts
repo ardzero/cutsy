@@ -299,5 +299,8 @@ export class Store {
 		}
 	}
 
-	close = () => this.db.close();
+	close = () => {
+		for (const stmt of Object.values(this.stmts)) stmt.finalize();
+		this.db.close(true);
+	};
 }
