@@ -14,13 +14,15 @@ export const run = async (
 	} = {},
 ) => {
 	options.signal?.throwIfAborted();
+	const isWin = process.platform === "win32";
 	const proc = Bun.spawn(command, {
 		cwd: options.cwd,
 		stdin: options.input ? new Blob([new Uint8Array(options.input)]) : "ignore",
 		stdout: "pipe",
 		stderr: "pipe",
-		detached: true,
-		env: { ...process.env, LC_ALL: "en_US.UTF-8" },
+		detached: !isWin,
+		windowsHide: true,
+		env: isWin ? process.env : { ...process.env, LC_ALL: "en_US.UTF-8" },
 	});
 	let fd: number | undefined;
 	if (options.log) {
@@ -30,6 +32,10 @@ export const run = async (
 	let killed = false;
 	const kill = () => {
 		killed = true;
+		if (isWin) {
+			proc.kill();
+			return;
+		}
 		try {
 			process.kill(-proc.pid, "SIGTERM");
 		} catch {

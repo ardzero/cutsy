@@ -10,7 +10,6 @@ import { askOptions } from "../../ui/dialog";
 import {
 	Avatar,
 	Button,
-	DisabledNote,
 	FieldRow,
 	FormSection,
 	Icon,
@@ -493,12 +492,6 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 					</FieldRow>
 					{numField("buffer_min", "Minutes of live stream to keep", 5, 120)}
 				</div>
-			</FormSection>
-			<FormSection title="Posting">
-				<DisabledNote>
-					Posting to YouTube, TikTok and Instagram isn't available in this version, so
-					accounts and auto-posting can't be set up here yet.
-				</DisabledNote>
 			</FormSection>
 			<FormSection
 				title="Delete this streamer"

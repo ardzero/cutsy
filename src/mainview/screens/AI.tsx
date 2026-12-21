@@ -137,7 +137,7 @@ export const AIForm = ({
 						help={
 							saved && ai.hasKey
 								? "Leave blank to keep your saved key."
-								: "Saved in macOS Keychain. Optional for local models."
+								: "Saved in your system keychain. Optional for local models."
 						}
 					>
 						<TextInput

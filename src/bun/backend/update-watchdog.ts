@@ -13,10 +13,13 @@ await recoverUpdate(plan, {
 		await Bun.sleep(5000);
 	},
 	async launch(app) {
-		const child = Bun.spawn(["/usr/bin/open", "-n", app], {
+		const cmd = process.platform === "darwin" ? ["/usr/bin/open", "-n", app] : [app];
+		const child = Bun.spawn(cmd, {
 			stdout: "ignore",
 			stderr: "ignore",
+			detached: process.platform === "win32",
 		});
-		if ((await child.exited) !== 0) throw Error("Could not restart previous app");
+		if (process.platform !== "win32" && (await child.exited) !== 0)
+			throw Error("Could not restart previous app");
 	},
 });

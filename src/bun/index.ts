@@ -7,26 +7,21 @@ import Electrobun, {
 	Utils,
 } from "electrobun/main";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { JobResponse } from "../shared/jobs";
 import type { AppRPC, ExitReason } from "../shared/rpc";
 import { startAssetServer } from "./backend/assets";
 import { publicResult } from "./backend/jobs";
 import { AppService } from "./backend/service";
-import { startStorage } from "./backend/storage";
+import { defaultDataRoot, startStorage } from "./backend/storage";
 import { Store } from "./backend/store";
 import { Tools, loadManifest } from "./backend/tools";
 import { ElectrobunUpdater, NativeUpdates } from "./backend/updates";
 import { applyVibrancy, setContentMinSize, setHasShadow } from "./window-effects";
 
+const isMac = process.platform === "darwin";
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
-const defaultRoot = join(
-	homedir(),
-	"Library",
-	"Application Support",
-	"com.ardzero.cutsy",
-);
+const defaultRoot = defaultDataRoot();
 const choiceFile = join(dirname(defaultRoot), "cutsy-storage.json");
 process.env.CUTSY_STORAGE_FILE = choiceFile;
 const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
@@ -117,14 +112,15 @@ const window = new BrowserWindow({
 	title: "Cutsy",
 	url: "views://mainview/index.html",
 	rpc,
-	titleBarStyle: "hiddenInset",
-	transparent: true,
+	...(isMac ? { titleBarStyle: "hiddenInset" as const, transparent: true } : {}),
 	hidden: true,
 	frame: { width: 1320, height: 880, x: 100, y: 80 },
 });
-window.setWindowButtonPosition(20, 21);
-applyVibrancy(window);
-setHasShadow(window, true);
+if (isMac) {
+	window.setWindowButtonPosition(20, 21);
+	applyVibrancy(window);
+	setHasShadow(window, true);
+}
 setContentMinSize(window, 1000, 680);
 setTimeout(() => window.show(), 3000);
 
@@ -180,11 +176,13 @@ ApplicationMenu.on("application-menu-clicked", (event) => {
 	const { action } = (event as { data: { action: string } }).data;
 	if (action.startsWith("shell:")) rpc.send.shell(action.slice(6));
 });
-window.on("will-close", (event) => {
-	if (shuttingDown) return;
-	(event as { response?: { allow: boolean } }).response = { allow: false };
-	window.hide();
-});
+if (isMac) {
+	window.on("will-close", (event) => {
+		if (shuttingDown) return;
+		(event as { response?: { allow: boolean } }).response = { allow: false };
+		window.hide();
+	});
+}
 Electrobun.events.on("reopen", () => {
 	window.show();
 	window.activate();
@@ -194,6 +192,7 @@ const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")],
 	env: { ...process.env, CUTSY_DATA: root, CUTSY_MANIFEST: manifest },
 	stdout: "inherit",
 	stderr: "inherit",
+	windowsHide: true,
 });
 service.maintenance.alertRuntime.start();
 service.profiles.start(store);

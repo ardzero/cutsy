@@ -489,10 +489,3 @@ export const SliderRow = ({
 		/>
 	</div>
 );
-
-export const DisabledNote = ({ children }: { children: ReactNode }) => (
-	<div className="flex items-start gap-2.5 rounded-xl border border-dashed border-line-2 px-3.5 py-3 text-[13px] text-dim">
-		<Pill tone="outline">Not available</Pill>
-		<span className="pt-0.5">{children}</span>
-	</div>
-);

@@ -1,6 +1,6 @@
 import { roundEven } from "../../shared/templates";
 import type { Tools } from "./tools";
-import { detectFaces, grayFrame, readFrames, resizeGray } from "./vision";
+import { grayFrame, openFaceDetector, readFrames, resizeGray } from "./vision";
 export type Face = [number, number, number, number];
 export type CropBox = { x: number; y: number; w: number; h: number };
 export type LayoutMode = "full" | "split" | "fit";
@@ -353,39 +353,53 @@ export const planSplit = async (
 	const looks: Look[] = [];
 	let previous: number[] | null = null;
 	let n = 0;
-	for await (const frame of readFrames(
-		tools,
-		source,
-		aw,
-		ah,
-		signal,
-		start,
-		end - start,
-		fps,
-		prefilter,
-	)) {
-		const small = grayPatch(frame, aw, ah, 64, 36);
-		const diff = previous
-			? small.reduce((sum, v, i) => sum + Math.abs(v - previous![i]!), 0) / small.length
-			: 0;
-		diffs.push(diff);
-		previous = small;
-		if (n % 5 === 0 || diff > 14) {
-			const found = (await detectFaces(tools, frame, aw, ah, signal, 70)).filter(
-				(f) => f[2] >= aw * 0.035,
-			);
-			const faces = found.map(([x, y, w, h]) => [x + w / 2, y + h / 2, w, h] as Face);
-			const patches = found.map(([x, y, w, h]) =>
-				grayPatch(frame, aw, ah, 24, 24, {
-					x: Math.max(0, Math.trunc(x)),
-					y: Math.max(0, Math.trunc(y)),
-					w: Math.trunc(x + w) + 1 - Math.max(0, Math.trunc(x)),
-					h: Math.trunc(y + h) + 1 - Math.max(0, Math.trunc(y)),
-				}),
-			);
-			looks.push({ frame: n, faces, patches });
+	const detector = openFaceDetector(tools, aw, ah, signal);
+	try {
+		for await (const frame of readFrames(
+			tools,
+			source,
+			aw,
+			ah,
+			signal,
+			start,
+			end - start,
+			fps,
+			prefilter,
+		)) {
+			const gray = grayFrame(frame, aw, ah);
+			const small = resizeGray(gray, aw, ah, 64, 36);
+			const diff = previous
+				? small.reduce((sum, v, i) => sum + Math.abs(v - previous![i]!), 0) / small.length
+				: 0;
+			diffs.push(diff);
+			previous = small;
+			if (n % 5 === 0 || diff > 14) {
+				const found = (await detector.detect(frame, 70)).filter(
+					(f) => f[2] >= aw * 0.035,
+				);
+				const faces = found.map(([x, y, w, h]) => [x + w / 2, y + h / 2, w, h] as Face);
+				const patches = found.map(([x, y, w, h]) =>
+					resizeGray(
+						gray,
+						aw,
+						ah,
+						24,
+						24,
+						{
+							x: Math.max(0, Math.trunc(x)),
+							y: Math.max(0, Math.trunc(y)),
+							w: Math.trunc(x + w) + 1 - Math.max(0, Math.trunc(x)),
+							h: Math.trunc(y + h) + 1 - Math.max(0, Math.trunc(y)),
+						},
+						false,
+					),
+				);
+				looks.push({ frame: n, faces, patches });
+			}
+			n++;
 		}
-		n++;
+	} finally {
+		await detector.close();
 	}
 	return diffs.length ? build(diffs, looks, width, height, aw, fps) : null;
 };

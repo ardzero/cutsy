@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync, statfsSync } from "node:fs";
 import { join } from "node:path";
-import type { Clip, Entity, Event, Job, Options, Post, Usage } from "../../shared/model";
+import type { Clip, Entity, Event, Job, Options, Usage } from "../../shared/model";
 import { AlertOutbox } from "./alerts";
 import { Notices } from "./maintenance";
 
@@ -29,7 +29,6 @@ export class Store {
   CREATE TABLE IF NOT EXISTS entities(id TEXT PRIMARY KEY,kind TEXT NOT NULL,data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT,time INTEGER,title TEXT,detail TEXT,read INTEGER DEFAULT 0);
   CREATE TABLE IF NOT EXISTS usage(id INTEGER PRIMARY KEY AUTOINCREMENT,time INTEGER,provider TEXT,model TEXT,purpose TEXT,input INTEGER,output INTEGER,jobId TEXT);
-  CREATE TABLE IF NOT EXISTS posts(id TEXT PRIMARY KEY,at INTEGER,state TEXT,data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS leases(key TEXT PRIMARY KEY,owner TEXT,expires INTEGER);
   CREATE TABLE IF NOT EXISTS live_commands(id TEXT PRIMARY KEY,job_id TEXT NOT NULL REFERENCES jobs(id),kind TEXT NOT NULL,seconds REAL,state TEXT NOT NULL DEFAULT 'queued',error TEXT);
   CREATE INDEX IF NOT EXISTS idx_clips_job ON clips(job_id);
@@ -285,20 +284,6 @@ export class Store {
 	usages = (): Usage[] =>
 		this.db.query<Usage, []>("SELECT * FROM usage ORDER BY id DESC LIMIT 2000").all();
 
-	posts = (): Post[] =>
-		this.db
-			.query<{ data: string }, []>("SELECT data FROM posts ORDER BY at")
-			.all()
-			.map((r) => JSON.parse(r.data) as Post);
-
-	savePost(p: Post) {
-		this.db
-			.query(
-				"INSERT INTO posts VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET at=excluded.at,state=excluded.state,data=excluded.data",
-			)
-			.run(p.id, p.at, p.state, JSON.stringify(p));
-	}
-
 	storage() {
 		const s = statfsSync(this.root);
 		return { path: this.root, free: s.bavail * s.bsize, total: s.blocks * s.bsize };
@@ -312,14 +297,6 @@ export class Store {
 			else if (j.state === "running")
 				this.patchJob(j.id, { state: "queued", stage: "Recovering after restart" });
 		}
-		for (const p of this.posts())
-			if (p.state === "uploading")
-				this.savePost({
-					...p,
-					state: "blocked",
-					error:
-						"Upload interrupted. Check the platform before retrying to avoid a duplicate.",
-				});
 	}
 
 	close = () => this.db.close();

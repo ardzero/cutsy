@@ -306,16 +306,6 @@ export class AppService {
 				const job = this.requireJob(action.id);
 				if (["running", "queued"].includes(job.state) || job.stage === "Stopping")
 					throw new Error("Cancel the job before removing it");
-				const posted = new Set(
-					this.store
-						.posts()
-						.filter((p) => p.state !== "cancelled")
-						.map((p) => p.clipId),
-				);
-				if (this.store.clips(job.id).some((c) => posted.has(c.id)))
-					throw new Error(
-						"This video has queued or posted clips. Keep it to preserve posting history.",
-					);
 				deleteJobFiles(this.store, job.id);
 				this.store.db.transaction(() => {
 					this.store.db.query("DELETE FROM clips WHERE job_id=?").run(job.id);
@@ -341,12 +331,6 @@ export class AppService {
 					["queued", "running"].includes(this.requireJob(clip.jobId).state)
 				)
 					throw new Error("Cancel the render before removing this clip");
-				if (
-					this.store.posts().some((p) => p.clipId === clip.id && p.state !== "cancelled")
-				)
-					throw new Error(
-						"This clip has queued or posted history. Keep it to preserve that history.",
-					);
 				this.store.db.query("DELETE FROM clips WHERE id=?").run(clip.id);
 				return;
 			}

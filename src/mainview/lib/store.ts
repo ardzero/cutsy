@@ -123,7 +123,6 @@ export type View =
 	| "library"
 	| "discover"
 	| "campaigns"
-	| "schedule"
 	| "styles"
 	| "settings"
 	| "ai"

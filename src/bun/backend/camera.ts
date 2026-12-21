@@ -17,7 +17,7 @@ import { run } from "./process";
 import type { Store } from "./store";
 import { StyleSample } from "./style-sample";
 import type { Tools } from "./tools";
-import { detectFaces, readFrames, snapCameraLines } from "./vision";
+import { detectFacesBatch, readFrames, snapCameraLines } from "./vision";
 
 const FW = 1280;
 const FH = 720;
@@ -144,15 +144,13 @@ export const findLocal = async (
 	}
 	const frames = await sampleFrames(tools, paths, signal, n);
 	if (frames.length < 3) return null;
-	const faces = await Promise.all(
-		frames.map(async (frame) =>
-			(await detectFaces(tools, frame, FW, FH, signal))
-				.filter((f) => f[2] >= 14)
-				.map(
-					([x, y, w, h]) =>
-						[x, y, Math.max(w, h), Math.max(w, h)] as [number, number, number, number],
-				),
-		),
+	const faces = (await detectFacesBatch(tools, frames, FW, FH, signal)).map((row) =>
+		row
+			.filter((f) => f[2] >= 14)
+			.map(
+				([x, y, w, h]) =>
+					[x, y, Math.max(w, h), Math.max(w, h)] as [number, number, number, number],
+			),
 	);
 	const groups = groupFaces(faces);
 	if (!groups?.length) return null;
@@ -260,14 +258,10 @@ export const findAI = async (
 		return { looked: false, box: null };
 	const frames = await sampleFrames(tools, paths, signal, 8);
 	const faces = (
-		await Promise.all(
-			frames.map((frame) =>
-				detectFaces(tools, frame, FW, FH, signal).catch(() => {
-					signal.throwIfAborted();
-					return [] as [number, number, number, number][];
-				}),
-			),
-		)
+		await detectFacesBatch(tools, frames, FW, FH, signal).catch(() => {
+			signal.throwIfAborted();
+			return [] as [number, number, number, number][][];
+		})
 	).flat();
 	if (
 		faces.length &&

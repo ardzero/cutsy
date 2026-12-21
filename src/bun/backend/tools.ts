@@ -18,6 +18,7 @@ import type { Store } from "./store";
 
 export interface Artifact {
 	id: string;
+	platform?: string;
 	version: string;
 	url: string;
 	sha256: string;
@@ -27,19 +28,26 @@ export interface Artifact {
 	source: string;
 }
 
+export const currentPlatform = () => `${process.platform}-${process.arch}`;
+
 export const safeEntry = (entry: string) =>
 	!entry.startsWith("/") &&
 	!/^[a-z]:/i.test(entry) &&
 	!entry.split(/[\\/]/).includes("..") &&
 	!entry.includes("\0");
 
-export const loadManifest = async (path: string): Promise<Artifact[]> =>
-	((await Bun.file(path).json()) as Artifact[]).map((a) => {
-		if (!a.url.startsWith("bundle:")) return a;
-		const name = a.url.slice(7);
-		if (!safeEntry(name)) throw new Error("Unsafe bundled artifact path");
-		return { ...a, url: pathToFileURL(join(dirname(path), "tools", name)).href };
-	});
+export const loadManifest = async (
+	path: string,
+	platform = currentPlatform(),
+): Promise<Artifact[]> =>
+	((await Bun.file(path).json()) as Artifact[])
+		.filter((a) => !a.platform || a.platform === platform)
+		.map((a) => {
+			if (!a.url.startsWith("bundle:")) return a;
+			const name = a.url.slice(7);
+			if (!safeEntry(name)) throw new Error("Unsafe bundled artifact path");
+			return { ...a, url: pathToFileURL(join(dirname(path), "tools", name)).href };
+		});
 
 export const sha256 = async (path: string) => {
 	const hash = createHash("sha256");
@@ -179,24 +187,26 @@ export class Tools {
 			return;
 		}
 		const zip = a.archive === "zip";
+		const isWin = process.platform === "win32";
+		const tarBin = isWin ? "tar" : "/usr/bin/tar";
+		// Windows 10/11 ships bsdtar (`tar`), which extracts .zip, .tar.gz, and .tar.bz2 natively.
+		const useUnzip = zip && !isWin;
 		const list = await run(
-			zip ? ["/usr/bin/unzip", "-Z1", part] : ["/usr/bin/tar", "-tf", part],
-			{
-				signal,
-			},
-		);
-		if (list.stdout.split("\n").some((e) => e && !safeEntry(e)))
-			throw new Error("Archive contains unsafe paths");
-		const verb = await run(
-			zip ? ["/usr/bin/zipinfo", "-l", part] : ["/usr/bin/tar", "-tvf", part],
+			useUnzip ? ["/usr/bin/unzip", "-Z1", part] : [tarBin, "-tf", part],
 			{ signal },
 		);
-		if (verb.stdout.split("\n").some((l) => /^[lh]/.test(l)))
+		if (list.stdout.split(/\r?\n/).some((e) => e && !safeEntry(e)))
+			throw new Error("Archive contains unsafe paths");
+		const verb = await run(
+			useUnzip ? ["/usr/bin/zipinfo", "-l", part] : [tarBin, "-tvf", part],
+			{ signal },
+		);
+		if (verb.stdout.split(/\r?\n/).some((l) => /^[lh]/.test(l)))
 			throw new Error("Archive contains links");
 		await run(
-			zip
+			useUnzip
 				? ["/usr/bin/unzip", "-q", part, "-d", stage]
-				: ["/usr/bin/tar", "-xf", part, "-C", stage],
+				: [tarBin, "-xf", part, "-C", stage],
 			{ signal },
 		);
 	}
@@ -224,7 +234,7 @@ export class Tools {
 			const exe = resolve(stage, a.entry);
 			if (!exe.startsWith(resolve(stage) + sep) || !this.complete(a, exe))
 				throw new Error(`Expected ${id} entry missing`);
-			await run(["/bin/chmod", "+x", exe], { signal });
+			if (process.platform !== "win32") await run(["/bin/chmod", "+x", exe], { signal });
 			await this.write(join(stage, "artifact.json"), JSON.stringify(a, null, 2));
 			signal?.throwIfAborted();
 			rmSync(prev, { recursive: true, force: true });

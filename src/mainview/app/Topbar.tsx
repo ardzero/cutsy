@@ -49,25 +49,12 @@ const TabBar = ({
 	</div>
 );
 
-const AppsButton = () => (
-	<Button
-		size="sm"
-		icon="plug"
-		className="disabled:opacity-75!"
-		disabled
-		title="Posting to YouTube, TikTok and Instagram is not available in Cutsy yet"
-	>
-		Connect apps
-	</Button>
-);
-
 const TITLES: Partial<Record<Route["view"], [string, string]>> = {
 	library: ["All videos", "Every video and recording."],
 	discover: ["Streamers", "Clipped live, 24/7."],
 	campaigns: ["Campaigns", "Brands pay you per view."],
-	schedule: ["Schedule", "When your clips go out."],
 	styles: ["Styles", "How your clips look."],
-	settings: ["Settings", "Your apps, speech models, storage and look."],
+	settings: ["Settings", "Speech models, storage, updates and look."],
 	ai: ["AI", "Your AI service and key, and what the AI has been used for."],
 	updates: ["What's new", "The biggest changes, in one place."],
 };
@@ -178,7 +165,6 @@ export const Topbar = () => {
 			<div className="min-w-0 flex-1 basis-56">{titles}</div>
 			{tabs && <div className="flex self-stretch">{tabs}</div>}
 			<div className="ml-auto flex items-center gap-2">
-				<AppsButton />
 				{(route.view === "home" || route.view === "library") && (
 					<a
 						href="https://github.com/ardzero/cutsy"

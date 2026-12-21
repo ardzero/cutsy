@@ -157,15 +157,6 @@ export interface Event {
 	detail: string;
 	read: boolean;
 }
-export interface Post {
-	id: string;
-	clipId: string;
-	accountId: string;
-	at: number;
-	state: string;
-	data: Record<string, unknown>;
-	error: string | null;
-}
 export interface Snapshot {
 	queueEpoch?: number;
 	jobs: Job[];

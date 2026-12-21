@@ -69,7 +69,7 @@ test("palette and settings use Glassrune chords; plain keys do nothing", async (
 	await userEvent.keyboard("{Escape}");
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	fireEvent.keyDown(window, { key: ",", metaKey: true });
-	await screen.findByRole("heading", { name: "Connected apps" });
+	await screen.findByRole("heading", { name: "Speech models" });
 });
 test("⌘I returns to Home from any page", async () => {
 	setup();

@@ -16,7 +16,9 @@ export default {
 			"dist/assets": "views/mainview/assets",
 			"dist/worker": "worker",
 			assets: "assets",
-			"native/out/libcutsy.dylib": "native/libcutsy.dylib",
+			...(process.platform === "darwin"
+				? { "native/out/libcutsy.dylib": "native/libcutsy.dylib" }
+				: {}),
 			LICENSE: "licenses/LICENSE",
 		},
 		watchIgnore: ["dist/**", "native/out/**"],

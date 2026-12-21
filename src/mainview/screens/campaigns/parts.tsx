@@ -13,8 +13,6 @@ export const EMPTY_USAGE: CampaignUsage = {
 	streamers: [],
 	videos: 0,
 	clips: 0,
-	posted: 0,
-	planned: 0,
 };
 
 export type { CampaignListing };

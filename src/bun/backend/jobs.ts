@@ -508,8 +508,6 @@ export const deleteJobFiles = (store: Store, id: string) => {
 		throw new Error("Refusing a linked jobs directory");
 	const clips = store.clips(id);
 	const ids = new Set(clips.map((c) => c.id));
-	if (store.posts().some((p) => ids.has(p.clipId) && p.state !== "cancelled"))
-		throw new Error("Keep posted assets to preserve history");
 	if (clips.some((c) => store.clipInUse(c.id)))
 		throw new Error("This video's assets are in use");
 	if (

@@ -1,12 +1,11 @@
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { JobResponse } from "../src/shared/jobs";
 import type { AppRPC } from "../src/shared/rpc";
 import { startAssetServer } from "../src/bun/backend/assets";
 import { publicResult } from "../src/bun/backend/jobs";
 import { AppService } from "../src/bun/backend/service";
-import { startStorage } from "../src/bun/backend/storage";
+import { defaultDataRoot, startStorage } from "../src/bun/backend/storage";
 import { Store } from "../src/bun/backend/store";
 import { Tools, loadManifest } from "../src/bun/backend/tools";
 
@@ -18,12 +17,7 @@ type RequestHandlers = {
 };
 
 const repoRoot = resolve(import.meta.dir, "..");
-const defaultRoot = join(
-	homedir(),
-	"Library",
-	"Application Support",
-	"com.ardzero.cutsy",
-);
+const defaultRoot = defaultDataRoot();
 const choiceFile = join(dirname(defaultRoot), "cutsy-storage.json");
 process.env.CUTSY_STORAGE_FILE = choiceFile;
 const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
@@ -50,7 +44,13 @@ const service = new AppService(store, tools, {
 	pickFiles: async () => [],
 	pickFolder: async () => null,
 	openPath: (path) => {
-		Bun.spawn(["open", path]);
+		const cmd =
+			process.platform === "darwin"
+				? ["open", path]
+				: process.platform === "win32"
+					? ["cmd", "/c", "start", "", path]
+					: ["xdg-open", path];
+		Bun.spawn(cmd, { windowsHide: true });
 		return true;
 	},
 });
@@ -106,6 +106,7 @@ const worker = Bun.spawn(
 		env: { ...process.env, CUTSY_DATA: root, CUTSY_MANIFEST: manifest },
 		stdout: "inherit",
 		stderr: "inherit",
+		windowsHide: true,
 	},
 );
 service.maintenance.alertRuntime.start();

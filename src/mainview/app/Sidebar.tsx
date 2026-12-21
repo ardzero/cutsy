@@ -7,6 +7,7 @@ import {
 	PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import type { ReactNode } from "react";
+import { MOD } from "./CommandPalette";
 import { cx } from "../lib/cx";
 import {
 	act,
@@ -235,7 +236,7 @@ const MORE_ITEMS: { icon: IconName; label: string; kbd?: string; run: () => void
 	{
 		icon: "search",
 		label: "Commands",
-		kbd: "⌘P",
+		kbd: `${MOD}P`,
 		run: () => setShell({ palette: true }),
 	},
 ];
@@ -403,11 +404,6 @@ export const Sidebar = () => {
 					icon={<NavIcon name="money" on={route.view === "campaigns"} />}
 					label="Campaigns"
 				/>
-				<NavItem
-					target={{ view: "schedule" }}
-					icon={<NavIcon name="cal" on={route.view === "schedule"} />}
-					label="Schedule"
-				/>
 				<h4 className="px-2.5 pt-3.5 pb-1 text-xs font-medium text-dim in-data-collapsed:hidden">
 					Your streamers
 				</h4>
@@ -434,7 +430,7 @@ export const Sidebar = () => {
 					target={{ view: "settings" }}
 					icon={<NavIcon name="cog" on={route.view === "settings"} />}
 					label="Settings"
-					title="Settings (⌘,)"
+					title={`Settings (${MOD},)`}
 				/>
 				<AiCard />
 				<div className="mt-2 flex items-center gap-1 border-t border-line pt-2">

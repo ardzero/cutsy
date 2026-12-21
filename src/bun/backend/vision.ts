@@ -3,6 +3,11 @@ import type { Tools } from "./tools";
 
 export type DetectedFace = [number, number, number, number];
 
+const parseFaceLine = (line: string, threshold: number): DetectedFace[] => {
+	const faces = JSON.parse(line) as [number, number, number, number, number][];
+	return faces.filter((f) => f[4] >= threshold).map(([x, y, w, h]) => [x, y, w, h]);
+};
+
 export const detectFaces = async (
 	tools: Tools,
 	bgr: Uint8Array,
@@ -15,8 +20,82 @@ export const detectFaces = async (
 		[tools.path("face-detector"), String(width), String(height)],
 		{ input: bgr, signal, timeout: 30000 },
 	);
-	const faces = JSON.parse(stdout) as [number, number, number, number, number][];
-	return faces.filter((f) => f[4] >= threshold).map(([x, y, w, h]) => [x, y, w, h]);
+	return parseFaceLine(stdout, threshold);
+};
+
+/* Run face detection on multiple frames in a single process invocation. */
+export const detectFacesBatch = async (
+	tools: Tools,
+	frames: Uint8Array[],
+	width: number,
+	height: number,
+	signal?: AbortSignal,
+	threshold = 75,
+): Promise<DetectedFace[][]> => {
+	if (!frames.length) return [];
+	const { stdout } = await run(
+		[tools.path("face-detector"), String(width), String(height)],
+		{
+			input: Buffer.concat(frames),
+			signal,
+			timeout: Math.max(30000, frames.length * 5000),
+		},
+	);
+	const lines = stdout.trim().split(/\r?\n/).filter(Boolean);
+	return frames.map((_, i) => (lines[i] ? parseFaceLine(lines[i]!, threshold) : []));
+};
+
+/* Keep one face-detector process alive across streaming frames (avoids per-frame spawns). */
+export const openFaceDetector = (
+	tools: Tools,
+	width: number,
+	height: number,
+	signal?: AbortSignal,
+) => {
+	signal?.throwIfAborted();
+	const proc = Bun.spawn([tools.path("face-detector"), String(width), String(height)], {
+		stdin: "pipe",
+		stdout: "pipe",
+		stderr: "ignore",
+		windowsHide: true,
+	});
+	const handleAbort = () => proc.kill();
+	signal?.addEventListener("abort", handleAbort, { once: true });
+	const reader = proc.stdout.getReader();
+	const decoder = new TextDecoder();
+	let buffer = "";
+	const readLine = async (): Promise<string> => {
+		for (;;) {
+			const nl = buffer.indexOf("\n");
+			if (nl >= 0) {
+				const line = buffer.slice(0, nl).trim();
+				buffer = buffer.slice(nl + 1);
+				return line;
+			}
+			const { value, done } = await reader.read();
+			if (done) throw new Error("Face detector exited unexpectedly");
+			buffer += decoder.decode(value, { stream: true });
+		}
+	};
+	return {
+		detect: async (bgr: Uint8Array, threshold = 75): Promise<DetectedFace[]> => {
+			signal?.throwIfAborted();
+			proc.stdin.write(bgr);
+			await proc.stdin.flush();
+			return parseFaceLine(await readLine(), threshold);
+		},
+		close: async () => {
+			signal?.removeEventListener("abort", handleAbort);
+			try {
+				await proc.stdin.end();
+			} catch {}
+			try {
+				await reader.cancel();
+			} catch {}
+			if (proc.exitCode === null) proc.kill();
+			await proc.exited;
+		},
+	};
 };
 
 export const readFrames = async function* (
@@ -52,7 +131,7 @@ export const readFrames = async function* (
 			"bgr24",
 			"pipe:1",
 		],
-		{ stdout: "pipe", stderr: "ignore" },
+		{ stdout: "pipe", stderr: "ignore", windowsHide: true },
 	);
 	const handleAbort = () => proc.kill();
 	signal.addEventListener("abort", handleAbort, { once: true });
@@ -161,7 +240,7 @@ export const persistentEdges = (
 	const out = new Float64Array(width * height);
 	if (!frames.length) return out;
 	for (const frame of frames) {
-		const g = grayFrame(frame, width, height);
+		const g = frame.length === width * height ? frame : grayFrame(frame, width, height);
 		for (let y = 1; y < height - 1; y++) {
 			const prev = (y - 1) * width;
 			const curr = y * width;

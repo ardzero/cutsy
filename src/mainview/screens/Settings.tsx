@@ -17,10 +17,10 @@ import {
 	Toggle,
 } from "../ui/kit";
 import { cx } from "../lib/cx";
+import { MOD } from "../app/CommandPalette";
 import { DEFAULT_TRANSLUCENCY, opacityFor } from "../app/theme";
 
 const sections = [
-	["apps", "Connected apps", "Posting accounts", "plug"],
 	["speech", "Speech models", "Local transcription", "chat"],
 	["storage", "Storage", "Files and video tools", "folder"],
 	["updates", "Updates", "Version and installation", "down"],
@@ -89,7 +89,7 @@ const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean })
 		<div className="grid gap-3">
 			<p className="text-sm text-dim">
 				{speech
-					? "Speech models transcribe videos on this Mac. English is the default."
+					? "Speech models transcribe videos locally on this device. English is the default."
 					: "Install the required video tools and the English speech model."}
 			</p>
 			{rows.map(([id, ready]) => (
@@ -288,7 +288,7 @@ const Appearance = ({ settings }: { settings: Snapshot["settings"] }) => {
 					label="Color theme"
 					value={String(settings.theme ?? "system")}
 					items={[
-						{ value: "system", label: "Follow macOS" },
+						{ value: "system", label: "Follow system" },
 						{ value: "light", label: "Light" },
 						{ value: "dark", label: "Dark" },
 					]}
@@ -349,23 +349,6 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 			</nav>
 			<Card className="grid min-w-0 gap-5 p-6">
 				<h2 className="text-lg font-semibold">{label}</h2>
-				{tab === "apps" && (
-					<>
-						<p className="text-dim">
-							Account linking, posting and scheduling are unavailable in this local
-							version. Download your clips to share them manually.
-						</p>
-						{["YouTube", "TikTok", "Instagram"].map((name) => (
-							<div
-								key={name}
-								className="flex items-center justify-between border-t border-line pt-4"
-							>
-								{name}
-								<Button disabled>Connect</Button>
-							</div>
-						))}
-					</>
-				)}
 				{tab === "speech" && <Tools tools={data.tools} speech />}
 				{tab === "storage" && <Storage tools={data.tools} />}
 				{tab === "updates" && <Updates />}
@@ -373,10 +356,13 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 				{tab === "app" && (
 					<>
 						<div>
-							<h3 className="font-semibold">Cutsy for macOS</h3>
+							<h3 className="font-semibold">Cutsy</h3>
 							<p className="text-dim">Version {version} · GPL-3.0-only</p>
 						</div>
-						<p>Press ⌘P to open commands, ⌘I to add a video or ⌘Q to quit Cutsy.</p>
+						<p>
+							Press {MOD}P to open commands, {MOD}I to add a video or {MOD}Q to quit
+							Cutsy.
+						</p>
 						<div className="flex gap-2">
 							<Button onClick={() => navigate({ view: "updates" })}>What's new</Button>
 							<Button onClick={() => navigate({ view: "ai" })}>AI settings</Button>

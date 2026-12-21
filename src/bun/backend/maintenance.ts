@@ -12,7 +12,8 @@ import { AlertRuntime } from "./alerts";
 import type { NativeServices } from "./service";
 import { Storage, cleanupStorage } from "./storage";
 import type { Store } from "./store";
-import { Updates, currentVersion } from "./updates";
+import { version } from "../../shared/version";
+import { Updates } from "./updates";
 
 export interface Notice {
 	id: number;
@@ -194,7 +195,7 @@ export class Maintenance {
 			process.env.CUTSY_STORAGE_FILE ?? join(dirname(store.root), "cutsy-storage.json"),
 			Boolean(process.env.CUTSY_DATA),
 		);
-		this.updates = new Updates(store, currentVersion(process.cwd()));
+		this.updates = new Updates(store, version);
 		this.updates.noteVersion(store.jobs().length > 0);
 	}
 

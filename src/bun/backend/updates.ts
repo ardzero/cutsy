@@ -1,39 +1,8 @@
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { atomicJSON } from "./storage";
 import type { Store } from "./store";
-
-export const currentVersion = (root: string): string => {
-	try {
-		let g = join(root, ".git");
-		if (!existsSync(join(g, "HEAD")))
-			g = resolve(root, readFileSync(g, "utf8").split(":").slice(1).join(":").trim());
-		const head = readFileSync(join(g, "HEAD"), "utf8").trim();
-		const valid = (s: string) => (/^[0-9a-f]{40}$/.test(s) ? s : "");
-		if (!head.startsWith("ref:")) return valid(head);
-		const ref = head.slice(4).trim();
-		const places = [
-			g,
-			...(existsSync(join(g, "commondir"))
-				? [resolve(g, readFileSync(join(g, "commondir"), "utf8").trim())]
-				: []),
-		];
-		for (const dir of places) {
-			try {
-				const sha = valid(readFileSync(join(dir, ref), "utf8").trim());
-				if (sha) return sha;
-			} catch {}
-			try {
-				for (const line of readFileSync(join(dir, "packed-refs"), "utf8").split("\n")) {
-					const [sha, name] = line.split(" ");
-					if (name === ref) return valid(sha!);
-				}
-			} catch {}
-		}
-	} catch {}
-	return "";
-};
 
 export interface NativeRelease {
 	hash: string;

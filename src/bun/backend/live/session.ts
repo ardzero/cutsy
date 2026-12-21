@@ -113,7 +113,8 @@ export const nativeCaptureDriver: CaptureDriver = {
 		return identity;
 	},
 	async inspect(pid) {
-		if (!Number.isSafeInteger(pid) || pid <= 0) return null;
+		if (!Number.isSafeInteger(pid) || pid <= 0 || process.platform === "win32")
+			return null;
 		const child = Bun.spawn(
 			["/bin/ps", "ww", "-p", String(pid), "-o", "lstart=", "-o", "command="],
 			{ stdout: "pipe", stderr: "ignore", env: { ...process.env, LC_ALL: "C" } },
@@ -127,6 +128,7 @@ export const nativeCaptureDriver: CaptureDriver = {
 	},
 	async find(marker) {
 		if (!/^[a-f0-9-]{36}$/.test(marker)) throw Error("Invalid capture marker");
+		if (process.platform === "win32") return [];
 		const child = Bun.spawn(["/bin/ps", "-axo", "pid="], {
 			stdout: "pipe",
 			stderr: "pipe",

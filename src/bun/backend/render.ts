@@ -23,7 +23,7 @@ import type { Clip, Word } from "../../shared/model";
 
 const filterPath = (path: string) =>
 	path
-		.replaceAll("\\", "\\\\")
+		.replaceAll("\\", "/")
 		.replaceAll(":", "\\:")
 		.replaceAll("'", "'\\''")
 		.replaceAll(",", "\\,")
@@ -237,27 +237,33 @@ export class Renderer {
 				);
 		};
 		try {
-			try {
-				await this.runner(
-					[
-						...common,
-						"-c:v",
-						"h264_videotoolbox",
-						"-allow_sw",
-						"0",
-						"-b:v",
-						"8M",
-						temporary,
-					],
-					{ signal, onLine: progress, timeout: 600000 },
-				);
-			} catch {
-				signal.throwIfAborted();
-				rmSync(temporary, { force: true });
-				await this.runner(
+			const x264 = () =>
+				this.runner(
 					[...common, "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", temporary],
 					{ signal, onLine: progress, timeout: 600000 },
 				);
+			if (process.platform === "darwin") {
+				try {
+					await this.runner(
+						[
+							...common,
+							"-c:v",
+							"h264_videotoolbox",
+							"-allow_sw",
+							"0",
+							"-b:v",
+							"8M",
+							temporary,
+						],
+						{ signal, onLine: progress, timeout: 600000 },
+					);
+				} catch {
+					signal.throwIfAborted();
+					rmSync(temporary, { force: true });
+					await x264();
+				}
+			} else {
+				await x264();
 			}
 			signal.throwIfAborted();
 			if (!existsSync(temporary)) throw new Error("Renderer produced no clip");

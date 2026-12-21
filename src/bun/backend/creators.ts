@@ -53,13 +53,6 @@ export const CREATOR_DEFAULTS = {
 	hook_text: "",
 	description_text: "",
 	trigger_words: "clip that, clip it",
-	autopost: false,
-	accounts: [] as string[],
-	post_min_score: 75,
-	post_gap_min: 45,
-	daily_cap: 6,
-	privacy: "public",
-	post_footer: "",
 	rate_per_1k: 0,
 	channels: {} as Record<string, string>,
 	lang: "en",
@@ -91,19 +84,13 @@ const NUMERIC: Record<string, [number, number]> = {
 	auto_jump_pct: [20, 300],
 	must_clip_min: [0, 240],
 	min_gap_min: [0, 60],
-	post_min_score: [0, 100],
-	post_gap_min: [5, 1440],
-	daily_cap: [1, 50],
 };
 
 const PLATFORMS = new Set(["youtube", "twitch", "kick"]);
 const STYLES = new Set(["bounce", "clean", "hype"]);
 const LOGO_POS = new Set("tl tc tr bl bc br full".split(" "));
 const LOGO_SIZE = new Set(["s", "m", "l"]);
-const BOOL_KEYS = new Set(
-	"auto_watch autopost ai_only_on_spike cam_auto cam_none".split(" "),
-);
-const PRIVACY = new Set(["public", "unlisted", "private"]);
+const BOOL_KEYS = new Set("auto_watch ai_only_on_spike cam_auto cam_none".split(" "));
 const EDITABLE_CAMPAIGN = new Set(
 	"name url rate brief hashtags overlay_text logo_pos logo_size color ready".split(" "),
 );
@@ -196,10 +183,6 @@ export const cleanCampaign = (
 	const brief = String(e.brief || "")
 		.trim()
 		.slice(0, 4000);
-	const a = record(e.autopost);
-	const accounts = Array.isArray(a.accounts)
-		? a.accounts.slice(0, 20).map(String).filter(Boolean)
-		: [];
 	const rate = Number(e.rate || 0);
 	const rawTags = e.hashtags ?? e.tags;
 	return {
@@ -226,13 +209,6 @@ export const cleanCampaign = (
 			.trim()
 			.slice(0, 60),
 		rules: campaignRules(e.rules, base),
-		autopost: {
-			on: !!a.on && !!accounts.length,
-			accounts,
-			min_score: clampInt(a.min_score ?? 70, 0, 100, 70),
-			gap_min: clampInt(a.gap_min ?? 300, 0, 10080, 300),
-			cap: clampInt(a.cap ?? 6, 1, 50, 6),
-		},
 		ready: e.ready === undefined ? true : !!e.ready,
 	};
 };
@@ -399,11 +375,9 @@ export class Creators {
 			},
 			cam: (v) => (v === null ? null : cleanBox(v)),
 			quality: (v) => (String(v) === "1080" ? 1080 : 720),
-			accounts: (v) => (Array.isArray(v) ? v.slice(0, 20).map(String) : []),
 			campaign_keys: (v) => (Array.isArray(v) ? v.slice(0, 10).map(String) : []),
 			rate_per_1k: (v) => Math.max(0, Math.min(1000, Number(v) || 0)),
 			decide_mode: (v) => (v === "either" ? "either" : "both"),
-			privacy: (v) => pickIn(v, PRIVACY, "public"),
 			lang: (v) => (v === "ar" ? "ar" : "en"),
 			cap_lang: (v) => (Object.hasOwn(CAP_LANGS, String(v)) ? v : ""),
 		};
@@ -613,7 +587,6 @@ export class Creators {
 			key,
 			hashtags: raw.hashtags ?? [...old.hashtags, ...added],
 			rules: { ...old.rules, ...record(raw.rules) },
-			autopost: { ...record(old.autopost), ...record(raw.autopost) },
 		});
 		this.saveCampaign(e);
 		if (e.ready && !old.ready)
@@ -774,12 +747,10 @@ export class CreatorRoutes {
 				streamers: { id: string; name: string; use: boolean }[];
 				videos: number;
 				clips: number;
-				posted: number;
-				planned: number;
 			}
 		> = {};
 		for (const c of this.creators.library())
-			output[c.key] = { streamers: [], videos: 0, clips: 0, posted: 0, planned: 0 };
+			output[c.key] = { streamers: [], videos: 0, clips: 0 };
 		for (const creator of this.creators.all())
 			for (const key of creator.campaign_keys)
 				output[key]?.streamers.push({
@@ -787,30 +758,13 @@ export class CreatorRoutes {
 					name: creator.name,
 					use: creator.campaign_use === key,
 				});
-		const postsByClip = new Map<string, string[]>();
-		for (const p of this.store.posts()) {
-			const list = postsByClip.get(p.clipId) ?? [];
-			list.push(p.state);
-			postsByClip.set(p.clipId, list);
-		}
-		const planned = new Set([
-			"queued",
-			"scheduled",
-			"posting",
-			"uploading",
-			"processing",
-		]);
 		for (const job of this.store.jobs()) {
 			const row =
 				output[String(job.checkpoint.campaign || job.checkpoint.campaignKey || "")];
 			if (!row || job.kind === "render") continue;
 			row.videos++;
 			for (const clip of this.store.clips(job.id)) {
-				if (clip.state !== "succeeded") continue;
-				row.clips++;
-				const states = postsByClip.get(clip.id) ?? [];
-				if (states.includes("posted")) row.posted++;
-				if (states.some((s) => planned.has(s))) row.planned++;
+				if (clip.state === "succeeded") row.clips++;
 			}
 		}
 		return output;
@@ -879,12 +833,6 @@ export class CreatorRoutes {
 			jobs.some((j) => ["queued", "running"].includes(j.state) || j.stage === "Stopping")
 		)
 			throw Error("This creator has active work. Stop it before removing the creator.");
-		const clipIds = new Set(jobs.flatMap((j) => this.store.clips(j.id).map((c) => c.id)));
-		if (
-			!keepVideos &&
-			this.store.posts().some((p) => p.state !== "cancelled" && clipIds.has(p.clipId))
-		)
-			throw Error("Keep the videos to preserve posting history.");
 		for (const job of jobs) {
 			if (keepVideos) {
 				job.options.creatorId = null;

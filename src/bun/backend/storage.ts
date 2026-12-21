@@ -15,8 +15,23 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, parse, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import type { Store } from "./store";
+
+/* Cross-platform default Cutsy workspace folder. */
+export const defaultDataRoot = () => {
+	if (process.platform === "darwin")
+		return join(homedir(), "Library", "Application Support", "com.ardzero.cutsy");
+	if (process.platform === "win32")
+		return join(
+			process.env.APPDATA || join(homedir(), "AppData", "Roaming"),
+			"com.ardzero.cutsy",
+		);
+	return join(
+		process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"),
+		"com.ardzero.cutsy",
+	);
+};
 
 export const atomicJSON = (path: string, value: unknown) => {
 	mkdirSync(dirname(path), { recursive: true });
@@ -27,7 +42,10 @@ export const atomicJSON = (path: string, value: unknown) => {
 
 const within = (parent: string, path: string) => {
 	const r = relative(parent, path);
-	return !r || (r !== ".." && !r.startsWith("../") && !isAbsolute(r));
+	return (
+		!r ||
+		(r !== ".." && !r.startsWith(`..${sep}`) && !r.startsWith("../") && !isAbsolute(r))
+	);
 };
 
 export const folderBytes = (folder: string): number => {
@@ -76,7 +94,6 @@ const rewriteMediaPaths = (dbPath: string, old: string, target: string) => {
 				["jobs", "data"],
 				["clips", "data"],
 				["entities", "data"],
-				["posts", "data"],
 			] as const) {
 				for (const { rowid, v } of db
 					.query<{ rowid: number; v: string }, [string]>(
@@ -215,7 +232,7 @@ export class Storage {
 		const raw = path
 			.trim()
 			.replace(/^"|"$/g, "")
-			.replace(/^~(?=\/|$)/, homedir());
+			.replace(/^~(?=[\\/]|$)/, homedir());
 		if (!raw || !isAbsolute(raw)) throw new Error("Choose an absolute folder path.");
 		let ancestor = resolve(raw);
 		const tail: string[] = [];
@@ -276,7 +293,11 @@ export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.n
 			const p = join(base, name);
 			const s = lstatSync(p);
 			if (s.isSymbolicLink() || now - s.mtimeMs < 86400000) continue;
-			if (keepList.some((k) => k === p || k.startsWith(`${p}/`) || p.startsWith(`${k}/`)))
+			if (
+				keepList.some(
+					(k) => k === p || k.startsWith(`${p}${sep}`) || p.startsWith(`${k}${sep}`),
+				)
+			)
 				continue;
 			candidates.push({
 				path: p,

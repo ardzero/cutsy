@@ -37,8 +37,12 @@ let lib: Lib | null | undefined;
 
 const load = (): Lib | null => {
 	if (lib !== undefined) return lib;
+	if (process.platform !== "darwin") {
+		lib = null;
+		return lib;
+	}
 	const path = resolve(PATHS.RESOURCES_FOLDER, "app/native/libcutsy.dylib");
-	if (process.platform !== "darwin" || !existsSync(path)) {
+	if (!existsSync(path)) {
 		console.warn(`window-effects: ${path} not found; native effects disabled`);
 		lib = null;
 		return lib;

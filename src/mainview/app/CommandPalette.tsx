@@ -18,6 +18,11 @@ export type ShellCommand = {
 	run: () => void;
 };
 
+export const MOD =
+	typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform)
+		? "⌘"
+		: "Ctrl+";
+
 const currentCollapsed = () =>
 	getShell().collapsed ?? Boolean(getSnapshot()?.settings.sidebarCollapsed);
 
@@ -25,44 +30,49 @@ export const commands: ShellCommand[] = [
 	{
 		id: "home",
 		label: "Open Home",
-		shortcut: "⌘1",
+		shortcut: `${MOD}1`,
 		run: () => navigate({ view: "home" }),
 	},
 	{
 		id: "library",
 		label: "Open All videos",
-		shortcut: "⌘2",
+		shortcut: `${MOD}2`,
 		run: () => navigate({ view: "library" }),
 	},
 	{
 		id: "discover",
 		label: "Open Streamers",
-		shortcut: "⌘3",
+		shortcut: `${MOD}3`,
 		run: () => navigate({ view: "discover" }),
 	},
 	{
 		id: "campaigns",
 		label: "Open Campaigns",
-		shortcut: "⌘4",
+		shortcut: `${MOD}4`,
 		run: () => navigate({ view: "campaigns" }),
 	},
 	{
 		id: "styles",
 		label: "Open Styles",
-		shortcut: "⌘5",
+		shortcut: `${MOD}5`,
 		run: () => navigate({ view: "styles" }),
 	},
-	{ id: "ai", label: "Open AI", shortcut: "⌘6", run: () => navigate({ view: "ai" }) },
+	{
+		id: "ai",
+		label: "Open AI",
+		shortcut: `${MOD}6`,
+		run: () => navigate({ view: "ai" }),
+	},
 	{
 		id: "settings",
 		label: "Open Settings",
-		shortcut: "⌘,",
+		shortcut: `${MOD},`,
 		run: () => navigate({ view: "settings" }),
 	},
 	{
 		id: "import",
 		label: "Add a video",
-		shortcut: "⌘I",
+		shortcut: `${MOD}I`,
 		run: () => {
 			navigate({ view: "home" });
 			requestAnimationFrame(() =>
@@ -73,19 +83,19 @@ export const commands: ShellCommand[] = [
 	{
 		id: "newStreamer",
 		label: "New streamer",
-		shortcut: "⌘N",
+		shortcut: `${MOD}N`,
 		run: () => setShell({ newStreamer: true }),
 	},
 	{
 		id: "sidebar",
 		label: "Toggle sidebar",
-		shortcut: "⌘B",
+		shortcut: `${MOD}B`,
 		run: () => toggleSidebar(currentCollapsed()),
 	},
 	{
 		id: "commands",
 		label: "Open command palette",
-		shortcut: "⌘P",
+		shortcut: `${MOD}P`,
 		run: () => setShell({ palette: !getShell().palette }),
 	},
 	{

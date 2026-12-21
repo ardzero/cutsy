@@ -7,7 +7,11 @@ on:
 
 jobs:
   verify:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -15,12 +19,21 @@ jobs:
         with:
           path: ~/.hutch
           key: hutch-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('hutch.config.ts') }}
-      - name: Install Hutch
+      - name: Install Hutch (Unix)
+        if: runner.os != 'Windows'
         run: |
           if [ ! -x "$HOME/.hutch/bin/hutch" ]; then
             curl -fsSL https://hutch.blackboard.sh/hutch/install.sh | sh -s -- --no-modify-path
           fi
           echo "$HOME/.hutch/bin" >> "$GITHUB_PATH"
+      - name: Install Hutch (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "$HOME\.hutch\bin\hutch.exe")) {
+            & ([scriptblock]::Create((irm https://hutch.blackboard.sh/hutch/install.ps1)))
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$HOME\.hutch\bin"
       - name: Prepare Electrobun devkit
         run: hutch electrobun prepare
       - run: bun install --frozen-lockfile

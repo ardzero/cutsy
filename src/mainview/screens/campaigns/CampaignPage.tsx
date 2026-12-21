@@ -15,7 +15,6 @@ import { Modal, ask } from "../../ui/dialog";
 import {
 	Button,
 	Card,
-	DisabledNote,
 	Empty,
 	FieldRow,
 	Icon,
@@ -424,13 +423,6 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 							void saveCampaign(entry.key, { overlay_text: e.target.value });
 					}}
 				/>
-			</Step>
-			<Step
-				number={5}
-				title="Auto-post"
-				sub="Optional. Clips made for this campaign post themselves."
-			>
-				<DisabledNote>Posting from Cutsy isn't available in this version.</DisabledNote>
 			</Step>
 			<details className="group rounded-xl border border-line">
 				<summary className="flex cursor-default items-center gap-2 p-3 text-[13px] font-medium">

@@ -18,7 +18,6 @@ const AIScreen = lazy(() =>
 	})),
 );
 const Settings = lazy(() => import("./Settings").then((m) => ({ default: m.Settings })));
-const Schedule = lazy(() => import("./Schedule").then((m) => ({ default: m.Schedule })));
 const Streamers = lazy(() =>
 	import("./discover/Streamers").then((m) => ({ default: m.Streamers })),
 );
@@ -49,8 +48,6 @@ export const Screen = ({ data, act }: Props) => {
 			return <Styles />;
 		case "settings":
 			return <Settings data={data} />;
-		case "schedule":
-			return <Schedule />;
 		case "discover":
 			return <Streamers />;
 		case "creator":

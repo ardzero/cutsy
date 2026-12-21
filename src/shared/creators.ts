@@ -28,8 +28,6 @@ export type CampaignUsage = {
 	streamers: { id: string; name: string; use: boolean }[];
 	videos: number;
 	clips: number;
-	posted: number;
-	planned: number;
 };
 export type CampaignLibrary = {
 	campaigns: CampaignRecord[];

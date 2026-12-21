@@ -20,7 +20,6 @@ import {
 import { Modal, ask } from "../../ui/dialog";
 import {
 	Button,
-	DisabledNote,
 	FieldRow,
 	Icon,
 	IconButton,
@@ -616,18 +615,15 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 								)}
 							</div>
 						)}
-						<div className="h-px bg-line" />
-						{done ? (
-							<DisabledNote>
-								Posting to YouTube, TikTok and Instagram isn't available in this version.
-								Download the clip or copy its post text to post it yourself.
-							</DisabledNote>
-						) : (
-							<p className="text-[13px] text-dim">
-								{clip.state === "failed"
-									? "This clip couldn't be made, so it can't be downloaded yet."
-									: "It can be downloaded once it's made."}
-							</p>
+						{!done && (
+							<>
+								<div className="h-px bg-line" />
+								<p className="text-[13px] text-dim">
+									{clip.state === "failed"
+										? "This clip couldn't be made, so it can't be downloaded yet."
+										: "It can be downloaded once it's made."}
+								</p>
+							</>
 						)}
 					</div>
 					<footer className="flex items-center gap-2 border-t border-line px-6 py-3">
