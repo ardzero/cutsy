@@ -70,71 +70,74 @@ const ChannelRow = ({
 			creator.channel === url ? (Object.values(channels)[0] ?? "") : creator.channel;
 		void updateCreator(creator.id, { channels, channel });
 	};
-	if (!url)
-		return (
-			<div className="flex items-center gap-3 rounded-xl border border-line p-2 pl-3">
-				<span className="w-16 text-xs font-semibold text-dim">{name}</span>
-				<input
-					value={draft}
-					onChange={(e) => setDraft(e.target.value)}
-					onKeyDown={(e) => e.key === "Enter" && void handleConnect()}
-					placeholder={hint}
-					aria-label={`${name} channel link`}
-					className="h-8 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
-				/>
-				<Button size="sm" disabled={!draft.trim()} onClick={handleConnect}>
-					Add
-				</Button>
-			</div>
-		);
-	const known = profile && profile.channel === url;
+	const known = url && profile && profile.channel === url;
 	return (
 		<div className="flex items-center gap-3 rounded-xl border border-line p-2 pl-3">
 			<span className="w-16 text-xs font-semibold text-dim">{name}</span>
-			{known && (
-				<Avatar
-					name={profile.name || creator.name}
-					src={picture}
-					className="size-8 text-xs"
-				/>
-			)}
-			<div className="grid min-w-0 flex-1">
-				<b className="truncate text-[13px] font-medium">
-					{known && profile.name ? profile.name : url}
-				</b>
-				<span className="text-[11px] text-dim">
-					{[name, known ? profile.followers : "Looking it up"].filter(Boolean).join(", ")}
-				</span>
-			</div>
-			{known && profile.live_at ? (
-				profile.live ? (
-					<Pill tone="solid">
-						Live{profile.viewers ? `, ${formatCount(profile.viewers)}` : ""}
-					</Pill>
-				) : (
-					<Pill>Offline</Pill>
-				)
-			) : null}
-			{many && (
-				<label
-					className="flex items-center gap-1.5 text-xs text-dim"
-					title="Start recording uses this channel unless another one is live"
-				>
+			{!url ? (
+				<>
 					<input
-						type="radio"
-						name="main-channel"
-						checked={creator.channel === url}
-						onChange={() => void updateCreator(creator.id, { channel: url })}
+						value={draft}
+						onChange={(e) => setDraft(e.target.value)}
+						onKeyDown={(e) => e.key === "Enter" && void handleConnect()}
+						placeholder={hint}
+						aria-label={`${name} channel link`}
+						className="h-8 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
 					/>
-					Record from
-				</label>
+					<Button size="sm" disabled={!draft.trim()} onClick={handleConnect}>
+						Add
+					</Button>
+				</>
+			) : (
+				<>
+					{known && (
+						<Avatar
+							name={profile.name || creator.name}
+							src={picture}
+							className="size-8 text-xs"
+						/>
+					)}
+					<div className="grid min-w-0 flex-1">
+						<b className="truncate text-[13px] font-medium">
+							{known && profile.name ? profile.name : url}
+						</b>
+						<span className="text-[11px] text-dim">
+							{[name, known ? profile.followers : "Looking it up"]
+								.filter(Boolean)
+								.join(", ")}
+						</span>
+					</div>
+					{known && profile.live_at ? (
+						profile.live ? (
+							<Pill tone="solid">
+								Live{profile.viewers ? `, ${formatCount(profile.viewers)}` : ""}
+							</Pill>
+						) : (
+							<Pill>Offline</Pill>
+						)
+					) : null}
+					{many && (
+						<label
+							className="flex items-center gap-1.5 text-xs text-dim"
+							title="Start recording uses this channel unless another one is live"
+						>
+							<input
+								type="radio"
+								name="main-channel"
+								checked={creator.channel === url}
+								onChange={() => void updateCreator(creator.id, { channel: url })}
+							/>
+							Record from
+						</label>
+					)}
+					<IconButton
+						icon="x"
+						label={`Remove ${name} channel`}
+						onClick={handleRemove}
+						className="size-8"
+					/>
+				</>
 			)}
-			<IconButton
-				icon="x"
-				label={`Remove ${name} channel`}
-				onClick={handleRemove}
-				className="size-8"
-			/>
 		</div>
 	);
 };
@@ -300,9 +303,15 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 		label: string,
 		choices: Record<string, string>,
 		help?: string,
+		fallback = "",
 	) => (
 		<FieldRow label={label} help={help}>
-			<Select label={label} value={text(k)} onChange={set(k)} options={opts(choices)} />
+			<Select
+				label={label}
+				value={text(k) || fallback}
+				onChange={set(k)}
+				options={opts(choices)}
+			/>
 		</FieldRow>
 	);
 	const handleSave = async () => {
@@ -374,17 +383,13 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 							onChange={set("auto_watch")}
 						/>
 					</div>
-					<FieldRow
-						label="Language they speak"
-						help="Used for live recordings and as the choice for their videos."
-					>
-						<Select
-							label="Language they speak"
-							value={text("lang") || "en"}
-							onChange={set("lang")}
-							options={opts({ en: "English", ar: "Arabic" })}
-						/>
-					</FieldRow>
+					{selField(
+						"lang",
+						"Language they speak",
+						{ en: "English", ar: "Arabic" },
+						"Used for live recordings and as the choice for their videos.",
+						"en",
+					)}
 				</div>
 			</FormSection>
 			<FormSection

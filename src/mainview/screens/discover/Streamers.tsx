@@ -2,10 +2,10 @@ import { useRef, useState, type ChangeEvent } from "react";
 import type { DiscoveryRow } from "../../../shared/discover";
 import { api } from "../../lib/api";
 import { navigate, setShell, useRoute, useSnapshot } from "../../lib/store";
-import { cx } from "../../lib/cx";
 import {
 	Button,
 	Card,
+	Chip,
 	Empty,
 	Icon,
 	LiveDot,
@@ -37,28 +37,6 @@ type Search =
 	| { state: "busy" }
 	| { state: "error"; text: string }
 	| { state: "done"; rows: DiscoveryRow[] };
-
-const Chip = ({
-	active,
-	onClick,
-	children,
-}: {
-	active: boolean;
-	onClick: () => void;
-	children: string;
-}) => (
-	<button
-		type="button"
-		aria-pressed={active}
-		onClick={onClick}
-		className={cx("h-8 rounded-full border px-3 text-xs font-medium transition-colors", {
-			"border-fg bg-fg text-ink": active,
-			"border-line text-dim hover:bg-muted hover:text-text": !active,
-		})}
-	>
-		{children}
-	</button>
-);
 
 const StreamerGrid = ({
 	rows,

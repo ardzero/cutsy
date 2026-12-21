@@ -183,6 +183,7 @@ export class Maintenance {
 		readonly store: Store,
 		readonly native: NativeServices,
 		readonly fetcher: typeof fetch = fetch,
+		readonly ai = new AIClient(store, fetcher),
 	) {
 		this.alertRuntime = new AlertRuntime(store, () => this.alertConfig(), fetcher);
 		this.usage = new UsageLedger(store);
@@ -216,7 +217,7 @@ export class Maintenance {
 		switch (r.type) {
 			case "usage":
 				return this.usage.overview(
-					await new AIClient(this.store, this.fetcher).status(),
+					await this.ai.status(),
 					Object.fromEntries(this.store.entities("creator").map((c) => [c.id, c.name])),
 				);
 			case "notices":

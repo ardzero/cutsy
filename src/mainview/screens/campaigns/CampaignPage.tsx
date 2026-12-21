@@ -15,6 +15,7 @@ import { Modal, ask } from "../../ui/dialog";
 import {
 	Button,
 	Card,
+	Chip,
 	Empty,
 	FieldRow,
 	Icon,
@@ -265,21 +266,14 @@ const Chips = ({
 }) => (
 	<div className="flex flex-wrap gap-1.5">
 		{items.map(([key, label]) => (
-			<button
+			<Chip
 				key={key}
-				type="button"
-				aria-pressed={value === key}
+				active={value === key}
 				disabled={disabled}
 				onClick={() => onPick(key)}
-				className={cx(
-					"h-8 rounded-full border px-3 text-xs font-medium disabled:opacity-45",
-					value === key
-						? "border-fg bg-fg text-ink"
-						: "border-line text-dim hover:bg-muted hover:text-text",
-				)}
 			>
 				{label}
-			</button>
+			</Chip>
 		))}
 	</div>
 );

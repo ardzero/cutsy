@@ -50,6 +50,17 @@ const useMaintenance = () => {
 	return { busy, handleRequest };
 };
 
+const TOOL_NAMES: Record<string, string> = {
+	"speech-en": "English",
+	"speech-ar": "Arabic",
+	ffmpeg: "FFmpeg",
+	ffprobe: "FFprobe",
+	sherpa: "Speech engine",
+	"yt-dlp": "Video downloader",
+	deno: "Deno",
+	"face-detector": "Face detector",
+};
+
 const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean }) => {
 	const [busy, setBusy] = useState("");
 	const handleTools = async (id: string, action: Action) => {
@@ -72,16 +83,6 @@ const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean })
 				"ok",
 			);
 	};
-	const names: Record<string, string> = {
-		"speech-en": "English",
-		"speech-ar": "Arabic",
-		ffmpeg: "FFmpeg",
-		ffprobe: "FFprobe",
-		sherpa: "Speech engine",
-		"yt-dlp": "Video downloader",
-		deno: "Deno",
-		"face-detector": "Face detector",
-	};
 	const rows = Object.entries(tools).filter(
 		([id]) => id.startsWith("speech-") === speech,
 	);
@@ -94,7 +95,7 @@ const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean })
 			</p>
 			{rows.map(([id, ready]) => (
 				<div key={id} className="flex items-center gap-3 border-t border-line pt-3">
-					<span className="flex-1">{names[id] ?? id}</span>
+					<span className="flex-1">{TOOL_NAMES[id] ?? id}</span>
 					{busy === id ? (
 						<Spinner />
 					) : (

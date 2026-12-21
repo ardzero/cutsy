@@ -3,7 +3,9 @@ import { test, expect, vi, beforeEach } from "vitest";
 import { render, renderHook, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { optionsSchema, type Snapshot } from "../../src/shared/model";
+import { cleanLook } from "../../src/shared/templates";
 import { Composer } from "../../src/mainview/screens/composer/Composer";
+import { Styles } from "../../src/mainview/screens/styles/Styles";
 import { api } from "../../src/mainview/lib/api";
 import { setShell, navigate } from "../../src/mainview/lib/store";
 import {
@@ -198,9 +200,6 @@ test("spoken-language segments support arrow-key selection", async () => {
 });
 
 test("saved style edits preserve identity and reach persistence", async () => {
-	const { Styles } = await import("../../src/mainview/screens/styles/Styles");
-	const { api } = await import("../../src/mainview/lib/api");
-	const { cleanLook } = await import("../../src/shared/templates");
 	vi.spyOn(api, "templateCatalog").mockResolvedValue({
 		builtin: [],
 		own: [

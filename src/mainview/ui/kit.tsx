@@ -468,6 +468,33 @@ export const SliderRow = ({
 	</div>
 );
 
+export const Chip = ({
+	active,
+	disabled,
+	onClick,
+	children,
+}: {
+	active: boolean;
+	disabled?: boolean;
+	onClick: () => void;
+	children: ReactNode;
+}) => (
+	<button
+		type="button"
+		aria-pressed={active}
+		disabled={disabled}
+		onClick={onClick}
+		className={cx(
+			"h-8 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-45",
+			active
+				? "border-fg bg-fg text-ink"
+				: "border-line text-dim hover:bg-muted hover:text-text",
+		)}
+	>
+		{children}
+	</button>
+);
+
 export const SearchInput = ({
 	label,
 	className,

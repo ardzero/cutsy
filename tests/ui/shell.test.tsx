@@ -1,7 +1,12 @@
 import { test, expect, vi } from "vitest";
 import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Snapshot } from "../../src/shared/model";
+import {
+	optionsSchema,
+	pickSchema,
+	styleSchema,
+	type Snapshot,
+} from "../../src/shared/model";
 const mocks = vi.hoisted(() => ({
 	snapshot: vi.fn(),
 	jobs: vi.fn(),
@@ -15,6 +20,12 @@ vi.mock("../../src/mainview/lib/api", () => ({
 	api: { ...mocks, ready: vi.fn(async () => {}), onChanged: () => () => {} },
 }));
 import { App } from "../../src/mainview/App";
+import { flushEditor, resumeEditor } from "../../src/mainview/lib/editor-save";
+import { openClip, refreshSnapshot, useOpenClip } from "../../src/mainview/lib/store";
+import { ClipDialog } from "../../src/mainview/screens/clip/ClipDialog";
+import { ClipTile } from "../../src/mainview/screens/jobs/ClipTile";
+import { JobList } from "../../src/mainview/screens/jobs/JobList";
+import { AskHost } from "../../src/mainview/ui/dialog";
 const data: Snapshot = {
 	jobs: [],
 	clips: [],
@@ -80,9 +91,6 @@ test("⌘I returns to Home from any page", async () => {
 });
 
 test("source grouped clip exposes preview, edit and download actions", async () => {
-	const { ClipTile } = await import("../../src/mainview/screens/jobs/ClipTile");
-	const { pickSchema, styleSchema } = await import("../../src/shared/model");
-	const { useOpenClip } = await import("../../src/mainview/lib/store");
 	const Active = () => <output>{useOpenClip()}</output>;
 	render(
 		<>
@@ -119,9 +127,7 @@ test("source grouped clip exposes preview, edit and download actions", async () 
 	expect(mocks.action).toHaveBeenCalledWith({ type: "exportClip", id: "clip" });
 });
 
-const clipFixture = async () => {
-	const { pickSchema, styleSchema, optionsSchema } =
-		await import("../../src/shared/model");
+const clipFixture = () => {
 	const state = structuredClone(data);
 	state.jobs.push({
 		id: "source",
@@ -158,9 +164,7 @@ const clipFixture = async () => {
 	return state;
 };
 test("trim keeps the current look and submits corrected transcript words", async () => {
-	const { ClipDialog } = await import("../../src/mainview/screens/clip/ClipDialog");
-	const { openClip, refreshSnapshot } = await import("../../src/mainview/lib/store");
-	mocks.snapshot.mockResolvedValue(await clipFixture());
+	mocks.snapshot.mockResolvedValue(clipFixture());
 	await refreshSnapshot();
 	openClip("clip");
 	render(<ClipDialog />);
@@ -175,10 +179,8 @@ test("trim keeps the current look and submits corrected transcript words", async
 	});
 });
 test("switching streamers excludes hidden clips from batch actions", async () => {
-	const { JobList } = await import("../../src/mainview/screens/jobs/JobList");
-	const { refreshSnapshot, openClip } = await import("../../src/mainview/lib/store");
 	openClip(null);
-	const state = await clipFixture();
+	const state = clipFixture();
 	state.jobs[0]!.options.creatorId = "first";
 	mocks.snapshot.mockResolvedValue(state);
 	await refreshSnapshot();
@@ -189,11 +191,8 @@ test("switching streamers excludes hidden clips from batch actions", async () =>
 	expect(screen.queryByRole("toolbar")).toBeNull();
 });
 test("video selection uses keyboard and deleting requires confirmation", async () => {
-	const { JobList } = await import("../../src/mainview/screens/jobs/JobList");
-	const { AskHost } = await import("../../src/mainview/ui/dialog");
-	const { refreshSnapshot, openClip } = await import("../../src/mainview/lib/store");
 	openClip(null);
-	const state = await clipFixture();
+	const state = clipFixture();
 	const action = mocks.action.mockClear();
 	mocks.snapshot.mockResolvedValue(state);
 	await refreshSnapshot();
@@ -238,9 +237,7 @@ test("the tour opens from What's new, moves both ways and returns to Home", asyn
 });
 
 test("closing flushes pending fields and restores the look and transcript on reopen", async () => {
-	const { ClipDialog } = await import("../../src/mainview/screens/clip/ClipDialog");
-	const { openClip, refreshSnapshot } = await import("../../src/mainview/lib/store");
-	const state = await clipFixture();
+	const state = clipFixture();
 	const clip = state.clips[0]!;
 	mocks.snapshot.mockImplementation(async () => structuredClone(state));
 	const jobs = mocks.jobs.mockClear().mockImplementation(async ({ changes }) => {
@@ -276,11 +273,7 @@ test("closing flushes pending fields and restores the look and transcript on reo
 });
 
 test("native exit freezes the editor before a slow save and cancellation restores input", async () => {
-	const { ClipDialog } = await import("../../src/mainview/screens/clip/ClipDialog");
-	const { openClip, refreshSnapshot } = await import("../../src/mainview/lib/store");
-	const { flushEditor, resumeEditor } =
-		await import("../../src/mainview/lib/editor-save");
-	mocks.snapshot.mockResolvedValue(await clipFixture());
+	mocks.snapshot.mockResolvedValue(clipFixture());
 	await refreshSnapshot();
 	openClip("clip");
 	render(<ClipDialog />);

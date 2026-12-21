@@ -54,8 +54,8 @@ const JobCard = ({
 			return;
 		await act({ type: "deleteJob", id: job.id }).catch(() => {});
 	};
-	const handleCancel = () => void act({ type: "cancelJob", id: job.id }).catch(() => {});
-	const handleRetry = () => void act({ type: "retryJob", id: job.id }).catch(() => {});
+	const runJob = (type: "cancelJob" | "retryJob") => () =>
+		void act({ type, id: job.id }).catch(() => {});
 	const handleDownloadAll = () => {
 		const ids = visible.filter((clip) => clip.file).map((clip) => clip.id);
 		if (ids.length) void act({ type: "exportClips", ids }).catch(() => {});
@@ -141,7 +141,7 @@ const JobCard = ({
 						<p className="text-xs text-dim">
 							{job.stage} · {Math.floor(job.progress)}%
 						</p>
-						<Button size="sm" variant="ghost" icon="x" onClick={handleCancel}>
+						<Button size="sm" variant="ghost" icon="x" onClick={runJob("cancelJob")}>
 							Cancel
 						</Button>
 					</div>
@@ -175,7 +175,7 @@ const JobCard = ({
 					<Icon name="warn" className="size-4" />
 					<span className="min-w-0 flex-1">{job.error}</span>
 					{["failed", "cancelled"].includes(job.state) && (
-						<Button size="sm" onClick={handleRetry}>
+						<Button size="sm" onClick={runJob("retryJob")}>
 							Try again
 						</Button>
 					)}
@@ -184,7 +184,7 @@ const JobCard = ({
 			{job.state === "cancelled" && !job.error && (
 				<div className="flex items-center gap-3 text-[13px] text-dim">
 					<Pill>Cancelled</Pill>
-					<Button size="sm" variant="ghost" onClick={handleRetry}>
+					<Button size="sm" variant="ghost" onClick={runJob("retryJob")}>
 						Start again
 					</Button>
 				</div>

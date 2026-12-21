@@ -5,8 +5,8 @@ import { useLive, invalidateResources } from "../../lib/resource";
 import { navigate, toast, errorText } from "../../lib/store";
 import { cx } from "../../lib/cx";
 import { Button, Icon, buttonClass } from "../../ui/kit";
-import { useRemoteImage } from "../../app/remote";
 import { useCampaignLibrary, type CampaignUsage } from "../../app/data";
+import { RemoteImage } from "../discover/parts";
 
 export const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 export const EMPTY_USAGE: CampaignUsage = {
@@ -33,15 +33,6 @@ export const payText = (row: CampaignListing) =>
 	row.pool
 		? `${money(row.budget)} prize pool`
 		: `$${row.rate.toFixed(2).replace(/\.00$/, "")} per 1K views`;
-
-const Picture = ({ path, className }: { path: string; className: string }) => {
-	const src = useRemoteImage(path);
-	if (!src)
-		return <span aria-hidden="true" className={cx("block bg-strong", className)} />;
-	return (
-		<img src={src} alt="" loading="lazy" className={cx("object-cover", className)} />
-	);
-};
 
 /* One campaign that pays per view: what it pays, budget left, and a way to add it. */
 export const CampaignCard = ({ row }: { row: CampaignListing }) => {
@@ -74,14 +65,14 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 	return (
 		<article className="flex flex-col overflow-hidden rounded-2xl border border-line bg-muted">
 			<div className="relative aspect-[16/8] overflow-hidden">
-				<Picture path={row.thumb} className="size-full" />
+				<RemoteImage path={row.thumb} className="size-full" />
 				<span className="absolute top-2 left-2 rounded-md bg-fg px-2 py-0.5 text-[11px] font-semibold text-ink">
 					{payText(row)}
 				</span>
 			</div>
 			<div className="flex flex-1 flex-col gap-2 p-3">
 				<div className="flex items-center gap-1.5 text-xs text-dim">
-					{row.logo && <Picture path={row.logo} className="size-4 rounded-full" />}
+					{row.logo && <RemoteImage path={row.logo} className="size-4 rounded-full" />}
 					<span className="truncate">{row.brand}</span>
 					{row.verified && <Icon name="check" className="size-3" />}
 				</div>

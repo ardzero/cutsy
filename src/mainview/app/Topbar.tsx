@@ -130,30 +130,32 @@ export const Topbar = () => {
 				<p className="truncate text-xs text-dim">{sub}</p>
 			</div>
 		);
-		if (route.view === "discover")
+		if (route.view === "discover" || route.view === "campaigns") {
+			const isDiscover = route.view === "discover";
 			tabs = (
 				<TabBar
-					label="Streamers sections"
+					label={isDiscover ? "Streamers sections" : "Campaigns sections"}
 					active={route.tab === "mine" ? "mine" : "find"}
-					onSelect={(tab) => navigate({ view: "discover", tab })}
-					tabs={[
-						{ key: "find", label: "Find streamers", icon: "search" },
-						{ key: "mine", label: "My streamers", icon: "user", count: rows.length },
-					]}
+					onSelect={(tab) => navigate({ view: route.view, tab })}
+					tabs={
+						isDiscover
+							? [
+									{ key: "find", label: "Find streamers", icon: "search" },
+									{
+										key: "mine",
+										label: "My streamers",
+										icon: "user",
+										count: rows.length,
+									},
+								]
+							: [
+									{ key: "find", label: "Find campaigns", icon: "search" },
+									{ key: "mine", label: "My campaigns", icon: "money" },
+								]
+					}
 				/>
 			);
-		if (route.view === "campaigns")
-			tabs = (
-				<TabBar
-					label="Campaigns sections"
-					active={route.tab === "mine" ? "mine" : "find"}
-					onSelect={(tab) => navigate({ view: "campaigns", tab })}
-					tabs={[
-						{ key: "find", label: "Find campaigns", icon: "search" },
-						{ key: "mine", label: "My campaigns", icon: "money" },
-					]}
-				/>
-			);
+		}
 	}
 	return (
 		<header

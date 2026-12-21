@@ -243,31 +243,32 @@ const Overview = () => {
 	const usage = useUsage().data;
 	if (!data) return null;
 	const overview = overviewOf(data, creators);
-	const steps: Step[] = [];
-	if (!creators.length)
-		steps.push({
-			title: "Add your first streamer",
-			text: "Give each streamer their own workspace, settings and folder.",
-			onClick: () => setShell({ newStreamer: true }),
-		});
-	if (!overview.videos)
-		steps.push({
-			title: "Make your first clips",
-			text: "Paste a video link in the box above.",
-			onClick: focusComposer,
-		});
-	if (usage && !usage.ready)
-		steps.push({
-			title: "Set up the AI",
-			text: "Cutsy needs a working AI key to pick moments and write captions.",
-			onClick: () => navigate({ view: "ai" }),
-		});
-	if (creators.length && !creators.some((creator) => creator.auto_watch))
-		steps.push({
-			title: "Turn on auto-record",
-			text: "Record on its own whenever a streamer goes live.",
-			onClick: () => navigate({ view: "creator", id: creators[0]!.id, tab: "setup" }),
-		});
+	const steps = (
+		[
+			!creators.length && {
+				title: "Add your first streamer",
+				text: "Give each streamer their own workspace, settings and folder.",
+				onClick: () => setShell({ newStreamer: true }),
+			},
+			!overview.videos && {
+				title: "Make your first clips",
+				text: "Paste a video link in the box above.",
+				onClick: focusComposer,
+			},
+			usage &&
+				!usage.ready && {
+					title: "Set up the AI",
+					text: "Cutsy needs a working AI key to pick moments and write captions.",
+					onClick: () => navigate({ view: "ai" }),
+				},
+			creators.length &&
+				!creators.some((creator) => creator.auto_watch) && {
+					title: "Turn on auto-record",
+					text: "Record on its own whenever a streamer goes live.",
+					onClick: () => navigate({ view: "creator", id: creators[0]!.id, tab: "setup" }),
+				},
+		] as const
+	).filter((s): s is Step => Boolean(s));
 
 	return (
 		<div className="grid gap-4">

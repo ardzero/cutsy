@@ -232,21 +232,15 @@ const StyleCard = ({
 				)}
 			</div>
 			<div className="-mx-2 flex flex-wrap items-center gap-0.5">
-				{template.builtin ? (
-					<Button
-						size="sm"
-						variant="ghost"
-						className="px-2"
-						icon="copy"
-						onClick={handleOpen}
-					>
-						Copy
-					</Button>
-				) : (
-					<Button size="sm" variant="ghost" className="px-2" onClick={handleOpen}>
-						Edit
-					</Button>
-				)}
+				<Button
+					size="sm"
+					variant="ghost"
+					className="px-2"
+					icon={template.builtin ? "copy" : undefined}
+					onClick={handleOpen}
+				>
+					{template.builtin ? "Copy" : "Edit"}
+				</Button>
 				{!isDefault && (
 					<Button size="sm" variant="ghost" className="px-2" onClick={handleDefault}>
 						Make default
@@ -467,24 +461,26 @@ const StyleEditor = ({ draftKey, start }: { draftKey: string; start: Start }) =>
 	);
 };
 
-const EditorRoute = ({ draftKey }: { draftKey: string }) => {
-	const catalog = useTemplateCatalog().data;
-	if (!catalog) return <Skeleton className="h-[480px] rounded-2xl" />;
-	const start = startOf(draftKey, allTemplates(catalog), catalog.default);
-	if (!start)
-		return (
-			<Empty icon="sliders" title="That style isn't here any more">
-				<Button onClick={() => navigate({ view: "styles" })}>All styles</Button>
-			</Empty>
-		);
-	return <StyleEditor key={draftKey} draftKey={draftKey} start={start} />;
-};
-
 export const Styles = () => {
 	const route = useRoute();
+	const catalog = useTemplateCatalog().data;
+	const start =
+		route.id && catalog
+			? startOf(route.id, allTemplates(catalog), catalog.default)
+			: null;
 	return (
 		<div className="mx-auto w-full max-w-[1180px] px-7 pt-5 pb-14">
-			{route.id ? <EditorRoute draftKey={route.id} /> : <StyleList />}
+			{!route.id ? (
+				<StyleList />
+			) : !catalog ? (
+				<Skeleton className="h-[480px] rounded-2xl" />
+			) : start ? (
+				<StyleEditor key={route.id} draftKey={route.id} start={start} />
+			) : (
+				<Empty icon="sliders" title="That style isn't here any more">
+					<Button onClick={() => navigate({ view: "styles" })}>All styles</Button>
+				</Empty>
+			)}
 		</div>
 	);
 };

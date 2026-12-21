@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { randomUUID } from "node:crypto";
 import {
 	cpSync,
 	existsSync,
@@ -36,9 +37,17 @@ export const defaultDataRoot = () => {
 
 export const atomicJSON = (path: string, value: unknown) => {
 	mkdirSync(dirname(path), { recursive: true });
-	const tmp = `${path}.tmp`;
-	writeFileSync(tmp, JSON.stringify(value));
+	const tmp = `${path}.${randomUUID()}.tmp`;
+	writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
 	renameSync(tmp, path);
+};
+
+export const readJSON = <T = unknown>(path: string): T | null => {
+	try {
+		return JSON.parse(readFileSync(path, "utf8")) as T;
+	} catch {
+		return null;
+	}
 };
 
 const within = (parent: string, path: string) => {
@@ -176,12 +185,8 @@ export const startStorage = (fallback: string, choiceFile: string) => {
 	try {
 		return resolveStorage(fallback, choiceFile);
 	} catch {
-		try {
-			const c = JSON.parse(readFileSync(choiceFile, "utf8")) as { move_from?: string };
-			return c.move_from && existsSync(c.move_from) ? c.move_from : fallback;
-		} catch {
-			return fallback;
-		}
+		const from = readJSON<{ move_from?: string }>(choiceFile)?.move_from;
+		return from && existsSync(from) ? from : fallback;
 	}
 };
 
@@ -202,12 +207,8 @@ export class Storage {
 	}
 
 	pending() {
-		try {
-			const p: unknown = JSON.parse(readFileSync(this.choiceFile, "utf8")).path;
-			return typeof p === "string" && resolve(p) !== realpathSync(this.root) ? p : "";
-		} catch {
-			return "";
-		}
+		const p = readJSON<{ path?: unknown }>(this.choiceFile)?.path;
+		return typeof p === "string" && resolve(p) !== realpathSync(this.root) ? p : "";
 	}
 
 	info() {

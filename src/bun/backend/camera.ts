@@ -10,7 +10,7 @@ import {
 import { join } from "node:path";
 import { z } from "zod";
 import prompt from "../../../assets/camera-prompt.json";
-import { roundEven, type Box } from "../../shared/templates";
+import { cleanBox, type Box } from "../../shared/templates";
 import { AIClient } from "./ai";
 import { Media } from "./media";
 import { run } from "./process";
@@ -23,39 +23,7 @@ import { detectFacesBatch, readFrames, snapCameraLines } from "./vision";
 const FW = 1280;
 const FH = 720;
 
-export const clean = (box: Box): Box => {
-	const clamp = (v: number) => Math.max(0, Math.min(1, v));
-	const x = clamp(box.x);
-	const y = clamp(box.y);
-	const round = (v: number) => roundEven(v * 10000) / 10000;
-	return {
-		x: round(x),
-		y: round(y),
-		w: round(Math.max(0.03, Math.min(clamp(box.w), 1 - x))),
-		h: round(Math.max(0.03, Math.min(clamp(box.h), 1 - y))),
-	};
-};
-
-export const corner = (
-	x0: number,
-	y0: number,
-	x1: number,
-	y1: number,
-	width: number,
-	height: number,
-) => {
-	const left = x0 <= width * 0.02;
-	const right = x1 >= width * 0.98;
-	const top = y0 <= height * 0.02;
-	const bottom = y1 >= height * 0.98;
-	if (left && top) return "top-left";
-	if (right && top) return "top-right";
-	if (left && bottom) return "bottom-left";
-	if (right && bottom) return "bottom-right";
-	if (left || right) return right ? "right" : "left";
-	if (top || bottom) return bottom ? "bottom" : "top";
-	return "middle";
-};
+export const clean = (box: Box): Box => cleanBox(box)!;
 
 type FaceGroup = { cx: number; cy: number; w: number; n: number };
 

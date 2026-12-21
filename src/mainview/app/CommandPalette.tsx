@@ -8,7 +8,14 @@ import {
 	CommandList,
 } from "@ui-sdk/react/command";
 import { useCallback, useSyncExternalStore } from "react";
-import { getShell, getSnapshot, navigate, setShell, useShell } from "../lib/store";
+import {
+	getShell,
+	getSnapshot,
+	navigate,
+	setShell,
+	useShell,
+	type View,
+} from "../lib/store";
 import { toggleSidebar } from "./Sidebar";
 
 export type ShellCommand = {
@@ -26,49 +33,24 @@ export const MOD =
 const currentCollapsed = () =>
 	getShell().collapsed ?? Boolean(getSnapshot()?.settings.sidebarCollapsed);
 
+const navCommands: readonly (readonly [View, string, string])[] = [
+	["home", "Open Home", `${MOD}1`],
+	["library", "Open All videos", `${MOD}2`],
+	["discover", "Open Streamers", `${MOD}3`],
+	["campaigns", "Open Campaigns", `${MOD}4`],
+	["styles", "Open Styles", `${MOD}5`],
+	["ai", "Open AI", `${MOD}6`],
+	["settings", "Open Settings", `${MOD},`],
+	["updates", "What's new", ""],
+];
+
 export const commands: ShellCommand[] = [
-	{
-		id: "home",
-		label: "Open Home",
-		shortcut: `${MOD}1`,
-		run: () => navigate({ view: "home" }),
-	},
-	{
-		id: "library",
-		label: "Open All videos",
-		shortcut: `${MOD}2`,
-		run: () => navigate({ view: "library" }),
-	},
-	{
-		id: "discover",
-		label: "Open Streamers",
-		shortcut: `${MOD}3`,
-		run: () => navigate({ view: "discover" }),
-	},
-	{
-		id: "campaigns",
-		label: "Open Campaigns",
-		shortcut: `${MOD}4`,
-		run: () => navigate({ view: "campaigns" }),
-	},
-	{
-		id: "styles",
-		label: "Open Styles",
-		shortcut: `${MOD}5`,
-		run: () => navigate({ view: "styles" }),
-	},
-	{
-		id: "ai",
-		label: "Open AI",
-		shortcut: `${MOD}6`,
-		run: () => navigate({ view: "ai" }),
-	},
-	{
-		id: "settings",
-		label: "Open Settings",
-		shortcut: `${MOD},`,
-		run: () => navigate({ view: "settings" }),
-	},
+	...navCommands.map(([view, label, shortcut]) => ({
+		id: view,
+		label,
+		shortcut,
+		run: () => navigate({ view }),
+	})),
 	{
 		id: "import",
 		label: "Add a video",
@@ -98,18 +80,7 @@ export const commands: ShellCommand[] = [
 		shortcut: `${MOD}P`,
 		run: () => setShell({ palette: !getShell().palette }),
 	},
-	{
-		id: "tour",
-		label: "Take the tour",
-		shortcut: "",
-		run: startTour,
-	},
-	{
-		id: "updates",
-		label: "What's new",
-		shortcut: "",
-		run: () => navigate({ view: "updates" }),
-	},
+	{ id: "tour", label: "Take the tour", shortcut: "", run: startTour },
 ];
 
 const bindings: Record<string, string> = {

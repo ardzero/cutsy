@@ -7,7 +7,7 @@ import { Speech } from "../speech";
 import type { ChatSignals } from "./chat";
 import { judgeTranscript, judgeSignals } from "../brain";
 import { loudZscore } from "../brain/text";
-import { atomicJson, readJson } from "./session";
+import { atomicJSON, readJSON } from "../storage";
 import { CREATOR_DEFAULTS, Creators } from "../creators";
 import { errorText } from "../util";
 
@@ -45,7 +45,7 @@ export class LiveAnalysis {
 		readonly signal: AbortSignal,
 	) {
 		this.path = join(directory, "analysis.json");
-		this.state = (readJson(this.path) as typeof this.state | null) ?? {
+		this.state = (readJSON(this.path) as typeof this.state | null) ?? {
 			samples: 0,
 			pending: "",
 			base: 0,
@@ -64,7 +64,7 @@ export class LiveAnalysis {
 		this.state.pending = this.pendingBuf.toString("base64");
 		this.state.levelPending = this.levelBuf.toString("base64");
 		this.lastSavedAt = Date.now();
-		atomicJson(this.path, this.state);
+		atomicJSON(this.path, this.state);
 	}
 	private settings() {
 		const persisted = this.store.job(this.job.id)?.checkpoint.liveSettings;

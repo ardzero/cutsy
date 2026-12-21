@@ -4,15 +4,13 @@ import {
 	existsSync,
 	mkdirSync,
 	openSync,
-	readFileSync,
 	readdirSync,
 	readSync,
-	renameSync,
 	unlinkSync,
-	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { atomicJSON, readJSON } from "../storage";
 import { argv } from "../util";
 import { RollingBuffer, belowDiskReserve } from "./buffer";
 import type { liveMetadata } from "./resolve";
@@ -30,20 +28,6 @@ export interface CaptureDriver {
 	signal(pid: number, signal: "SIGTERM" | "SIGKILL"): void;
 	wait(milliseconds: number): Promise<void>;
 }
-
-export const atomicJson = (path: string, value: unknown) => {
-	const tmp = `${path}.${randomUUID()}.tmp`;
-	writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
-	renameSync(tmp, path);
-};
-
-export const readJson = (path: string): unknown => {
-	try {
-		return JSON.parse(readFileSync(path, "utf8"));
-	} catch {
-		return null;
-	}
-};
 
 export const sameProcess = (expected: ProcessIdentity, actual: ProcessIdentity | null) =>
 	actual !== null &&
@@ -74,7 +58,7 @@ export class OwnedCapture {
 		mkdirSync(cwd, { recursive: true });
 		const marker = randomUUID();
 		const record = join(cwd, "capture.json");
-		atomicJson(record, { marker, state: "starting" });
+		atomicJSON(record, { marker, state: "starting" });
 		const identity = await driver.spawn(command, cwd, marker);
 		if (
 			identity.marker !== marker ||
@@ -83,7 +67,7 @@ export class OwnedCapture {
 			identity.pid <= 0
 		)
 			throw Error("Recorder process identity unavailable");
-		atomicJson(record, { ...identity, state: "recording" });
+		atomicJSON(record, { ...identity, state: "recording" });
 		return new OwnedCapture(identity, driver);
 	}
 }
@@ -200,7 +184,7 @@ export class LiveRecorder {
 
 	async recover() {
 		const record = join(this.directory, "capture.json");
-		const raw = readJson(record);
+		const raw = readJSON(record);
 		let saved = identitySchema.safeParse(raw);
 		const intent = z
 			.object({ marker: z.string().uuid(), state: z.literal("starting") })
@@ -211,7 +195,7 @@ export class LiveRecorder {
 			if (matches.length === 1) {
 				const rec = { ...matches[0], state: "recording" };
 				saved = identitySchema.safeParse(rec);
-				if (saved.success) atomicJson(record, rec);
+				if (saved.success) atomicJSON(record, rec);
 			} else {
 				await this.buffer.scan(this.duration);
 				this.buffer.removePartials(true);
@@ -300,12 +284,12 @@ export class LiveAudio {
 	) {
 		this.path = join(directory, "audio.json");
 		this.state = audioStateSchema.parse(
-			readJson(this.path) ?? { part, index: 0, offset: 0, samples: 0, files: [] },
+			readJSON(this.path) ?? { part, index: 0, offset: 0, samples: 0, files: [] },
 		);
 	}
 
 	private save() {
-		atomicJson(this.path, this.state);
+		atomicJSON(this.path, this.state);
 	}
 
 	get samples() {
@@ -420,7 +404,7 @@ export class LiveSession {
 		mkdirSync(recorder.directory, { recursive: true });
 		this.path = join(recorder.directory, "session.json");
 		this.state = sessionStateSchema.parse(
-			readJson(this.path) ?? {
+			readJSON(this.path) ?? {
 				part: 0,
 				status: "idle",
 				note: "Ready",
@@ -436,7 +420,7 @@ export class LiveSession {
 
 	private save(elapsed = this.recorder.buffer.clock.state.clock) {
 		this.state.savedAt = this.dependencies.now();
-		atomicJson(this.path, this.state);
+		atomicJSON(this.path, this.state);
 		const { status, note } = this.state;
 		this.dependencies.publish({ status, note, elapsed });
 	}
@@ -457,7 +441,7 @@ export class LiveSession {
 			recent: this.savedWithin(RECOVERY_WINDOW),
 			rebuildable:
 				this.state.part > 0 &&
-				readJson(join(this.recorder.directory, "audio.json")) !== null,
+				readJSON(join(this.recorder.directory, "audio.json")) !== null,
 			exhausted: this.state.restarts > 6,
 		};
 	}

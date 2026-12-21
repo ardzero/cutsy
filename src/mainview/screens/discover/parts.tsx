@@ -129,12 +129,18 @@ const StreamerPicture = ({
 	return <Avatar name={row.name} src={src} className={className} />;
 };
 
-const Cover = ({ path, className }: { path?: string; className?: string }) => {
+export const RemoteImage = ({
+	path,
+	className,
+}: {
+	path?: string;
+	className?: string;
+}) => {
 	const src = useRemoteImage(path);
-	if (!src)
-		return <span aria-hidden="true" className={cx("block bg-strong", className)} />;
-	return (
+	return src ? (
 		<img src={src} alt="" loading="lazy" className={cx("object-cover", className)} />
+	) : (
+		<span aria-hidden="true" className={cx("block bg-strong", className)} />
 	);
 };
 
@@ -206,7 +212,7 @@ export const LiveStreamCard = ({ row }: { row: DiscoveryRow }) => {
 				aria-label={`Watch ${row.name}`}
 				className="relative block aspect-video w-full overflow-hidden text-left"
 			>
-				<Cover
+				<RemoteImage
 					path={live.thumb || row.cover}
 					className="size-full transition-transform duration-300 group-hover:scale-[1.03]"
 				/>
@@ -247,7 +253,7 @@ export const FamousCard = ({ row }: { row: DiscoveryRow }) => {
 				aria-label={`See ${row.name}`}
 				className="block h-20 w-full overflow-hidden"
 			>
-				<Cover path={row.cover} className="size-full opacity-80" />
+				<RemoteImage path={row.cover} className="size-full opacity-80" />
 			</button>
 			<div className="grid gap-2.5 p-3 pt-0">
 				<div className="-mt-5 flex items-end gap-2.5">
@@ -280,12 +286,12 @@ export const DiscoveryNote = ({
 	retry,
 }: {
 	children: string;
-	retry?: boolean;
+	retry?: boolean | (() => void);
 }) => (
 	<div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-line-2 px-4 py-5 text-[13px] text-dim">
 		<span className="flex-1">{children}</span>
 		{retry && (
-			<Button size="sm" onClick={retryDiscovery}>
+			<Button size="sm" onClick={typeof retry === "function" ? retry : retryDiscovery}>
 				Try again
 			</Button>
 		)}
@@ -310,7 +316,7 @@ export const LiveStage = ({
 		<div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px]">
 			<div className="overflow-hidden rounded-2xl border border-line bg-muted">
 				<div className="relative aspect-video">
-					<Cover path={live.thumb || current.cover} className="size-full" />
+					<RemoteImage path={live.thumb || current.cover} className="size-full" />
 					<a
 						href={channelLink(current)}
 						target="_blank"
@@ -352,7 +358,7 @@ export const LiveStage = ({
 							className="flex items-center gap-2.5 rounded-xl p-1.5 text-left hover:bg-muted focus-visible:bg-muted"
 						>
 							<span className="relative h-12 w-20 flex-none overflow-hidden rounded-lg">
-								<Cover path={row.live?.thumb || row.cover} className="size-full" />
+								<RemoteImage path={row.live?.thumb || row.cover} className="size-full" />
 								<span className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded bg-black/65 px-1 text-[10px] text-white">
 									<Icon name="eye" className="size-2.5" />
 									{formatCount(row.live?.viewers ?? 0)}
@@ -427,7 +433,7 @@ const PeekDialog = ({ row }: { row: DiscoveryRow }) => {
 			}
 		>
 			<div className="relative aspect-video overflow-hidden rounded-xl bg-strong">
-				<Cover path={live?.thumb || row.cover} className="size-full" />
+				<RemoteImage path={live?.thumb || row.cover} className="size-full" />
 				{live ? (
 					<span className="absolute top-3 left-3 flex items-center gap-2">
 						<LiveBadge />

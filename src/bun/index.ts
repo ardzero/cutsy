@@ -6,91 +6,46 @@ import Electrobun, {
 	Updater,
 	Utils,
 } from "electrobun/main";
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import type { JobResponse } from "../shared/jobs";
+import { join, resolve } from "node:path";
 import type { AppRPC, ExitReason } from "../shared/rpc";
-import { startAssetServer } from "./backend/assets";
-import { publicResult } from "./backend/jobs";
-import { AppService } from "./backend/service";
-import { defaultDataRoot, startStorage } from "./backend/storage";
-import { Store } from "./backend/store";
-import { Tools, loadManifest } from "./backend/tools";
+import { startRuntime } from "./backend/service";
 import { ElectrobunUpdater, NativeUpdates } from "./backend/updates";
 import { applyVibrancy, setContentMinSize, setHasShadow } from "./window-effects";
 
 const isMac = process.platform === "darwin";
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
-const defaultRoot = defaultDataRoot();
-const choiceFile = join(dirname(defaultRoot), "cutsy-storage.json");
-process.env.CUTSY_STORAGE_FILE = choiceFile;
-const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
-mkdirSync(root, { recursive: true });
-const store = new Store(root);
-store.set("internal.appPid", process.pid);
-store.recover();
+const { root, store, service, handlers, worker, watchChanges, stopServices } =
+	await startRuntime({
+		assetsDir: join(resources, "assets"),
+		workerEntry: join(resources, "worker/index.js"),
+		recordPid: true,
+		native: {
+			pickFiles: () =>
+				Utils.openFileDialog({
+					allowedFileTypes:
+						"public.movie,mp4,mov,mkv,webm,m4v,avi,ts,flv,mpeg,mpg,wmv,m2ts,mts,3gp",
+					canChooseFiles: true,
+					canChooseDirectory: false,
+					allowsMultipleSelection: true,
+				}),
+			pickFolder: async () =>
+				(
+					await Utils.openFileDialog({
+						canChooseFiles: false,
+						canChooseDirectory: true,
+						allowsMultipleSelection: false,
+					})
+				)[0] ?? null,
+			openPath: (path) => Utils.openPath(path),
+		},
+	});
 
-for (const [sub, glob] of [
-	["fonts", "*.ttf"],
-	["emoji", "*.png"],
-] as const) {
-	mkdirSync(join(root, sub), { recursive: true });
-	for await (const file of new Bun.Glob(glob).scan(join(resources, "assets", sub))) {
-		const target = join(root, sub, file);
-		if (!existsSync(target)) copyFileSync(join(resources, "assets", sub, file), target);
-	}
-}
-
-const manifest = join(resources, "assets/tool-manifest.json");
-const tools = new Tools(store, await loadManifest(manifest));
-const service = new AppService(store, tools, {
-	pickFiles: () =>
-		Utils.openFileDialog({
-			allowedFileTypes:
-				"public.movie,mp4,mov,mkv,webm,m4v,avi,ts,flv,mpeg,mpg,wmv,m2ts,mts,3gp",
-			canChooseFiles: true,
-			canChooseDirectory: false,
-			allowsMultipleSelection: true,
-		}),
-	pickFolder: async () =>
-		(
-			await Utils.openFileDialog({
-				canChooseFiles: false,
-				canChooseDirectory: true,
-				allowsMultipleSelection: false,
-			})
-		)[0] ?? null,
-	openPath: (path) => Utils.openPath(path),
-});
-
-const media = startAssetServer(store);
 let uiReady = false;
 let confirmNativeBoot: (() => Promise<void>) | undefined;
 const rpc = BrowserView.defineRPC<AppRPC>({
 	maxRequestTime: 600000,
 	handlers: {
-		requests: {
-			dropChunk: (c) => service.imports.dropChunk(c),
-			snapshot: () => service.snapshot(),
-			campaign: (p) => service.campaign(p),
-			creator: (p) => service.creator(p),
-			discovery: (p) => service.discovery(p),
-			profile: (p) => service.profile(p),
-			jobs: (p) => publicResult(service.jobs.handle(p)) as JobResponse,
-			maintenance: (p) => service.maintenance.handle(p),
-			clipDescription: (p) => service.clipDescription(p),
-			templateCatalog: async () => ({
-				...service.templates.all(),
-				sample_cam: await service.styleSample.sampleCam(),
-				sample_v: service.styleSample.version(),
-			}),
-			action: (p) => service.action(p),
-			mediaUrl: ({ id, source, thumbnail, style }) =>
-				media.url(
-					style ? "style" : thumbnail ? "thumbnail" : source ? "source" : "clip",
-					id,
-				),
-		},
+		requests: handlers,
 		messages: {
 			ready: () => {
 				uiReady = true;
@@ -192,16 +147,6 @@ Electrobun.events.on("reopen", () => {
 	window.activate();
 });
 
-const worker = Bun.spawn([process.execPath, join(resources, "worker/index.js")], {
-	env: { ...process.env, CUTSY_DATA: root, CUTSY_MANIFEST: manifest },
-	stdout: "inherit",
-	stderr: "inherit",
-	windowsHide: true,
-});
-service.maintenance.alertRuntime.start();
-service.profiles.start(store);
-service.discover.start();
-
 let releaseURL = process.env.CUTSY_RELEASE_URL ?? "";
 try {
 	const v = await Bun.file(join(PATHS.RESOURCES_FOLDER, "version.json")).json();
@@ -243,26 +188,9 @@ if (releaseURL) {
 	}
 }
 
-const revision = store.db.query<{ value: string }, []>(
-	"SELECT total_changes() || ':' || data_version AS value FROM pragma_data_version",
-);
-let prevRev = revision.get()?.value;
-const changes = setInterval(() => {
-	const cur = revision.get()?.value;
-	if (cur === prevRev) return;
-	prevRev = cur;
-	rpc.send.changed(undefined);
-}, 1000);
+watchChanges(() => rpc.send.changed(undefined));
 
 let shuttingDown = false;
-const stopServices = () => {
-	clearInterval(changes);
-	service.imports.discardDrops();
-	service.maintenance.alertRuntime.stop();
-	service.profiles.stop();
-	service.discover.stop();
-	service.maintenance.updates.native?.stop();
-};
 const shutdown = async () => {
 	if (shuttingDown) return;
 	shuttingDown = true;

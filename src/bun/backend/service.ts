@@ -1,9 +1,10 @@
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { campaignRequestSchema, type CampaignResult } from "../../shared/campaigns";
 import type { ClipDescriptionRequest } from "../../shared/clip-description";
 import { creatorRequestSchema, type CreatorResult } from "../../shared/creators";
 import { discoverRequestSchema, type DiscoverResult } from "../../shared/discover";
+import type { JobResponse } from "../../shared/jobs";
 import {
 	actionSchema,
 	type Action,
@@ -11,8 +12,10 @@ import {
 	type Snapshot,
 } from "../../shared/model";
 import { profileRequestSchema, type ProfileResult } from "../../shared/profiles";
+import type { AppRPC } from "../../shared/rpc";
 import { AIClient } from "./ai";
 import { Artwork } from "./artwork";
+import { startAssetServer } from "./assets";
 import { describeClip } from "./brain/captions";
 import { Campaigns } from "./campaigns";
 import { CreatorRoutes, Creators } from "./creators";
@@ -30,10 +33,11 @@ import { Maintenance } from "./maintenance";
 import { Media, validateSourceUrl } from "./media";
 import { ProfileMetadata, Profiles } from "./profiles";
 import { ProviderRequests } from "./provider-http";
-import type { Store } from "./store";
+import { defaultDataRoot, startStorage } from "./storage";
+import { Store } from "./store";
 import { StyleSample } from "./style-sample";
 import { Templates } from "./templates";
-import type { Tools } from "./tools";
+import { Tools, loadManifest } from "./tools";
 import { isActive, isBusy } from "./util";
 
 export interface NativeServices {
@@ -78,8 +82,8 @@ export class AppService {
 		const artwork = new Artwork(tools);
 		this.discover = new Discover(this.profiles, artwork.shrink.bind(artwork));
 		this.campaigns = new Campaigns(this.discover);
-		this.maintenance = new Maintenance(store, native);
 		this.ai = new AIClient(store);
+		this.maintenance = new Maintenance(store, native, fetch, this.ai);
 		this.templates = new Templates(store);
 		this.creators = new Creators(store, tools);
 		this.creatorRoutes = new CreatorRoutes(
@@ -421,3 +425,102 @@ export class AppService {
 		}
 	}
 }
+
+type BunRequests = AppRPC["bun"]["requests"];
+export type RPCHandlers = {
+	[K in keyof BunRequests]: (
+		params: BunRequests[K]["params"],
+	) => Promise<BunRequests[K]["response"]> | BunRequests[K]["response"];
+};
+
+/** Shared runtime bootstrap for both the desktop main process and the Vite dev bridge. */
+export const startRuntime = async (opts: {
+	assetsDir: string;
+	workerEntry: string;
+	native: NativeServices;
+	recordPid?: boolean;
+}) => {
+	const defaultRoot = defaultDataRoot();
+	const choiceFile = join(dirname(defaultRoot), "cutsy-storage.json");
+	process.env.CUTSY_STORAGE_FILE = choiceFile;
+	const root = process.env.CUTSY_DATA ?? startStorage(defaultRoot, choiceFile);
+	mkdirSync(root, { recursive: true });
+	const store = new Store(root);
+	if (opts.recordPid) store.set("internal.appPid", process.pid);
+	store.recover();
+
+	for (const [sub, glob] of [
+		["fonts", "*.ttf"],
+		["emoji", "*.png"],
+	] as const) {
+		mkdirSync(join(root, sub), { recursive: true });
+		const assetDir = join(opts.assetsDir, sub);
+		if (!existsSync(assetDir)) continue;
+		for await (const file of new Bun.Glob(glob).scan(assetDir)) {
+			const target = join(root, sub, file);
+			if (!existsSync(target)) copyFileSync(join(assetDir, file), target);
+		}
+	}
+
+	const manifest = join(opts.assetsDir, "tool-manifest.json");
+	const tools = new Tools(store, await loadManifest(manifest));
+	const service = new AppService(store, tools, opts.native);
+	const media = startAssetServer(store);
+	const handlers: RPCHandlers = {
+		dropChunk: (c) => service.imports.dropChunk(c),
+		snapshot: () => service.snapshot(),
+		campaign: (p) => service.campaign(p),
+		creator: (p) => service.creator(p),
+		discovery: (p) => service.discovery(p),
+		profile: (p) => service.profile(p),
+		jobs: (p) => publicResult(service.jobs.handle(p)) as JobResponse,
+		maintenance: (p) => service.maintenance.handle(p),
+		clipDescription: (p) => service.clipDescription(p),
+		templateCatalog: async () => ({
+			...service.templates.all(),
+			sample_cam: await service.styleSample.sampleCam(),
+			sample_v: service.styleSample.version(),
+		}),
+		action: (p) => service.action(p),
+		mediaUrl: ({ id, source, thumbnail, style }) =>
+			media.url(
+				style ? "style" : thumbnail ? "thumbnail" : source ? "source" : "clip",
+				id,
+			),
+	};
+
+	const worker = Bun.spawn([process.execPath, opts.workerEntry], {
+		env: { ...process.env, CUTSY_DATA: root, CUTSY_MANIFEST: manifest },
+		stdout: "inherit",
+		stderr: "inherit",
+		windowsHide: true,
+	});
+	service.maintenance.alertRuntime.start();
+	service.profiles.start(store);
+	service.discover.start();
+
+	let changes: ReturnType<typeof setInterval> | undefined;
+	const watchChanges = (notify: () => void) => {
+		const revision = store.db.query<{ value: string }, []>(
+			"SELECT total_changes() || ':' || data_version AS value FROM pragma_data_version",
+		);
+		let prev = revision.get()?.value;
+		changes = setInterval(() => {
+			const cur = revision.get()?.value;
+			if (cur === prev) return;
+			prev = cur;
+			notify();
+		}, 1000);
+	};
+
+	const stopServices = () => {
+		clearInterval(changes);
+		service.imports.discardDrops();
+		service.maintenance.alertRuntime.stop();
+		service.profiles.stop();
+		service.discover.stop();
+		service.maintenance.updates.native?.stop();
+	};
+
+	return { root, store, service, media, handlers, worker, watchChanges, stopServices };
+};

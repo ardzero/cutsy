@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { atomicJSON } from "./storage";
+import { atomicJSON, readJSON } from "./storage";
 import type { Store } from "./store";
 
 export interface NativeRelease {
@@ -60,14 +60,6 @@ const ROLLBACK_PHASES = new Set<InstallPhase>([
 
 const isUnsettled = (phase: InstallPhase) =>
 	ACTIVE_PHASES.has(phase) || phase === "rollingBack";
-
-const readJSON = <T>(path: string): T | undefined => {
-	try {
-		return JSON.parse(readFileSync(path, "utf8")) as T;
-	} catch {
-		return undefined;
-	}
-};
 
 export class NativeUpdates {
 	private operation: Promise<void> | null = null;

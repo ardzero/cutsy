@@ -129,35 +129,30 @@ const OptionsPanel = ({
 		<div className="grid content-start gap-1.5">
 			<span className="text-[13px] font-medium">Part of the video</span>
 			<div className="flex items-center gap-2 text-xs text-dim">
-				<label className="flex items-center gap-1.5">
-					From
-					<input
-						type="number"
-						min={0}
-						step="any"
-						value={values.from}
-						onChange={(e) => set("from", e.target.value)}
-						placeholder="start"
-						aria-label="From minute"
-						className={cx(inputClass, "w-20 text-center")}
-					/>
-					min
-				</label>
-				<Icon name="arrowr" className="size-3.5" />
-				<label className="flex items-center gap-1.5">
-					To
-					<input
-						type="number"
-						min={0}
-						step="any"
-						value={values.to}
-						onChange={(e) => set("to", e.target.value)}
-						placeholder="end"
-						aria-label="Up to minute"
-						className={cx(inputClass, "w-20 text-center")}
-					/>
-					min
-				</label>
+				{(
+					[
+						["from", "From", "start", "From minute"],
+						["to", "To", "end", "Up to minute"],
+					] as const
+				).map(([key, label, placeholder, aria], i) => (
+					<span key={key} className="contents">
+						{i > 0 && <Icon name="arrowr" className="size-3.5" />}
+						<label className="flex items-center gap-1.5">
+							{label}
+							<input
+								type="number"
+								min={0}
+								step="any"
+								value={values[key]}
+								onChange={(e) => set(key, e.target.value)}
+								placeholder={placeholder}
+								aria-label={aria}
+								className={cx(inputClass, "w-20 text-center")}
+							/>
+							min
+						</label>
+					</span>
+				))}
 			</div>
 		</div>
 		<div className="grid gap-1.5 sm:col-span-2">
@@ -293,24 +288,26 @@ export const Composer = ({
 			templateId: template || null,
 		});
 		if (creator || campaign) {
-			const { creatorId: cid, campaignId, templateId, rangeStart, rangeEnd } = parsed;
+			const overrides: Record<string, unknown> = {};
+			for (const [k, field] of [
+				["language", "language"],
+				["captionLanguage", "captionLanguage"],
+				["count", "maxClips"],
+				["minimum", "minLength"],
+				["maximum", "maxLength"],
+				["hook", "hookText"],
+				["description", "descriptionText"],
+				["captions", "captions"],
+			] as const)
+				if (k in edited) overrides[field] = parsed[field];
 			return {
-				creatorId: cid,
-				...(campaignChoice !== undefined && { campaignId }),
-				templateId,
-				rangeStart,
-				rangeEnd,
-				...("language" in edited && { language: parsed.language }),
-				...("captionLanguage" in edited && { captionLanguage: parsed.captionLanguage }),
-				...("count" in edited && { maxClips: parsed.maxClips }),
-				...("minimum" in edited && { minLength: parsed.minLength }),
-				...("maximum" in edited && { maxLength: parsed.maxLength }),
-				...("hook" in edited && { hookText: parsed.hookText }),
-				...("description" in edited && { descriptionText: parsed.descriptionText }),
-				...("captions" in edited && {
-					captions: parsed.captions,
-					style: { captions: parsed.captions },
-				}),
+				creatorId: parsed.creatorId,
+				...(campaignChoice !== undefined && { campaignId: parsed.campaignId }),
+				templateId: parsed.templateId,
+				rangeStart: parsed.rangeStart,
+				rangeEnd: parsed.rangeEnd,
+				...overrides,
+				...("captions" in edited && { style: { captions: parsed.captions } }),
 			};
 		}
 		return { ...parsed, style: { ...parsed.style, captions: values.captions } };

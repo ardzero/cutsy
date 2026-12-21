@@ -11,7 +11,6 @@ export const useCreators = () =>
 		return Array.isArray(rows) ? rows : [];
 	});
 
-export type UsageOverview = MaintenanceResultMap["usage"];
 export const useUsage = () =>
 	useLive("snapshot:usage", () => api.maintenance({ type: "usage" }));
 

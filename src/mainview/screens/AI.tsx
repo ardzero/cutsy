@@ -91,15 +91,12 @@ export const AIForm = ({
 				setMessage(mode === "save" ? "AI settings saved." : "API key removed.");
 				return;
 			}
-			const result = await act({ type: mode });
-			if (mode === "testAI") {
-				setMessage(
-					result && typeof result === "object" && "busy" in result && result.busy
-						? "Provider busy. Try again later."
-						: "Connection works.",
-				);
-				return;
-			}
+			const result = await act({ type: "testAI" });
+			setMessage(
+				result && typeof result === "object" && "busy" in result && result.busy
+					? "Provider busy. Try again later."
+					: "Connection works.",
+			);
 		} catch {
 			setMessage("");
 		} finally {

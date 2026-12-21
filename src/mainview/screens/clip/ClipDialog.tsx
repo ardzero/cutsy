@@ -41,22 +41,23 @@ const tagsList = (text: string) =>
 		.map((t) => t.replace(/^#+/, ""))
 		.filter(Boolean);
 
-const SoundGlyph = ({ muted }: { muted: boolean }) => (
-	<svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-		<path
-			d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6a.8.8 0 0 0 1.3-.6V5.5a.8.8 0 0 0-1.3-.6L8 8.5H5a1 1 0 0 0-1 1Z"
-			fill="currentColor"
-		/>
-		<path
-			d={
-				muted ? "m17 9.5 5 5m0-5-5 5" : "M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
-			}
-			stroke="currentColor"
-			strokeWidth="1.8"
-			fill="none"
-			strokeLinecap="round"
-		/>
-	</svg>
+const PlayerBtn = ({
+	label,
+	onClick,
+	children,
+}: {
+	label: string;
+	onClick: () => void;
+	children: React.ReactNode;
+}) => (
+	<button
+		type="button"
+		aria-label={label}
+		onClick={onClick}
+		className="grid size-7 place-items-center rounded-md hover:bg-white/15"
+	>
+		{children}
+	</button>
 );
 
 const Player = ({ src, poster }: { src: string; poster?: string }) => {
@@ -117,14 +118,9 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 				</button>
 			)}
 			<div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-linear-to-t from-black/75 to-transparent px-3 pt-8 pb-2.5 text-white">
-				<button
-					type="button"
-					aria-label={paused ? "Play" : "Pause"}
-					onClick={handleToggle}
-					className="grid size-7 place-items-center rounded-md hover:bg-white/15"
-				>
+				<PlayerBtn label={paused ? "Play" : "Pause"} onClick={handleToggle}>
 					<Icon name={paused ? "play_f" : "pause"} className="size-4" />
-				</button>
+				</PlayerBtn>
 				<input
 					type="range"
 					min={0}
@@ -141,20 +137,26 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 				<span className="text-[11px] whitespace-nowrap tabular-nums">
 					{formatLength(time.current)} / {formatLength(time.duration)}
 				</span>
-				<button
-					type="button"
-					aria-label={muted ? "Sound on" : "Sound off"}
-					onClick={handleMute}
-					className="grid size-7 place-items-center rounded-md hover:bg-white/15"
-				>
-					<SoundGlyph muted={muted} />
-				</button>
-				<button
-					type="button"
-					aria-label="Full screen"
-					onClick={handleFullscreen}
-					className="grid size-7 place-items-center rounded-md hover:bg-white/15"
-				>
+				<PlayerBtn label={muted ? "Sound on" : "Sound off"} onClick={handleMute}>
+					<svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+						<path
+							d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.6a.8.8 0 0 0 1.3-.6V5.5a.8.8 0 0 0-1.3-.6L8 8.5H5a1 1 0 0 0-1 1Z"
+							fill="currentColor"
+						/>
+						<path
+							d={
+								muted
+									? "m17 9.5 5 5m0-5-5 5"
+									: "M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"
+							}
+							stroke="currentColor"
+							strokeWidth="1.8"
+							fill="none"
+							strokeLinecap="round"
+						/>
+					</svg>
+				</PlayerBtn>
+				<PlayerBtn label="Full screen" onClick={handleFullscreen}>
 					<svg
 						viewBox="0 0 24 24"
 						className="size-4"
@@ -166,7 +168,7 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 					>
 						<path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4" />
 					</svg>
-				</button>
+				</PlayerBtn>
 			</div>
 		</div>
 	);
@@ -261,6 +263,13 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 			SAVE_DELAY,
 		);
 	};
+	const editText =
+		(set: (v: string) => void, toPatch: (v: string) => TextChanges) =>
+		(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+			if (editingPaused()) return;
+			set(e.target.value);
+			queueSave(toPatch(e.target.value));
+		};
 	const handleDraft = (patch: NonNullable<Clip["draft"]>) => {
 		if (editingPaused()) return;
 		const next = { ...draft, ...patch };
@@ -431,11 +440,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 							<TextInput
 								value={title}
 								maxLength={100}
-								onChange={(e) => {
-									if (editingPaused()) return;
-									setTitle(e.target.value);
-									queueSave({ title: e.target.value });
-								}}
+								onChange={editText(setTitle, (v) => ({ title: v }))}
 								placeholder="What the post is called"
 							/>
 						</FieldRow>
@@ -444,22 +449,14 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 								value={description}
 								rows={3}
 								maxLength={2000}
-								onChange={(e) => {
-									if (editingPaused()) return;
-									setDescription(e.target.value);
-									queueSave({ description: e.target.value });
-								}}
+								onChange={editText(setDescription, (v) => ({ description: v }))}
 								placeholder="Write a caption"
 							/>
 						</FieldRow>
 						<FieldRow label="Hashtags">
 							<TextInput
 								value={hashtags}
-								onChange={(e) => {
-									if (editingPaused()) return;
-									setHashtags(e.target.value);
-									queueSave({ hashtags: tagsList(e.target.value) });
-								}}
+								onChange={editText(setHashtags, (v) => ({ hashtags: tagsList(v) }))}
 								placeholder="#gaming #clips"
 							/>
 						</FieldRow>

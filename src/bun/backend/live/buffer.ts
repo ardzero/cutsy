@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { atomicJSON, readJSON } from "../storage";
 import { freeBytes } from "../util";
-import { atomicJson, readJson } from "./session";
 
 export interface LiveSegment {
 	name: string;
@@ -134,7 +134,7 @@ export class RollingBuffer {
 
 	constructor(readonly directory: string) {
 		const checkpoint = checkpointSchema.safeParse(
-			readJson(join(directory, "buffer.json")),
+			readJSON(join(directory, "buffer.json")),
 		);
 		if (!checkpoint.success && existsSync(join(directory, "buffer.json")))
 			throw Error("Invalid live buffer checkpoint");
@@ -147,7 +147,7 @@ export class RollingBuffer {
 	}
 
 	private save() {
-		atomicJson(join(this.directory, "buffer.json"), {
+		atomicJSON(join(this.directory, "buffer.json"), {
 			clock: this.clock.state,
 			seen: [...this.seen],
 			segments: this.segments,

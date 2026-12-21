@@ -363,11 +363,11 @@ export class Creators {
 		return creator;
 	}
 
-	private requireCampaign(key: string) {
+	private requireCampaign = (key: string) => {
 		const campaign = this.campaign(key);
 		if (!campaign) throw Error("Campaign not found");
 		return campaign;
-	}
+	};
 
 	private clean(raw: Record<string, unknown>): Record<string, unknown> {
 		const out: Record<string, unknown> = {};
@@ -691,9 +691,8 @@ export class CreatorRoutes {
 		this.changes = new CreatorSignals(store);
 	}
 
-	private refresh(id: string) {
+	private refresh = (id: string) =>
 		void this.profiles.refresh(this.store, id, true).catch(() => {});
-	}
 
 	private activeLiveMap() {
 		const map = new Map<string, string>();

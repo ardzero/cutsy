@@ -146,7 +146,7 @@ const FindCampaigns = () => {
 				)}
 			</div>
 			{listing.error && !listing.data ? (
-				<DiscoveryNote>
+				<DiscoveryNote retry={retryCampaigns}>
 					Campaigns can't be loaded right now. Check your connection, then try again.
 				</DiscoveryNote>
 			) : !listing.data ? (
@@ -159,13 +159,6 @@ const FindCampaigns = () => {
 				</div>
 			) : (
 				<DiscoveryNote>No campaign matches that search.</DiscoveryNote>
-			)}
-			{listing.error && !listing.data && (
-				<div>
-					<Button size="sm" onClick={retryCampaigns}>
-						Try again
-					</Button>
-				</div>
 			)}
 		</div>
 	);
@@ -220,12 +213,16 @@ const MyCampaigns = () => {
 				<table className="w-full text-left text-[13px]">
 					<thead className="text-xs text-dim">
 						<tr className="border-b border-line">
-							<th className="px-4 py-2.5 font-medium">Campaign</th>
-							<th className="px-4 py-2.5 font-medium">Pay</th>
-							<th className="px-4 py-2.5 font-medium">Used by</th>
-							<th className="px-4 py-2.5 text-right font-medium">Videos</th>
-							<th className="px-4 py-2.5 text-right font-medium">Clips</th>
-							<th className="px-4 py-2.5 font-medium">Status</th>
+							{["Campaign", "Pay", "Used by", "Videos", "Clips", "Status"].map((h) => (
+								<th
+									key={h}
+									className={cx("px-4 py-2.5 font-medium", {
+										"text-right": h === "Videos" || h === "Clips",
+									})}
+								>
+									{h}
+								</th>
+							))}
 							<th className="w-8" aria-label="Actions" />
 						</tr>
 					</thead>

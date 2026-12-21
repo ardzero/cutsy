@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { AdPlaylist, isTwitch, parse as parsePlaylist } from "../src/bun/backend/adskip";
 import {
 	clean as cleanCam,
-	corner,
 	faceBox,
 	groupFaces,
 	parseCameraAnswer,
@@ -194,7 +193,6 @@ test("Renderer layout, fontkit width cache, ASS output, vision, camera, split, a
 	expect(edges[3 * 8 + 4]).toBe(1);
 
 	// Camera & split helpers
-	expect(corner(0, 0, 100, 100, 1280, 720)).toBe("top-left");
 	expect(cleanCam({ x: -0.1, y: 0, w: 0.5, h: 0.5 }).x).toBe(0);
 	expect(parseCameraAnswer({ found: true, box_2d: [0, 500, 500, 1000] }).box).toEqual([
 		640, 0, 1280, 360,

@@ -6,7 +6,8 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { createStore, useStore } from "../lib/store";
 import { Button, Icon, TextInput } from "./kit";
 import { cx } from "../lib/cx";
 
@@ -95,16 +96,7 @@ type AskRequest = {
 	resolve: (answer: AskAnswer) => void;
 };
 export type AskAnswer = { ok: boolean; checks: Record<string, boolean> };
-let current: AskRequest | null = null;
-const listeners = new Set<() => void>();
-const setCurrent = (next: AskRequest | null) => {
-	current = next;
-	listeners.forEach((listener) => listener());
-};
-const subscribe = (listener: () => void) => {
-	listeners.add(listener);
-	return () => listeners.delete(listener);
-};
+const askStore = createStore<AskRequest | null>(null);
 
 export const askOptions = (
 	options: Omit<AskRequest, "resolve" | "ok" | "danger"> & {
@@ -113,8 +105,8 @@ export const askOptions = (
 	},
 ) =>
 	new Promise<AskAnswer>((resolve) => {
-		current?.resolve({ ok: false, checks: {} });
-		setCurrent({ ok: "Confirm", danger: false, ...options, resolve });
+		askStore.get()?.resolve({ ok: false, checks: {} });
+		askStore.set({ ok: "Confirm", danger: false, ...options, resolve });
 	});
 export const ask = async (
 	title: string,
@@ -124,11 +116,7 @@ export const ask = async (
 ) => (await askOptions({ title, text, ok, danger })).ok;
 
 export const AskHost = () => {
-	const request = useSyncExternalStore(
-		subscribe,
-		() => current,
-		() => current,
-	);
+	const request = useStore(askStore);
 	return request ? (
 		<AskDialog key={request.title + String(request.text)} request={request} />
 	) : null;
@@ -141,7 +129,7 @@ const AskDialog = ({ request }: { request: AskRequest }) => {
 	);
 	const finish = (ok: boolean) => {
 		request.resolve({ ok, checks });
-		setCurrent(null);
+		askStore.set(null);
 	};
 	const handleOpenChange = (open: boolean) => {
 		if (!open) finish(false);
