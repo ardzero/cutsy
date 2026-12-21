@@ -85,8 +85,14 @@ export const validateDestination = (
 
 const rewriteMediaPaths = (dbPath: string, old: string, target: string) => {
 	const db = new Database(dbPath);
+	// JSON columns escape Windows backslashes (`C:\\...`), so match and rewrite both raw and JSON forms.
+	const oldJson = JSON.stringify(old).slice(1, -1);
+	const targetJson = JSON.stringify(target).slice(1, -1);
 	const swap = (s: string) =>
-		s.replaceAll(old, target).replaceAll(encodeURI(old), encodeURI(target));
+		s
+			.replaceAll(oldJson, targetJson)
+			.replaceAll(old, target)
+			.replaceAll(encodeURI(old), encodeURI(target));
 	try {
 		db.transaction(() => {
 			for (const [table, col] of [
@@ -96,10 +102,10 @@ const rewriteMediaPaths = (dbPath: string, old: string, target: string) => {
 				["entities", "data"],
 			] as const) {
 				for (const { rowid, v } of db
-					.query<{ rowid: number; v: string }, [string]>(
-						`SELECT rowid, ${col} AS v FROM ${table} WHERE instr(${col}, ?) > 0`,
+					.query<{ rowid: number; v: string }, [string, string]>(
+						`SELECT rowid, ${col} AS v FROM ${table} WHERE instr(${col}, ?) > 0 OR instr(${col}, ?) > 0`,
 					)
-					.all(old))
+					.all(old, oldJson))
 					db.query(`UPDATE ${table} SET ${col}=? WHERE rowid=?`).run(swap(v), rowid);
 			}
 			db.query(
