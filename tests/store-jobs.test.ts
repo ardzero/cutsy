@@ -19,9 +19,11 @@ import { optionsSchema, type Clip } from "../src/shared/model";
 
 const withStore = <T>(fn: (store: Store, root: string) => T): T => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-store-"));
+	const store = new Store(root);
 	try {
-		return fn(new Store(root), root);
+		return fn(store, root);
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 };
@@ -103,8 +105,8 @@ test("Jobs text updates, remake revisions, public sanitization, and delete guard
 
 test("ImportDrafts validates URLs, rejects channels, and stages files without leaking paths", async () => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-imports-"));
+	const store = new Store(root);
 	try {
-		const store = new Store(root);
 		const sample = join(root, "sample.mp4");
 		writeFileSync(sample, "0123456789");
 		const drafts = new ImportDrafts(
@@ -137,14 +139,15 @@ test("ImportDrafts validates URLs, rejects channels, and stages files without le
 		expect(response.status).toBe(206);
 		expect(await response.text()).toBe("0123");
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });
 
 test("AppService validates settings and friendly redacts machine paths", async () => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-service-"));
+	const store = new Store(root);
 	try {
-		const store = new Store(root);
 		const service = new AppService(store, new Tools(store, []), {
 			pickFiles: async () => [],
 			pickFolder: async () => null,
@@ -164,6 +167,7 @@ test("AppService validates settings and friendly redacts machine paths", async (
 			friendly(new Error("ERROR: [yt] Failed at /Users/alice/secret/file.mp4")),
 		).toBe("Failed at [file]");
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });

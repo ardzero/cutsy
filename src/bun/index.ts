@@ -176,11 +176,15 @@ ApplicationMenu.on("application-menu-clicked", (event) => {
 	const { action } = (event as { data: { action: string } }).data;
 	if (action.startsWith("shell:")) rpc.send.shell(action.slice(6));
 });
-if (isMac) {
-	window.on("will-close", (event) => {
-		if (shuttingDown) return;
-		(event as { response?: { allow: boolean } }).response = { allow: false };
-		window.hide();
+window.on("will-close", (event) => {
+	if (shuttingDown) return;
+	(event as { response?: { allow: boolean } }).response = { allow: false };
+	if (isMac) window.hide();
+	else void requestQuit();
+});
+if (!isMac) {
+	window.on("close", () => {
+		if (!shuttingDown) void shutdown();
 	});
 }
 Electrobun.events.on("reopen", () => {

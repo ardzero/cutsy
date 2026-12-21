@@ -6,7 +6,7 @@ export default {
 		baseUrl: process.env.CUTSY_RELEASE_URL ?? "",
 		updateAuthority: process.env.CUTSY_RELEASE_URL ? "direct" : "none",
 	},
-	runtime: { exitOnLastWindowClosed: false },
+	runtime: { exitOnLastWindowClosed: process.platform !== "darwin" },
 	build: {
 		mainProcess: "bun",
 		bun: { entrypoint: "src/bun/index.ts" },

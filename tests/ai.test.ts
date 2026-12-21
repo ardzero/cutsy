@@ -95,8 +95,8 @@ test("AI provider aliases, problem messages, model ranking, and word timing", ()
 
 test("AIClient generates structured output with mock fetch and records usage", async () => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-ai-"));
+	const store = new Store(root);
 	try {
-		const store = new Store(root);
 		store.set("ai", { provider: "ollama", models: ["llama3"], baseUrl: "" });
 		const fetcher = (async () =>
 			new Response(
@@ -121,6 +121,7 @@ test("AIClient generates structured output with mock fetch and records usage", a
 		expect(summary.tokens_total).toBe(20);
 		expect(summary.by_creator[0]?.[0]).toBe("Streamer One");
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });

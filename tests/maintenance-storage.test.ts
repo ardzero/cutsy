@@ -43,8 +43,12 @@ test("Storage migration moves workspace safely and rewrites SQLite paths", () =>
 		expect(existsSync(join(target, "clips", "a.mp4"))).toBe(true);
 
 		const moved = new Store(target);
-		expect(moved.get("samplePath", "")).toBe(join(target, "clips", "a.mp4"));
-		expect(cleanupStorage(moved, 0).removed).toBe(0);
+		try {
+			expect(moved.get("samplePath", "")).toBe(join(target, "clips", "a.mp4"));
+			expect(cleanupStorage(moved, 0).removed).toBe(0);
+		} finally {
+			moved.close();
+		}
 	} finally {
 		rmSync(base, { recursive: true, force: true });
 	}
@@ -52,8 +56,8 @@ test("Storage migration moves workspace safely and rewrites SQLite paths", () =>
 
 test("Notices deduplicate, Alerts validate webhooks, and KeepAwake tracks busy state", async () => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-alerts-"));
+	const store = new Store(root);
 	try {
-		const store = new Store(root);
 		const notices = new Notices(store);
 		notices.add("live", "Clip ready", "body", "", "ref-1");
 		notices.add("live", "Clip ready dup", "body", "", "ref-1");
@@ -100,14 +104,15 @@ test("Notices deduplicate, Alerts validate webhooks, and KeepAwake tracks busy s
 		awake.update(true, false);
 		expect(killed).toBe(1);
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });
 
 test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates release origin", async () => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-upd-"));
+	const store = new Store(root);
 	try {
-		const store = new Store(root);
 		const calls: string[] = [];
 		const updater: NativeUpdater = {
 			check: async () => ({ hash: "abc123", version: "1.1.0" }),
@@ -193,6 +198,7 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 		);
 		await expect(eb.check()).rejects.toThrow("does not match");
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });

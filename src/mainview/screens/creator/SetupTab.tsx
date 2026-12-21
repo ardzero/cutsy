@@ -29,6 +29,8 @@ const PLATFORMS = [
 	["kick", "kick.com/name"],
 ] as const;
 
+const channelDrafts = new Map<string, string>();
+
 const ChannelRow = ({
 	creator,
 	platform,
@@ -43,7 +45,13 @@ const ChannelRow = ({
 	const url = creator.channels?.[platform];
 	const profile = creator.profiles?.[platform];
 	const picture = useCreatorPicture(creator, platform);
-	const [draft, setDraft] = useState("");
+	const draftKey = `${creator.id}:${platform}`;
+	const [draft, setDraftState] = useState(() => channelDrafts.get(draftKey) ?? "");
+	const setDraft = (next: string) => {
+		if (next) channelDrafts.set(draftKey, next);
+		else channelDrafts.delete(draftKey);
+		setDraftState(next);
+	};
 	const name = PLATFORM_NAMES[platform] ?? platform;
 	const handleConnect = async () => {
 		if (!draft.trim()) return;

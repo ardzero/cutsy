@@ -221,8 +221,9 @@ test("Renderer layout, fontkit width cache, ASS output, vision, camera, split, a
 	expect(capPlaces(split).length).toBe(split.segments.length);
 
 	const root = mkdtempSync(join(tmpdir(), "cutsy-tpl-"));
+	const store = new Store(root);
 	try {
-		const templates = new Templates(new Store(root));
+		const templates = new Templates(store);
 		const added = templates.add("My look", look, true);
 		expect(templates.all().default).toBe(added.id);
 		const dup = templates.duplicate(added.id, "Copy");
@@ -230,6 +231,7 @@ test("Renderer layout, fontkit width cache, ASS output, vision, camera, split, a
 		templates.drop(dup.id);
 		expect(templates.get(dup.id)).toBeUndefined();
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });

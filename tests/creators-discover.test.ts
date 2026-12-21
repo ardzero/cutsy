@@ -25,8 +25,8 @@ import { Store } from "../src/bun/backend/store";
 
 test("Creators, campaigns, tags, and CreatorSignals lifecycle", () => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-creators-"));
+	const store = new Store(root);
 	try {
-		const store = new Store(root);
 		const creators = new Creators(store);
 		const created = creators.create({
 			name: "Demo Streamer",
@@ -54,14 +54,15 @@ test("Creators, campaigns, tags, and CreatorSignals lifecycle", () => {
 		expect(briefTags("Win big #Clutch #123 #clutch")).toEqual(["Clutch"]);
 		expect(tagList("one, two, one")).toEqual(["one", "two"]);
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });
 
 test("CreatorRoutes follow deduplicates channels and remove guards active work", async () => {
 	const root = mkdtempSync(join(tmpdir(), "cutsy-routes-"));
+	const store = new Store(root);
 	try {
-		const store = new Store(root);
 		const creators = new Creators(store);
 		const fakeProfiles = {
 			refresh: async () => ({}),
@@ -94,6 +95,7 @@ test("CreatorRoutes follow deduplicates channels and remove guards active work",
 		expect(removed.ok).toBe(true);
 		expect(creators.get(first.creator.id)).toBeNull();
 	} finally {
+		store.close();
 		rmSync(root, { recursive: true, force: true });
 	}
 });

@@ -68,7 +68,7 @@ const CampaignFlow = ({ library }: { library: CampaignRecord[] }) => {
 		{
 			icon: "cal",
 			title: "Post",
-			text: "Download the clips and post them yourself. Posting from Cutsy isn't available yet.",
+			text: "Download the clips and post them to your channels.",
 			got: "",
 			done: false,
 		},

@@ -152,7 +152,7 @@ export const publicAddress = (address: string) => {
 	);
 };
 
-const http = new ProviderHTTP();
+let http: ProviderHTTP | undefined;
 
 /** DNS is checked and the chosen address pinned for TLS. Redirects are disabled. */
 export const remoteBytes = async (
@@ -160,7 +160,7 @@ export const remoteBytes = async (
 	limit: number,
 	signal: AbortSignal,
 ): Promise<{ bytes: Buffer; type: string }> => {
-	const { bytes, type } = await http.get(
+	const { bytes, type } = await (http ??= new ProviderHTTP()).get(
 		value,
 		{ signal, headers: { "User-Agent": "Mozilla/5.0" } },
 		limit,
