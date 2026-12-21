@@ -1,26 +1,12 @@
 import { run } from "./process";
 import type { Tools } from "./tools";
+import { argv } from "./util";
 
 export type DetectedFace = [number, number, number, number];
 
 const parseFaceLine = (line: string, threshold: number): DetectedFace[] => {
 	const faces = JSON.parse(line) as [number, number, number, number, number][];
 	return faces.filter((f) => f[4] >= threshold).map(([x, y, w, h]) => [x, y, w, h]);
-};
-
-export const detectFaces = async (
-	tools: Tools,
-	bgr: Uint8Array,
-	width: number,
-	height: number,
-	signal?: AbortSignal,
-	threshold = 75,
-): Promise<DetectedFace[]> => {
-	const { stdout } = await run(
-		[tools.path("face-detector"), String(width), String(height)],
-		{ input: bgr, signal, timeout: 30000 },
-	);
-	return parseFaceLine(stdout, threshold);
 };
 
 /* Run face detection on multiple frames in a single process invocation. */
@@ -114,22 +100,12 @@ export const readFrames = async function* (
 	const proc = Bun.spawn(
 		[
 			tools.path("ffmpeg"),
-			"-v",
-			"error",
-			"-ss",
-			start.toFixed(2),
-			"-t",
-			duration.toFixed(2),
-			"-i",
+			...argv(`-v error -ss ${start.toFixed(2)} -t ${duration.toFixed(2)} -i`),
 			source,
 			"-an",
 			"-vf",
 			`${prefilter}fps=${fps},scale=${width}:${height}${grayscale ? ",format=gray,format=bgr24" : ":flags=fast_bilinear"}`,
-			"-f",
-			"rawvideo",
-			"-pix_fmt",
-			"bgr24",
-			"pipe:1",
+			...argv("-f rawvideo -pix_fmt bgr24 pipe:1"),
 		],
 		{ stdout: "pipe", stderr: "ignore", windowsHide: true },
 	);

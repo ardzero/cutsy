@@ -56,6 +56,7 @@ export const runLive = async (
 	let resolved: Awaited<ReturnType<typeof resolveLive>> | undefined;
 	const resolveSource = (recordingSignal: AbortSignal) =>
 		resolveLive(media, job.source, 720, recordingSignal);
+	const maxHours = store.get<number>("live.maxHours", 0);
 	const session = new LiveSession(recorder, tools.path("ffmpeg"), {
 		resolve: async (recordingSignal) => {
 			const info = resolved ?? (await resolveSource(recordingSignal));
@@ -96,35 +97,20 @@ export const runLive = async (
 				store.set(`internal.liveAnalysisError.${job.id}`, String(error).slice(-300));
 			}
 			await submitLiveClip(store, tools, job, recorder, signal, false, { speech, ai });
-			const command = store.db
-				.query<{ id: string }, [string]>(
-					"SELECT id FROM live_commands WHERE job_id=? AND kind='stop' AND state='queued' LIMIT 1",
-				)
-				.get(job.id);
+			const [command] = store.liveCommands(job.id, "stop");
 			if (!command) return;
-			store.db
-				.query("UPDATE live_commands SET state='succeeded' WHERE id=?")
-				.run(command.id);
+			store.finishLiveCommand(command.id);
 			void session.stop();
 		},
 		bufferMinutes:
 			(store.job(job.id)?.checkpoint.liveSettings as { buffer_min?: number } | undefined)
 				?.buffer_min ?? 20,
-		maxHours:
-			store.get<number>("live.maxHours", 0) > 0
-				? store.get<number>("live.maxHours", 0)
-				: Infinity,
+		maxHours: maxHours > 0 ? maxHours : Infinity,
 		waiting: () =>
-			store.db
-				.query<{ id: string }, [string]>(
-					"SELECT id FROM live_commands WHERE job_id=? AND kind='clip' AND state='queued'",
-				)
-				.all(job.id)
-				.map(({ id }) => ({
-					start: store.get<{ start: number }>(`internal.livePick.${id}`, { start: 0 })
-						.start,
-					hasSource: false,
-				})),
+			store.liveCommands(job.id, "clip").map(({ id }) => ({
+				start: store.get(`internal.livePick.${id}`, { start: 0 }).start,
+				hasSource: false,
+			})),
 		now: Date.now,
 		wait: abortableWait,
 		publish: (state) => {
@@ -159,13 +145,7 @@ export const runLive = async (
 			signal.throwIfAborted();
 			store.set(`internal.liveAnalysisError.${job.id}`, String(error).slice(-300));
 		});
-		const waiting =
-			store.db
-				.query<{ count: number }, [string]>(
-					"SELECT COUNT(*) AS count FROM live_commands WHERE job_id=? AND kind='clip' AND state='queued'",
-				)
-				.get(job.id)?.count ?? 0;
-		for (let index = 0; index < waiting; index++)
+		for (const _ of store.liveCommands(job.id, "clip"))
 			await submitLiveClip(store, tools, job, recorder, signal, true, { speech, ai });
 		await session.finish();
 		store.patchJob(job.id, { state: "succeeded", progress: 100 });
@@ -175,14 +155,7 @@ export const runLive = async (
 			{
 				wait: abortableWait,
 				allowed: () => {
-					if (
-						store.db
-							.query(
-								"SELECT id FROM live_commands WHERE job_id=? AND kind='stop' AND state='queued'",
-							)
-							.get(job.id)
-					)
-						return false;
+					if (store.liveCommands(job.id, "stop").length) return false;
 					const id = job.options.creatorId;
 					if (!id) return true;
 					const active = activeFor(store, id);

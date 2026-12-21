@@ -456,36 +456,36 @@ export const Avatar = ({
 
 export const SliderRow = ({
 	label,
-	value,
-	min,
-	max,
-	step,
 	text,
-	onChange,
-	onCommit,
-}: {
-	label: string;
-	value: number;
-	min: number;
-	max: number;
-	step?: number;
-	text: string;
-	onChange: (value: number) => void;
-	onCommit?: (value: number) => void;
-}) => (
+	...props
+}: ComponentProps<typeof Range> & { text: string }) => (
 	<div className="grid gap-1.5">
 		<div className="flex items-center justify-between text-sm">
 			<span className="font-medium">{label}</span>
 			<span className="text-dim tabular-nums">{text}</span>
 		</div>
-		<Range
-			label={label}
-			value={value}
-			min={min}
-			max={max}
-			step={step}
-			onChange={onChange}
-			onCommit={onCommit}
-		/>
+		<Range label={label} {...props} />
 	</div>
+);
+
+export const SearchInput = ({
+	label,
+	className,
+	...props
+}: ComponentProps<"input"> & { label: string }) => (
+	<label
+		className={cx(
+			"flex h-10 flex-1 items-center gap-2 rounded-full border border-line bg-muted px-4 focus-within:border-line-2",
+			className,
+		)}
+	>
+		<Icon name="search" className="size-4 text-dim" />
+		<input
+			type="search"
+			autoComplete="off"
+			aria-label={label}
+			className="h-full flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
+			{...props}
+		/>
+	</label>
 );

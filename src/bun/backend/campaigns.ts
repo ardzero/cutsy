@@ -1,6 +1,7 @@
 import { ProviderStatusError } from "./provider-http";
 import { Discover, picture } from "./discover";
 import { briefTags } from "./creators";
+import { obj, uniqueText } from "./util";
 import {
 	campaignRequestSchema,
 	type CampaignDetail,
@@ -88,6 +89,13 @@ const arrayAt = (input: string, start: number): unknown[] => {
 };
 const isRecord = (v: unknown): v is Record<string, unknown> =>
 	Boolean(v && typeof v === "object" && !Array.isArray(v));
+/** Records inside every `"key":[...]` array of the page payload. */
+const recordsIn = (html: string, key: string) => {
+	const raw = payload(html);
+	return [...raw.matchAll(new RegExp(`"${key}":\\[`, "g"))]
+		.flatMap((match) => arrayAt(raw, match.index + match[0].length - 1))
+		.filter(isRecord);
+};
 
 export const campaignRow = (c: Record<string, unknown>): CampaignRow | null => {
 	const id = String(c.id || ""),
@@ -118,45 +126,30 @@ export const campaignRow = (c: Record<string, unknown>): CampaignRow | null => {
 	};
 };
 export const parseCampaigns = (html: string): CampaignRow[] => {
-	const raw = payload(html),
-		seen = new Set<string>(),
-		rows: CampaignRow[] = [];
-	for (const match of raw.matchAll(/"campaigns":\[/g))
-		for (const entry of arrayAt(raw, match.index + match[0].length - 1)) {
-			const row = isRecord(entry) ? campaignRow(entry) : null;
-			if (row && !seen.has(row.id)) {
-				seen.add(row.id);
-				rows.push(row);
-			}
-		}
-	return rows;
+	const rows = new Map<string, CampaignRow>();
+	for (const entry of recordsIn(html, "campaigns")) {
+		const row = campaignRow(entry);
+		if (row && !rows.has(row.id)) rows.set(row.id, row);
+	}
+	return [...rows.values()];
 };
 export const parseCampaignDetail = (
 	html: string,
 	id: string,
 ): CampaignDetail | Record<string, never> => {
-	const raw = payload(html);
 	let data: Record<string, unknown> = {};
-	for (const match of raw.matchAll(/"queries":\[/g))
-		for (const query of arrayAt(raw, match.index + match[0].length - 1)) {
-			if (!isRecord(query)) continue;
-			const key = query.queryKey,
-				state = isRecord(query.state) ? query.state : undefined,
-				d = state?.data;
-			if (
-				Array.isArray(key) &&
-				key.length === 3 &&
-				key[0] === "campaigns" &&
-				key[2] === id &&
-				isRecord(d)
-			)
-				data = key[1] === "detail" ? { ...data, ...d } : { ...d, ...data };
-		}
+	for (const { queryKey, state } of recordsIn(html, "queries")) {
+		const found = obj(state).data;
+		if (!Array.isArray(queryKey) || queryKey.length !== 3 || !isRecord(found)) continue;
+		const [scope, kind, key] = queryKey;
+		if (scope === "campaigns" && key === id)
+			data = kind === "detail" ? { ...data, ...found } : { ...found, ...data };
+	}
 	const title = text(data.name || data.title, 120);
 	if (!title) return {};
-	const config = isRecord(data.configuration) ? data.configuration : {},
-		need = isRecord(config.requirement) ? config.requirement : {},
-		counts = isRecord(data.briefCounts) ? data.briefCounts : {};
+	const config = obj(data.configuration);
+	const need = obj(config.requirement);
+	const counts = obj(data.briefCounts);
 	const rawPayouts = config.payoutModel || data.payouts;
 	const pays = (Array.isArray(rawPayouts) ? rawPayouts : [])
 		.filter(
@@ -188,15 +181,12 @@ export const parseCampaignDetail = (
 	};
 };
 export const readBrief = (raw: string) => {
-	const names: string[] = [];
-	for (const match of raw.matchAll(
-		/(?<![\p{L}\p{N}_/.@])@([A-Za-z0-9_][A-Za-z0-9_.]{1,29})/gu,
-	)) {
-		const name = match[1]!.replace(/\.+$/, "");
-		if (name.length > 1 && !names.some((n) => n.toLowerCase() === name.toLowerCase()))
-			names.push(name);
-	}
-	return { tags: briefTags(raw).slice(0, 12), names: names.slice(0, 5) };
+	const mentions = [
+		...raw.matchAll(/(?<![\p{L}\p{N}_/.@])@([A-Za-z0-9_][A-Za-z0-9_.]{1,29})/gu),
+	]
+		.map((match) => match[1]!.replace(/\.+$/, ""))
+		.filter((name) => name.length > 1);
+	return { tags: briefTags(raw).slice(0, 12), names: uniqueText(mentions).slice(0, 5) };
 };
 export class Campaigns {
 	constructor(readonly discover = new Discover()) {}

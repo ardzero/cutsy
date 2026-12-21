@@ -62,33 +62,6 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => (
 	</div>
 );
 
-const Tile = ({
-	selected,
-	label,
-	onClick,
-	children,
-}: {
-	selected: boolean;
-	label: string;
-	onClick: () => void;
-	children: ReactNode;
-}) => (
-	<button
-		type="button"
-		aria-pressed={selected}
-		aria-label={label}
-		title={label}
-		onClick={onClick}
-		className={cx(
-			"grid min-w-0 gap-1.5 rounded-xl border border-line bg-muted p-1.5 text-left hover:border-line-2",
-			{ "border-fg! ring-1 ring-fg": selected },
-		)}
-	>
-		{children}
-		<span className="truncate px-0.5 text-[12px] font-medium">{label}</span>
-	</button>
-);
-
 const Swatches = ({
 	label,
 	value,
@@ -182,11 +155,42 @@ const Fonts = ({
 	);
 };
 
-const PresetGrid = ({ children }: { children: ReactNode }) => (
-	<div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
-		{children}
-	</div>
-);
+const PresetGrid = <T,>({
+	title = "Presets",
+	items,
+	selected,
+	onPick,
+	children,
+}: {
+	title?: string;
+	items: readonly (readonly [string, T])[];
+	selected: (value: T) => boolean;
+	onPick: (value: T) => void;
+	children: (value: T) => ReactNode;
+}) => {
+	const grid = (
+		<div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+			{items.map(([name, value]) => (
+				<button
+					key={name}
+					type="button"
+					aria-pressed={selected(value)}
+					aria-label={name}
+					title={name}
+					onClick={() => onPick(value)}
+					className={cx(
+						"grid min-w-0 gap-1.5 rounded-xl border border-line bg-muted p-1.5 text-left hover:border-line-2",
+						{ "border-fg! ring-1 ring-fg": selected(value) },
+					)}
+				>
+					{children(value)}
+					<span className="truncate px-0.5 text-[12px] font-medium">{name}</span>
+				</button>
+			))}
+		</div>
+	);
+	return title ? <Section title={title}>{grid}</Section> : grid;
+};
 
 const HeadingSample = ({ preset }: { preset: Partial<Heading> }) => {
 	const blur = useStyleSample().data?.blur;
@@ -270,6 +274,50 @@ const SourcePicker = ({
 	);
 };
 
+type ControlKey<T, V> = {
+	[K in keyof T]-?: NonNullable<T[K]> extends V ? K : never;
+}[keyof T];
+
+const controlsOf = <T extends object>(value: T, set: (patch: Partial<T>) => void) => {
+	const update = <K extends keyof T>(key: K, next: T[K]) => {
+		const patch: Partial<T> = {};
+		patch[key] = next;
+		set(patch);
+	};
+	return {
+		toggle: <K extends ControlKey<T, boolean>>(key: K, label: string) => (
+			<Toggle
+				label={label}
+				checked={Boolean(value[key])}
+				onChange={(next) => update(key, next as T[K])}
+			/>
+		),
+		swatch: <K extends ControlKey<T, string>>(key: K, label: string) => (
+			<Swatches
+				label={label}
+				value={String(value[key])}
+				onChange={(next) => update(key, next as T[K])}
+			/>
+		),
+		slider: <K extends ControlKey<T, number>>(
+			key: K,
+			label: string,
+			min: number,
+			max: number,
+			text: string,
+		) => (
+			<SliderRow
+				label={label}
+				value={Number(value[key])}
+				min={min}
+				max={max}
+				text={text}
+				onChange={(next) => update(key, next as T[K])}
+			/>
+		),
+	};
+};
+
 const CaptionControls = ({ look, onChange }: Props) => {
 	const catalog = useTemplateCatalog().data;
 	const c = look.cap;
@@ -281,97 +329,50 @@ const CaptionControls = ({ look, onChange }: Props) => {
 		layout: "crop",
 		cam: null,
 	});
-	const showToggle = (
-		<Toggle
-			label="Show the captions"
-			checked={c.show}
-			onChange={(show) => set({ show })}
-		/>
-	);
+	const controls = controlsOf({ ...c }, set);
+	const showToggle = controls.toggle("show", "Show the captions");
 	if (!c.show) return <Section>{showToggle}</Section>;
 	return (
 		<>
 			<Section>{showToggle}</Section>
-			<Section title="Presets">
-				<PresetGrid>
-					{CAP_PRESETS.map(([name, preset]) => (
-						<Tile
-							key={name}
-							label={name}
-							selected={same(c, preset)}
-							onClick={() => set(preset)}
-						>
-							<StylePreview still look={sampleOf(preset)} className="rounded-lg" />
-						</Tile>
-					))}
-				</PresetGrid>
-			</Section>
+			<PresetGrid items={CAP_PRESETS} selected={(preset) => same(c, preset)} onPick={set}>
+				{(preset) => (
+					<StylePreview still look={sampleOf(preset)} className="rounded-lg" />
+				)}
+			</PresetGrid>
 			<Section title="Animation">
-				<PresetGrid>
-					{Object.entries(catalog?.anims ?? {}).map(([key, name]) => (
-						<Tile
-							key={key}
-							label={name}
-							selected={c.anim === key}
-							onClick={() => set({ anim: key })}
-						>
-							<StylePreview
-								still
-								look={sampleOf({ anim: key, per: 2, size: Math.max(c.size, 150) })}
-								className="rounded-lg"
-							/>
-						</Tile>
-					))}
+				<PresetGrid
+					title=""
+					items={Object.entries(catalog?.anims ?? {}).map(
+						([key, name]) => [name, key] as const,
+					)}
+					selected={(key) => c.anim === key}
+					onPick={(key) => set({ anim: key })}
+				>
+					{(key) => (
+						<StylePreview
+							still
+							look={sampleOf({ anim: key, per: 2, size: Math.max(c.size, 150) })}
+							className="rounded-lg"
+						/>
+					)}
 				</PresetGrid>
 			</Section>
 			<Section title="Font">
 				<Fonts value={c.font} onChange={(font) => set({ font })} />
 			</Section>
 			<Section title="Colours">
-				<Swatches label="Text" value={c.color} onChange={(color) => set({ color })} />
-				{c.anim !== "none" && (
-					<Swatches
-						label={c.anim === "box" ? "Box" : "Word being said"}
-						value={c.hi}
-						onChange={(hi) => set({ hi })}
-					/>
-				)}
-				<Swatches label="Key words" value={c.key} onChange={(key) => set({ key })} />
-				<Toggle
-					label="Background behind the words"
-					checked={c.bg}
-					onChange={(bg) => set({ bg })}
-				/>
-				{c.bg && (
-					<Swatches
-						label="Background colour"
-						value={c.bgc}
-						onChange={(bgc) => set({ bgc })}
-					/>
-				)}
+				{controls.swatch("color", "Text")}
+				{c.anim !== "none" &&
+					controls.swatch("hi", c.anim === "box" ? "Box" : "Word being said")}
+				{controls.swatch("key", "Key words")}
+				{controls.toggle("bg", "Background behind the words")}
+				{c.bg && controls.swatch("bgc", "Background colour")}
 			</Section>
 			<Section title="Size and shape">
-				<SliderRow
-					label="Size"
-					value={c.size}
-					min={60}
-					max={200}
-					text={sizeText(c.size, 95, 140)}
-					onChange={(size) => set({ size })}
-				/>
-				<SliderRow
-					label="Outline"
-					value={c.outline}
-					min={0}
-					max={14}
-					text={noneOr(c.outline)}
-					onChange={(outline) => set({ outline })}
-				/>
-				<Toggle
-					label="Shadow"
-					checked={c.shadow}
-					onChange={(shadow) => set({ shadow })}
-				/>
+				{controls.slider("size", "Size", 60, 200, sizeText(c.size, 95, 140))}
+				{controls.slider("outline", "Outline", 0, 14, noneOr(c.outline))}
+				{controls.toggle("shadow", "Shadow")}
 				<Row label="Words at a time">
 					<Segmented
 						label="Words at a time"
@@ -380,11 +381,7 @@ const CaptionControls = ({ look, onChange }: Props) => {
 						onChange={(per) => set({ per: Number(per) })}
 					/>
 				</Row>
-				<Toggle
-					label="Capital letters"
-					checked={c.upper}
-					onChange={(upper) => set({ upper })}
-				/>
+				{controls.toggle("upper", "Capital letters")}
 				<Place value={c.y} onAuto={() => set({ y: null })} />
 			</Section>
 		</>
@@ -396,67 +393,31 @@ const HeadingControls = ({ look, onChange }: Props) => {
 	const outline = h.outline ?? (h.bg ? 0 : 6);
 	const set = (patch: Partial<Heading>) =>
 		onChange({ ...look, hook: { ...h, ...patch } });
-	const showToggle = (
-		<Toggle
-			label="Show the heading"
-			checked={h.show}
-			onChange={(show) => set({ show })}
-		/>
-	);
+	const controls = controlsOf({ ...h, outline, size: h.size || 96 }, set);
+	const showToggle = controls.toggle("show", "Show the heading");
 	if (!h.show) return <Section>{showToggle}</Section>;
 	return (
 		<>
 			<Section>{showToggle}</Section>
-			<Section title="Presets">
-				<PresetGrid>
-					{HOOK_PRESETS.map(([name, preset]) => (
-						<Tile
-							key={name}
-							label={name}
-							selected={same({ ...h, outline }, preset)}
-							onClick={() => set(preset)}
-						>
-							<HeadingSample preset={preset} />
-						</Tile>
-					))}
-				</PresetGrid>
-			</Section>
+			<PresetGrid
+				items={HOOK_PRESETS}
+				selected={(preset) => same({ ...h, outline }, preset)}
+				onPick={set}
+			>
+				{(preset) => <HeadingSample preset={preset} />}
+			</PresetGrid>
 			<Section title="Font">
 				<Fonts value={h.font} onChange={(font) => set({ font })} />
 			</Section>
 			<Section title="Colours">
-				<Swatches label="Text" value={h.color} onChange={(color) => set({ color })} />
-				<Toggle
-					label="Box behind the heading"
-					checked={h.bg}
-					onChange={(bg) => set({ bg })}
-				/>
-				{h.bg && (
-					<Swatches label="Box colour" value={h.bgc} onChange={(bgc) => set({ bgc })} />
-				)}
-				<SliderRow
-					label="Outline"
-					value={outline}
-					min={0}
-					max={14}
-					text={noneOr(outline)}
-					onChange={(v) => set({ outline: v })}
-				/>
+				{controls.swatch("color", "Text")}
+				{controls.toggle("bg", "Box behind the heading")}
+				{h.bg && controls.swatch("bgc", "Box colour")}
+				{controls.slider("outline", "Outline", 0, 14, noneOr(outline))}
 			</Section>
 			<Section title="Size and letters">
-				<SliderRow
-					label="Size"
-					value={h.size || 96}
-					min={60}
-					max={160}
-					text={sizeText(h.size || 96, 85, 115)}
-					onChange={(size) => set({ size })}
-				/>
-				<Toggle
-					label="Capital letters"
-					checked={Boolean(h.upper)}
-					onChange={(upper) => set({ upper })}
-				/>
+				{controls.slider("size", "Size", 60, 160, sizeText(h.size || 96, 85, 115))}
+				{controls.toggle("upper", "Capital letters")}
 			</Section>
 			<Section title="Place">
 				<Place value={h.y} onAuto={() => set({ y: null })} />
@@ -473,6 +434,7 @@ const LayoutControls = ({ look, onChange }: Props) => {
 	const set = (patch: Partial<Look>) => onChange({ ...look, ...patch });
 	const setCamStyle = (patch: Partial<Look["cam_style"]>) =>
 		set({ cam_style: { ...camStyle, ...patch } });
+	const controls = controlsOf({ ...camStyle }, setCamStyle);
 	const tileLook = (patch: Partial<Look>): Look => ({
 		...look,
 		...patch,
@@ -480,42 +442,35 @@ const LayoutControls = ({ look, onChange }: Props) => {
 	});
 	return (
 		<>
-			<Section title="Presets">
-				<PresetGrid>
-					{LAYOUT_PRESETS.map(([name, preset]) => (
-						<Tile
-							key={name}
-							label={name}
-							selected={same(look, preset)}
-							onClick={() => set(structuredClone(preset))}
-						>
-							<StylePreview still look={tileLook(preset)} className="rounded-lg" />
-						</Tile>
-					))}
-				</PresetGrid>
-			</Section>
+			<PresetGrid
+				items={LAYOUT_PRESETS}
+				selected={(preset) => same(look, preset)}
+				onPick={(preset) => set(structuredClone(preset))}
+			>
+				{(preset) => (
+					<StylePreview still look={tileLook(preset)} className="rounded-lg" />
+				)}
+			</PresetGrid>
 			<Section title="Video">
-				<PresetGrid>
-					{Object.entries(catalog?.layouts ?? {}).map(([key, name]) => (
-						<Tile
-							key={key}
-							label={name}
-							selected={look.layout === key}
-							onClick={() =>
-								set({ layout: key, cam: key === "podcast" ? null : look.cam })
-							}
-						>
-							<StylePreview
-								still
-								look={tileLook({
-									layout: key,
-									cam: key === "podcast" ? null : look.cam,
-									cap: { ...look.cap, y: null },
-								})}
-								className="rounded-lg"
-							/>
-						</Tile>
-					))}
+				<PresetGrid
+					title=""
+					items={Object.entries(catalog?.layouts ?? {}).map(
+						([key, name]) => [name, key] as const,
+					)}
+					selected={(key) => look.layout === key}
+					onPick={(key) => set({ layout: key, cam: key === "podcast" ? null : look.cam })}
+				>
+					{(key) => (
+						<StylePreview
+							still
+							look={tileLook({
+								layout: key,
+								cam: key === "podcast" ? null : look.cam,
+								cap: { ...look.cap, y: null },
+							})}
+							className="rounded-lg"
+						/>
+					)}
 				</PresetGrid>
 				{cam && tplGeo(look).stack && (
 					<p className="text-xs text-dim">
@@ -564,29 +519,15 @@ const LayoutControls = ({ look, onChange }: Props) => {
 									Remove
 								</Button>
 							</div>
-							<SliderRow
-								label="Rounded corners"
-								value={camStyle.r}
-								min={0}
-								max={50}
-								text={camStyle.r >= 50 ? "Round" : noneOr(camStyle.r, "%")}
-								onChange={(r) => setCamStyle({ r })}
-							/>
-							<SliderRow
-								label="Border"
-								value={camStyle.bw}
-								min={0}
-								max={24}
-								text={noneOr(camStyle.bw, " px")}
-								onChange={(bw) => setCamStyle({ bw })}
-							/>
-							{camStyle.bw > 0 && (
-								<Swatches
-									label="Border colour"
-									value={camStyle.bc}
-									onChange={(bc) => setCamStyle({ bc })}
-								/>
+							{controls.slider(
+								"r",
+								"Rounded corners",
+								0,
+								50,
+								camStyle.r >= 50 ? "Round" : noneOr(camStyle.r, "%"),
 							)}
+							{controls.slider("bw", "Border", 0, 24, noneOr(camStyle.bw, " px"))}
+							{camStyle.bw > 0 && controls.swatch("bc", "Border colour")}
 							<Row label="Where's the cam in the stream?">
 								<Segmented
 									label="Where's the cam in the stream?"

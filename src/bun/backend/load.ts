@@ -1,5 +1,5 @@
 import { cpus, freemem } from "node:os";
-import { statfsSync } from "node:fs";
+import { freeBytes } from "./util";
 export type LoadState = { cpu: number; ramFree: number; diskFree: number };
 const times = () =>
 	cpus().reduce(
@@ -42,8 +42,7 @@ export class LoadMonitor {
 		}
 		if (now - this.diskAt > 15000) {
 			try {
-				const info = statfsSync(this.root);
-				this.state.diskFree = (info.bavail * info.bsize) / 1e9;
+				this.state.diskFree = freeBytes(this.root) / 1e9;
 			} catch {
 				// A disconnected drive must not crash the worker's admission loop.
 			}

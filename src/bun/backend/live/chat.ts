@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { connect } from "node:tls";
 import { abortableWait } from "../pipeline/stages";
+import { withTimeout } from "../util";
 
 /** Counts reaction activity without retaining chat content. All times use the recording clock. */
 export class ChatSignals {
@@ -161,7 +162,7 @@ export const followChat = async (
 
 const chatRequest = async (url: string, signal: AbortSignal, body?: unknown) => {
 	const response = await fetch(url, {
-		signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+		signal: withTimeout(20000, signal),
 		headers: {
 			"User-Agent": "Mozilla/5.0",
 			Accept: "application/json",

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { CampaignRecord } from "../../../shared/creators";
 import { navigate, useRoute, useSnapshot } from "../../lib/store";
 import { cx } from "../../lib/cx";
-import { Button, Card, Empty, Icon, Select } from "../../ui/kit";
+import { Button, Card, Empty, Icon, Select, SearchInput } from "../../ui/kit";
 import { jobCampaignKey, useCampaignLibrary } from "../../app/data";
 import { CardGridSkeleton, DiscoveryNote } from "../discover/parts";
 import {
@@ -120,18 +120,13 @@ const FindCampaigns = () => {
 		<div className="grid gap-5">
 			<CampaignFlow library={library} />
 			<div className="flex flex-wrap items-center gap-3">
-				<label className="flex h-10 min-w-[240px] flex-1 items-center gap-2 rounded-full border border-line bg-muted px-4 focus-within:border-line-2">
-					<Icon name="search" className="size-4 text-dim" />
-					<input
-						type="search"
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-						autoComplete="off"
-						aria-label="Search campaigns"
-						placeholder="Search campaigns or brands"
-						className="h-full flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
-					/>
-				</label>
+				<SearchInput
+					className="min-w-[240px]"
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					label="Search campaigns"
+					placeholder="Search campaigns or brands"
+				/>
 				<Select
 					label="Sort campaigns"
 					value={sort}

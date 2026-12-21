@@ -1,3 +1,4 @@
+import { withTimeout } from "./util";
 import { z } from "zod";
 import { AlertOutbox } from "./alerts";
 import { Notices, UsageLedger } from "./maintenance";
@@ -208,10 +209,7 @@ export class AIClient {
 			method,
 			headers,
 			body: body === undefined ? undefined : JSON.stringify(body),
-			signal: AbortSignal.any([
-				signal ?? new AbortController().signal,
-				AbortSignal.timeout(180000),
-			]),
+			signal: withTimeout(180000, signal),
 		});
 		const text = await r.text();
 		if (!r.ok) {

@@ -34,6 +34,7 @@ import type { Store } from "./store";
 import { StyleSample } from "./style-sample";
 import { Templates } from "./templates";
 import type { Tools } from "./tools";
+import { isActive, isBusy } from "./util";
 
 export interface NativeServices {
 	pickFiles(): Promise<string[]>;
@@ -270,13 +271,13 @@ export class AppService {
 				);
 			case "cancelJob": {
 				const cancelling = this.requireJob(action.id);
-				if (!["queued", "running"].includes(cancelling.state)) return;
+				if (!isActive(cancelling)) return;
 				for (const clip of this.store.clips(
 					cancelling.kind === "render" ? undefined : cancelling.id,
 				)) {
 					if (cancelling.kind === "render" && clip.id !== cancelling.checkpoint.clipId)
 						continue;
-					if (["queued", "running"].includes(clip.state))
+					if (isActive(clip))
 						this.store.saveClip({ ...clip, state: "dropped", error: null });
 				}
 				this.store.patchJob(action.id, {
@@ -304,8 +305,7 @@ export class AppService {
 			}
 			case "deleteJob": {
 				const job = this.requireJob(action.id);
-				if (["running", "queued"].includes(job.state) || job.stage === "Stopping")
-					throw new Error("Cancel the job before removing it");
+				if (isBusy(job)) throw new Error("Cancel the job before removing it");
 				deleteJobFiles(this.store, job.id);
 				this.store.db.transaction(() => {
 					this.store.db.query("DELETE FROM clips WHERE job_id=?").run(job.id);
@@ -317,18 +317,10 @@ export class AppService {
 			}
 			case "deleteClip": {
 				const clip = this.requireClip(action.id);
-				const busy = this.store
-					.jobs()
-					.some(
-						(j) =>
-							j.kind === "render" &&
-							j.checkpoint.clipId === clip.id &&
-							["queued", "running"].includes(j.state),
-					);
 				if (
-					busy ||
+					this.store.isRendering(clip.id) ||
 					clip.state === "running" ||
-					["queued", "running"].includes(this.requireJob(clip.jobId).state)
+					isActive(this.requireJob(clip.jobId))
 				)
 					throw new Error("Cancel the render before removing this clip");
 				this.store.db.query("DELETE FROM clips WHERE id=?").run(clip.id);
@@ -339,17 +331,10 @@ export class AppService {
 					? this.store.entity(action.creatorId)
 					: undefined;
 				const url = validateSourceUrl(action.url ?? String(creator?.data.channel ?? ""));
-				if (
-					this.store
-						.jobs()
-						.some(
-							(j) =>
-								j.kind === "live" &&
-								j.source === url &&
-								["queued", "running"].includes(j.state),
-						)
-				)
-					throw Error("This channel is already recording");
+				const recording = this.store
+					.jobs()
+					.some((j) => j.kind === "live" && j.source === url && isActive(j));
+				if (recording) throw Error("This channel is already recording");
 				return this.store.createJob(
 					url,
 					"live",
@@ -359,7 +344,7 @@ export class AppService {
 			}
 			case "resumeLive": {
 				const job = this.requireJob(action.id);
-				if (job.kind !== "live" || ["queued", "running"].includes(job.state))
+				if (job.kind !== "live" || isActive(job))
 					throw Error("Recording cannot be resumed");
 				this.store.patchJob(job.id, {
 					state: "queued",
@@ -372,17 +357,9 @@ export class AppService {
 			case "stopLive":
 			case "clipLast": {
 				const job = this.requireJob(action.id);
-				if (job.kind !== "live" || !["queued", "running"].includes(job.state))
-					throw Error("Recording is not active");
-				if (action.type === "stopLive" && job.options.creatorId) {
-					const creator = this.store.entity(job.options.creatorId);
-					if (creator)
-						this.store.saveEntity({
-							...creator,
-							data: { ...creator.data, skip_stream: true },
-							updatedAt: Date.now(),
-						});
-				}
+				if (job.kind !== "live" || !isActive(job)) throw Error("Recording is not active");
+				if (action.type === "stopLive" && job.options.creatorId)
+					this.store.patchEntity(job.options.creatorId, { skip_stream: true });
 				const id = crypto.randomUUID();
 				this.store.db
 					.query("INSERT INTO live_commands(id,job_id,kind,seconds) VALUES(?,?,?,?)")
@@ -429,7 +406,7 @@ export class AppService {
 			case "removeTool":
 				if (!action.id.startsWith("speech-"))
 					throw new Error("Only speech models can be removed");
-				if (this.store.jobs().some((j) => ["running", "queued"].includes(j.state)))
+				if (this.store.jobs().some(isActive))
 					throw new Error("Tools are in use by pending jobs");
 				this.tools.remove(action.id);
 				return;

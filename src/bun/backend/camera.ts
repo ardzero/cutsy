@@ -17,6 +17,7 @@ import { run } from "./process";
 import type { Store } from "./store";
 import { StyleSample } from "./style-sample";
 import type { Tools } from "./tools";
+import { argv } from "./util";
 import { detectFacesBatch, readFrames, snapCameraLines } from "./vision";
 
 const FW = 1280;
@@ -191,23 +192,12 @@ const extractJpeg = async (tools: Tools, paths: string[], signal: AbortSignal) =
 			await run(
 				[
 					tools.path("ffmpeg"),
-					"-v",
-					"error",
-					"-ss",
+					...argv("-v error -ss"),
 					Math.max(0, info.duration / 2).toFixed(2),
 					"-i",
 					path,
-					"-frames:v",
-					"1",
-					"-vf",
-					"scale=1280:720",
-					"-q:v",
-					"3",
-					"-f",
-					"image2pipe",
-					"-vcodec",
-					"mjpeg",
-					"pipe:1",
+					...argv("-frames:v 1 -vf scale=1280:720 -q:v 3"),
+					...argv("-f image2pipe -vcodec mjpeg pipe:1"),
 				],
 				{ signal, timeout: 30000, onStdoutBytes: (b) => chunks.push(b) },
 			);
@@ -401,21 +391,9 @@ export class CreatorCamera {
 				await this.execute(
 					[
 						this.tools.path("ffmpeg"),
-						"-y",
-						"-v",
-						"error",
-						"-protocol_whitelist",
-						"file,pipe",
-						"-ss",
-						"2",
-						"-i",
+						...argv("-y -v error -protocol_whitelist file,pipe -ss 2 -i"),
 						sources[0]!,
-						"-frames:v",
-						"1",
-						"-vf",
-						"scale=1280:720",
-						"-q:v",
-						"4",
+						...argv("-frames:v 1 -vf scale=1280:720 -q:v 4"),
 						temporary,
 					],
 					{ timeout: 60_000 },

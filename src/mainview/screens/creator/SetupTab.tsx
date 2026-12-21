@@ -479,9 +479,9 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 						className="md:col-span-2"
 					>
 						<TextInput
-							maxLength={60}
 							value={text("hook_text")}
 							placeholder="Left empty, the AI writes a different one for each clip"
+							maxLength={60}
 							onChange={(e) => set("hook_text")(e.target.value)}
 						/>
 					</FieldRow>

@@ -29,21 +29,25 @@ class PCMWindow {
 	) {}
 
 	push(bytes: Uint8Array) {
-		for (const byte of bytes) {
-			if (this.lowByte === undefined) {
-				this.lowByte = byte;
-				continue;
-			}
-			const raw = this.lowByte | (byte << 8);
+		let i = 0;
+		const len = bytes.length;
+		if (this.lowByte !== undefined && len > 0) {
+			this.sample(this.lowByte | (bytes[0]! << 8));
 			this.lowByte = undefined;
-			const sample = (raw >= 32768 ? raw - 65536 : raw) / 32768;
-			this.sum += sample * sample;
-			this.samples++;
-			if (++this.count === this.windowSize) {
-				this.values.push(this.toValue(this.sum / this.windowSize));
-				this.count = 0;
-				this.sum = 0;
-			}
+			i = 1;
+		}
+		for (; i + 1 < len; i += 2) this.sample(bytes[i]! | (bytes[i + 1]! << 8));
+		if (i < len) this.lowByte = bytes[i];
+	}
+
+	private sample(raw: number) {
+		const s = (raw >= 32768 ? raw - 65536 : raw) / 32768;
+		this.sum += s * s;
+		this.samples++;
+		if (++this.count === this.windowSize) {
+			this.values.push(this.toValue(this.sum / this.windowSize));
+			this.count = 0;
+			this.sum = 0;
 		}
 	}
 }

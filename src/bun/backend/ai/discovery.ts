@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { withTimeout } from "../util";
 
 const excluded = [
 	"whisper",
@@ -77,10 +78,7 @@ export class ModelProbes {
 		if (had && this.now() - had.at < 3600000) return [...had.models];
 		const codes: number[] = [];
 		let next = 0;
-		const timeout = AbortSignal.any([
-			AbortSignal.timeout(6000),
-			...(signal ? [signal] : []),
-		]);
+		const timeout = withTimeout(6000, signal);
 		await Promise.all(
 			Array.from({ length: Math.min(32, found.length) }, async () => {
 				while (next < Math.min(60, found.length)) {

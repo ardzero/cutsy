@@ -12,18 +12,14 @@ import type { Speech } from "../speech";
 import type { Store } from "../store";
 import { Templates } from "../templates";
 import type { Tools } from "../tools";
+import { argv, isActive } from "../util";
 import { clipSpan, type RollingBuffer } from "./buffer";
 import type { LiveRecorder } from "./session";
 
 export const activeFor = (store: Store, creatorId: string) =>
 	store
 		.jobs()
-		.find(
-			(j) =>
-				j.kind === "live" &&
-				j.options.creatorId === creatorId &&
-				["queued", "running"].includes(j.state),
-		);
+		.find((j) => j.kind === "live" && j.options.creatorId === creatorId && isActive(j));
 
 /** Persist future settings without rewriting any existing clip or its render snapshot. */
 export const followCampaign = (store: Store, creatorId: string, regroup?: () => void) => {
@@ -58,12 +54,13 @@ const pinLogo = (
 	clipId: string,
 	snapshot: LiveClipSettings,
 ) => {
-	if (!snapshot.extras.logo) return;
+	const { logo } = snapshot.extras;
+	if (!logo) return;
 	const dir = join(store.root, "jobs", jobId, "clips");
 	mkdirSync(dir, { recursive: true });
-	const path = join(dir, `${clipId}.logo${extname(snapshot.extras.logo.path)}`);
-	if (snapshot.extras.logo.path !== path) copyFileSync(snapshot.extras.logo.path, path);
-	snapshot.extras.logo.path = path;
+	const path = join(dir, `${clipId}.logo${extname(logo.path)}`);
+	if (logo.path !== path) copyFileSync(logo.path, path);
+	logo.path = path;
 };
 
 export const captureLiveClipSettings = (
@@ -131,23 +128,9 @@ export const retainLiveClip = async (
 		await execute(
 			[
 				ffmpeg,
-				"-nostdin",
-				"-v",
-				"error",
-				"-f",
-				"concat",
-				"-safe",
-				"1",
-				"-i",
+				...argv("-nostdin -v error -f concat -safe 1 -i"),
 				list,
-				"-map",
-				"0:v:0",
-				"-map",
-				"0:a:0?",
-				"-c",
-				"copy",
-				"-f",
-				"mpegts",
+				...argv("-map 0:v:0 -map 0:a:0? -c copy -f mpegts"),
 				temporary,
 			],
 			{ signal, timeout: 120000 },
@@ -205,17 +188,13 @@ export const alignLiveAudio = (
 	return best.length % 2 ? best[mid]! : (best[mid - 1]! + best[mid]!) / 2;
 };
 
+type ClipSource = { path: string; start: number; end: number };
+
 export const cutAlignedLiveClip = async (
 	span: { start: number; end: number },
 	initialFix: number,
-	cut: (
-		start: number,
-		end: number,
-	) => Promise<{ path: string; start: number; end: number }>,
-	align: (
-		source: { path: string; start: number; end: number },
-		guess: number,
-	) => Promise<number>,
+	cut: (start: number, end: number) => Promise<ClipSource>,
+	align: (source: ClipSource, guess: number) => Promise<number>,
 	saveFix: (fix: number) => void,
 ) => {
 	let fix = initialFix;
@@ -245,12 +224,11 @@ export const submitLiveClip = async (
 	finished = false,
 	dependencies?: { speech: Speech; ai: AIClient },
 ) => {
-	const command = store.db
-		.query<{ id: string; seconds: number }, [string]>(
-			"SELECT id,seconds FROM live_commands WHERE job_id=? AND kind='clip' AND state='queued' ORDER BY rowid LIMIT 1",
-		)
-		.get(job.id);
+	const [command] = store.liveCommands(job.id, "clip");
 	if (!command) return;
+	const folder = join(store.root, "jobs", job.id, "clips");
+	const transcript = () => store.get<Word[]>(`internal.transcript.${job.id}`, []);
+	const fixKey = `internal.liveClockFix.${job.id}`;
 	try {
 		const live = store.job(job.id)?.checkpoint.live as { elapsed?: number } | undefined;
 		const pick = store.get<Pick | null>(`internal.livePick.${command.id}`, null);
@@ -287,76 +265,69 @@ export const submitLiveClip = async (
 				recorder.buffer,
 				Math.max(segments[0]?.start ?? start, start - 8),
 				Math.min(segments.at(-1)?.end ?? end, end + 22),
-				join(store.root, "jobs", job.id, "clips", `${command.id}.src.ts`),
+				join(folder, `${command.id}.src.ts`),
 				tools.path("ffmpeg"),
 				signal,
 			);
 		};
 		const source = await cutAlignedLiveClip(
 			span,
-			store.get<number>(`internal.liveClockFix.${job.id}`, 0),
+			store.get<number>(fixKey, 0),
 			cut,
 			async (src, guess) => {
 				if (!dependencies) return guess;
 				try {
-					const folder = join(store.root, "jobs", job.id, "clips", `${command.id}-align`);
-					mkdirSync(folder, { recursive: true });
+					const alignFolder = join(folder, `${command.id}-align`);
+					mkdirSync(alignFolder, { recursive: true });
 					const heard = await dependencies.speech.transcribe(
 						src.path,
-						folder,
+						alignFolder,
 						src.end - src.start,
 						job.options.language || "en",
 						signal,
 						() => {},
 					);
-					return alignLiveAudio(
-						heard,
-						store.get<Word[]>(`internal.transcript.${job.id}`, []),
-						guess,
-						src.end - src.start,
-					);
+					return alignLiveAudio(heard, transcript(), guess, src.end - src.start);
 				} catch {
 					signal.throwIfAborted();
 					return guess;
 				}
 			},
-			(fix) => store.set(`internal.liveClockFix.${job.id}`, fix),
+			(fix) => store.set(fixKey, fix),
 		);
-		const description =
-			!pick && dependencies
+		const found =
+			pick ??
+			(dependencies
 				? await describeClip(
 						dependencies.ai,
 						{
 							mode: "manual",
 							title: job.title,
-							text: store
-								.get<Word[]>(`internal.transcript.${job.id}`, [])
+							text: transcript()
 								.filter((w) => w.s >= span.start && w.s < span.end)
 								.map((w) => w.w)
 								.join(" "),
 						},
 						signal,
 					)
-				: undefined;
+				: undefined);
 		const aligned = clipSpan(span, source.start, source.end);
 		if (!aligned || aligned[1] - aligned[0] < 3)
 			throw Error("That part of the stream was not recorded");
 		const clip: Clip = {
-			...description,
-			...pick,
+			...found,
 			id: command.id,
 			jobId: job.id,
 			start: aligned[0],
 			end: aligned[1],
 			retainedSource: source,
-			score: pick?.score ?? description?.score ?? 0,
-			category: pick?.category ?? description?.category ?? "other",
-			hook: effective.hookText || pick?.hook || description?.hook || "",
-			title: pick?.title ?? description?.title ?? `Clip from ${job.title}`,
-			description:
-				effective.descriptionText || pick?.description || description?.description || "",
+			score: found?.score ?? 0,
+			category: found?.category ?? "other",
+			hook: effective.hookText || found?.hook || "",
+			title: found?.title ?? `Clip from ${job.title}`,
+			description: effective.descriptionText || found?.description || "",
 			hashtags: settings.hashtags,
-			highlight_words: pick?.highlight_words ?? description?.highlight_words ?? [],
+			highlight_words: found?.highlight_words ?? [],
 			reason: pick?.reason ?? "Clipped by hand",
 			asked: !pick,
 			words: [],
@@ -374,14 +345,10 @@ export const submitLiveClip = async (
 			store.set(`internal.liveLastClip.${job.id}`, Date.now());
 			const render = store.createJob(job.source, "render", effective, clip.title);
 			store.patchJob(render.id, { checkpoint: { clipId: clip.id } });
-			store.db
-				.query("UPDATE live_commands SET state='succeeded' WHERE id=?")
-				.run(command.id);
+			store.finishLiveCommand(command.id);
 		})();
 	} catch (error) {
 		if (signal.aborted) throw error;
-		store.db
-			.query("UPDATE live_commands SET state='failed',error=? WHERE id=?")
-			.run(String(error), command.id);
+		store.finishLiveCommand(command.id, String(error));
 	}
 };

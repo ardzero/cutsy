@@ -9,6 +9,11 @@ import { judgeTranscript, judgeSignals } from "../brain";
 import { loudZscore } from "../brain/text";
 import { atomicJson, readJson } from "./session";
 import { CREATOR_DEFAULTS, Creators } from "../creators";
+import { errorText } from "../util";
+
+const average = (values: number[]) =>
+	values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+const topScore = (rows: { score: number }[]) => Math.max(0, ...rows.map((r) => r.score));
 
 export class LiveAnalysis {
 	private state: {
@@ -214,27 +219,19 @@ export class LiveAnalysis {
 			const values = this.state.levels
 				.slice(Math.max(0, n - 190))
 				.map((x) => 10 ** (x / 20));
-			const average = (a: number[]) =>
-				a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
 			const pct = Math.max(0.2, Math.min(3, (st.auto_jump_pct || 60) / 100));
 			const loud =
 				average(values.slice(-5)) / Math.max(1e-6, average(values.slice(0, -10))) - 1;
 			const counts = Array.from({ length: Math.min(n, 190) }, (_, i) =>
 				this.chatAt(n - Math.min(n, 190) + i),
 			);
-			if (
-				loud >= pct ||
-				average(counts.slice(-8)) >=
-					Math.max(1.5, average(counts.slice(0, -10)) * (1 + pct))
-			) {
-				const why: string[] = [];
-				if (loud >= pct) why.push(`loudness +${Math.round(loud * 100)}%`);
-				const chatBase = average(counts.slice(0, -10));
-				const chatNow = average(counts.slice(-8));
-				if (chatNow >= Math.max(1.5, chatBase * (1 + pct)))
-					why.push(
-						`chat +${Math.round((chatNow / Math.max(chatBase, 0.01) - 1) * 100)}%`,
-					);
+			const chatBase = average(counts.slice(0, -10));
+			const chatNow = average(counts.slice(-8));
+			const why: string[] = [];
+			if (loud >= pct) why.push(`loudness +${Math.round(loud * 100)}%`);
+			if (chatNow >= Math.max(1.5, chatBase * (1 + pct)))
+				why.push(`chat +${Math.round((chatNow / Math.max(chatBase, 0.01) - 1) * 100)}%`);
+			if (why.length) {
 				this.state.spikeWhy = why.join(", ");
 				this.state.spike = n - 3;
 				this.state.lastSpike = n;
@@ -258,6 +255,8 @@ export class LiveAnalysis {
 		} else if (now - this.state.checked < (st.ai_every_min || 1) * 60) return;
 		this.state.checked = now;
 		this.persist();
+		const skip = (result: string, transcript: number | null = null) =>
+			this.verdict(end, transcript, null, result, trigger);
 		const pendingPicks = this.store.db
 			.query<{ id: string }, [string]>(
 				"SELECT id FROM live_commands WHERE job_id=? AND kind='clip' AND state IN ('queued','running')",
@@ -267,8 +266,7 @@ export class LiveAnalysis {
 			.filter((p): p is Pick => !!p);
 		const existing = [...this.store.clips(this.job.id), ...pendingPicks],
 			win = this.state.words.filter((w) => w.s >= start && w.s <= end);
-		if (win.length < 8)
-			return this.verdict(end, null, null, "Skipped: nobody talking", trigger);
+		if (win.length < 8) return skip("Skipped: nobody talking");
 		let must =
 			st.must_clip_min > 0 &&
 			Date.now() -
@@ -284,13 +282,7 @@ export class LiveAnalysis {
 						3600000,
 			);
 		if (recent.length >= st.live_per_hour && !must)
-			return this.verdict(
-				end,
-				null,
-				null,
-				`Skipped: ${st.live_per_hour} clips this hour already`,
-				trigger,
-			);
+			return skip(`Skipped: ${st.live_per_hour} clips this hour already`);
 		const options = {
 			...(this.store.job(this.job.id)?.options ?? this.job.options),
 			minLength: st.min_len,
@@ -314,23 +306,18 @@ export class LiveAnalysis {
 			);
 		} catch (error) {
 			this.signal.throwIfAborted();
-			const message = error instanceof Error ? error.message : String(error);
+			const message = errorText(error);
 			this.store.set(`internal.liveAnalysisError.${this.job.id}`, message.slice(-200));
-			return this.verdict(end, null, null, "AI error: " + message.slice(-80), trigger);
+			return skip("AI error: " + message.slice(-80));
 		}
 		const eligible = (c: Pick) =>
 			c.score >= st.min_score ||
 			(must &&
 				c.score >= 60 &&
 				win.filter((w) => w.s >= c.start && w.s <= c.end).length >= 20);
+		const transcript = topScore(picks);
 		if (!picks.some(eligible))
-			return this.verdict(
-				end,
-				Math.max(0, ...picks.map((p) => p.score)),
-				null,
-				"Words judge: nothing clip-worthy",
-				trigger,
-			);
+			return skip("Words judge: nothing clip-worthy", transcript);
 		const lo = Math.floor(start),
 			hi = Math.floor(end) + 1;
 		const reactions = await judgeSignals(
@@ -352,29 +339,24 @@ export class LiveAnalysis {
 			return [];
 		});
 		let added = 0;
-		const transcript = Math.max(0, ...picks.map((p) => p.score));
 		for (const pick of picks.filter(eligible)) {
 			const matches = reactions.filter(
 				(r) => r.score >= 50 && r.end >= pick.start - 10 && r.start <= pick.end + 10,
 			);
-			const reaction = Math.max(0, ...matches.map((r) => r.score));
+			const reaction = topScore(matches);
 			const both = matches.length > 0;
 			const ok =
 				both ||
 				(st.decide_mode === "either" && pick.score >= 90) ||
 				(must && added === 0);
+			const record = (result: string) =>
+				this.verdict(end, transcript, reaction, result, trigger);
 			if (!ok) {
-				this.verdict(
-					end,
-					transcript,
-					reaction,
-					"Reaction judge said no, not clipped",
-					trigger,
-				);
+				record("Reaction judge said no, not clipped");
 				continue;
 			}
 			if (existing.some((c) => Math.abs(c.start - pick.start) < st.min_gap_min * 60)) {
-				this.verdict(end, transcript, reaction, "Too close to the last clip", trigger);
+				record("Too close to the last clip");
 				continue;
 			}
 			const why = both
@@ -383,7 +365,7 @@ export class LiveAnalysis {
 					? "Words judge was very sure"
 					: "Forced: no clip for a while";
 			this.queue(pick, `${pick.reason} (${why.toLowerCase()}.)`);
-			this.verdict(end, transcript, reaction, "Clipped: " + why.toLowerCase(), trigger);
+			record("Clipped: " + why.toLowerCase());
 			existing.push(pick);
 			must = false;
 			added++;

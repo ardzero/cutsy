@@ -12,6 +12,7 @@ import {
 	Pill,
 	SectionHead,
 	Select,
+	SearchInput,
 	Skeleton,
 } from "../../ui/kit";
 import { CreatorAvatar } from "../../app/CreatorAvatar";
@@ -59,20 +60,28 @@ const Chip = ({
 	</button>
 );
 
-const LiveGrid = ({ rows }: { rows: DiscoveryRow[] }) => (
-	<div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
-		{rows.map((row) => (
-			<LiveStreamCard key={row.key} row={row} />
-		))}
-	</div>
-);
-const FamousGrid = ({ rows }: { rows: DiscoveryRow[] }) => (
-	<div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
-		{rows.map((row) => (
-			<FamousCard key={row.key} row={row} />
-		))}
-	</div>
-);
+const StreamerGrid = ({
+	rows,
+	live = false,
+}: {
+	rows: DiscoveryRow[];
+	live?: boolean;
+}) => {
+	const Card = live ? LiveStreamCard : FamousCard;
+	return (
+		<div
+			className={
+				live
+					? "grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3"
+					: "grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3"
+			}
+		>
+			{rows.map((row) => (
+				<Card key={row.key} row={row} />
+			))}
+		</div>
+	);
+};
 
 const SearchResults = ({ query, search }: { query: string; search: Search }) => {
 	if (search.state === "idle") return null;
@@ -89,8 +98,8 @@ const SearchResults = ({ query, search }: { query: string; search: Search }) => 
 			)}
 			{search.state === "done" && search.rows.length > 0 && (
 				<div className="grid gap-3.5">
-					<LiveGrid rows={search.rows.filter((row) => row.live)} />
-					<FamousGrid rows={search.rows.filter((row) => !row.live)} />
+					<StreamerGrid live rows={search.rows.filter((row) => row.live)} />
+					<StreamerGrid rows={search.rows.filter((row) => !row.live)} />
 				</div>
 			)}
 		</section>
@@ -141,18 +150,13 @@ const FindStreamers = () => {
 	return (
 		<div className="grid gap-9">
 			<div className="flex flex-wrap items-center gap-3">
-				<label className="flex h-10 min-w-[260px] flex-1 items-center gap-2 rounded-full border border-line bg-muted px-4 focus-within:border-line-2">
-					<Icon name="search" className="size-4 text-dim" />
-					<input
-						type="search"
-						value={query}
-						onChange={handleQuery}
-						autoComplete="off"
-						aria-label="Search streamers"
-						placeholder="Search any streamer: Kai Cenat, IShowSpeed, Marlon"
-						className="h-full flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
-					/>
-				</label>
+				<SearchInput
+					className="min-w-[260px]"
+					value={query}
+					onChange={handleQuery}
+					label="Search streamers"
+					placeholder="Search any streamer: Kai Cenat, IShowSpeed, Marlon"
+				/>
 				<div className="flex items-center gap-2">
 					<Chip active={kind === "gaming"} onClick={() => setKind("gaming")}>
 						Gaming
@@ -204,7 +208,7 @@ const FindStreamers = () => {
 				<section>
 					<SectionHead title="All live streams" />
 					{trending.length ? (
-						<LiveGrid rows={trending} />
+						<StreamerGrid live rows={trending} />
 					) : (
 						<CardGridSkeleton count={6} tall />
 					)}
@@ -226,7 +230,7 @@ const FindStreamers = () => {
 				) : !famous.data ? (
 					<CardGridSkeleton count={8} />
 				) : offline.length ? (
-					<FamousGrid rows={offline} />
+					<StreamerGrid rows={offline} />
 				) : (
 					<DiscoveryNote>
 						Everyone in this group is live right now. They're in Trending live now above.

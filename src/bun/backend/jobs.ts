@@ -24,10 +24,11 @@ import {
 import { Creators } from "./creators";
 import type { Store } from "./store";
 import type { Templates } from "./templates";
+import { errorText, existingFile, isActive, isBusy, obj, uniqueText } from "./util";
 
 // User-facing process errors omit machine paths and downloader developer notes.
 export const friendly = (error: unknown, limit = 600): string => {
-	const message = error instanceof Error ? error.message : String(error);
+	const message = errorText(error);
 	if (/no video formats found/i.test(message))
 		return "The site didn't hand over this video's picture and sound. If it's a live stream that has only just started or ended, try again in a few minutes.".slice(
 			-limit,
@@ -49,23 +50,10 @@ export const writeClipMetadata = (root: string, clip: Clip) => {
 	if (rel.startsWith("..") || isAbsolute(rel)) return;
 	const side = join(dirname(file), `${clip.id}.json`);
 	const temp = `${side}.${crypto.randomUUID()}.tmp`;
+	const { title, description, hashtags, hook, start, end, score } = clip;
+	const metadata = { title, description, hashtags, hook, start, end, score };
 	try {
-		writeFileSync(
-			temp,
-			JSON.stringify(
-				{
-					title: clip.title,
-					description: clip.description,
-					hashtags: clip.hashtags,
-					hook: clip.hook,
-					start: clip.start,
-					end: clip.end,
-					score: clip.score,
-				},
-				null,
-				1,
-			),
-		);
+		writeFileSync(temp, JSON.stringify(metadata, null, 1));
 		renameSync(temp, side);
 	} finally {
 		rmSync(temp, { force: true });
@@ -81,12 +69,7 @@ export const textTags = (value: TextChanges["hashtags"]): string[] => {
 	const raw = Array.isArray(value)
 		? value
 		: (value || "").replaceAll(",", " ").split(/\s+/u);
-	const out: string[] = [];
-	for (const item of raw) {
-		const tag = wordTag(item, 40);
-		if (tag && !out.some((old) => old.toLowerCase() === tag.toLowerCase())) out.push(tag);
-	}
-	return out.slice(0, 30);
+	return uniqueText(raw.map((item) => wordTag(item, 40))).slice(0, 30);
 };
 
 export const cleanDraft = (value: TextChanges["draft"]): Clip["draft"] => {
@@ -115,10 +98,7 @@ export class Jobs {
 	) {}
 
 	options(raw: unknown) {
-		const overrides =
-			raw && typeof raw === "object" && !Array.isArray(raw)
-				? (raw as Record<string, unknown>)
-				: {};
+		const overrides = obj(raw);
 		const creator =
 			typeof overrides.creatorId === "string"
 				? this.store.entity(overrides.creatorId)
@@ -218,15 +198,7 @@ export class Jobs {
 	private enqueue(clip: Clip) {
 		const parent = this.store.job(clip.jobId);
 		if (!parent) throw new Error("Video not found");
-		const busy = this.store
-			.jobs()
-			.some(
-				(j) =>
-					j.kind === "render" &&
-					j.checkpoint.clipId === clip.id &&
-					["running", "queued"].includes(j.state),
-			);
-		if (busy || clip.state === "running" || ["running", "queued"].includes(parent.state))
+		if (this.store.isRendering(clip.id) || clip.state === "running" || isActive(parent))
 			throw new Error("Wait for the current work to finish");
 		this.store.saveClip(clip);
 		const job = this.store.createJob(
@@ -293,7 +265,7 @@ export class Jobs {
 	restyle() {
 		this.store.db.transaction(() => {
 			for (const job of this.store.jobs()) {
-				if (job.kind === "render" || !["queued", "running"].includes(job.state)) continue;
+				if (job.kind === "render" || !isActive(job)) continue;
 				const creator = job.options.creatorId
 					? this.store.entity(job.options.creatorId)
 					: undefined;
@@ -320,15 +292,13 @@ export class Jobs {
 				.sort((a, b) => a.createdAt - b.createdAt);
 			const running = jobs.filter((j) => j.state === "running").length;
 			const clips = this.store.clips();
-			const pending = clips.filter(
-				(c) => c.state === "queued" || c.state === "running",
-			).length;
-			const done = clips.filter((c) => c.state === "succeeded").length;
+			const pending = clips.filter(isActive).length;
 			const avgSec =
-				clips.reduce(
-					(sum, c) => sum + this.store.get<number>(`internal.clipSeconds.${c.id}`, 0),
-					0,
-				) / Math.max(1, done);
+				this.store.db
+					.query<{ avg: number | null }, []>(
+						"SELECT avg(CAST(value AS REAL)) AS avg FROM settings WHERE key LIKE 'internal.clipSeconds.%'",
+					)
+					.get()?.avg ?? 0;
 			return {
 				queue: {
 					epoch: this.store.queueEpoch(),
@@ -347,8 +317,7 @@ export class Jobs {
 					.filter(
 						(j) =>
 							j.options.creatorId === request.creatorId &&
-							typeof j.checkpoint.source === "string" &&
-							existsSync(j.checkpoint.source),
+							existingFile(j.checkpoint.source),
 					)
 					.slice(0, request.limit)
 					.map((j) => j.id),
@@ -497,8 +466,7 @@ const rejectLinks = (path: string) => {
 
 export const deleteJobFiles = (store: Store, id: string) => {
 	const job = store.job(id);
-	if (!job || ["queued", "running"].includes(job.state) || job.stage === "Stopping")
-		throw new Error("Cancel the job before deleting it");
+	if (!job || isBusy(job)) throw new Error("Cancel the job before deleting it");
 	const root = realpathSync(store.root);
 	const jobsDir = join(root, "jobs");
 	const folder = resolve(jobsDir, id);
@@ -510,37 +478,17 @@ export const deleteJobFiles = (store: Store, id: string) => {
 	const ids = new Set(clips.map((c) => c.id));
 	if (clips.some((c) => store.clipInUse(c.id)))
 		throw new Error("This video's assets are in use");
-	if (
-		store
-			.jobs()
-			.some(
-				(j) =>
-					j.kind === "render" &&
-					ids.has(String(j.checkpoint.clipId)) &&
-					["queued", "running"].includes(j.state),
-			)
-	)
-		throw new Error("Cancel all clip renders before deleting this video");
-	if (
-		store
-			.clips()
-			.some(
-				(c) =>
-					c.jobId !== id &&
-					[c.file, c.retainedSource?.path].some((p) => p && inside(folder, p)),
-			)
-	)
-		throw new Error("Another clip uses this video's assets");
-	if (
-		store
-			.jobs()
-			.some(
-				(j) =>
-					j.id !== id &&
-					typeof j.checkpoint.source === "string" &&
-					inside(folder, j.checkpoint.source),
-			)
-	)
+	const jobs = store.jobs();
+	const rendering = jobs.some(
+		(j) => j.kind === "render" && ids.has(String(j.checkpoint.clipId)) && isActive(j),
+	);
+	if (rendering) throw new Error("Cancel all clip renders before deleting this video");
+	const owns = (path: unknown) => typeof path === "string" && inside(folder, path);
+	const borrowed = store
+		.clips()
+		.some((c) => c.jobId !== id && (owns(c.file) || owns(c.retainedSource?.path)));
+	if (borrowed) throw new Error("Another clip uses this video's assets");
+	if (jobs.some((j) => j.id !== id && owns(j.checkpoint.source)))
 		throw new Error("Another job uses this video's source");
 	if (!existsSync(folder)) return;
 	rejectLinks(folder);

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { wordSchema } from "../../../shared/model";
 import type { Word } from "../../../shared/model";
 import type { AIClient } from "../ai";
+import { errorText } from "../util";
 import { AIError, abortableDelay } from "./helpers";
 const responseSchema = z.object({
 	steps: z
@@ -115,15 +116,11 @@ export class WordTiming {
 				const retry =
 					error instanceof AIError
 						? error.status === 429 || error.status >= 500
-						: /timed out|timeout|connect/i.test(
-								error instanceof Error ? error.message : String(error),
-							);
+						: /timed out|timeout|connect/i.test(errorText(error));
 				if (!retry) throw error;
 				if (attempt < 2) await abortableDelay(3000 * (attempt + 1), context.signal);
 			}
 		}
-		throw new Error(
-			`The word-timing model did not answer: ${last instanceof Error ? last.message : String(last)}`,
-		);
+		throw new Error(`The word-timing model did not answer: ${errorText(last)}`);
 	}
 }

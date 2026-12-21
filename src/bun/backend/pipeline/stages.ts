@@ -10,7 +10,6 @@ import {
 	type Word,
 } from "../../../shared/model";
 import type { AIClient } from "../ai";
-import { abortableDelay } from "../ai/helpers";
 import type { WordTiming } from "../ai/timing";
 import {
 	NoSpeech,
@@ -30,14 +29,14 @@ import { splitHook } from "../render-ass";
 import type { Speech } from "../speech";
 import type { Store } from "../store";
 import type { Tools } from "../tools";
+import { errorText, rethrowAbort } from "../util";
 
-export const abortableWait = (milliseconds: number, signal: AbortSignal) =>
-	abortableDelay(milliseconds, signal);
+export { abortableDelay as abortableWait } from "../ai/helpers";
 
-const rethrowAbort = (error: unknown, signal: AbortSignal) => {
-	signal.throwIfAborted();
-	if (error instanceof Error && error.name === "AbortError") throw error;
-};
+const moveWords = (words: Word[], seconds: number) =>
+	words.map((w) => ({ ...w, s: round2(w.s + seconds), e: round2(w.e + seconds) }));
+
+const spokenBase = (value: unknown) => String(value).toLowerCase().split("-")[0]!;
 
 const readWords = async (path: string) =>
 	z.array(wordSchema).parse(await Bun.file(path).json());
@@ -62,23 +61,22 @@ const clipWindow = (
 	};
 };
 
-export const abortable = <T>(pending: Promise<T>, signal: AbortSignal): Promise<T> =>
-	new Promise((resolve, reject) => {
+export const abortable = async <T>(
+	pending: Promise<T>,
+	signal: AbortSignal,
+): Promise<T> => {
+	signal.throwIfAborted();
+	const aborted = Promise.withResolvers<never>();
+	const onAbort = () => aborted.reject(signal.reason);
+	signal.addEventListener("abort", onAbort, { once: true });
+	try {
+		const value = await Promise.race([pending, aborted.promise]);
 		signal.throwIfAborted();
-		const onAbort = () => reject(signal.reason);
-		signal.addEventListener("abort", onAbort, { once: true });
-		pending.then(
-			(value) => {
-				signal.removeEventListener("abort", onAbort);
-				if (signal.aborted) reject(signal.reason);
-				else resolve(value);
-			},
-			(error) => {
-				signal.removeEventListener("abort", onAbort);
-				reject(error);
-			},
-		);
-	});
+		return value;
+	} finally {
+		signal.removeEventListener("abort", onAbort);
+	}
+};
 
 export const sourceRange = (options: Options, duration: number) => {
 	const start = Math.trunc((options.rangeStart ?? 0) * 16000) / 16000;
@@ -99,9 +97,10 @@ export const sourceRange = (options: Options, duration: number) => {
 };
 
 export const relativeWords = (words: Word[], start: number, end: number): Word[] =>
-	words
-		.filter((w) => start <= w.s && w.s < end)
-		.map((w) => ({ ...w, s: round2(w.s - start), e: round2(w.e - start) }));
+	moveWords(
+		words.filter((w) => start <= w.s && w.s < end),
+		-start,
+	);
 
 export const absolutePick = (pick: Pick, start: number): Pick => ({
 	...pick,
@@ -115,9 +114,7 @@ export const shows = (clip: Clip) => ({
 });
 
 export const speechLanguage = (job: Job, tools: Tools) => {
-	const spoken = String(job.checkpoint.spokenLanguage ?? "")
-		.toLowerCase()
-		.split("-")[0]!;
+	const spoken = spokenBase(job.checkpoint.spokenLanguage ?? "");
 	if (spoken === "en" || spoken === "ar") {
 		try {
 			tools.path(`speech-${spoken}`);
@@ -206,11 +203,7 @@ export const hearClip = async (
 		});
 		clip.start = round2(start + got.start);
 		clip.end = round2(start + got.end);
-		clip.words = got.words.map((w) => ({
-			...w,
-			s: round2(w.s + start),
-			e: round2(w.e + start),
-		}));
+		clip.words = moveWords(got.words, start);
 		if (got.hook && shows(clip).heading && !job.options.hookText) clip.hook = got.hook;
 		clip.heard = {
 			start: clip.start,
@@ -230,10 +223,7 @@ export const hearClip = async (
 			stage.store.event("A clip was left out", "Nobody talks in this clip.");
 			return false;
 		}
-		stage.store.event(
-			"Clip audio unavailable",
-			error instanceof Error ? error.message : String(error),
-		);
+		stage.store.event("Clip audio unavailable", errorText(error));
 		return true;
 	}
 };
@@ -251,11 +241,13 @@ export const prepare = async (
 	if (!(await hearClip(stage, job, clip, source, folder, words, signal))) return false;
 
 	const span = JSON.stringify([clip.start, clip.end, "en2"]);
+	const spoken = String(job.checkpoint.spokenLanguage ?? job.options.language);
 	const edits =
 		clip.transcriptEdits?.filter((e) => e.start < clip.end && clip.start < e.end) ?? [];
 	const covered = edits.find((e) => e.start <= clip.start && clip.end <= e.end);
 	if (covered) clip.words = sourceWordsInRange(covered.words, clip.start, clip.end);
 	else if (shows(clip).captions) {
+		const cached = clip.captionCache?.key === span;
 		if (
 			edits.length &&
 			clip.heard &&
@@ -270,16 +262,16 @@ export const prepare = async (
 			clip.words = clip.heard.words.filter(
 				(w) => clip.start - 0.3 <= w.s && w.s < clip.end,
 			);
-		else if (clip.captionCache?.key === span) clip.words = clip.captionCache.words;
+		else if (cached) clip.words = clip.captionCache!.words;
 		else if (clip.revision > 1 || !clip.words.length)
 			clip.words = words.filter((w) => clip.start - 1 <= w.s && w.s <= clip.end + 1);
 
 		const context = { signal, jobId: job.id };
-		if (!clip.heard && clip.captionCache?.key !== span)
+		if (!clip.heard && !cached)
 			clip.words = await englishCaptions(
 				stage.ai,
 				clip.words,
-				String(job.checkpoint.spokenLanguage ?? job.options.language),
+				spoken,
 				job.title,
 				context,
 				() => stage.transcripts.englishPart(job, clip, folder, signal),
@@ -289,7 +281,7 @@ export const prepare = async (
 				.filter((w) => clip.start - 150 <= w.s && w.s < clip.start)
 				.map((w) => w.w)
 				.join(" ");
-			if (!clip.heard?.proofread && clip.captionCache?.key !== span)
+			if (!clip.heard?.proofread && !cached)
 				clip.words = await fixHeard(stage.ai, clip.words, talk, job.title, context);
 			if (clip.heard) {
 				clip.heard.words = clip.words;
@@ -305,20 +297,18 @@ export const prepare = async (
 		const translationKey = JSON.stringify([span, language]);
 		if (language && language !== "auto") {
 			try {
-				clip.words =
-					clip.translationCache?.key === translationKey
-						? clip.translationCache.words
-						: (
-								await translateCaptions(
-									stage.ai,
-									clip.words,
-									language,
-									job.title,
-									"",
-									context,
-								)
-							).words;
-				clip.translationCache = { key: translationKey, words: clip.words };
+				if (clip.translationCache?.key !== translationKey) {
+					const { words } = await translateCaptions(
+						stage.ai,
+						clip.words,
+						language,
+						job.title,
+						"",
+						context,
+					);
+					clip.translationCache = { key: translationKey, words };
+				}
+				clip.words = clip.translationCache.words;
 				clip.script = ["ur", "hi"].includes(language) ? language : "";
 			} catch (error) {
 				rethrowAbort(error, signal);
@@ -412,7 +402,7 @@ export const renderClip = async (
 					signal.aborted && signal.reason?.name !== "TimeoutError"
 						? "cancelled"
 						: "failed",
-				error: error instanceof Error ? error.message : String(error),
+				error: errorText(error),
 			});
 		throw error;
 	}
@@ -445,6 +435,16 @@ export class TranscriptSource {
 	): Promise<Word[]> {
 		const range = sourceRange(job.options, duration);
 		const transcriptPath = join(folder, "words.json");
+		const key = `internal.transcript.${job.id}`;
+		const finish = async (transcriptFrom: "youtube" | "own", spokenLanguage: string) => {
+			this.store.set(key, words);
+			await Bun.write(transcriptPath, JSON.stringify(words));
+			this.update(job, "Finding moments", 55, {
+				transcribed: true,
+				transcriptFrom,
+				spokenLanguage,
+			});
+		};
 		let words: Word[] = [];
 		if (existsSync(transcriptPath)) words = await readWords(transcriptPath);
 		if (
@@ -468,18 +468,10 @@ export class TranscriptSource {
 				}
 				if (borrowed && covers(borrowed.words, range.start, range.end)) {
 					words = [
-						...this.store
-							.get<Word[]>(`internal.transcript.${job.id}`, [])
-							.filter((w) => w.s < range.start),
+						...this.store.get<Word[]>(key, []).filter((w) => w.s < range.start),
 						...borrowed.words.filter((w) => range.start <= w.s && w.s < range.end),
 					];
-					this.store.set(`internal.transcript.${job.id}`, words);
-					await Bun.write(transcriptPath, JSON.stringify(words));
-					this.update(job, "Finding moments", 55, {
-						transcribed: true,
-						transcriptFrom: "youtube",
-						spokenLanguage: borrowed.language,
-					});
+					await finish("youtube", borrowed.language);
 				}
 			} catch (error) {
 				rethrowAbort(error, signal);
@@ -494,7 +486,7 @@ export class TranscriptSource {
 				signal,
 				(chunk, offset) => {
 					this.store.db.transaction(() => {
-						this.store.set(`internal.transcript.${job.id}`, chunk);
+						this.store.set(key, chunk);
 						this.update(
 							job,
 							"Transcribing locally",
@@ -503,18 +495,12 @@ export class TranscriptSource {
 						);
 					})();
 				},
-				this.store.get(`internal.transcript.${job.id}`, words),
+				this.store.get(key, words),
 				Number(job.checkpoint.speechOffset ?? 0),
 				range.start,
 				range.end,
 			);
-			this.store.set(`internal.transcript.${job.id}`, words);
-			await Bun.write(transcriptPath, JSON.stringify(words));
-			this.update(job, "Finding moments", 55, {
-				transcribed: true,
-				transcriptFrom: "own",
-				spokenLanguage: job.options.language,
-			});
+			await finish("own", job.options.language);
 		}
 		if (!words.length && duration <= 1200)
 			throw new Error("No speech was found. Try another video or make a manual clip.");
@@ -569,9 +555,7 @@ export class TranscriptSource {
 			clip.revision > 1
 		)
 			return;
-		const language = String(job.checkpoint.spokenLanguage ?? job.options.language)
-			.toLowerCase()
-			.split("-")[0]!;
+		const language = spokenBase(job.checkpoint.spokenLanguage ?? job.options.language);
 		if (!["en", "ar"].includes(language)) return;
 		try {
 			this.tools.path(`speech-${language}`);
@@ -592,12 +576,7 @@ export class TranscriptSource {
 				signal,
 				() => {},
 			);
-			if (local.length >= 3)
-				clip.words = local.map((w) => ({
-					...w,
-					s: round2(w.s + start),
-					e: round2(w.e + start),
-				}));
+			if (local.length >= 3) clip.words = moveWords(local, start);
 		} catch (error) {
 			rethrowAbort(error, signal);
 		}

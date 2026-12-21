@@ -4,6 +4,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { artworkType } from "./artwork";
 import { publicAddress } from "./media/helpers";
+import { trimOldest, withTimeout } from "./util";
 
 export { publicAddress } from "./media/helpers";
 export const pictureHosts =
@@ -36,6 +37,35 @@ export class ProviderStatusError extends Error {
 	}
 }
 
+/** Request over TLS to an address that was already checked, so DNS cannot change underneath. */
+const pinnedFetch = (
+	url: URL,
+	address: string,
+	init: RequestInit & { signal: AbortSignal },
+) =>
+	new Promise<Response>((resolve, reject) => {
+		const family = isIP(address);
+		const req = request(
+			url,
+			{
+				method: init.method || "GET",
+				headers: Object.fromEntries(new Headers(init.headers)),
+				signal: init.signal,
+				lookup: (_host, options, cb) =>
+					options.all ? cb(null, [{ address, family }]) : cb(null, address, family),
+			},
+			(res) => {
+				const headers = new Headers();
+				for (const [key, value] of Object.entries(res.headers))
+					if (value !== undefined) headers.set(key, [value].flat().join(", "));
+				const body = Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>;
+				resolve(new Response(body, { status: res.statusCode || 500, headers }));
+			},
+		);
+		req.on("error", reject);
+		req.end(typeof init.body === "string" ? init.body : undefined);
+	});
+
 export class ProviderHTTP {
 	constructor(
 		readonly fetcher?: typeof fetch,
@@ -50,9 +80,7 @@ export class ProviderHTTP {
 		allowed: string[] | null = hosts,
 		maxHops = 5,
 	): Promise<{ bytes: Uint8Array; type: string }> {
-		const signal = init.signal
-			? AbortSignal.any([init.signal, AbortSignal.timeout(10_000)])
-			: AbortSignal.timeout(10_000);
+		const signal = withTimeout(10_000, init.signal);
 		let url = providerUrl(raw, allowed);
 		for (let hop = 0; hop < maxHops; hop++) {
 			const addresses = await this.resolve(url.hostname);
@@ -61,35 +89,7 @@ export class ProviderHTTP {
 			const options = { ...init, redirect: "manual" as const, signal };
 			const response = this.fetcher
 				? await this.fetcher(url, options)
-				: await new Promise<Response>((resolve, reject) => {
-						const address = addresses[0]!;
-						const req = request(
-							url,
-							{
-								method: init.method || "GET",
-								headers: Object.fromEntries(new Headers(init.headers)),
-								signal,
-								lookup: (_host, _options, cb) =>
-									_options.all
-										? cb(null, [{ address, family: isIP(address) }])
-										: cb(null, address, isIP(address)),
-							},
-							(res) => {
-								const headers = new Headers();
-								for (const [k, v] of Object.entries(res.headers))
-									if (v !== undefined)
-										headers.set(k, Array.isArray(v) ? v.join(", ") : v);
-								resolve(
-									new Response(
-										Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>,
-										{ status: res.statusCode || 500, headers },
-									),
-								);
-							},
-						);
-						req.on("error", reject);
-						req.end(typeof init.body === "string" ? init.body : undefined);
-					});
+				: await pinnedFetch(url, addresses[0]!, options);
 			if ([301, 302, 303, 307, 308].includes(response.status)) {
 				await response.body?.cancel();
 				if (init.method && init.method !== "GET")
@@ -100,29 +100,20 @@ export class ProviderHTTP {
 				);
 				continue;
 			}
-			if (!response.ok) {
+			const tooLarge = Number(response.headers.get("content-length")) > limit;
+			if (!response.ok || tooLarge) {
 				await response.body?.cancel();
-				throw new ProviderStatusError(response.status);
+				throw response.ok
+					? new Error("Provider response too large")
+					: new ProviderStatusError(response.status);
 			}
-			if (Number(response.headers.get("content-length")) > limit) {
-				await response.body?.cancel();
-				throw new Error("Provider response too large");
-			}
-			const reader = response.body?.getReader();
 			const chunks: Uint8Array[] = [];
 			let size = 0;
-			if (reader)
-				try {
-					for (;;) {
-						const { done, value } = await reader.read();
-						if (done) break;
-						size += value.length;
-						if (size > limit) throw new Error("Provider response too large");
-						chunks.push(value);
-					}
-				} finally {
-					await reader.cancel();
-				}
+			for await (const chunk of response.body ?? []) {
+				size += chunk.length;
+				if (size > limit) throw new Error("Provider response too large");
+				chunks.push(chunk);
+			}
 			return {
 				bytes: Buffer.concat(chunks, size),
 				type: response.headers.get("content-type")?.split(";")[0]?.trim() || "",
@@ -215,8 +206,7 @@ export class ProviderCache {
 	put(key: string, value: unknown, ttlAge = 0) {
 		this.values.delete(key);
 		this.values.set(key, { at: this.now() - ttlAge, value: structuredClone(value) });
-		while (this.values.size > this.capacity)
-			this.values.delete(this.values.keys().next().value!);
+		trimOldest(this.values, this.capacity);
 	}
 
 	clear(key: string) {

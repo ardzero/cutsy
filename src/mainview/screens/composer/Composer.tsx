@@ -23,7 +23,7 @@ import {
 	inputClass,
 } from "../../ui/kit";
 import { Picker } from "../../ui/Picker";
-import { Stepper } from "../../ui/Stepper";
+import { ClipSteppers } from "../../ui/Stepper";
 
 type Values = {
 	language: "en" | "ar";
@@ -81,33 +81,12 @@ const OptionsPanel = ({
 		</div>
 		<div className="grid gap-1.5 sm:col-span-2">
 			<span className="text-[13px] font-medium">Clips</span>
-			<div className="grid grid-cols-3 gap-3">
-				<Stepper
-					label="How many"
-					value={values.count}
-					onChange={(v) => set("count", v)}
-					min={1}
-					max={20}
-				/>
-				<Stepper
-					label="Shortest"
-					unit="s"
-					value={values.minimum}
-					onChange={(v) => set("minimum", v)}
-					min={5}
-					max={120}
-					step={5}
-				/>
-				<Stepper
-					label="Longest"
-					unit="s"
-					value={values.maximum}
-					onChange={(v) => set("maximum", v)}
-					min={10}
-					max={180}
-					step={5}
-				/>
-			</div>
+			<ClipSteppers
+				values={[values.count, values.minimum, values.maximum]}
+				onChange={(index, value) =>
+					set((["count", "minimum", "maximum"] as const)[index], value)
+				}
+			/>
 		</div>
 		<label htmlFor="composer-hook" className="grid gap-1.5 sm:col-span-2">
 			<span className="text-[13px] font-medium">

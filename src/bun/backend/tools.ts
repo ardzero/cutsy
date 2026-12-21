@@ -58,6 +58,8 @@ export const sha256 = async (path: string) => {
 const installing = new Set<string>();
 
 export class Tools {
+	private statusCache?: { at: number; value: Record<string, boolean> };
+
 	constructor(
 		readonly store: Store,
 		readonly artifacts: Artifact[],
@@ -100,6 +102,7 @@ export class Tools {
 		try {
 			this.assertUnused(id);
 			rmSync(join(this.dir(), id), { recursive: true, force: true });
+			this.statusCache = undefined;
 		} finally {
 			release();
 		}
@@ -138,7 +141,10 @@ export class Tools {
 	}
 
 	status(): Record<string, boolean> {
-		return Object.fromEntries(
+		const now = Date.now();
+		if (this.statusCache && now - this.statusCache.at < 15000)
+			return this.statusCache.value;
+		const value = Object.fromEntries(
 			this.artifacts.map((a) => {
 				try {
 					this.path(a.id);
@@ -148,6 +154,8 @@ export class Tools {
 				}
 			}),
 		);
+		this.statusCache = { at: now, value };
+		return value;
 	}
 
 	private async download(
@@ -248,6 +256,7 @@ export class Tools {
 			}
 			rmSync(prev, { recursive: true, force: true });
 			rmSync(part, { force: true });
+			this.statusCache = undefined;
 		} finally {
 			try {
 				rmSync(stage, { recursive: true, force: true });

@@ -1,3 +1,5 @@
+import { withTimeout } from "./util";
+
 export type Segment = {
 	uri: string;
 	dur: number;
@@ -159,9 +161,7 @@ export const startAdRelay = (
 				while (true) {
 					const response = await fetcher(upstream, {
 						redirect: "error",
-						signal: signal
-							? AbortSignal.any([signal, AbortSignal.timeout(10000)])
-							: AbortSignal.timeout(10000),
+						signal: withTimeout(10000, signal),
 						headers: { "User-Agent": "Mozilla/5.0" },
 					});
 					if (!response.ok) throw new Error("Playlist unavailable");

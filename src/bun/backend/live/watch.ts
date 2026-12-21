@@ -6,6 +6,7 @@ import { Profiles } from "../profiles";
 import type { Store } from "../store";
 import { Templates } from "../templates";
 import type { Tools } from "../tools";
+import { isActive } from "../util";
 import { normalizeLiveUrl, resolveLive } from "./resolve";
 import { activeFor, followCampaign } from "./clips";
 
@@ -158,23 +159,13 @@ export class WatchRuntime {
 					signal.throwIfAborted();
 					return result.live;
 				},
-				clearSkip: (id) => {
-					const creator = store.entity(id);
-					if (creator)
-						store.saveEntity({
-							...creator,
-							data: { ...creator.data, skip_stream: false },
-							updatedAt: Date.now(),
-						});
-				},
+				clearSkip: (id) => store.patchEntity(id, { skip_stream: false }),
 			},
 			{
 				active: (id) => !!activeFor(store, id),
 				resuming: () => false,
 				full: (url) => {
-					const liveJobs = store
-						.jobs()
-						.filter((j) => j.kind === "live" && ["queued", "running"].includes(j.state));
+					const liveJobs = store.jobs().filter((j) => j.kind === "live" && isActive(j));
 					return liveJobs.some((j) => j.source === url) || liveJobs.length >= 4;
 				},
 				preflight: async (_profile, url, signal) => {

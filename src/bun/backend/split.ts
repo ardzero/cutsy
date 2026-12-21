@@ -127,6 +127,9 @@ export const capPlaces = (plan: SplitPlan): [number, number, number][] =>
 	]);
 
 export type Look = { frame: number; faces: Face[]; patches: number[][] };
+const span = (range: { a: number; b: number }) => range.b - range.a;
+const shortest = (ranges: { a: number; b: number }[]) =>
+	ranges.reduce((best, range, i) => (span(range) < span(ranges[best]!) ? i : best), 0);
 type Track = {
 	cx: number;
 	cy: number;
@@ -234,14 +237,11 @@ export const shot = (
 		else stretches.push({ a: n, b: n + 1, who });
 	}
 	while (stretches.length > 1) {
-		let i = 0;
-		for (let k = 1; k < stretches.length; k++)
-			if (stretches[k]!.b - stretches[k]!.a < stretches[i]!.b - stretches[i]!.a) i = k;
-		if (stretches[i]!.b - stretches[i]!.a >= perSecond) break;
+		const i = shortest(stretches);
+		if (span(stretches[i]!) >= perSecond) break;
 		const side = [i - 1, i + 1].filter((k) => k >= 0 && k < stretches.length);
 		let k = side[0]!;
-		for (const j of side)
-			if (stretches[j]!.b - stretches[j]!.a > stretches[k]!.b - stretches[k]!.a) k = j;
+		for (const j of side) if (span(stretches[j]!) > span(stretches[k]!)) k = j;
 		const lo = Math.min(i, k),
 			hi = Math.max(i, k);
 		stretches.splice(lo, hi - lo + 1, {
@@ -306,33 +306,13 @@ export const build = (
 			else segments.push({ a, b, mode, boxes });
 		}
 	while (segments.length > 60) {
-		let i = 0;
-		for (let k = 1; k < segments.length; k++)
-			if (segments[k]!.b - segments[k]!.a < segments[i]!.b - segments[i]!.a) i = k;
+		const i = shortest(segments);
 		if (i) segments[i - 1]!.b = segments[i]!.b;
 		else segments[1]!.a = segments[0]!.a;
 		segments.splice(i, 1);
 	}
 	return { fps, frames: diffs.length, w: width, h: height, segments };
 };
-
-export const grayPatch = (
-	bgr: Uint8Array,
-	width: number,
-	height: number,
-	outputWidth: number,
-	outputHeight: number,
-	box?: { x: number; y: number; w: number; h: number },
-): number[] =>
-	resizeGray(
-		grayFrame(bgr, width, height),
-		width,
-		height,
-		outputWidth,
-		outputHeight,
-		box,
-		!box,
-	);
 
 export const planSplit = async (
 	tools: Tools,

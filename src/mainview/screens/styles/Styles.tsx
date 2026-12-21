@@ -304,26 +304,25 @@ const StyleList = () => {
 				</Grid>
 			) : (
 				<>
-					{catalog.data.own.length > 0 && (
-						<Grid title="Yours">
-							{catalog.data.own.map((template) => (
-								<StyleCard
-									key={template.id}
-									template={template}
-									isDefault={template.id === catalog.data!.default}
-								/>
-							))}
-						</Grid>
+					{(
+						[
+							["Yours", catalog.data.own],
+							["Ready-made", catalog.data.builtin],
+						] as const
+					).map(
+						([title, templates]) =>
+							(title !== "Yours" || templates.length > 0) && (
+								<Grid key={title} title={title}>
+									{templates.map((template) => (
+										<StyleCard
+											key={template.id}
+											template={template}
+											isDefault={template.id === catalog.data!.default}
+										/>
+									))}
+								</Grid>
+							),
 					)}
-					<Grid title="Ready-made">
-						{catalog.data.builtin.map((template) => (
-							<StyleCard
-								key={template.id}
-								template={template}
-								isDefault={template.id === catalog.data!.default}
-							/>
-						))}
-					</Grid>
 				</>
 			)}
 		</div>

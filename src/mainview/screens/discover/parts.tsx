@@ -181,21 +181,15 @@ export const FollowButton = ({
 			</Button>
 		);
 	}
-	if (row.live)
-		return (
-			<Button
-				size={size}
-				variant="primary"
-				icon="rec"
-				disabled={busy}
-				onClick={handleFollow}
-			>
-				Start clipping live
-			</Button>
-		);
 	return (
-		<Button size={size} icon="plus" disabled={busy} onClick={handleFollow}>
-			Save streamer
+		<Button
+			size={size}
+			variant={row.live ? "primary" : "default"}
+			icon={row.live ? "rec" : "plus"}
+			disabled={busy}
+			onClick={handleFollow}
+		>
+			{row.live ? "Start clipping live" : "Save streamer"}
 		</Button>
 	);
 };

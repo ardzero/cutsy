@@ -14,6 +14,7 @@ import { Storage, cleanupStorage } from "./storage";
 import type { Store } from "./store";
 import { version } from "../../shared/version";
 import { Updates } from "./updates";
+import { dayKey } from "./util";
 
 export interface Notice {
 	id: number;
@@ -76,10 +77,6 @@ export class Notices {
 }
 
 export const usageContext = new AsyncLocalStorage<{ creator?: string; where?: string }>();
-const dayKey = (time: number) => {
-	const d = new Date(time);
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 
 export class UsageLedger {
 	constructor(readonly store: Store) {
@@ -124,7 +121,7 @@ export class UsageLedger {
 			)
 			.all();
 		const daily = Array.from({ length: 30 }, (_, i) => ({
-			day: dayKey(now - (29 - i) * 86400000),
+			day: dayKey(new Date(now - (29 - i) * 86400000)),
 			tokens: 0,
 			calls: 0,
 		}));
@@ -148,7 +145,7 @@ export class UsageLedger {
 				today_calls++;
 				today_tokens += tokens;
 			}
-			const bucket = byDay.get(dayKey(r.time));
+			const bucket = byDay.get(dayKey(new Date(r.time)));
 			if (bucket) {
 				bucket.tokens += tokens;
 				bucket.calls++;

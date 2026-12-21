@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { argv } from "../util";
 import { RollingBuffer, belowDiskReserve } from "./buffer";
 import type { liveMetadata } from "./resolve";
 
@@ -72,7 +73,8 @@ export class OwnedCapture {
 	static async start(command: string[], cwd: string, driver: CaptureDriver) {
 		mkdirSync(cwd, { recursive: true });
 		const marker = randomUUID();
-		atomicJson(join(cwd, "capture.json"), { marker, state: "starting" });
+		const record = join(cwd, "capture.json");
+		atomicJson(record, { marker, state: "starting" });
 		const identity = await driver.spawn(command, cwd, marker);
 		if (
 			identity.marker !== marker ||
@@ -81,7 +83,7 @@ export class OwnedCapture {
 			identity.pid <= 0
 		)
 			throw Error("Recorder process identity unavailable");
-		atomicJson(join(cwd, "capture.json"), { ...identity, state: "recording" });
+		atomicJson(record, { ...identity, state: "recording" });
 		return new OwnedCapture(identity, driver);
 	}
 }
@@ -159,52 +161,19 @@ export const recordingCommand = (ffmpeg: string, urls: string[], part: number) =
 	const audio = urls.length > 1 ? "1:a:0" : "0:a:0";
 	return [
 		ffmpeg,
-		"-nostdin",
-		"-v",
-		"error",
+		...argv("-nostdin -v error"),
 		...urls.flatMap((u) => [
 			...(u.includes(".m3u8") ? ["-live_start_index", "-1"] : []),
 			"-i",
 			u,
 		]),
-		"-map",
-		"0:v:0",
-		"-map",
-		audio,
-		"-c",
-		"copy",
-		"-f",
-		"segment",
-		"-segment_time",
-		"6",
-		"-segment_atclocktime",
-		"1",
-		"-reset_timestamps",
-		"1",
-		"-segment_format",
-		"mpegts",
-		"-segment_list",
-		`${prefix}.csv`,
-		"-segment_list_type",
-		"csv",
-		`${prefix}_%05d.ts`,
-		"-map",
-		audio,
-		"-vn",
-		"-ac",
-		"1",
-		"-ar",
-		"16000",
-		"-c:a",
-		"pcm_s16le",
-		"-f",
-		"segment",
-		"-segment_time",
-		"6",
-		"-segment_format",
-		"s16le",
-		"-segment_format_options",
-		"flush_packets=1",
+		...argv(`-map 0:v:0 -map ${audio} -c copy -f segment -segment_time 6`),
+		...argv("-segment_atclocktime 1 -reset_timestamps 1 -segment_format mpegts"),
+		...argv(`-segment_list ${prefix}.csv -segment_list_type csv ${prefix}_%05d.ts`),
+		...argv(
+			`-map ${audio} -vn -ac 1 -ar 16000 -c:a pcm_s16le -f segment -segment_time 6`,
+		),
+		...argv("-segment_format s16le -segment_format_options flush_packets=1"),
 		`${prefix}_a%05d.pcm`,
 	];
 };
@@ -230,7 +199,8 @@ export class LiveRecorder {
 	}
 
 	async recover() {
-		const raw = readJson(join(this.directory, "capture.json"));
+		const record = join(this.directory, "capture.json");
+		const raw = readJson(record);
 		let saved = identitySchema.safeParse(raw);
 		const intent = z
 			.object({ marker: z.string().uuid(), state: z.literal("starting") })
@@ -241,7 +211,7 @@ export class LiveRecorder {
 			if (matches.length === 1) {
 				const rec = { ...matches[0], state: "recording" };
 				saved = identitySchema.safeParse(rec);
-				if (saved.success) atomicJson(join(this.directory, "capture.json"), rec);
+				if (saved.success) atomicJson(record, rec);
 			} else {
 				await this.buffer.scan(this.duration);
 				this.buffer.removePartials(true);
@@ -262,15 +232,14 @@ export class LiveRecorder {
 	}
 
 	async start(command: string[]) {
-		if (this.capture && (await this.capture.alive()))
-			throw Error("Recorder already running");
+		if (await this.capture?.alive()) throw Error("Recorder already running");
 		if (this.stopping) throw Error("Recorder is stopping");
 		this.capture = await OwnedCapture.start(command, this.directory, this.driver);
 	}
 
 	async scan() {
 		await this.buffer.scan(this.duration);
-		return !!this.capture && (await this.capture.alive());
+		return !!(await this.capture?.alive());
 	}
 
 	async tick(
@@ -284,17 +253,14 @@ export class LiveRecorder {
 		}
 		await this.buffer.scan(this.duration);
 		this.buffer.retain(bufferMinutes, waiting);
-		return this.capture && (await this.capture.alive())
-			? ("recording" as const)
-			: ("ended" as const);
+		return (await this.capture?.alive()) ? ("recording" as const) : ("ended" as const);
 	}
 
 	async stop() {
 		if (this.stopping) return this.stopping;
 		this.stopping = (async () => {
 			await this.capture?.stop();
-			if (this.capture && (await this.capture.alive()))
-				throw Error("Recorder has not exited yet");
+			if (await this.capture?.alive()) throw Error("Recorder has not exited yet");
 			this.capture = null;
 			await this.buffer.scan(this.duration);
 			this.buffer.removePartials(true);
@@ -326,16 +292,20 @@ const audioStateSchema = z.object({
 
 export class LiveAudio {
 	private state: z.infer<typeof audioStateSchema>;
+	private readonly path: string;
 
 	constructor(
 		readonly directory: string,
 		part = 1,
 	) {
-		const raw = readJson(join(directory, "audio.json"));
-		this.state =
-			raw === null
-				? audioStateSchema.parse({ part, index: 0, offset: 0, samples: 0, files: [] })
-				: audioStateSchema.parse(raw);
+		this.path = join(directory, "audio.json");
+		this.state = audioStateSchema.parse(
+			readJson(this.path) ?? { part, index: 0, offset: 0, samples: 0, files: [] },
+		);
+	}
+
+	private save() {
+		atomicJson(this.path, this.state);
 	}
 
 	get samples() {
@@ -351,7 +321,7 @@ export class LiveAudio {
 		this.state.part = part;
 		this.state.index = 0;
 		this.state.offset = 0;
-		atomicJson(join(this.directory, "audio.json"), this.state);
+		this.save();
 	}
 
 	private name(index: number) {
@@ -383,12 +353,12 @@ export class LiveAudio {
 				}
 			} finally {
 				closeSync(fd);
-				if (dirty) atomicJson(join(this.directory, "audio.json"), this.state);
+				if (dirty) this.save();
 			}
 			if (!more) return bytes;
 			this.state.index++;
 			this.state.offset = 0;
-			atomicJson(join(this.directory, "audio.json"), this.state);
+			this.save();
 		}
 	}
 
@@ -403,7 +373,7 @@ export class LiveAudio {
 			const path = join(this.directory, this.state.files.shift()!.name);
 			if (existsSync(path)) unlinkSync(path);
 		}
-		atomicJson(join(this.directory, "audio.json"), this.state);
+		this.save();
 	}
 }
 
@@ -434,8 +404,11 @@ export interface SessionDependencies {
 	publish(state: { status: string; note: string; elapsed: number }): void;
 }
 
+const RECOVERY_WINDOW = 30 * 60000;
+
 export class LiveSession {
 	private state: z.infer<typeof sessionStateSchema>;
+	private readonly path: string;
 	private controller: AbortController | null = null;
 	private task: Promise<void> | null = null;
 
@@ -445,18 +418,16 @@ export class LiveSession {
 		readonly dependencies: SessionDependencies,
 	) {
 		mkdirSync(recorder.directory, { recursive: true });
-		const raw = readJson(join(recorder.directory, "session.json"));
-		this.state =
-			raw === null
-				? {
-						part: 0,
-						status: "idle",
-						note: "Ready",
-						failures: 0,
-						troubleSince: null,
-						restarts: 0,
-					}
-				: sessionStateSchema.parse(raw);
+		this.path = join(recorder.directory, "session.json");
+		this.state = sessionStateSchema.parse(
+			readJson(this.path) ?? {
+				part: 0,
+				status: "idle",
+				note: "Ready",
+				failures: 0,
+				troubleSince: null,
+			},
+		);
 		for (const name of readdirSync(recorder.directory)) {
 			const m = /^p(\d+)\.csv$/.exec(name);
 			if (m) this.state.part = Math.max(this.state.part, Number(m[1]));
@@ -465,20 +436,25 @@ export class LiveSession {
 
 	private save(elapsed = this.recorder.buffer.clock.state.clock) {
 		this.state.savedAt = this.dependencies.now();
-		atomicJson(join(this.recorder.directory, "session.json"), this.state);
-		this.dependencies.publish({
-			status: this.state.status,
-			note: this.state.note,
-			elapsed,
-		});
+		atomicJson(this.path, this.state);
+		const { status, note } = this.state;
+		this.dependencies.publish({ status, note, elapsed });
+	}
+
+	private mark(status: typeof this.state.status, note: string) {
+		this.state.status = status;
+		this.state.note = note;
+	}
+
+	private savedWithin(milliseconds: number) {
+		const { savedAt } = this.state;
+		return savedAt !== undefined && this.dependencies.now() - savedAt < milliseconds;
 	}
 
 	get recovery() {
 		return {
 			historical: this.state.savedAt !== undefined,
-			recent:
-				this.state.savedAt !== undefined &&
-				this.dependencies.now() - this.state.savedAt < 30 * 60000,
+			recent: this.savedWithin(RECOVERY_WINDOW),
 			rebuildable:
 				this.state.part > 0 &&
 				readJson(join(this.recorder.directory, "audio.json")) !== null,
@@ -499,12 +475,10 @@ export class LiveSession {
 		if (this.task) return this.task;
 		if (this.state.status === "finished") throw Error("Recording is finished");
 		const expired =
-			this.state.savedAt !== undefined &&
-			this.dependencies.now() - this.state.savedAt >= 30 * 60000;
+			this.state.savedAt !== undefined && !this.savedWithin(RECOVERY_WINDOW);
 		this.state.startedAt ??= this.dependencies.now();
 		this.controller = new AbortController();
-		this.state.status = "recording";
-		this.state.note = "Recording";
+		this.mark("recording", "Recording");
 		this.save();
 		return (this.task = this.ingest(this.controller.signal, expired).finally(() => {
 			this.task = null;
@@ -512,10 +486,7 @@ export class LiveSession {
 	}
 
 	async stop(note = "Stopped by you") {
-		if (this.state.status !== "finished") {
-			this.state.status = "stopped";
-			this.state.note = note;
-		}
+		if (this.state.status !== "finished") this.mark("stopped", note);
 		this.save();
 		this.controller?.abort();
 		await this.task;
@@ -530,18 +501,18 @@ export class LiveSession {
 
 	private async ingest(signal: AbortSignal, expired = false) {
 		const audio = new LiveAudio(this.recorder.directory, Math.max(1, this.state.part));
+		const { bufferMinutes, maxHours = Infinity } = this.dependencies;
+		const follow = () => audio.follow(this.dependencies.consume);
 		try {
 			let attached = await this.recorder.recover();
-			await audio.follow(this.dependencies.consume);
+			await follow();
 			while (audio.part < this.state.part) {
 				audio.beginPart(audio.part + 1);
-				await audio.follow(this.dependencies.consume);
+				await follow();
 			}
 			if (expired && !attached) {
 				await this.recorder.stop();
-				this.state.note = "Recording recovery window expired";
-				this.state.status = "stopped";
-				return;
+				return this.mark("stopped", "Recording recovery window expired");
 			}
 			while (!signal.aborted) {
 				let relay: Awaited<ReturnType<SessionDependencies["prepare"]>> | null = null;
@@ -553,10 +524,8 @@ export class LiveSession {
 						signal.throwIfAborted();
 						this.state.part++;
 						if (this.state.part > audio.part) audio.beginPart(this.state.part);
-						this.recorder.buffer.clock.state.clock = Math.max(
-							this.recorder.buffer.clock.state.clock,
-							audio.samples / 16000,
-						);
+						const clock = this.recorder.buffer.clock.state;
+						clock.clock = Math.max(clock.clock, audio.samples / 16000);
 						this.save();
 						await this.recorder.start(
 							recordingCommand(this.ffmpeg, relay.urls, this.state.part),
@@ -565,26 +534,15 @@ export class LiveSession {
 					attached = false;
 					let bytes = 0;
 					while (!signal.aborted) {
-						if (
-							this.dependencies.now() - this.state.startedAt! >
-							(this.dependencies.maxHours ?? Infinity) * 3600000
-						) {
-							this.state.status = "stopped";
-							this.state.note = "Maximum recording hours reached";
-							return;
-						}
-						bytes += await audio.follow(this.dependencies.consume);
+						if (this.dependencies.now() - this.state.startedAt! > maxHours * 3600000)
+							return this.mark("stopped", "Maximum recording hours reached");
+						bytes += await follow();
 						const status = await this.recorder.tick(
-							this.dependencies.bufferMinutes ?? 20,
+							bufferMinutes ?? 20,
 							this.dependencies.waiting?.() ?? [],
 						);
 						await this.dependencies.tick?.();
-						audio.trim(
-							Math.max(
-								0,
-								audio.samples - (this.dependencies.bufferMinutes ?? 30) * 60 * 16000,
-							),
-						);
+						audio.trim(Math.max(0, audio.samples - (bufferMinutes ?? 30) * 60 * 16000));
 						if (status === "low-disk") throw Error("Recording stopped: low disk space");
 						this.state.troubleSince = null;
 						if (this.state.status === "recording") this.state.note = "Recording";
@@ -593,13 +551,12 @@ export class LiveSession {
 						await this.dependencies.wait(500, signal);
 					}
 					await this.recorder.stop();
-					bytes += await audio.follow(this.dependencies.consume);
+					bytes += await follow();
 					this.state.failures = bytes > 640000 ? 0 : this.state.failures + 1;
 					if (!signal.aborted)
 						this.state.restarts = bytes > 1920000 ? 0 : this.state.restarts + 1;
 					if (this.state.restarts > 6) {
-						this.state.note = "Recorder recovery exhausted";
-						this.state.status = "stopped";
+						this.mark("stopped", "Recorder recovery exhausted");
 						break;
 					}
 				} catch (error) {
@@ -624,11 +581,8 @@ export class LiveSession {
 			if (!signal.aborted) throw error;
 		} finally {
 			await this.recorder.stop();
-			await audio.follow(this.dependencies.consume);
-			if (this.state.status === "recording") {
-				this.state.status = "stopped";
-				this.state.note = "Stream ended";
-			}
+			await follow();
+			if (this.state.status === "recording") this.mark("stopped", "Stream ended");
 			this.save();
 		}
 	}

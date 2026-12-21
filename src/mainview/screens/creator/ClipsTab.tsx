@@ -6,7 +6,7 @@ import { cx } from "../../lib/cx";
 import { ask } from "../../ui/dialog";
 import { Button, Card, Icon, LiveDot, buttonClass } from "../../ui/kit";
 import { Picker } from "../../ui/Picker";
-import { Stepper } from "../../ui/Stepper";
+import { ClipSteppers } from "../../ui/Stepper";
 import { StyleMini } from "../../app/StyleMini";
 import { allTemplates, useTemplateCatalog } from "../../app/templates";
 import {
@@ -210,33 +210,12 @@ const CampaignBar = ({ creator }: { creator: CreatorRow }) => {
 			</div>
 			{open && (
 				<div className="grid gap-3 border-t border-line p-3 md:grid-cols-[1fr_auto] md:items-end">
-					<div className="grid grid-cols-3 gap-3">
-						<Stepper
-							label="How many"
-							value={clips}
-							onChange={setClips}
-							min={1}
-							max={20}
-						/>
-						<Stepper
-							label="Shortest"
-							value={shortest}
-							onChange={setShortest}
-							min={5}
-							max={120}
-							step={5}
-							unit="s"
-						/>
-						<Stepper
-							label="Longest"
-							value={longest}
-							onChange={setLongest}
-							min={10}
-							max={180}
-							step={5}
-							unit="s"
-						/>
-					</div>
+					<ClipSteppers
+						values={[clips, shortest, longest]}
+						onChange={(index, value) =>
+							[setClips, setShortest, setLongest][index]!(value)
+						}
+					/>
 					<div className="grid gap-2 md:max-w-60">
 						<p className="text-xs text-dim">
 							{current

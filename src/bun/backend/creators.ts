@@ -6,6 +6,7 @@ import {
 	readFileSync,
 	realpathSync,
 	renameSync,
+	rmSync,
 	unlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -17,6 +18,7 @@ import {
 import {
 	creatorRequestSchema,
 	type CampaignRecord,
+	type CampaignUsage,
 	type CreatorRecord,
 	type CreatorResult,
 } from "../../shared/creators";
@@ -29,6 +31,7 @@ import { providerUrl } from "./provider-http";
 import type { Store } from "./store";
 import { Templates } from "./templates";
 import type { Tools } from "./tools";
+import { isActive, isBusy, obj, uniqueText, withoutText } from "./util";
 
 export const CREATOR_DEFAULTS = {
 	name: "",
@@ -91,9 +94,11 @@ const STYLES = new Set(["bounce", "clean", "hype"]);
 const LOGO_POS = new Set("tl tc tr bl bc br full".split(" "));
 const LOGO_SIZE = new Set(["s", "m", "l"]);
 const BOOL_KEYS = new Set("auto_watch ai_only_on_spike cam_auto cam_none".split(" "));
+const DERIVED_KEYS = new Set(["campaigns", "campaign_name", "campaign_url"]);
 const EDITABLE_CAMPAIGN = new Set(
 	"name url rate brief hashtags overlay_text logo_pos logo_size color ready".split(" "),
 );
+const MAX_LOGO_BYTES = 25 * 1024 * 1024;
 const LOGO_RE = /^logo[\w-]{0,20}\.(png|jpg|jpeg|webp|gif|mp4|mov|webm)$/i;
 const UUID_RE = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const LOGO_EXT: Record<string, string> = {
@@ -106,8 +111,6 @@ const LOGO_EXT: Record<string, string> = {
 	"video/webm": "webm",
 };
 
-const record = (v: unknown): Record<string, unknown> =>
-	v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 const clampInt = (v: unknown, lo: number, hi: number, fallback: number) =>
 	Number.isFinite(Number(v))
 		? Math.max(lo, Math.min(hi, Math.trunc(Number(v))))
@@ -117,20 +120,23 @@ const pickIn = (v: unknown, allowed: Set<string>, fallback: string) =>
 const matchStr = (v: unknown, re: RegExp) =>
 	typeof v === "string" && re.test(v) ? v : "";
 
-export const tagList = (text: string) => {
-	const out: string[] = [];
-	const seen = new Set<string>();
-	for (const token of text.split(/[\s,]+/)) {
-		const clean = [...token.replace(/[^\p{L}\p{N}_]/gu, "")].slice(0, 30).join("");
-		const lower = clean.toLowerCase();
-		if (clean && !seen.has(lower)) {
-			seen.add(lower);
-			out.push(clean);
-			if (out.length === 12) break;
-		}
-	}
-	return out;
-};
+/** Link every known platform to its canonical channel page. */
+const channelLinks = (raw: unknown, limit = Infinity) =>
+	Object.fromEntries(
+		Object.entries(obj(raw))
+			.filter(([platform, link]) => PLATFORMS.has(platform) && link)
+			.map(([platform, link]) => [
+				platform,
+				channelLink(String(link).trim().slice(0, limit)),
+			]),
+	);
+
+export const tagList = (text: string) =>
+	uniqueText(
+		text
+			.split(/[\s,]+/)
+			.map((token) => [...token.replace(/[^\p{L}\p{N}_]/gu, "")].slice(0, 30).join("")),
+	).slice(0, 12);
 
 export const briefTags = (text: string) =>
 	tagList(
@@ -147,7 +153,7 @@ export const campaignRules = (
 	raw: unknown,
 	base: Record<string, unknown> = CREATOR_DEFAULTS,
 ): Record<string, unknown> => {
-	const r = record(raw);
+	const r = obj(raw);
 	const out: Record<string, unknown> = {};
 	for (const [k, [lo, hi]] of Object.entries(RULE_NUM))
 		out[k] = clampInt(
@@ -174,7 +180,7 @@ export const cleanCampaign = (
 	raw: unknown,
 	base: Record<string, unknown> = CREATOR_DEFAULTS,
 ): CampaignRecord => {
-	const e = record(raw);
+	const e = obj(raw);
 	const name = String(e.name || "")
 		.replace(/\s+/g, " ")
 		.trim()
@@ -225,10 +231,8 @@ export class CreatorSignals {
 	constructor(readonly store: Store) {}
 
 	publish(creatorId: string, checkLive = false, deleted = false) {
-		const old = this.store.get<CreatorChange | null>(
-			`internal.creatorChange.${creatorId}`,
-			null,
-		);
+		const key = `internal.creatorChange.${creatorId}`;
+		const old = this.store.get<CreatorChange | null>(key, null);
 		const change: CreatorChange = {
 			creatorId,
 			revision: crypto.randomUUID(),
@@ -236,7 +240,7 @@ export class CreatorSignals {
 			settingsChanged: true,
 			deleted,
 		};
-		this.store.set(`internal.creatorChange.${creatorId}`, change);
+		this.store.set(key, change);
 		return change;
 	}
 
@@ -271,14 +275,10 @@ export class Creators {
 	}
 
 	private write(c: CreatorRecord) {
-		this.store.saveEntity({
-			id: c.id,
-			kind: "creator",
-			name: c.name,
-			data: structuredClone(c),
-			updatedAt: Date.now(),
-		});
-		return structuredClone(c);
+		const data = structuredClone(c);
+		const { id, name } = c;
+		this.store.saveEntity({ id, kind: "creator", name, data, updatedAt: Date.now() });
+		return data;
 	}
 
 	library(): CampaignRecord[] {
@@ -305,41 +305,41 @@ export class Creators {
 	}
 
 	campaign(key: string) {
-		return this.library().find((e) => e.key === key);
+		if (!key) return undefined;
+		const e = this.store.entity(`campaign-${key}`);
+		return e?.kind === "campaign" && e.data.key ? cleanCampaign(e.data) : undefined;
 	}
 
+	/** Repair a stored record: canonical links, live campaigns only, and derived campaign fields. */
 	private fix(
 		raw: Record<string, unknown>,
-		campaignsByKey?: Map<string, CampaignRecord>,
+		lookup = (key: string) => this.campaign(key),
 	): CreatorRecord {
 		const c = {
 			...structuredClone(CREATOR_DEFAULTS),
 			id: String(raw.id || ""),
 			...raw,
 		} as CreatorRecord;
-		const channels: Record<string, string> = {};
-		for (const [p, u] of Object.entries(record(c.channels)))
-			if (PLATFORMS.has(p) && u) channels[p] = channelLink(String(u));
+		const channels: Record<string, string> = channelLinks(c.channels);
 		c.channel = channelLink(String(c.channel || ""));
-		const p = platformOf(c.channel).toLowerCase();
-		if (p && c.channel && !Object.values(channels).includes(c.channel))
-			channels[p] ??= c.channel;
+		const platform = platformOf(c.channel).toLowerCase();
+		if (platform && !Object.values(channels).includes(c.channel))
+			channels[platform] ??= c.channel;
 		c.channels = channels;
 		if (!Object.values(channels).includes(c.channel))
 			c.channel = channels.youtube || channels.twitch || channels.kick || "";
 		if (!c.ai_every_min) c.ai_every_min = 3;
-		const lookup = (key: string) =>
-			campaignsByKey ? campaignsByKey.get(key) : this.campaign(key);
 		c.campaign_keys = Array.isArray(c.campaign_keys)
 			? c.campaign_keys.filter((k) => typeof k === "string" && !!lookup(k)).slice(0, 10)
 			: [];
-		const main = lookup(String(c.campaign_use || ""));
-		if (!main?.ready) c.campaign_use = "";
+		const picked = lookup(String(c.campaign_use || ""));
+		const main = picked?.ready ? picked : undefined;
+		if (!main) c.campaign_use = "";
 		if (c.campaign_use && !c.campaign_keys.includes(c.campaign_use))
 			c.campaign_keys.unshift(c.campaign_use);
-		c.campaign_name = main?.ready ? main.name : "";
-		c.campaign_url = main?.ready ? main.url : "";
-		if (main?.ready) c.rate_per_1k = main.rate;
+		c.campaign_name = main?.name ?? "";
+		c.campaign_url = main?.url ?? "";
+		if (main) c.rate_per_1k = main.rate;
 		return c;
 	}
 
@@ -347,7 +347,9 @@ export class Creators {
 		const byKey = new Map(this.library().map((c) => [c.key, c]));
 		return this.store
 			.entities("creator")
-			.map((e) => this.fix({ ...e.data, id: e.id, name: e.name }, byKey));
+			.map(({ data, id, name }) =>
+				this.fix({ ...data, id, name }, (key) => byKey.get(key)),
+			);
 	}
 
 	get(id: string): CreatorRecord | null {
@@ -355,15 +357,22 @@ export class Creators {
 		return e?.kind === "creator" ? this.fix({ ...e.data, id: e.id, name: e.name }) : null;
 	}
 
+	require(id: string) {
+		const creator = this.get(id);
+		if (!creator) throw Error("Creator not found");
+		return creator;
+	}
+
+	private requireCampaign(key: string) {
+		const campaign = this.campaign(key);
+		if (!campaign) throw Error("Campaign not found");
+		return campaign;
+	}
+
 	private clean(raw: Record<string, unknown>): Record<string, unknown> {
 		const out: Record<string, unknown> = {};
 		const custom: Record<string, (v: unknown) => unknown> = {
-			channels: (v) =>
-				Object.fromEntries(
-					Object.entries(record(v))
-						.filter(([p, u]) => PLATFORMS.has(p) && u)
-						.map(([p, u]) => [p, channelLink(String(u).trim().slice(0, 300))]),
-				),
+			channels: (v) => channelLinks(v, 300),
 			channel: (v) => channelLink(String(v).trim().slice(0, 300)),
 			hook_text: cleanHook,
 			description_text: cleanDescription,
@@ -382,13 +391,7 @@ export class Creators {
 			cap_lang: (v) => (Object.hasOwn(CAP_LANGS, String(v)) ? v : ""),
 		};
 		for (const [key, value] of Object.entries(raw)) {
-			if (
-				!Object.hasOwn(CREATOR_DEFAULTS, key) ||
-				key === "campaigns" ||
-				key === "campaign_name" ||
-				key === "campaign_url"
-			)
-				continue;
+			if (!Object.hasOwn(CREATOR_DEFAULTS, key) || DERIVED_KEYS.has(key)) continue;
 			if (key === "captions") {
 				if (typeof value !== "boolean") throw Error("Captions must be on or off.");
 				out[key] = value;
@@ -407,7 +410,7 @@ export class Creators {
 			else
 				out[key] = custom[key] ? custom[key](value) : String(value).trim().slice(0, 300);
 		}
-		for (const [platform, channel] of Object.entries(record(out.channels))) {
+		for (const [platform, channel] of Object.entries(obj(out.channels))) {
 			if (platformOf(String(channel)).toLowerCase() !== platform)
 				throw Error(`That link isn't a ${platform} channel.`);
 			providerUrl(String(channel));
@@ -447,12 +450,11 @@ export class Creators {
 	}
 
 	update(id: string, raw: Record<string, unknown>) {
-		const old = this.get(id);
-		if (!old) throw Error("Creator not found");
+		const old = this.require(id);
 		const data = this.clean(raw);
 		if (
 			data.channels &&
-			!Object.values(record(data.channels)).includes(old.channel) &&
+			!Object.values(obj(data.channels)).includes(old.channel) &&
 			!data.channel
 		)
 			old.channel = "";
@@ -468,13 +470,11 @@ export class Creators {
 	}
 
 	settingsFor(id: string, key = "") {
-		const c = this.get(id);
-		if (!c) throw Error("Creator not found");
-		const campaign = this.campaign(key);
+		const c = this.require(id);
 		const picked = this.templates.pick(null, c as { template?: string });
 		return {
 			...c,
-			...campaign?.rules,
+			...this.campaign(key)?.rules,
 			template: picked.id,
 			look: picked.look,
 			layout: picked.look.layout,
@@ -483,12 +483,7 @@ export class Creators {
 
 	withTags(tags: string[], key = "") {
 		const mine = this.campaign(key)?.hashtags || [];
-		return [
-			...mine,
-			...tags.filter(
-				(t) => !mine.some((m) => m.toLowerCase() === String(t).toLowerCase()),
-			),
-		].slice(0, 12);
+		return [...mine, ...withoutText(tags, mine)].slice(0, 12);
 	}
 
 	private safeLogoFile(filename: string) {
@@ -510,16 +505,10 @@ export class Creators {
 	clipExtras(key = "") {
 		const e = this.campaign(key);
 		const path = this.logoPath(key);
+		const pos = String(e?.logo_pos || "tl");
+		const size = String(e?.logo_size || "m");
 		return {
-			...(path
-				? {
-						logo: {
-							path,
-							pos: String(e?.logo_pos || "tl"),
-							size: String(e?.logo_size || "m"),
-						},
-					}
-				: {}),
+			...(path ? { logo: { path, pos, size } } : {}),
 			...(e?.overlay_text ? { note: String(e.overlay_text) } : {}),
 		};
 	}
@@ -540,16 +529,13 @@ export class Creators {
 	}
 
 	addCampaign(raw: Record<string, unknown>, id?: string) {
-		const c = id ? this.get(id) : null;
-		if (id && !c) throw Error("Creator not found");
+		const c = id ? this.require(id) : null;
 		if (c && c.campaign_keys.length >= 10)
 			throw Error("A streamer can use up to 10 campaigns.");
 		let e = cleanCampaign({ ...raw, ready: false }, c || CREATOR_DEFAULTS);
 		const lib = this.library();
 		const old = lib.find((x) => e.id && x.id === e.id);
-		const added = e.hashtags.filter(
-			(t) => !old?.hashtags.some((h) => h.toLowerCase() === t.toLowerCase()),
-		);
+		const added = withoutText(e.hashtags, old?.hashtags ?? []);
 		if (old)
 			e = cleanCampaign({
 				...old,
@@ -571,14 +557,12 @@ export class Creators {
 	}
 
 	editCampaign(key: string, raw: Record<string, unknown>) {
-		const old = this.campaign(key);
-		if (!old) throw Error("Campaign not found");
-		const added =
+		const old = this.requireCampaign(key);
+		const found =
 			raw.brief !== undefined && raw.hashtags === undefined
 				? briefTags(String(raw.brief))
-						.filter((t) => !old.hashtags.some((h) => h.toLowerCase() === t.toLowerCase()))
-						.slice(0, 12 - old.hashtags.length)
 				: [];
+		const added = withoutText(found, old.hashtags).slice(0, 12 - old.hashtags.length);
 		const e = cleanCampaign({
 			...old,
 			...Object.fromEntries(
@@ -586,7 +570,7 @@ export class Creators {
 			),
 			key,
 			hashtags: raw.hashtags ?? [...old.hashtags, ...added],
-			rules: { ...old.rules, ...record(raw.rules) },
+			rules: { ...old.rules, ...obj(raw.rules) },
 		});
 		this.saveCampaign(e);
 		if (e.ready && !old.ready)
@@ -597,12 +581,8 @@ export class Creators {
 	}
 
 	dropCampaign(key: string, id?: string) {
-		const e = this.campaign(key);
-		if (!e) throw Error("Campaign not found");
-		if (id && !this.get(id)) throw Error("Creator not found");
-		const creators = id
-			? [this.get(id)].filter((c): c is CreatorRecord => !!c)
-			: this.all();
+		const e = this.requireCampaign(key);
+		const creators = id ? [this.require(id)] : this.all();
 		if (!id)
 			this.store.db
 				.query("DELETE FROM entities WHERE id=? AND kind='campaign'")
@@ -634,48 +614,47 @@ export class Creators {
 	removeUnusedLogo(filename: string) {
 		const path = this.safeLogoFile(filename);
 		if (!path) return;
-		const used =
-			this.store.entities("campaign").some((r) => JSON.stringify(r).includes(filename)) ||
-			this.store.entities("creator").some((r) => JSON.stringify(r).includes(filename)) ||
-			this.store.entities("template").some((r) => JSON.stringify(r).includes(filename)) ||
-			this.store.jobs().some((r) => JSON.stringify(r).includes(filename)) ||
-			this.store.clips().some((r) => JSON.stringify(r).includes(filename));
+		const used = this.store.db
+			.query(
+				`SELECT 1 FROM entities WHERE kind IN ('campaign','creator','template') AND instr(data, ?1) > 0
+				UNION ALL SELECT 1 FROM jobs WHERE instr(data, ?1) > 0
+				UNION ALL SELECT 1 FROM clips WHERE instr(data, ?1) > 0 LIMIT 1`,
+			)
+			.get(filename);
 		if (!used) unlinkSync(path);
 	}
 
+	private replaceLogo(entry: CampaignRecord, logo: string) {
+		const old = String(entry.logo || "");
+		entry.logo = logo;
+		this.saveCampaign(entry);
+		this.removeUnusedLogo(old);
+		return entry;
+	}
+
 	async uploadLogo(key: string, data: string | null) {
-		const entry = this.campaign(key);
-		if (!entry) throw Error("Campaign not found");
-		if (data === null) {
-			const old = String(entry.logo || "");
-			entry.logo = "";
-			this.saveCampaign(entry);
-			this.removeUnusedLogo(old);
-			return entry;
-		}
+		const entry = this.requireCampaign(key);
+		if (data === null) return this.replaceLogo(entry, "");
 		if (!this.artwork) throw Error("Install media tools before uploading logos");
 		if (
-			data.length > Math.ceil((25 * 1024 * 1024) / 3) * 4 ||
+			data.length > Math.ceil(MAX_LOGO_BYTES / 3) * 4 ||
 			!/^[A-Za-z0-9+/]*={0,2}$/.test(data)
 		)
 			throw Error("Invalid logo data");
 		const bytes = Buffer.from(data, "base64");
-		if (bytes.length > 25 * 1024 * 1024) throw Error("Logo exceeds 25 MB");
+		if (bytes.length > MAX_LOGO_BYTES) throw Error("Logo exceeds 25 MB");
 		const type = artworkType(bytes);
 		if (!type) throw Error("Invalid logo content");
 		await this.artwork.inspect(bytes);
 		const filename = `logo-${randomBytes(8).toString("hex")}.${LOGO_EXT[type]}`;
 		const path = join(this.logoDirectory(), filename);
-		writeFileSync(`${path}.tmp`, bytes);
+		const temporary = `${path}.tmp`;
+		writeFileSync(temporary, bytes);
 		try {
-			renameSync(`${path}.tmp`, path);
-			const old = String(entry.logo || "");
-			entry.logo = filename;
-			this.saveCampaign(entry);
-			this.removeUnusedLogo(old);
-			return entry;
+			renameSync(temporary, path);
+			return this.replaceLogo(entry, filename);
 		} finally {
-			if (existsSync(`${path}.tmp`)) unlinkSync(`${path}.tmp`);
+			rmSync(temporary, { force: true });
 		}
 	}
 
@@ -683,7 +662,7 @@ export class Creators {
 		const path = this.logoPath(key);
 		if (!path) throw Error("Logo not found");
 		const bytes = readFileSync(path);
-		if (bytes.length > 25 * 1024 * 1024) throw Error("Logo exceeds 25 MB");
+		if (bytes.length > MAX_LOGO_BYTES) throw Error("Logo exceeds 25 MB");
 		return { type: artworkType(bytes), data: bytes.toString("base64") };
 	}
 
@@ -719,11 +698,7 @@ export class CreatorRoutes {
 	private activeLiveMap() {
 		const map = new Map<string, string>();
 		for (const j of this.store.jobs())
-			if (
-				j.kind === "live" &&
-				j.options.creatorId &&
-				(j.state === "queued" || j.state === "running")
-			)
+			if (j.kind === "live" && j.options.creatorId && isActive(j))
 				map.set(j.options.creatorId, j.id);
 		return map;
 	}
@@ -741,14 +716,7 @@ export class CreatorRoutes {
 	}
 
 	usage() {
-		const output: Record<
-			string,
-			{
-				streamers: { id: string; name: string; use: boolean }[];
-				videos: number;
-				clips: number;
-			}
-		> = {};
+		const output: Record<string, CampaignUsage> = {};
 		for (const c of this.creators.library())
 			output[c.key] = { streamers: [], videos: 0, clips: 0 };
 		for (const creator of this.creators.all())
@@ -763,9 +731,8 @@ export class CreatorRoutes {
 				output[String(job.checkpoint.campaign || job.checkpoint.campaignKey || "")];
 			if (!row || job.kind === "render") continue;
 			row.videos++;
-			for (const clip of this.store.clips(job.id)) {
+			for (const clip of this.store.clips(job.id))
 				if (clip.state === "succeeded") row.clips++;
-			}
 		}
 		return output;
 	}
@@ -779,19 +746,14 @@ export class CreatorRoutes {
 		name = name.replace(/\s+/g, " ").trim().slice(0, 60);
 		if (!name) throw Error("Pick a streamer first.");
 		const normalized = Object.fromEntries(
-			Object.entries(channels)
-				.filter(([p, u]) => PLATFORMS.has(p) && u.trim())
-				.map(([p, u]) => [p, channelLink(u)]),
+			Object.entries(channelLinks(channels)).filter(([, link]) => link),
 		);
 		if (!Object.keys(normalized).length) throw Error("Pick a streamer first.");
-		const wanted = new Set(
-			Object.values(normalized).map((u) => u.toLowerCase().replace(/\/$/, "")),
-		);
+		const linkKey = (link: string) => link.toLowerCase().replace(/\/$/, "");
+		const wanted = new Set(Object.values(normalized).map(linkKey));
 		const all = this.creators.all();
 		const existing = all.find((c) =>
-			Object.values(c.channels).some((u) =>
-				wanted.has(u.toLowerCase().replace(/\/$/, "")),
-			),
+			Object.values(c.channels).some((link) => wanted.has(linkKey(link))),
 		);
 		const creator = existing
 			? this.creators.update(existing.id, {
@@ -827,11 +789,9 @@ export class CreatorRoutes {
 	}
 
 	async remove(id: string, keepVideos = false) {
-		if (!this.creators.get(id)) throw Error("Creator not found");
+		this.creators.require(id);
 		const jobs = this.store.jobs().filter((j) => j.options.creatorId === id);
-		if (
-			jobs.some((j) => ["queued", "running"].includes(j.state) || j.stage === "Stopping")
-		)
+		if (jobs.some(isBusy))
 			throw Error("This creator has active work. Stop it before removing the creator.");
 		for (const job of jobs) {
 			if (keepVideos) {
@@ -860,6 +820,12 @@ export class CreatorRoutes {
 				this.changes.publish(c.id);
 				if (message) this.creators.log(c.id, message);
 			}
+	}
+
+	private async setLogo(key: string, data: string | null) {
+		const result = await this.creators.uploadLogo(key, data);
+		this.notifyCampaign(key);
+		return result;
 	}
 
 	async handle(raw: unknown): Promise<CreatorResult> {
@@ -896,22 +862,15 @@ export class CreatorRoutes {
 				this.changes.publish(creator.id, !!input.data.auto_watch);
 				return creator;
 			}
-			case "brandLogo":
-			case "logo": {
-				const data =
-					input.action === "brandLogo"
-						? ((
-								await this.campaigns.brandLogo(
-									String(this.creators.campaign(input.key)?.id || ""),
-								)
-							)?.data ?? null)
-						: input.data;
-				if (input.action === "brandLogo" && !data)
+			case "brandLogo": {
+				const id = String(this.creators.campaign(input.key)?.id || "");
+				const data = (await this.campaigns.brandLogo(id))?.data;
+				if (!data)
 					throw Error("This campaign has no brand picture. Upload a logo instead.");
-				const result = await this.creators.uploadLogo(input.key, data);
-				this.notifyCampaign(input.key);
-				return result;
+				return this.setLogo(input.key, data);
 			}
+			case "logo":
+				return this.setLogo(input.key, input.data);
 			case "addCampaign": {
 				const entry = input.data.id
 					? await this.campaigns.forCreator(String(input.data.id))

@@ -2,6 +2,7 @@ import { roundEven } from "../../shared/templates";
 import type { Picture } from "../../shared/profiles";
 import type { Tools } from "./tools";
 import { run } from "./process";
+import { argv } from "./util";
 export const artworkType = (bytes: Uint8Array): string => {
 	const b = Buffer.from(bytes);
 	if (b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
@@ -16,42 +17,44 @@ export const artworkType = (bytes: Uint8Array): string => {
 		return "video/quicktime";
 	return "";
 };
+type Seconds = string | number;
+
 export class Artwork {
 	private webp = true;
 	constructor(
 		readonly tools: Tools,
 		readonly execute = run,
 	) {}
-	async inspect(bytes: Uint8Array) {
-		const type = artworkType(bytes);
-		if (!type) throw Error("Invalid artwork content");
+	private async probe(bytes: Uint8Array, args: string, outputLimit: number) {
 		const { stdout } = await this.execute(
 			[
 				this.tools.path("ffprobe"),
-				"-v",
-				"error",
-				"-protocol_whitelist",
-				"pipe",
-				"-show_entries",
-				"stream=codec_type,width,height,duration:format=duration",
-				"-of",
-				"json",
-				"pipe:0",
+				...argv(`-v error -protocol_whitelist pipe ${args} -of json pipe:0`),
 			],
-			{ input: bytes, timeout: 15_000, outputLimit: 20000 },
+			{ input: bytes, timeout: 15_000, outputLimit },
 		);
-		const info = JSON.parse(stdout) as {
-				streams?: {
-					codec_type?: string;
-					width?: number;
-					height?: number;
-					duration?: string | number;
-				}[];
-				format?: { duration?: string | number };
-			},
-			video = info.streams?.find((s) => s.codec_type === "video"),
-			width = Number(video?.width),
-			height = Number(video?.height);
+		return JSON.parse(stdout) as {
+			streams?: {
+				codec_type?: string;
+				width?: number;
+				height?: number;
+				duration?: Seconds;
+			}[];
+			format?: { duration?: Seconds };
+			frames?: { duration_time?: Seconds; pkt_duration_time?: Seconds }[];
+		};
+	}
+	async inspect(bytes: Uint8Array) {
+		const type = artworkType(bytes);
+		if (!type) throw Error("Invalid artwork content");
+		const info = await this.probe(
+			bytes,
+			"-show_entries stream=codec_type,width,height,duration:format=duration",
+			20000,
+		);
+		const video = info.streams?.find((s) => s.codec_type === "video");
+		const width = Number(video?.width);
+		const height = Number(video?.height);
 		let duration = Number(info.format?.duration || video?.duration) || 0;
 		if (
 			!Number.isInteger(width) ||
@@ -67,32 +70,14 @@ export class Artwork {
 			type === "image/gif" ||
 			(type === "image/webp" && Buffer.from(bytes).includes(Buffer.from("ANIM")))
 		) {
-			const frames = await this.execute(
-				[
-					this.tools.path("ffprobe"),
-					"-v",
-					"error",
-					"-protocol_whitelist",
-					"pipe",
-					"-show_frames",
-					"-show_entries",
-					"frame=pkt_duration_time,duration_time",
-					"-of",
-					"json",
-					"pipe:0",
-				],
-				{ input: bytes, timeout: 15_000, outputLimit: 2_000_000 },
+			const { frames } = await this.probe(
+				bytes,
+				"-show_frames -show_entries frame=pkt_duration_time,duration_time",
+				2_000_000,
 			);
-			const parsed = JSON.parse(frames.stdout) as {
-				frames?: {
-					duration_time?: string | number;
-					pkt_duration_time?: string | number;
-				}[];
-			};
-			if (!Array.isArray(parsed.frames) || !parsed.frames.length)
-				throw Error("Unreadable animation");
-			duration = parsed.frames.reduce(
-				(total: number, frame) =>
+			if (!Array.isArray(frames) || !frames.length) throw Error("Unreadable animation");
+			duration = frames.reduce(
+				(total, frame) =>
 					total + (Number(frame.duration_time || frame.pkt_duration_time) || 0),
 				0,
 			);
@@ -116,21 +101,11 @@ export class Artwork {
 			await this.execute(
 				[
 					this.tools.path("ffmpeg"),
-					"-v",
-					"error",
-					"-protocol_whitelist",
-					"pipe",
-					"-i",
-					"pipe:0",
-					"-frames:v",
-					"1",
-					"-vf",
+					...argv("-v error -protocol_whitelist pipe -i pipe:0 -frames:v 1 -vf"),
 					`scale=${Math.min(info.width, width)}:${Math.max(1, roundEven((info.height * Math.min(info.width, width)) / info.width))}:flags=lanczos`,
 					"-c:v",
-					...(webp ? ["libwebp", "-quality", "80", "-compression_level", "4"] : ["png"]),
-					"-f",
-					"image2pipe",
-					"pipe:1",
+					...argv(webp ? "libwebp -quality 80 -compression_level 4" : "png"),
+					...argv("-f image2pipe pipe:1"),
 				],
 				{
 					input,

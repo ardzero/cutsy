@@ -64,3 +64,32 @@ export const Stepper = ({
 		</div>
 	);
 };
+
+export const ClipSteppers = ({
+	values,
+	onChange,
+}: {
+	values: readonly [number, number, number];
+	onChange: (index: 0 | 1 | 2, value: number) => void;
+}) => (
+	<div className="grid grid-cols-3 gap-3">
+		{(
+			[
+				["How many", 1, 20, 1, undefined],
+				["Shortest", 5, 120, 5, "s"],
+				["Longest", 10, 180, 5, "s"],
+			] as const
+		).map(([label, min, max, step, unit], index) => (
+			<Stepper
+				key={label}
+				label={label}
+				value={values[index]!}
+				onChange={(value) => onChange(index as 0 | 1 | 2, value)}
+				min={min}
+				max={max}
+				step={step}
+				unit={unit}
+			/>
+		))}
+	</div>
+);

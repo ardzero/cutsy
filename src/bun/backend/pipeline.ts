@@ -29,6 +29,7 @@ import { findClips } from "./brain";
 import { detect } from "./games";
 import { apply as applyHashtags } from "./hashtags";
 import type { Tools } from "./tools";
+import { existingFile } from "./util";
 
 const isRendered = (clip: Clip) =>
 	clip.state === "succeeded" &&
@@ -76,9 +77,10 @@ export class Pipeline {
 		job.checkpoint = { ...this.store.job(job.id)?.checkpoint, ...checkpoint };
 		this.store.patchJob(job.id, { stage, progress, checkpoint: job.checkpoint });
 	}
+	private sources = () => new JobSources(this.store, this.tools, this.media);
 	private async source(job: Job, folder: string, signal: AbortSignal): Promise<string> {
-		const cached = job.checkpoint.source;
-		if (typeof cached === "string" && existsSync(cached)) return cached;
+		const cached = existingFile(job.checkpoint.source);
+		if (cached) return cached;
 		if (job.kind === "file") {
 			if (!existsSync(job.source))
 				throw new Error(
@@ -150,18 +152,9 @@ export class Pipeline {
 				const current = this.store.clip(clip.id);
 				if (!current) throw new Error("Clip is missing");
 				if (isRendered(current)) return;
-				const resolved = await new JobSources(this.store, this.tools, this.media).resolve(
-					parent,
-					current,
-					bounded,
-				);
+				const resolved = await this.sources().resolve(parent, current, bounded);
 				bounded.throwIfAborted();
-				const audio =
-					typeof parent.checkpoint.audio === "string" &&
-					existsSync(parent.checkpoint.audio)
-						? parent.checkpoint.audio
-						: resolved.source;
-
+				const audio = existingFile(parent.checkpoint.audio) ?? resolved.source;
 				await prepare(
 					this,
 					parent,
@@ -206,17 +199,27 @@ export class Pipeline {
 			job.title = metadata.title;
 			duration = metadata.duration;
 			this.store.patchJob(job.id, { title: job.title });
-			if (!existsSync(join(folder, "thumbnail.jpg")))
-				await this.media.saveThumb(folder, signal, job.source);
-			signal.throwIfAborted();
-			this.update(job, "Downloading audio", 1, { duration, uploader: metadata.uploader });
-			const cached = job.checkpoint.audio;
-			source =
-				typeof cached === "string" && existsSync(cached)
-					? cached
-					: await this.media.downloadAudio(job.source, folder, signal, (p) =>
-							this.update(job, "Downloading audio", p * 0.1),
-						);
+			const thumbAbort = new AbortController();
+			const thumbSignal = AbortSignal.any([signal, thumbAbort.signal]);
+			const thumbTask = existsSync(join(folder, "thumbnail.jpg"))
+				? Promise.resolve()
+				: this.media.saveThumb(folder, thumbSignal, job.source).catch(() => {});
+			let audioOk = false;
+			try {
+				this.update(job, "Downloading audio", 1, {
+					duration,
+					uploader: metadata.uploader,
+				});
+				source =
+					existingFile(job.checkpoint.audio) ??
+					(await this.media.downloadAudio(job.source, folder, signal, (p) =>
+						this.update(job, "Downloading audio", p * 0.1),
+					));
+				audioOk = true;
+			} finally {
+				if (!audioOk) thumbAbort.abort();
+				await thumbTask;
+			}
 			signal.throwIfAborted();
 			if (!duration) duration = await this.media.audioDuration(source, signal);
 			this.update(job, "Preparing transcript", 14, {
@@ -227,8 +230,8 @@ export class Pipeline {
 			const span = sourceRange(job.options, duration).duration;
 			if (span <= 2400 && height <= 1080) {
 				wholePromise = (async () => {
-					const cached = job.checkpoint.source;
-					if (typeof cached === "string" && existsSync(cached)) return cached;
+					const cached = existingFile(job.checkpoint.source);
+					if (cached) return cached;
 					for (let attempt = 0; attempt < 2; attempt++) {
 						try {
 							const video = await this.media.download(
@@ -280,7 +283,7 @@ export class Pipeline {
 			this.store.patchJob(job.id, { options: job.options });
 		}
 		const fullRange = sourceRange(job.options, duration);
-		const blocks: Array<{ start: number; end: number; duration: number }> = [];
+		const blocks: { start: number; end: number; duration: number }[] = [];
 		const step = fullRange.duration > 1200 ? 600 : fullRange.duration;
 		for (let start = fullRange.start; start < fullRange.end; start += step)
 			blocks.push({
@@ -288,6 +291,7 @@ export class Pipeline {
 				end: Math.min(fullRange.end, start + step),
 				duration: Math.min(step, fullRange.end - start),
 			});
+		const transcriptKey = `internal.transcript.${job.id}`;
 		const pending: Promise<void>[] = [];
 		const scheduled = new Set<string>();
 		let failure: unknown;
@@ -301,24 +305,20 @@ export class Pipeline {
 				folder,
 				words,
 				signal,
-				() => wholePromise,
+				wholePromise,
 			).catch((error) => {
-				if (signal.aborted) failure = error;
-				else {
-					const current = this.store.clip(clip.id);
-					if (
-						!current ||
-						current.revision !== clip.revision ||
-						current.state === "dropped"
-					)
-						return;
-					this.store.savePipelineClip({
-						...current,
-						state: "failed",
-						error: String(error),
-					});
-					this.store.event("Clip failed", String(error));
+				if (signal.aborted) {
+					failure = error;
+					return;
 				}
+				const current = this.store.clip(clip.id);
+				if (current?.revision !== clip.revision || current.state === "dropped") return;
+				this.store.savePipelineClip({
+					...current,
+					state: "failed",
+					error: String(error),
+				});
+				this.store.event("Clip failed", String(error));
 			});
 			pending.push(task);
 		};
@@ -328,7 +328,7 @@ export class Pipeline {
 				const range = blocks[blockIndex]!;
 				if (Number(job.checkpoint.doneBlocks ?? 0) > blockIndex) {
 					for (const clip of this.store.clips(job.id))
-						schedule(clip, this.store.get<Word[]>(`internal.transcript.${job.id}`, []));
+						schedule(clip, this.store.get<Word[]>(transcriptKey, []));
 					continue;
 				}
 				const originalOptions = job.options;
@@ -353,25 +353,18 @@ export class Pipeline {
 						range.start,
 						range.duration,
 					);
+					const spoken = relativeWords(words, range.start, range.end);
+					const wanted = job.options.maxClips - this.store.clips(job.id).length;
+					const maxClips = Math.ceil(wanted / (blocks.length - blockIndex));
 					const relativePicks =
-						this.store.clips(job.id).length >= job.options.maxClips ||
-						relativeWords(words, range.start, range.end).length < 8
+						wanted <= 0 || spoken.length < 8
 							? []
 							: await findClips(
 									this.ai,
-									relativeWords(words, range.start, range.end),
+									spoken,
 									range.duration,
 									job.title,
-									{
-										...job.options,
-										maxClips: Math.max(
-											1,
-											Math.ceil(
-												(job.options.maxClips - this.store.clips(job.id).length) /
-													(blocks.length - blockIndex),
-											),
-										),
-									},
+									{ ...job.options, maxClips },
 									signal,
 									job.id,
 									{
@@ -447,19 +440,20 @@ export class Pipeline {
 			wholeLifetime.abort();
 			await Promise.allSettled([wholePromise, ...pending]);
 		}
-		const clips = this.store.clips(job.id);
-
+		const made = this.store
+			.clips(job.id)
+			.filter((clip) => clip.state !== "dropped").length;
 		signal.throwIfAborted();
 		this.update(job, "Finishing", 100);
-		const made = clips.filter((clip) => clip.state !== "dropped");
+		const nothing = "No strong moments found";
 		this.store.patchJob(job.id, {
 			state: "succeeded",
-			stage: made.length ? "Ready" : "No strong moments found",
+			stage: made ? "Ready" : nothing,
 			progress: 100,
 		});
 		this.store.event(
-			made.length ? "Your clips are ready" : "No strong moments found",
-			`${job.title}: ${made.length} clips`,
+			made ? "Your clips are ready" : nothing,
+			`${job.title}: ${made} clips`,
 		);
 	}
 	private async exclusive(
@@ -501,22 +495,14 @@ export class Pipeline {
 		folder: string,
 		words: Word[],
 		signal: AbortSignal,
-		whole: () => Promise<string | null>,
+		whole: Promise<string | null>,
 	) {
 		await this.exclusive(clip, signal, async (bounded) => {
 			const current = this.store.clip(clip.id);
 			if (!current || current.state === "dropped" || isRendered(current)) return;
-			const cached = await abortable(whole(), bounded);
+			const cached = await abortable(whole, bounded);
 			bounded.throwIfAborted();
-			const video =
-				cached ??
-				(
-					await new JobSources(this.store, this.tools, this.media).fetch(
-						job,
-						current,
-						bounded,
-					)
-				).source;
+			const video = cached ?? (await this.sources().fetch(job, current, bounded)).source;
 			bounded.throwIfAborted();
 			if (!(await prepare(this, job, current, source, folder, words, bounded))) return;
 			await renderClip(this, video, current, folder, bounded, (p) =>

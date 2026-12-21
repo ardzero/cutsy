@@ -18,6 +18,7 @@ import {
 } from "./media/helpers";
 import type { Word } from "../../shared/model";
 import type { Tools } from "./tools";
+import { argv, rethrowAbort, trimOldest, withTimeout } from "./util";
 
 export const validateSourceUrl = (value: string) => {
 	const url = new URL(value);
@@ -84,6 +85,19 @@ export const biggest = (folder: string, stem: string) => {
 	if (!files.length) throw new Error("The download completed without a video file");
 	return files[0]!;
 };
+const PROGRESS_ARGS = argv(
+	"--newline --progress-template download:%(progress._percent_str)s",
+);
+const MONO_16K = argv("-vn -ar 16000 -ac 1");
+const NO_AUDIO = "This file has no audio track, so there is nothing to transcribe.";
+type ProbeResult = {
+	duration: number;
+	hdr?: true;
+	width: number;
+	height: number;
+};
+const probeCache = new Map<string, { hasAudio: boolean; info: ProbeResult }>();
+
 export class Media {
 	private previews = new Map<string, Awaited<ReturnType<Media["metadata"]>>>();
 	constructor(
@@ -136,8 +150,7 @@ export class Media {
 			signal.throwIfAborted();
 		}
 		const result = { ...data, thumbnail };
-		if (this.previews.size > 300)
-			this.previews.delete(this.previews.keys().next().value!);
+		trimOldest(this.previews, 300);
 		this.previews.set(url, result);
 		return result;
 	}
@@ -149,30 +162,30 @@ export class Media {
 				signal.throwIfAborted();
 				if (!data.thumbnail) return false;
 				await Bun.write(output, Buffer.from(data.thumbnail.split(",")[1]!, "base64"));
-				signal.throwIfAborted();
-				return true;
-			}
-			if (video) {
-				await this.thumbnail(video, output, signal);
-				signal.throwIfAborted();
-				return true;
-			}
-			return false;
+			} else if (video) await this.thumbnail(video, output, signal);
+			else return false;
+			signal.throwIfAborted();
+			return true;
 		} catch {
 			signal.throwIfAborted();
 			return false;
 		}
 	}
-	private downloadRun(
-		url: string,
-		command: string[],
-		options: Parameters<typeof run>[1] = {},
-	) {
+	/** Run yt-dlp against a source, retrying through YouTube routes when it is refused. */
+	private ytdlp(url: string, args: string[], options: Parameters<typeof run>[1] = {}) {
+		const [command, ...rest] = [
+			...this.downloaderArgs(),
+			...args,
+			validateSourceUrl(url),
+		];
 		return youtubeRoutes.run(
 			url,
-			(extra) => this.runner([command[0]!, ...extra, ...command.slice(1)], options),
+			(extra) => this.runner([command!, ...extra, ...rest], options),
 			options.signal,
 		);
+	}
+	private ffmpeg(args: string[], options: Parameters<typeof run>[1] = {}) {
+		return this.runner([this.tools.path("ffmpeg"), ...args], options);
 	}
 	private onProgressLine(onProgress: (percent: number) => void) {
 		return (line: string) => {
@@ -181,16 +194,11 @@ export class Media {
 		};
 	}
 	private async dumpJson(url: string, signal?: AbortSignal, outputLimit?: number) {
-		const { stdout } = await this.downloadRun(
-			url,
-			[
-				...this.downloaderArgs(),
-				"--skip-download",
-				"--dump-single-json",
-				validateSourceUrl(url),
-			],
-			{ signal, timeout: 120000, outputLimit },
-		);
+		const { stdout } = await this.ytdlp(url, argv("--skip-download --dump-single-json"), {
+			signal,
+			timeout: 120000,
+			outputLimit,
+		});
 		return JSON.parse(stdout) as unknown;
 	}
 	async downloadAudio(
@@ -200,21 +208,13 @@ export class Media {
 		onProgress: (percent: number) => void = () => {},
 	) {
 		const output = join(folder, "audio-source.m4a");
-		await this.downloadRun(
+		await this.ytdlp(
 			url,
 			[
-				...this.downloaderArgs(),
-				"-f",
-				"bestaudio/best",
-				"-x",
-				"--audio-format",
-				"m4a",
-				"--newline",
-				"--progress-template",
-				"download:%(progress._percent_str)s",
+				...argv("-f bestaudio/best -x --audio-format m4a"),
+				...PROGRESS_ARGS,
 				"-o",
 				output,
-				validateSourceUrl(url),
 			],
 			{ signal, onLine: this.onProgressLine(onProgress) },
 		);
@@ -238,22 +238,15 @@ export class Media {
 			end <= start
 		)
 			throw new Error("Invalid video section");
-		const output = join(folder, `${stem}.mp4`);
 		mkdirSync(folder, { recursive: true });
-		await this.downloadRun(
+		await this.ytdlp(
 			url,
 			[
-				...this.downloaderArgs(),
-				"-f",
-				`bv*[height<=${height}]+ba/b[height<=${height}]`,
-				"--merge-output-format",
-				"mp4",
-				"--download-sections",
-				`*${start}-${end}`,
+				...argv(`-f bv*[height<=${height}]+ba/b[height<=${height}]`),
+				...argv(`--merge-output-format mp4 --download-sections *${start}-${end}`),
 				...(exact ? ["--force-keyframes-at-cuts"] : []),
 				"-o",
-				output,
-				validateSourceUrl(url),
+				join(folder, `${stem}.mp4`),
 			],
 			{ signal, timeout: 900000 },
 		);
@@ -263,12 +256,7 @@ export class Media {
 		const { stdout } = await this.runner(
 			[
 				this.tools.path("ffprobe"),
-				"-v",
-				"error",
-				"-show_entries",
-				"format=duration",
-				"-of",
-				"default=nw=1:nk=1",
+				...argv("-v error -show_entries format=duration -of default=nw=1:nk=1"),
 				path,
 			],
 			{ signal },
@@ -280,15 +268,20 @@ export class Media {
 		return duration;
 	}
 	async probe(path: string, signal?: AbortSignal, requireAudio = true) {
+		let cacheKey = "";
+		try {
+			const stat = this.runner === run && statSync(path);
+			if (stat) cacheKey = `${path}:${stat.size}:${stat.mtimeMs}`;
+		} catch {}
+		const hit = probeCache.get(cacheKey);
+		if (hit) {
+			if (requireAudio && !hit.hasAudio) throw new Error(NO_AUDIO);
+			return hit.info;
+		}
 		const { stdout } = await this.runner(
 			[
 				this.tools.path("ffprobe"),
-				"-v",
-				"error",
-				"-show_format",
-				"-show_streams",
-				"-of",
-				"json",
+				...argv("-v error -show_format -show_streams -of json"),
 				path,
 			],
 			{ signal, timeout: 60000 },
@@ -297,8 +290,8 @@ export class Media {
 		const video = result.streams.find((stream) => stream.codec_type === "video");
 		if (!video?.width || !video.height)
 			throw new Error("This file has no playable video stream");
-		if (requireAudio && !result.streams.some((stream) => stream.codec_type === "audio"))
-			throw new Error("This file has no audio track, so there is nothing to transcribe.");
+		const hasAudio = result.streams.some((stream) => stream.codec_type === "audio");
+		if (requireAudio && !hasAudio) throw new Error(NO_AUDIO);
 		if (video.width < 16 || video.height < 16 || video.width * video.height > 3840 * 2160)
 			throw new Error("This video's resolution isn't supported (4K is the largest).");
 		const rotation =
@@ -306,7 +299,7 @@ export class Media {
 			video.tags?.rotate ??
 			0;
 		const rotated = Math.abs(rotation % 180) === 90;
-		return {
+		const info: ProbeResult = {
 			duration: result.format.duration,
 			...(["smpte2084", "arib-std-b67"].includes(video.color_transfer ?? "")
 				? { hdr: true }
@@ -314,20 +307,20 @@ export class Media {
 			width: rotated ? video.height : video.width,
 			height: rotated ? video.width : video.height,
 		};
+		if (cacheKey) {
+			trimOldest(probeCache, 127);
+			probeCache.set(cacheKey, { hasAudio, info });
+		}
+		return info;
 	}
 	downloaderArgs(): string[] {
 		return [
 			this.tools.path("yt-dlp"),
-			"--ignore-config",
-			"--no-playlist",
-			"--js-runtimes",
+			...argv("--ignore-config --no-playlist --js-runtimes"),
 			`deno:${this.tools.path("deno")}`,
 			"--ffmpeg-location",
 			this.tools.path("ffmpeg"),
-			"--socket-timeout",
-			"20",
-			"--retries",
-			"3",
+			...argv("--socket-timeout 20 --retries 3"),
 		];
 	}
 	async metadata(url: string, signal?: AbortSignal) {
@@ -359,7 +352,7 @@ export class Media {
 		const track = english ? selectEnglishTrack(metadata) : spoken?.url;
 		if (!track) return null;
 		const response = await fetch(captionURL(track), {
-			signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
+			signal: withTimeout(120000, signal),
 			redirect: "error",
 		});
 		const words = captionWords(await boundedJSON(response));
@@ -373,34 +366,21 @@ export class Media {
 		onProgress: (percent: number) => void,
 	): Promise<string> {
 		if (new URL(validateSourceUrl(url)).hostname.endsWith("twitch.tv")) {
-			const { stdout } = await this.downloadRun(
-				url,
-				[
-					...this.downloaderArgs(),
-					"-f",
-					"b[height<=1080]",
-					"--get-url",
-					validateSourceUrl(url),
-				],
-				{ signal, timeout: 120000 },
-			);
+			const { stdout } = await this.ytdlp(url, argv("-f b[height<=1080] --get-url"), {
+				signal,
+				timeout: 120000,
+			});
 			const playlist = stdout.trim();
 			if (isTwitch(playlist)) return this.downloadPlaylist(playlist, folder, signal);
 		}
-		await this.downloadRun(
+		await this.ytdlp(
 			url,
 			[
-				...this.downloaderArgs(),
-				"--newline",
-				"--progress-template",
-				"download:%(progress._percent_str)s",
-				"--merge-output-format",
-				"mp4",
-				"-f",
+				...PROGRESS_ARGS,
+				...argv("--merge-output-format mp4 -f"),
 				"bv*[height<=1080][vcodec^=avc1]+ba/b[height<=1080][vcodec^=avc1]/bv*[height<=1080]+ba/b[height<=1080]",
 				"-o",
 				join(folder, "source.%(ext)s"),
-				validateSourceUrl(url),
 			],
 			{
 				signal,
@@ -418,17 +398,8 @@ export class Media {
 		const relay = startAdRelay(url, signal);
 		const output = join(folder, "source.mp4");
 		try {
-			await this.runner(
-				[
-					this.tools.path("ffmpeg"),
-					"-hide_banner",
-					"-y",
-					"-i",
-					relay.url,
-					"-c",
-					"copy",
-					output,
-				],
+			await this.ffmpeg(
+				[...argv("-hide_banner -y -i"), relay.url, ...argv("-c copy"), output],
 				{ signal, log: join(folder, "download.log") },
 			);
 			return output;
@@ -443,22 +414,15 @@ export class Media {
 		start?: number,
 		duration?: number,
 	): Promise<void> {
-		await this.runner(
+		await this.ffmpeg(
 			[
-				this.tools.path("ffmpeg"),
-				"-hide_banner",
-				"-y",
+				...argv("-hide_banner -y"),
 				...(start !== undefined ? ["-ss", String(start)] : []),
 				"-i",
 				source,
 				...(duration !== undefined ? ["-t", String(duration)] : []),
-				"-vn",
-				"-ar",
-				"16000",
-				"-ac",
-				"1",
-				"-c:a",
-				"pcm_s16le",
+				...MONO_16K,
+				...argv("-c:a pcm_s16le"),
 				destination,
 			],
 			{ signal },
@@ -480,20 +444,11 @@ export class Media {
 		let file = wav,
 			mime = "audio/wav";
 		try {
-			await this.runner(
+			await this.ffmpeg(
 				[
-					this.tools.path("ffmpeg"),
-					"-v",
-					"error",
-					"-y",
-					"-i",
+					...argv("-v error -y -i"),
 					wav,
-					"-c:a",
-					"libopus",
-					"-b:a",
-					"24k",
-					"-application",
-					"voip",
+					...argv("-c:a libopus -b:a 24k -application voip"),
 					ogg,
 				],
 				{ signal },
@@ -501,8 +456,7 @@ export class Media {
 			file = ogg;
 			mime = "audio/ogg";
 		} catch (error) {
-			signal.throwIfAborted();
-			if (error instanceof Error && error.name === "AbortError") throw error;
+			rethrowAbort(error, signal);
 		}
 		const bytes = await Bun.file(file).arrayBuffer();
 		return { audio: { data: Buffer.from(bytes).toString("base64"), mime }, pcm, wav };
@@ -515,27 +469,15 @@ export class Media {
 		start: number,
 		length?: number,
 	): Promise<void> {
-		await this.runner(
+		await this.ffmpeg(
 			[
-				this.tools.path("ffmpeg"),
-				"-v",
-				"error",
+				...argv("-v error"),
 				...(start ? ["-ss", String(start)] : []),
 				"-i",
 				source,
 				...(length !== undefined ? ["-t", String(length)] : []),
-				"-vn",
-				"-ar",
-				"16000",
-				"-ac",
-				"1",
-				"-af",
-				"aresample=async=1:first_pts=0",
-				"-c:a",
-				"pcm_s16le",
-				"-f",
-				"s16le",
-				"pipe:1",
+				...MONO_16K,
+				...argv("-af aresample=async=1:first_pts=0 -c:a pcm_s16le -f s16le pipe:1"),
 			],
 			{ signal, onStdoutBytes: (bytes) => collector.push(bytes) },
 		);
@@ -563,20 +505,11 @@ export class Media {
 	): Promise<void> {
 		const info = await this.probe(source, signal);
 		signal.throwIfAborted();
-		await this.runner(
+		await this.ffmpeg(
 			[
-				this.tools.path("ffmpeg"),
-				"-y",
-				"-ss",
-				String(Math.min(3, info.duration / 3)),
-				"-i",
+				...argv(`-y -ss ${Math.min(3, info.duration / 3)} -i`),
 				source,
-				"-frames:v",
-				"1",
-				"-vf",
-				"scale=480:-2",
-				"-q:v",
-				"4",
+				...argv("-frames:v 1 -vf scale=480:-2 -q:v 4"),
 				destination,
 			],
 			{ signal, timeout: 60000 },
@@ -644,17 +577,11 @@ export const motionMap = async (
 		await run(
 			[
 				tools.path("ffmpeg"),
-				"-hide_banner",
-				"-loglevel",
-				"error",
-				"-i",
+				...argv("-hide_banner -loglevel error -i"),
 				path,
 				"-vf",
-				"tblend=all_mode=difference,signalstats,metadata=print:file=-",
-				"-an",
-				"-f",
-				"null",
-				"-",
+				"tblend=all_mode=difference,scale=160:-2:flags=area,signalstats,metadata=print:file=-",
+				...argv("-an -f null -"),
 			],
 			{
 				signal,

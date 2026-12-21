@@ -268,6 +268,7 @@ const Overview = () => {
 			text: "Record on its own whenever a streamer goes live.",
 			onClick: () => navigate({ view: "creator", id: creators[0]!.id, tab: "setup" }),
 		});
+
 	return (
 		<div className="grid gap-4">
 			<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

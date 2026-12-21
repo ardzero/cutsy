@@ -10,6 +10,7 @@ import {
 import { pickLinks, isChannel, channelNote } from "../../shared/import-links";
 import { validateSourceUrl, type Media } from "./media";
 import type { Store } from "./store";
+import { freeBytes, isActive } from "./util";
 const limit = 5;
 const videoExtensions = new Set(
 	".mp4 .mov .mkv .webm .m4v .avi .ts .flv .mpeg .mpg .wmv .m2ts .mts .3gp .3g2".split(
@@ -57,7 +58,7 @@ export class ImportDrafts {
 		let file = this.pending.get(id);
 		if (!file) {
 			if (offset !== 0) throw Error("Restart the file transfer.");
-			if (size > this.store.storage().free - 2e9)
+			if (size > freeBytes(this.store.root) - 2e9)
 				throw Error("Not enough free space to copy this video.");
 			file = {
 				id,
@@ -141,9 +142,7 @@ export class ImportDrafts {
 		const busy = this.store
 			.jobs()
 			.filter(
-				(job) =>
-					["file", "url", "live"].includes(job.kind) &&
-					["queued", "running"].includes(job.state),
+				(job) => ["file", "url", "live"].includes(job.kind) && isActive(job),
 			).length;
 		if (busy + count > limit)
 			throw new Error("You already have videos in progress. Wait for one to finish.");

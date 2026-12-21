@@ -14,12 +14,13 @@ export const rangeResponse = (path: string, request: Request): Response => {
 	};
 	const range = request.headers.get("range");
 	if (!range) return new Response(Bun.file(path), { headers });
-	const match = range.match(/^bytes=(\d*)-(\d*)$/);
-	if (!match)
-		return new Response(null, {
+	const unsatisfiable = () =>
+		new Response(null, {
 			status: 416,
 			headers: { "Content-Range": `bytes */${size}` },
 		});
+	const match = range.match(/^bytes=(\d*)-(\d*)$/);
+	if (!match) return unsatisfiable();
 	let start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
 	let end = match[2] && match[1] ? Number(match[2]) : size - 1;
 	end = Math.min(end, size - 1);
@@ -30,10 +31,7 @@ export const rangeResponse = (path: string, request: Request): Response => {
 		start >= size ||
 		end < start
 	)
-		return new Response(null, {
-			status: 416,
-			headers: { "Content-Range": `bytes */${size}` },
-		});
+		return unsatisfiable();
 	return new Response(Bun.file(path).slice(start, end + 1), {
 		status: 206,
 		headers: {

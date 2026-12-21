@@ -6,7 +6,7 @@ import {
 	PopoverTitle,
 	PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import type { ReactNode } from "react";
+import type { ReactNode, ReactElement } from "react";
 import { MOD } from "./CommandPalette";
 import { cx } from "../lib/cx";
 import {
@@ -45,7 +45,7 @@ const NavItem = ({
 	title,
 }: {
 	target: Route;
-	icon: ReactNode;
+	icon: ReactElement | IconName;
 	label: string;
 	extra?: ReactNode;
 	disabled?: boolean;
@@ -67,7 +67,7 @@ const NavItem = ({
 				{ "bg-strong font-semibold": on },
 			)}
 		>
-			{icon}
+			{typeof icon === "string" ? <NavIcon name={icon} on={on} /> : icon}
 			<span className="min-w-0 flex-1 truncate in-data-collapsed:hidden">{label}</span>
 			{extra && <span className="in-data-collapsed:hidden">{extra}</span>}
 		</button>
@@ -80,7 +80,7 @@ const NavIcon = ({ name, on }: { name: IconName; on: boolean }) => (
 		className={cx("size-[17px]", { "text-dim": !on, "text-text": on })}
 	/>
 );
-const iconsFilled = { home_f: 1, film_f: 1, cog_f: 1, cal_f: 1 };
+const iconsFilled = { home_f: 1, film_f: 1, cog_f: 1 };
 
 const Count = ({ children, title }: { children: ReactNode; title?: string }) => (
 	<span
@@ -319,7 +319,6 @@ const AiCard = () => {
 export const Sidebar = () => {
 	const data = useSnapshot();
 	const creators = useCreators();
-	const route = useRoute();
 	const shell = useShell();
 	const collapsed = shell.collapsed ?? Boolean(data?.settings.sidebarCollapsed);
 	let jobCount = 0;
@@ -365,14 +364,10 @@ export const Sidebar = () => {
 				aria-label="Main"
 				className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-0.5 overflow-y-auto"
 			>
-				<NavItem
-					target={{ view: "home" }}
-					icon={<NavIcon name="home" on={route.view === "home"} />}
-					label="Home"
-				/>
+				<NavItem target={{ view: "home" }} icon="home" label="Home" />
 				<NavItem
 					target={{ view: "library" }}
-					icon={<NavIcon name="film" on={route.view === "library"} />}
+					icon="film"
 					label="All videos"
 					extra={
 						working ? (
@@ -395,15 +390,11 @@ export const Sidebar = () => {
 				/>
 				<NavItem
 					target={{ view: "discover" }}
-					icon={<NavIcon name="radio" on={route.view === "discover"} />}
+					icon="radio"
 					label="Streamers"
 					extra={rows.length ? <Count title="Your streamers">{rows.length}</Count> : null}
 				/>
-				<NavItem
-					target={{ view: "campaigns" }}
-					icon={<NavIcon name="money" on={route.view === "campaigns"} />}
-					label="Campaigns"
-				/>
+				<NavItem target={{ view: "campaigns" }} icon="money" label="Campaigns" />
 				<h4 className="px-2.5 pt-3.5 pb-1 text-xs font-medium text-dim in-data-collapsed:hidden">
 					Your streamers
 				</h4>
@@ -421,14 +412,10 @@ export const Sidebar = () => {
 				</button>
 			</nav>
 			<div className="flex flex-col gap-0.5 border-t border-line pt-3">
-				<NavItem
-					target={{ view: "styles" }}
-					icon={<NavIcon name="sliders" on={route.view === "styles"} />}
-					label="Styles"
-				/>
+				<NavItem target={{ view: "styles" }} icon="sliders" label="Styles" />
 				<NavItem
 					target={{ view: "settings" }}
-					icon={<NavIcon name="cog" on={route.view === "settings"} />}
+					icon="cog"
 					label="Settings"
 					title={`Settings (${MOD},)`}
 				/>

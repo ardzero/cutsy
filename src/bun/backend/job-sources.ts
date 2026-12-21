@@ -9,6 +9,7 @@ import { neededHeight } from "./render-layout";
 import { readPCM16 } from "./speech";
 import type { Store } from "./store";
 import type { Tools } from "./tools";
+import { existingFile, rethrowAbort } from "./util";
 
 export class JobSources {
 	readonly media: Media;
@@ -29,18 +30,13 @@ export class JobSources {
 	): Promise<{ source: string; offset: number }> {
 		if (clip.retainedSource && existsSync(clip.retainedSource.path))
 			return { source: clip.retainedSource.path, offset: clip.retainedSource.start };
-		if (typeof job.checkpoint.source === "string" && existsSync(job.checkpoint.source))
-			return { source: job.checkpoint.source, offset: 0 };
-		if (job.kind === "file" && existsSync(job.source))
-			return { source: job.source, offset: 0 };
+		const whole =
+			existingFile(job.checkpoint.source) ??
+			(job.kind === "file" ? existingFile(job.source) : undefined);
+		if (whole) return { source: whole, offset: 0 };
 		if (job.kind !== "url")
 			throw new Error("The original video is no longer available. Import it again.");
-		const audio =
-			clip.revision === 1 &&
-			typeof job.checkpoint.audio === "string" &&
-			existsSync(job.checkpoint.audio)
-				? job.checkpoint.audio
-				: undefined;
+		const audio = clip.revision === 1 ? existingFile(job.checkpoint.audio) : undefined;
 		const start = Math.max(0, clip.start - 8);
 		const end = Math.min(
 			Number(job.checkpoint.duration) || clip.end + 8,
@@ -99,8 +95,7 @@ export class JobSources {
 			try {
 				return await this.resolve(job, clip, signal);
 			} catch (error) {
-				signal.throwIfAborted();
-				if (error instanceof Error && error.name === "AbortError") throw error;
+				rethrowAbort(error, signal);
 				failure = error;
 			}
 		}

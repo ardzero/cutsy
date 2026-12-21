@@ -19,6 +19,7 @@ import { SourceCamera, findCamera } from "./camera";
 import { capPlaces, graph as splitGraph, planSplit } from "./split";
 import { run } from "./process";
 import type { Tools } from "./tools";
+import { argv } from "./util";
 import type { Clip, Word } from "../../shared/model";
 
 const filterPath = (path: string) =>
@@ -29,6 +30,18 @@ const filterPath = (path: string) =>
 		.replaceAll(",", "\\,")
 		.replaceAll("[", "\\[")
 		.replaceAll("]", "\\]");
+const HW_ENCODERS: Record<string, string[][]> = {
+	darwin: [argv("-c:v h264_videotoolbox -allow_sw 0 -b:v 8M")],
+	win32: [
+		argv("-c:v h264_nvenc -preset p4 -cq 21 -b:v 0"),
+		argv("-c:v h264_amf -quality balanced -rc cqp -qp_i 21 -qp_p 21"),
+		argv("-c:v h264_qsv -preset veryfast -global_quality 21"),
+	],
+};
+const SW_ENCODER = argv("-c:v libx264 -preset veryfast -crf 21");
+let cachedHwEncoder: string[] | null | undefined;
+let hwFailures = 0;
+
 export class Renderer {
 	constructor(
 		readonly tools: Tools,
@@ -208,26 +221,9 @@ export class Renderer {
 			`[${last}]`,
 			"-map",
 			"0:a?",
-			"-color_primaries",
-			"bt709",
-			"-color_trc",
-			"bt709",
-			"-colorspace",
-			"bt709",
-			"-c:a",
-			"aac",
-			"-b:a",
-			"160k",
-			"-af",
-			"loudnorm=I=-14:TP=-1.5:LRA=11",
-			"-ar",
-			"48000",
-			"-pix_fmt",
-			"yuv420p",
-			"-movflags",
-			"+faststart",
-			"-progress",
-			"pipe:1",
+			...argv("-color_primaries bt709 -color_trc bt709 -colorspace bt709"),
+			...argv("-c:a aac -b:a 160k -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000"),
+			...argv("-pix_fmt yuv420p -movflags +faststart -progress pipe:1"),
 		];
 		const progress = (line: string) => {
 			const m = line.match(/^out_time_us=(\d+)/);
@@ -237,50 +233,48 @@ export class Renderer {
 				);
 		};
 		try {
-			const x264 = () =>
-				this.runner(
-					[...common, "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", temporary],
-					{ signal, onLine: progress, timeout: 600000 },
-				);
-			if (process.platform === "darwin") {
+			const candidates =
+				this.runner === run && cachedHwEncoder !== undefined
+					? cachedHwEncoder
+						? [cachedHwEncoder]
+						: []
+					: (HW_ENCODERS[process.platform] ?? []);
+			const encode = (encoder: string[]) =>
+				this.runner([...common, ...encoder, temporary], {
+					signal,
+					onLine: progress,
+					timeout: 600000,
+				});
+			let encoded = false;
+			for (const hw of candidates) {
 				try {
-					await this.runner(
-						[
-							...common,
-							"-c:v",
-							"h264_videotoolbox",
-							"-allow_sw",
-							"0",
-							"-b:v",
-							"8M",
-							temporary,
-						],
-						{ signal, onLine: progress, timeout: 600000 },
-					);
+					await encode(hw);
+					if (this.runner === run) {
+						cachedHwEncoder = hw;
+						hwFailures = 0;
+					}
+					encoded = true;
+					break;
 				} catch {
 					signal.throwIfAborted();
 					rmSync(temporary, { force: true });
-					await x264();
 				}
-			} else {
-				await x264();
+			}
+			if (!encoded) {
+				await encode(SW_ENCODER);
+				if (this.runner === run && candidates.length && ++hwFailures >= 2)
+					cachedHwEncoder ??= null;
 			}
 			signal.throwIfAborted();
 			if (!existsSync(temporary)) throw new Error("Renderer produced no clip");
 			await this.runner(
 				[
 					this.tools.path("ffmpeg"),
-					"-y",
-					"-v",
-					"error",
-					"-ss",
+					...argv("-y -v error -ss"),
 					Math.min(1.2, (clip.end - clip.start) / 2).toFixed(2),
 					"-i",
 					temporary,
-					"-frames:v",
-					"1",
-					"-q:v",
-					"3",
+					...argv("-frames:v 1 -q:v 3"),
 					temporaryCover,
 				],
 				{ signal, timeout: 60000 },

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Options, Pick, Word } from "../../shared/model";
 import type { AIClient } from "./ai";
+import { errorText } from "./util";
 import { hasHindi, needsRoman, romanWords, toRoman } from "./brain/roman";
 import {
 	PROMPTS as prompts,
@@ -8,6 +9,7 @@ import {
 	focusNote,
 	formatPrompt,
 	gameRules,
+	languageNote,
 	loudZscore,
 	makeLines,
 	number,
@@ -36,8 +38,7 @@ const rules = (options: Options, transcript: string) =>
 		min_len: options.minLength,
 		max_len: options.maxLength,
 		transcript,
-		language:
-			(transcript.match(/[\u0600-\u06ff]/g)?.length ?? 0) > 40 ? prompts.ARABIC_NOTE : "",
+		language: languageNote(transcript),
 	});
 
 const candidatesSchema = z.union([
@@ -115,7 +116,7 @@ export const findClips = async (
 			signal.throwIfAborted();
 			if (error instanceof DOMException && error.name === "AbortError") throw error;
 			failed++;
-			lastError = error instanceof Error ? error.message : String(error);
+			lastError = errorText(error);
 			context.log?.(
 				`AI window ${start.toFixed(0)}-${end.toFixed(0)}s failed: ${lastError}`,
 			);

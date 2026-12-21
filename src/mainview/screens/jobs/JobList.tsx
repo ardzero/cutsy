@@ -104,7 +104,7 @@ const JobCard = ({
 						<IconButton
 							icon="trash"
 							label="Delete this video and its clips"
-							onClick={() => void handleDelete()}
+							onClick={handleDelete}
 						/>
 						<label
 							title="Select this video and its clips"
@@ -279,7 +279,7 @@ const SelectionBar = ({
 					? ` ${covered.length} clip${covered.length === 1 ? "" : "s"}`
 					: ""}
 			</Button>
-			<Button size="sm" variant="danger" icon="trash" onClick={() => void handleDelete()}>
+			<Button size="sm" variant="danger" icon="trash" onClick={handleDelete}>
 				Delete
 			</Button>
 			<Button size="sm" variant="ghost" onClick={onClear}>

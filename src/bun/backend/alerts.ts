@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { cleanupStorage } from "./storage";
 import type { Store } from "./store";
+import { dayKey, withTimeout } from "./util";
 
 export const isDiscordWebhook = (raw: string) => {
 	try {
@@ -46,10 +47,7 @@ export class Alerts {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify(body),
-					signal: AbortSignal.any([
-						AbortSignal.timeout(15000),
-						...(this.signal ? [this.signal] : []),
-					]),
+					signal: withTimeout(15000, this.signal),
 					redirect: "error",
 				});
 				if (!r.ok) problems.push(`${name} said ${r.status}`);
@@ -81,7 +79,7 @@ export class Alerts {
 		now = new Date(),
 	) {
 		const c = this.config();
-		const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+		const today = dayKey(now);
 		if (!this.configured() || now.getHours() !== c.digestHour || c.lastDigest === today)
 			return;
 		saveLast(today);

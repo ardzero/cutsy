@@ -17,6 +17,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import type { Store } from "./store";
+import { freeBytes } from "./util";
 
 /* Cross-platform default Cutsy workspace folder. */
 export const defaultDataRoot = () => {
@@ -77,8 +78,7 @@ export const validateDestination = (
 	if (within(old, dest) || within(dest, old))
 		throw new Error("Choose a folder outside the current folder and its parents.");
 	if (!(lstatSync(dest).mode & 0o222)) throw new Error("The target folder is read-only");
-	const disk = statfsSync(dest);
-	if (disk.bavail * disk.bsize < needed + minFreeBytes)
+	if (freeBytes(dest) < needed + minFreeBytes)
 		throw new Error("There is not enough room in that folder.");
 	return dest;
 };
@@ -273,10 +273,9 @@ export class Storage {
 }
 
 export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.now()) => {
-	const disk = statfsSync(store.root);
 	if (
 		store.get("internal.storageMigrating", false) ||
-		disk.bavail * disk.bsize >= targetFreeBytes ||
+		freeBytes(store.root) >= targetFreeBytes ||
 		store.hasActiveWork()
 	)
 		return { removed: 0, bytes: 0 };
@@ -315,8 +314,7 @@ export const cleanupStorage = (store: Store, targetFreeBytes = 3e9, now = Date.n
 	let removed = 0;
 	let bytes = 0;
 	for (const c of candidates.sort((a, b) => a.time - b.time)) {
-		const cur = statfsSync(store.root);
-		if (cur.bavail * cur.bsize >= targetFreeBytes || store.hasActiveWork()) break;
+		if (freeBytes(store.root) >= targetFreeBytes || store.hasActiveWork()) break;
 		rmSync(c.path, { recursive: true, force: true });
 		removed++;
 		bytes += c.bytes;

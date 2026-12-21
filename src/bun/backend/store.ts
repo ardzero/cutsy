@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Clip, Entity, Event, Job, Options, Usage } from "../../shared/model";
 import { AlertOutbox } from "./alerts";
 import { Notices } from "./maintenance";
+import { isActive } from "./util";
 
 const JOB_LABELS: Record<string, string> = {
 	running: "started",
@@ -12,9 +13,16 @@ const JOB_LABELS: Record<string, string> = {
 	cancelled: "cancelled",
 };
 
+const decode = <T>(row: { data: string } | null) =>
+	row ? (JSON.parse(row.data) as T) : undefined;
+
 export class Store {
 	readonly db: Database;
 	private readonly stmts;
+	private storageCache?: {
+		at: number;
+		value: { path: string; free: number; total: number };
+	};
 
 	constructor(readonly root: string) {
 		mkdirSync(root, { recursive: true });
@@ -35,6 +43,8 @@ export class Store {
   CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
   CREATE INDEX IF NOT EXISTS idx_entities_kind ON entities(kind);
   PRAGMA user_version=2;`);
+		const rows = (sql: string) => this.db.prepare<{ data: string }, []>(sql);
+		const byKey = (sql: string) => this.db.prepare<{ data: string }, [string]>(sql);
 		this.stmts = {
 			getSetting: this.db.prepare<{ value: string }, [string]>(
 				"SELECT value FROM settings WHERE key=?",
@@ -45,31 +55,19 @@ export class Store {
 			allSettings: this.db.prepare<{ key: string; value: string }, []>(
 				"SELECT * FROM settings",
 			),
-			allJobs: this.db.prepare<{ data: string }, []>(
-				"SELECT data FROM jobs ORDER BY created DESC",
-			),
-			getJob: this.db.prepare<{ data: string }, [string]>(
-				"SELECT data FROM jobs WHERE id=?",
-			),
+			allJobs: rows("SELECT data FROM jobs ORDER BY created DESC"),
+			getJob: byKey("SELECT data FROM jobs WHERE id=?"),
 			upsertJob: this.db.prepare(
 				"INSERT INTO jobs VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
 			),
-			allClips: this.db.prepare<{ data: string }, []>("SELECT data FROM clips"),
-			jobClips: this.db.prepare<{ data: string }, [string]>(
-				"SELECT data FROM clips WHERE job_id=?",
-			),
-			getClip: this.db.prepare<{ data: string }, [string]>(
-				"SELECT data FROM clips WHERE id=?",
-			),
+			allClips: rows("SELECT data FROM clips"),
+			jobClips: byKey("SELECT data FROM clips WHERE job_id=?"),
+			getClip: byKey("SELECT data FROM clips WHERE id=?"),
 			upsertClip: this.db.prepare(
 				"INSERT INTO clips VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
 			),
-			kindEntities: this.db.prepare<{ data: string }, [string]>(
-				"SELECT data FROM entities WHERE kind=?",
-			),
-			getEntity: this.db.prepare<{ data: string }, [string]>(
-				"SELECT data FROM entities WHERE id=?",
-			),
+			kindEntities: byKey("SELECT data FROM entities WHERE kind=?"),
+			getEntity: byKey("SELECT data FROM entities WHERE id=?"),
 			upsertEntity: this.db.prepare(
 				"INSERT INTO entities VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
 			),
@@ -102,10 +100,25 @@ export class Store {
 
 	jobs = (): Job[] => this.stmts.allJobs.all().map((r) => JSON.parse(r.data) as Job);
 
-	job = (id: string): Job | undefined => {
-		const r = this.stmts.getJob.get(id);
-		return r ? (JSON.parse(r.data) as Job) : undefined;
-	};
+	job = (id: string) => decode<Job>(this.stmts.getJob.get(id));
+
+	isRendering = (clipId: string) =>
+		this.jobs().some(
+			(j) => j.kind === "render" && j.checkpoint.clipId === clipId && isActive(j),
+		);
+
+	/** Commands the recording worker has not handled yet, oldest first. */
+	liveCommands = (jobId: string, kind: "clip" | "stop") =>
+		this.db
+			.query<{ id: string; seconds: number }, [string, string]>(
+				"SELECT id,seconds FROM live_commands WHERE job_id=? AND kind=? AND state='queued' ORDER BY rowid",
+			)
+			.all(jobId, kind);
+
+	finishLiveCommand = (id: string, error: string | null = null) =>
+		this.db
+			.query("UPDATE live_commands SET state=?,error=? WHERE id=?")
+			.run(error === null ? "succeeded" : "failed", error, id);
 
 	queueEpoch = () => this.get<number>("internal.queueEpoch", 0);
 	bumpQueue = () => this.set("internal.queueEpoch", this.queueEpoch() + 1);
@@ -202,10 +215,7 @@ export class Store {
 			(r) => JSON.parse(r.data) as Clip,
 		);
 
-	clip = (id: string): Clip | undefined => {
-		const r = this.stmts.getClip.get(id);
-		return r ? (JSON.parse(r.data) as Clip) : undefined;
-	};
+	clip = (id: string) => decode<Clip>(this.stmts.getClip.get(id));
 
 	savePipelineClip(clip: Clip) {
 		this.db
@@ -233,13 +243,20 @@ export class Store {
 	entities = (kind: string): Entity[] =>
 		this.stmts.kindEntities.all(kind).map((r) => JSON.parse(r.data) as Entity);
 
-	entity = (id: string): Entity | undefined => {
-		const r = this.stmts.getEntity.get(id);
-		return r ? (JSON.parse(r.data) as Entity) : undefined;
-	};
+	entity = (id: string) => decode<Entity>(this.stmts.getEntity.get(id));
 
 	saveEntity(e: Entity) {
 		this.stmts.upsertEntity.run(e.id, e.kind, JSON.stringify(e));
+	}
+
+	patchEntity(id: string, data: Record<string, unknown>) {
+		const entity = this.entity(id);
+		if (!entity) return;
+		this.saveEntity({
+			...entity,
+			data: { ...entity.data, ...data },
+			updatedAt: Date.now(),
+		});
 	}
 
 	event(title: string, detail = "", ref?: string) {
@@ -285,8 +302,17 @@ export class Store {
 		this.db.query<Usage, []>("SELECT * FROM usage ORDER BY id DESC LIMIT 2000").all();
 
 	storage() {
+		const now = Date.now();
+		if (this.storageCache && now - this.storageCache.at < 10000)
+			return this.storageCache.value;
 		const s = statfsSync(this.root);
-		return { path: this.root, free: s.bavail * s.bsize, total: s.blocks * s.bsize };
+		const value = {
+			path: this.root,
+			free: s.bavail * s.bsize,
+			total: s.blocks * s.bsize,
+		};
+		this.storageCache = { at: now, value };
+		return value;
 	}
 
 	recover() {

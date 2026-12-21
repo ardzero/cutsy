@@ -10,12 +10,17 @@ import { run } from "./process";
 import { ProviderCache, ProviderHTTP, providerUrl } from "./provider-http";
 import type { Store } from "./store";
 import type { Tools } from "./tools";
+import { argv, dataURI, trimOldest, withTimeout } from "./util";
 
 const pages = new Set(
 	"videos about clips streams live featured shorts schedule home playlists community posts vods followers following".split(
 		" ",
 	),
 );
+const kickPages = new Set(
+	argv("video videos categories category search browse following"),
+);
+const twitchPages = new Set(argv("videos directory search downloads p settings"));
 const metadataHosts =
 	"youtube.com www.youtube.com m.youtube.com youtu.be youtubei.googleapis.com www.youtube-nocookie.com gql.twitch.tv www.twitch.tv twitch.tv kick.com www.kick.com".split(
 		" ",
@@ -33,28 +38,19 @@ export class ProfileMetadata {
 		signal?: AbortSignal,
 	): Promise<Record<string, unknown>> {
 		providerUrl(url, metadataHosts);
-		const deadline = AbortSignal.timeout(30_000);
-		const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
 		try {
 			const { stdout } = await this.execute(
 				[
 					this.tools.path("yt-dlp"),
-					"--ignore-config",
-					"--socket-timeout",
-					"10",
-					"--retries",
-					"0",
-					"--extractor-retries",
-					"0",
-					"--skip-download",
-					"--no-check-formats",
-					"--no-warnings",
-					"--dump-single-json",
-					...(list ? ["--flat-playlist", "--playlist-end", "30"] : ["--no-playlist"]),
+					...argv(
+						"--ignore-config --socket-timeout 10 --retries 0 --extractor-retries 0",
+					),
+					...argv("--skip-download --no-check-formats --no-warnings --dump-single-json"),
+					...argv(list ? "--flat-playlist --playlist-end 30" : "--no-playlist"),
 					"--",
 					url,
 				],
-				{ signal: combined, timeout: 30_000, outputLimit: 3_000_001 },
+				{ signal: withTimeout(30_000, signal), timeout: 30_000, outputLimit: 3_000_001 },
 			);
 			if (Buffer.byteLength(stdout) > 3_000_000)
 				throw Error("Metadata response too large");
@@ -89,33 +85,23 @@ export const channelLink = (raw: string): string => {
 	} catch {
 		return raw;
 	}
+	const isPage = (part = "") => pages.has(part.toLowerCase());
 	const parts = url.pathname.split("/").filter(Boolean);
 	const first = parts[0] || "";
-	const pageOnly =
-		parts.length === 1 || (parts.length === 2 && pages.has(parts[1]!.toLowerCase()));
+	const pageOnly = parts.length === 1 || (parts.length === 2 && isPage(parts[1]));
 	const platform = platformOf(url.href);
 	if (
 		platform === "Kick" &&
 		pageOnly &&
 		/^[\w-]{2,40}$/.test(first) &&
-		![
-			"video",
-			"videos",
-			"categories",
-			"category",
-			"search",
-			"browse",
-			"following",
-		].includes(first.toLowerCase())
+		!kickPages.has(first.toLowerCase())
 	)
 		return `https://kick.com/${first}`;
 	if (
 		platform === "Twitch" &&
 		pageOnly &&
 		/^\w{2,30}$/.test(first) &&
-		!["videos", "directory", "search", "downloads", "p", "settings"].includes(
-			first.toLowerCase(),
-		)
+		!twitchPages.has(first.toLowerCase())
 	)
 		return `https://www.twitch.tv/${first}`;
 	if (platform === "YouTube" && url.hostname !== "youtu.be") {
@@ -123,7 +109,7 @@ export const channelLink = (raw: string): string => {
 		if (
 			["channel", "c", "user"].includes(first) &&
 			parts[1] &&
-			(parts.length === 2 || (parts.length === 3 && pages.has(parts[2]!.toLowerCase())))
+			(parts.length === 2 || (parts.length === 3 && isPage(parts[2])))
 		)
 			return `https://www.youtube.com/${first}/${parts[1]}`;
 	}
@@ -178,6 +164,37 @@ export const fetchKickChannel = (http: ProviderHTTP, slug: string) => {
 	return http.json<KickChannel>(`https://kick.com/api/v2/channels/${slug}`);
 };
 
+/** First path segment of a canonical channel link. */
+const slugOf = (channel: string) =>
+	new URL(channel).pathname.split("/").filter(Boolean)[0] || "";
+
+const seconds = (date = "") => {
+	const time = Date.parse(date) / 1000;
+	return Number.isFinite(time) ? time : null;
+};
+
+const viewersOf = (data: Record<string, unknown>) =>
+	typeof data.concurrent_view_count === "number" ? data.concurrent_view_count : null;
+
+const followersText = (count: unknown) =>
+	/^\d+$/.test(String(count ?? "")) ? `${shortCount(Number(count))} followers` : "";
+
+type TwitchUser = {
+	login?: string;
+	displayName?: string;
+	profileImageURL?: string;
+	followers?: { totalCount?: number };
+	stream?: { title?: string; viewersCount?: number; createdAt?: string; type?: string };
+};
+
+const twitchUser = async (http: ProviderHTTP, login: string, fields: string) =>
+	(
+		await http.gql<{ user?: TwitchUser }>(
+			`query($l:String!){user(login:$l){login ${fields}}}`,
+			{ l: login.toLowerCase() },
+		)
+	).user;
+
 const offline = (): WatchData => ({
 	live: false,
 	viewers: null,
@@ -185,6 +202,14 @@ const offline = (): WatchData => ({
 	started: null,
 	embed: "",
 });
+
+const videoURL = (entry: Record<string, unknown>, platform: Platform) => {
+	if (typeof entry.webpage_url === "string") return entry.webpage_url;
+	if (typeof entry.url === "string" && entry.url.startsWith("https://")) return entry.url;
+	return platform === "YouTube"
+		? `https://www.youtube.com/watch?v=${encodeURIComponent(String(entry.id))}`
+		: "";
+};
 
 export class Profiles {
 	private liveFailures = new Map<string, number>();
@@ -212,10 +237,7 @@ export class Profiles {
 			throw new Error(`Use creator ${request.action} handler`);
 		if (request.action === "preview") {
 			const profile = await this.fetch(request.channel);
-			return {
-				...profile,
-				pic: profile.pic ? `data:${profile.pic.type};base64,${profile.pic.data}` : "",
-			};
+			return { ...profile, pic: dataURI(profile.pic) };
 		}
 		return this.liveShared(request.channel, request.force);
 	}
@@ -231,31 +253,24 @@ export class Profiles {
 				let name = "";
 				let followers = "";
 				let picture = "";
-				const slug = new URL(channel).pathname.split("/").filter(Boolean)[0] || "";
+				const slug = slugOf(channel);
 				if (platform === "Kick") {
 					const data = await fetchKickChannel(this.http, slug);
 					name = data.user?.username || slug;
 					picture = data.user?.profile_pic || "";
-					if (/^\d+$/.test(String(data.followers_count || "")))
-						followers = `${shortCount(Number(data.followers_count))} followers`;
+					followers = followersText(data.followers_count || "");
 				} else {
 					if (platform === "Twitch" && /^\w{2,40}$/.test(slug))
 						try {
-							const { user } = await this.http.gql<{
-								user?: {
-									displayName?: string;
-									profileImageURL?: string;
-									followers?: { totalCount?: number };
-								};
-							}>(
-								"query($l:String!){user(login:$l){login displayName profileImageURL(width:300) followers{totalCount}}}",
-								{ l: slug.toLowerCase() },
+							const user = await twitchUser(
+								this.http,
+								slug,
+								"displayName profileImageURL(width:300) followers{totalCount}",
 							);
 							if (user) {
 								name = user.displayName || slug;
 								picture = user.profileImageURL || "";
-								if (Number.isInteger(user.followers?.totalCount))
-									followers = `${shortCount(user.followers!.totalCount!)} followers`;
+								followers = followersText(user.followers?.totalCount);
 							}
 						} catch {}
 					if (!name) {
@@ -281,7 +296,7 @@ export class Profiles {
 			})
 			.catch((error) => {
 				this.failed.set(channel, this.now());
-				if (this.failed.size > 3000) this.failed.delete(this.failed.keys().next().value!);
+				trimOldest(this.failed, 3000);
 				throw error;
 			});
 	}
@@ -357,16 +372,15 @@ export class Profiles {
 		const channel = channelLink(raw);
 		const platform = platformOf(channel);
 		if (!platform) return offline();
-		const slug = new URL(channel).pathname.split("/").filter(Boolean)[0] || "";
+		const slug = slugOf(channel);
 		if (platform === "Kick") {
 			const live = (await fetchKickChannel(this.http, slug)).livestream;
 			if (!live) return offline();
-			const started = Date.parse(`${live.start_time || live.created_at}Z`) / 1000;
 			return {
 				live: true,
 				viewers: live.viewer_count ?? null,
 				title: live.session_title || "",
-				started: Number.isFinite(started) ? started : null,
+				started: seconds(`${live.start_time || live.created_at}Z`),
 				embed: slug,
 			};
 		}
@@ -386,10 +400,7 @@ export class Profiles {
 				const data = await this.info?.(`${channel}/live`);
 				if (data)
 					Object.assign(result, {
-						viewers:
-							typeof data.concurrent_view_count === "number"
-								? data.concurrent_view_count
-								: null,
+						viewers: viewersOf(data),
 						title: noDate(String(data.title || "")) || result.title,
 						started: Number(data.release_timestamp || data.timestamp) || null,
 						embed: String(data.id || "") || result.embed,
@@ -399,28 +410,19 @@ export class Profiles {
 		}
 		if (/^\w{2,40}$/.test(slug))
 			try {
-				const { user } = await this.http.gql<{
-					user?: {
-						login?: string;
-						stream?: {
-							title?: string;
-							viewersCount?: number;
-							createdAt?: string;
-							type?: string;
-						};
-					};
-				}>(
-					"query($l:String!){user(login:$l){login stream{title viewersCount createdAt type}}}",
-					{ l: slug.toLowerCase() },
+				const user = await twitchUser(
+					this.http,
+					slug,
+					"stream{title viewersCount createdAt type}",
 				);
-				if (!user?.stream || user.stream.type !== "live") return offline();
-				const started = Date.parse(user.stream.createdAt || "") / 1000;
+				const stream = user?.stream;
+				if (stream?.type !== "live") return offline();
 				return {
 					live: true,
-					viewers: user.stream.viewersCount ?? null,
-					title: (user.stream.title || "").slice(0, 140),
-					started: Number.isFinite(started) ? started : null,
-					embed: (user.login || slug).toLowerCase(),
+					viewers: stream.viewersCount ?? null,
+					title: (stream.title || "").slice(0, 140),
+					started: seconds(stream.createdAt),
+					embed: (user?.login || slug).toLowerCase(),
 				};
 			} catch {}
 		try {
@@ -435,10 +437,7 @@ export class Profiles {
 				title = String(data.description).split("\n")[0]!.slice(0, 140);
 			return {
 				live: true,
-				viewers:
-					typeof data.concurrent_view_count === "number"
-						? data.concurrent_view_count
-						: null,
+				viewers: viewersOf(data),
 				title,
 				started: typeof data.timestamp === "number" ? data.timestamp : null,
 				embed: String(data.uploader_id || slug).toLowerCase(),
@@ -507,14 +506,7 @@ export class Profiles {
 				.map((e) => ({
 					id: String(e.id).slice(0, 120),
 					title: String(e.title || "").slice(0, 200),
-					url:
-						typeof e.webpage_url === "string"
-							? e.webpage_url
-							: typeof e.url === "string" && e.url.startsWith("https://")
-								? e.url
-								: platform === "YouTube"
-									? `https://www.youtube.com/watch?v=${encodeURIComponent(String(e.id))}`
-									: "",
+					url: videoURL(e, platform),
 					duration: Number(e.duration) || 0,
 					timestamp: Number(e.timestamp || e.release_timestamp) || null,
 					live: !!e.is_live,
@@ -537,8 +529,7 @@ export class Profiles {
 				return result;
 			} catch {
 				this.liveFailures.set(key, this.now() + 45_000);
-				if (this.liveFailures.size > 5000)
-					this.liveFailures.delete(this.liveFailures.keys().next().value!);
+				trimOldest(this.liveFailures, 5000);
 				return this.liveCache.peek<WatchData>(key) || offline();
 			}
 		});

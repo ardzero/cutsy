@@ -21,36 +21,7 @@ export interface NativeUpdater {
 	confirm(release: NativeRelease): Promise<void>;
 }
 
-export type InstallPhase =
-	| "idle"
-	| "checking"
-	| "waiting"
-	| "downloading"
-	| "verifying"
-	| "backingUp"
-	| "installing"
-	| "restarting"
-	| "awaitingLaunch"
-	| "rollingBack"
-	| "failed";
-
-interface InstallState {
-	phase: InstallPhase;
-	release: NativeRelease | null;
-	error: string;
-	failed: string;
-	manual: boolean;
-}
-
-const emptyState = (): InstallState => ({
-	phase: "idle",
-	release: null,
-	error: "",
-	failed: "",
-	manual: false,
-});
-
-const PHASE_PERCENT: Record<InstallPhase, number> = {
+const PHASE_PERCENT = {
 	idle: 0,
 	checking: 5,
 	waiting: 10,
@@ -64,18 +35,31 @@ const PHASE_PERCENT: Record<InstallPhase, number> = {
 	failed: 0,
 };
 
+export type InstallPhase = keyof typeof PHASE_PERCENT;
+
+const emptyState = () => ({
+	phase: "idle" as InstallPhase,
+	release: null as NativeRelease | null,
+	error: "",
+	failed: "",
+	manual: false,
+});
+
+type InstallState = ReturnType<typeof emptyState>;
+
 const ACTIVE_PHASES = new Set<InstallPhase>([
 	"installing",
 	"restarting",
 	"awaitingLaunch",
 ]);
 const ROLLBACK_PHASES = new Set<InstallPhase>([
+	...ACTIVE_PHASES,
 	"backingUp",
-	"installing",
-	"restarting",
-	"awaitingLaunch",
 	"rollingBack",
 ]);
+
+const isUnsettled = (phase: InstallPhase) =>
+	ACTIVE_PHASES.has(phase) || phase === "rollingBack";
 
 const readJSON = <T>(path: string): T | undefined => {
 	try {
@@ -101,6 +85,8 @@ export class NativeUpdates {
 
 	private read = () =>
 		this.store.get<InstallState>("internal.nativeUpdate", emptyState());
+	private enter = (phase: InstallPhase) => this.write({ phase });
+	private setApplying = (on: boolean) => this.store.set("internal.updateApplying", on);
 	private write = (patch: Partial<InstallState>) =>
 		this.store.set("internal.nativeUpdate", { ...this.read(), ...patch });
 	autoOn = () => this.store.get<boolean>("autoUpdate", false) === true;
@@ -149,13 +135,8 @@ export class NativeUpdates {
 	}
 
 	private tick() {
-		const s = this.read();
-		return this.autoOn() ||
-			s.manual ||
-			ACTIVE_PHASES.has(s.phase) ||
-			s.phase === "rollingBack"
-			? this.act()
-			: this.checkOnly();
+		const { manual, phase } = this.read();
+		return this.autoOn() || manual || isUnsettled(phase) ? this.act() : this.checkOnly();
 	}
 
 	private guard(fn: () => Promise<void>) {
@@ -198,14 +179,24 @@ export class NativeUpdates {
 	private async confirmLaunch(release: NativeRelease, failed = "") {
 		await this.updater!.confirm(release);
 		this.write({ ...emptyState(), failed });
-		this.store.set("internal.updateApplying", false);
+		this.setApplying(false);
 	}
 
 	private async rollBack(release: NativeRelease, error: string) {
 		this.write({ phase: "rollingBack", error, failed: release.hash });
 		await this.updater!.rollback(release);
 		this.write({ phase: "failed", manual: false });
-		this.store.set("internal.updateApplying", false);
+		this.setApplying(false);
+	}
+
+	/** Finish an install that a restart interrupted: confirm it or roll it back. */
+	private async settle(release: NativeRelease, { phase, error, failed }: InstallState) {
+		if (phase === "rollingBack") {
+			if (this.idle()) await this.rollBack(release, error);
+		} else if (await this.updater!.healthy(release))
+			await this.confirmLaunch(release, failed);
+		else if (!this.store.hasActiveWork(false))
+			await this.rollBack(release, "The updated app did not confirm a healthy launch.");
 	}
 
 	private async run() {
@@ -214,41 +205,28 @@ export class NativeUpdates {
 		let editorHeld = false;
 		const waitIfBusy = () => {
 			if (this.idle()) return false;
-			this.write({ phase: "waiting" });
+			this.enter("waiting");
 			return true;
 		};
 		try {
-			if (ACTIVE_PHASES.has(state.phase) && state.release) {
-				if (await updater.healthy(state.release))
-					await this.confirmLaunch(state.release, state.failed);
-				else if (!this.store.hasActiveWork(false))
-					await this.rollBack(
-						state.release,
-						"The updated app did not confirm a healthy launch.",
-					);
-				return;
-			}
-			if (state.phase === "rollingBack" && state.release) {
-				if (this.idle()) await this.rollBack(state.release, state.error);
-				return;
-			}
+			if (state.release && isUnsettled(state.phase))
+				return await this.settle(state.release, state);
 			if ((!state.manual && !this.autoOn()) || waitIfBusy()) return;
 			this.write({ phase: "checking", error: "" });
 			const release = await updater.check();
 			if (this.stopped) return;
 			if (!release) return this.write({ ...emptyState(), failed: state.failed });
-			if (release.hash === state.failed && !state.manual)
-				return this.write({ phase: "failed" });
+			if (release.hash === state.failed && !state.manual) return this.enter("failed");
 			this.write({ release });
 			if (waitIfBusy()) return;
-			this.write({ phase: "downloading" });
+			this.enter("downloading");
 			await updater.download(release);
 			if (this.stopped) return;
-			this.write({ phase: "verifying" });
+			this.enter("verifying");
 			if (!(await updater.verify(release)))
 				throw new Error("The update failed integrity verification.");
 			if (waitIfBusy()) return;
-			this.write({ phase: "backingUp" });
+			this.enter("backingUp");
 			await updater.backup(release);
 			if (this.stopped) return;
 			try {
@@ -264,16 +242,16 @@ export class NativeUpdates {
 			const acquired = this.store.db
 				.transaction(() => {
 					if (!this.idle()) return false;
-					this.store.set("internal.updateApplying", true);
+					this.setApplying(true);
 					return true;
 				})
 				.immediate();
-			if (!acquired) return this.write({ phase: "waiting" });
-			this.write({ phase: "installing" });
+			if (!acquired) return this.enter("waiting");
+			this.enter("installing");
 			await updater.install(release);
-			this.write({ phase: "restarting" });
+			this.enter("restarting");
 			await updater.restart(release);
-			this.write({ phase: "awaitingLaunch" });
+			this.enter("awaitingLaunch");
 			if (await updater.healthy(release)) await this.confirmLaunch(release);
 		} catch (error) {
 			state = this.read();
@@ -294,8 +272,7 @@ export class NativeUpdates {
 					failed: state.release?.hash ?? "",
 					manual: false,
 				});
-			if (this.read().phase !== "rollingBack")
-				this.store.set("internal.updateApplying", false);
+			if (this.read().phase !== "rollingBack") this.setApplying(false);
 		} finally {
 			if (editorHeld && this.read().phase !== "awaitingLaunch") this.resumeEditor?.();
 		}
@@ -321,17 +298,18 @@ interface RecoveryReceipt {
 	pid?: number;
 }
 
-const readRecovery = (folder: string) =>
-	readJSON<RecoveryPlan>(join(folder, "recovery.json"));
+const remove = (path: string) => rmSync(path, { recursive: true, force: true });
+const copyNew = (from: string, to: string) =>
+	cpSync(from, to, { recursive: true, errorOnExist: true, force: false });
 
 const restoreBundle = (plan: RecoveryPlan) => {
 	if (!existsSync(plan.backup)) throw Error("The previous app backup is unavailable");
 	const staging = join(dirname(plan.app), ".cutsy-rollback-staging.app");
 	const displaced = join(dirname(plan.app), ".cutsy-rollback-displaced.app");
-	rmSync(staging, { recursive: true, force: true });
-	cpSync(plan.backup, staging, { recursive: true, errorOnExist: true, force: false });
+	remove(staging);
+	copyNew(plan.backup, staging);
 	if (existsSync(plan.app)) {
-		rmSync(displaced, { recursive: true, force: true });
+		remove(displaced);
 		renameSync(plan.app, displaced);
 	}
 	try {
@@ -340,10 +318,9 @@ const restoreBundle = (plan: RecoveryPlan) => {
 		if (!existsSync(plan.app) && existsSync(displaced)) renameSync(displaced, plan.app);
 		throw error;
 	}
-	if (existsSync(displaced)) {
-		if (!existsSync(plan.failed)) renameSync(displaced, plan.failed);
-		else rmSync(displaced, { recursive: true, force: true });
-	}
+	if (!existsSync(displaced)) return;
+	if (existsSync(plan.failed)) remove(displaced);
+	else renameSync(displaced, plan.failed);
 };
 
 export const recoverUpdate = async (
@@ -390,6 +367,7 @@ export interface ElectrobunUpdateAPI {
 
 export class ElectrobunUpdater implements NativeUpdater {
 	private bootHash = "";
+	private readonly planPath: string;
 
 	constructor(
 		readonly api: ElectrobunUpdateAPI,
@@ -401,7 +379,11 @@ export class ElectrobunUpdater implements NativeUpdater {
 		readonly supervise = (executable: string, args: string[]) => {
 			spawn(executable, args, { detached: true, stdio: "ignore" }).unref();
 		},
-	) {}
+	) {
+		this.planPath = join(folder, "recovery.json");
+	}
+
+	private plan = () => readJSON<RecoveryPlan>(this.planPath);
 
 	private async local() {
 		const local = await this.api.getLocalInfo();
@@ -416,7 +398,7 @@ export class ElectrobunUpdater implements NativeUpdater {
 	}
 
 	private markReceipt(hash: string, healthy: boolean) {
-		const plan = readRecovery(this.folder);
+		const plan = this.plan();
 		if (plan?.hash === hash)
 			atomicJSON(plan.receipt, { hash, healthy, pid: process.pid });
 	}
@@ -452,29 +434,19 @@ export class ElectrobunUpdater implements NativeUpdater {
 	}
 
 	async backup(release: NativeRelease) {
-		const old = readRecovery(this.folder);
-		if (old) {
+		const old = this.plan();
+		const receipt = old && readJSON<RecoveryReceipt>(old.receipt);
+		if (receipt?.cancelled || (receipt?.healthy && receipt.hash === old?.hash))
 			try {
-				const r = JSON.parse(readFileSync(old.receipt, "utf8"));
-				if ((r.hash === old.hash && r.healthy) || r.cancelled) {
-					rmSync(old.backup, { recursive: true, force: true });
-					rmSync(old.failed, { recursive: true, force: true });
-					rmSync(join(this.folder, "recovery.json"), { force: true });
-				}
+				for (const path of [old!.backup, old!.failed, this.planPath]) remove(path);
 			} catch {}
-		}
 		mkdirSync(this.folder, { recursive: true });
 		const backup = join(this.folder, "previous.app");
 		if (existsSync(backup))
 			throw new Error("An earlier update backup still needs reconciliation");
 		const staged = join(this.folder, "backup.tmp");
-		rmSync(staged, { recursive: true, force: true });
-		cpSync(this.app, staged, {
-			recursive: true,
-			errorOnExist: true,
-			force: false,
-			dereference: false,
-		});
+		remove(staged);
+		copyNew(this.app, staged);
 		renameSync(staged, backup);
 		const standalone = join(this.folder, "update-runtime");
 		const bundled = join(this.folder, "watchdog.js");
@@ -491,18 +463,18 @@ export class ElectrobunUpdater implements NativeUpdater {
 			script: bundled,
 		};
 		rmSync(plan.receipt, { force: true });
-		atomicJSON(join(this.folder, "recovery.json"), plan);
+		atomicJSON(this.planPath, plan);
 	}
 
 	async install(release: NativeRelease) {
 		if (!(await this.verify(release)))
 			throw Error("The prepared update is no longer valid.");
-		const plan = readRecovery(this.folder);
+		const plan = this.plan();
 		if (!plan || plan.hash !== release.hash || !existsSync(plan.backup))
 			throw Error("The rollback backup is unavailable.");
 		plan.deadline = Date.now() + 120000;
-		atomicJSON(join(this.folder, "recovery.json"), plan);
-		this.supervise(plan.runtime, [plan.script, join(this.folder, "recovery.json")]);
+		atomicJSON(this.planPath, plan);
+		this.supervise(plan.runtime, [plan.script, this.planPath]);
 		await this.api.applyUpdate();
 	}
 
@@ -514,7 +486,7 @@ export class ElectrobunUpdater implements NativeUpdater {
 		this.markReceipt(release.hash, true);
 	}
 	async rollback(_release: NativeRelease) {
-		const plan = readRecovery(this.folder);
+		const plan = this.plan();
 		if (!plan) return;
 		atomicJSON(plan.receipt, { hash: plan.hash, cancelled: true });
 		if (existsSync(plan.backup)) restoreBundle(plan);

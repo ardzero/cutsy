@@ -3,21 +3,14 @@ import { join } from "node:path";
 import { roundEven, type Box, type Look } from "../../shared/templates";
 import { run } from "./process";
 import type { Tools } from "./tools";
+import { argv } from "./util";
 
 const W = 1080;
 const H = 1920;
 const FPS = 30;
-const VALID_LAYOUTS = new Set([
-	"blur",
-	"zoom",
-	"crop",
-	"left",
-	"right",
-	"fit",
-	"split",
-	"gameplay",
-	"podcast",
-]);
+const VALID_LAYOUTS = new Set(
+	argv("blur zoom crop left right fit split gameplay podcast"),
+);
 
 export const even = (v: number) => Math.max(2, roundEven(v / 2) * 2);
 
@@ -266,19 +259,9 @@ export const camFrame = async (
 			await run(
 				[
 					tools.path("ffmpeg"),
-					"-y",
-					"-v",
-					"error",
-					"-f",
-					"rawvideo",
-					"-pixel_format",
-					"rgba",
-					"-video_size",
-					`${w}x${h}`,
-					"-i",
+					...argv(`-y -v error -f rawvideo -pixel_format rgba -video_size ${w}x${h} -i`),
 					raw,
-					"-frames:v",
-					"1",
+					...argv("-frames:v 1"),
 					png,
 				],
 				{ signal, timeout: 60000 },
@@ -316,15 +299,11 @@ export const emojiPNG = async (
 		await run(
 			[
 				tools.path("ffmpeg"),
-				"-y",
-				"-v",
-				"error",
-				"-i",
+				...argv("-y -v error -i"),
 				source,
 				"-vf",
 				`format=rgba,scale=${px}:${px}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${px}:${px}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=rgba`,
-				"-frames:v",
-				"1",
+				...argv("-frames:v 1"),
 				path,
 			],
 			{ signal, timeout: 60000 },

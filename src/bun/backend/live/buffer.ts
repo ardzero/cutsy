@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, readdirSync, statfsSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { freeBytes } from "../util";
 import { atomicJson, readJson } from "./session";
 
 export interface LiveSegment {
@@ -219,6 +220,5 @@ export class RollingBuffer {
 export const belowDiskReserve = (directory: string, reserveBytes = 512 * 1024 * 1024) => {
 	if (!Number.isFinite(reserveBytes) || reserveBytes < 0)
 		throw Error("Invalid disk reserve");
-	const disk = statfsSync(directory);
-	return disk.bavail * disk.bsize < reserveBytes;
+	return freeBytes(directory) < reserveBytes;
 };

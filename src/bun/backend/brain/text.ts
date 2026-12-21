@@ -84,7 +84,9 @@ export const formatPrompt = (template: string, values: Record<string, string | n
 			: Number(value).toFixed(Number(precision));
 	});
 
-const limit = (text: string, length: number) => [...text].slice(0, length).join("");
+/** Count code points, so an emoji is never cut in half. */
+export const limit = (text: string, length: number) =>
+	[...text].slice(0, length).join("");
 const valueText = (value: unknown) => String(value || "");
 
 export const safeText = (value: unknown, max = 200) =>
@@ -262,6 +264,12 @@ export interface CaptionLine {
 	chat: boolean;
 }
 
+export const numberedLines = (lines: { text: string }[]) =>
+	lines.map((line, i) => `${i}: ${safeText(line.text, 400)}`).join("\n");
+
+export const languageNote = (transcript: string) =>
+	(transcript.match(/[\u0600-\u06ff]/g)?.length ?? 0) > 40 ? prompts.ARABIC_NOTE : "";
+
 export const loudZscore = (db: number[]) => {
 	if (db.length < 5) return db.map(() => 0);
 	const sorted = [...db].sort((a, b) => a - b);
@@ -386,6 +394,24 @@ export const quiet = (
 	return round2(best / 50 + 0.01);
 };
 
+/** Time words across a span in proportion to their length. */
+export const spreadParts = (
+	parts: string[],
+	start: number,
+	end: number,
+	minStep = 0.15,
+): Word[] => {
+	const span = Math.max(end - start, minStep * parts.length);
+	const total = parts.reduce((sum, part) => sum + [...part].length + 1, 0);
+	let at = start;
+	return parts.map((part) => {
+		const step = (span * ([...part].length + 1)) / total;
+		const word = { w: limit(part, 60), s: round2(at), e: round2(at + step) };
+		at += step;
+		return word;
+	});
+};
+
 export interface Phrase {
 	text: string;
 	start: number;
@@ -398,21 +424,10 @@ export const phraseWords = (phrases: Phrase[], duration: number): Word[] => {
 		const text = phrase.text.replace(controls, " ").trim();
 		const parts = text ? text.split(/\s+/) : [];
 		let start = Math.max(0, phrase.start);
-		let end = Math.min(duration, phrase.end);
+		const end = Math.min(duration, phrase.end);
 		if (!parts.length || !Number.isFinite(start) || !Number.isFinite(end)) continue;
 		if (output.length) start = Math.max(start, output.at(-1)!.e);
-		end = Math.max(end, start + 0.12 * parts.length);
-		const total = parts.reduce((sum, part) => sum + [...part].length + 1, 0);
-		let at = start;
-		for (const part of parts) {
-			const step = ((end - start) * ([...part].length + 1)) / total;
-			output.push({
-				w: [...part].slice(0, 60).join(""),
-				s: round2(at),
-				e: round2(at + step),
-			});
-			at += step;
-		}
+		output.push(...spreadParts(parts, start, end, 0.12));
 	}
 	return output;
 };

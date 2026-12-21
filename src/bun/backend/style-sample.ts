@@ -11,6 +11,7 @@ import type { Tools } from "./tools";
 import { run } from "./process";
 import { Media } from "./media";
 import { findCamera } from "./camera";
+import { argv } from "./util";
 
 export class StyleSample {
 	private pending?: Promise<{
@@ -161,23 +162,13 @@ export class StyleSample {
 				await run(
 					[
 						this.tools.path("ffmpeg"),
-						"-y",
-						"-v",
-						"error",
+						...argv("-y -v error"),
 						...args,
 						"-an",
 						"-vf",
 						"scale=640:360:force_original_aspect_ratio=increase,crop=640:360,fps=24",
-						"-c:v",
-						"libx264",
-						"-preset",
-						"veryfast",
-						"-crf",
-						"28",
-						"-pix_fmt",
-						"yuv420p",
-						"-movflags",
-						"+faststart",
+						...argv("-c:v libx264 -preset veryfast -crf 28 -pix_fmt yuv420p"),
+						...argv("-movflags +faststart"),
 						tmp,
 					],
 					{ timeout: 120000 },
@@ -220,39 +211,22 @@ export class StyleSample {
 			);
 		renameSync(tmp, video);
 		await this.detectCamera(video, key === "synthetic-v2", key);
-		await run(
-			[
-				this.tools.path("ffmpeg"),
-				"-y",
-				"-v",
-				"error",
-				"-ss",
-				"0",
-				"-i",
-				video,
-				"-frames:v",
-				"1",
-				"-q:v",
-				"4",
-				picture,
-			],
-			{ timeout: 60000 },
-		);
-		await run(
-			[
-				this.tools.path("ffmpeg"),
-				"-y",
-				"-v",
-				"error",
-				"-i",
-				picture,
-				"-vf",
-				"scale=96:54,boxblur=6:2,eq=brightness=-0.14:saturation=1.15,scale=320:180",
-				"-q:v",
-				"5",
-				blur,
-			],
-			{ timeout: 60000 },
+		const still = (input: string, args: string, output: string) =>
+			run(
+				[
+					this.tools.path("ffmpeg"),
+					...argv("-y -v error -i"),
+					input,
+					...argv(args),
+					output,
+				],
+				{ timeout: 60000 },
+			);
+		await still(video, "-frames:v 1 -q:v 4", picture);
+		await still(
+			picture,
+			"-vf scale=96:54,boxblur=6:2,eq=brightness=-0.14:saturation=1.15,scale=320:180 -q:v 5",
+			blur,
 		);
 		await Bun.write(marker, key);
 		return { video, picture, blur, version: this.version() };

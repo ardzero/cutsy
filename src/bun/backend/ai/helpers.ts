@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { providers, type Provider } from "../../../shared/providers";
+import { errorText, obj } from "../util";
 
 export { providers, type Provider } from "../../../shared/providers";
 
@@ -85,10 +86,7 @@ export const abortableDelay = (
 	});
 };
 
-export const obj = (v: unknown): Record<string, unknown> =>
-	v !== null && typeof v === "object" && !Array.isArray(v)
-		? (v as Record<string, unknown>)
-		: {};
+export { obj };
 
 export const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
@@ -180,11 +178,10 @@ export const audioModelsFor = (
 	return override.length ? override : [...config.models];
 };
 
-export const busyAI = (error: unknown) =>
-	/\bHTTP 5\d\d\b/.test(error instanceof Error ? error.message : String(error));
+export const busyAI = (error: unknown) => /\bHTTP 5\d\d\b/.test(errorText(error));
 
 export const explainAI = (error: unknown, config: AIConfig, about = "") => {
-	const text = error instanceof Error ? error.message : String(error);
+	const text = errorText(error);
 	const low = text.toLowerCase();
 	const who = normalizeProvider(about || config.provider);
 	const service = providers[who as Provider]?.label ?? "The AI service";
