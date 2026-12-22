@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import type { DiscoveryRow } from "../../../shared/discover";
 import { api } from "../../lib/api";
+import { invalidateResources } from "../../lib/resource";
 import { navigate, setShell, useRoute, useSnapshot } from "../../lib/store";
 import {
 	Button,
@@ -9,6 +10,7 @@ import {
 	Empty,
 	Icon,
 	LiveDot,
+	Page,
 	Pill,
 	SectionHead,
 	Select,
@@ -45,6 +47,7 @@ const StreamerGrid = ({
 	rows: DiscoveryRow[];
 	live?: boolean;
 }) => {
+	if (!rows.length) return null;
 	const Card = live ? LiveStreamCard : FamousCard;
 	return (
 		<div
@@ -220,7 +223,8 @@ const FindStreamers = () => {
 };
 
 const MyStreamers = () => {
-	const creators = useCreators().data ?? [];
+	const loaded = useCreators();
+	const creators = loaded.data ?? [];
 	const data = useSnapshot();
 	const library = useCampaignLibrary().data?.campaigns ?? [];
 	const handleNew = () => setShell({ newStreamer: true });
@@ -230,6 +234,14 @@ const MyStreamers = () => {
 			liveOn(b).length - liveOn(a).length ||
 			a.name.localeCompare(b.name),
 	);
+	if (!loaded.data)
+		return loaded.error ? (
+			<DiscoveryNote retry={() => invalidateResources("snapshot:creators")}>
+				Your streamers can't be loaded right now.
+			</DiscoveryNote>
+		) : (
+			<Skeleton className="h-64" />
+		);
 	if (!sorted.length)
 		return (
 			<Empty
@@ -302,7 +314,7 @@ const MyStreamers = () => {
 									onClick={handleOpen}
 									onKeyDown={(event) => event.key === "Enter" && handleOpen()}
 									aria-label={`Open ${creator.name}`}
-									className="cursor-default border-b border-line last:border-0 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+									className="cursor-default border-b border-line last:border-0 hover:bg-muted focus-visible:-outline-offset-2"
 								>
 									<td className="px-4 py-2.5">
 										<span className="flex items-center gap-2.5 font-medium">
@@ -362,9 +374,5 @@ const MyStreamers = () => {
 
 export const Streamers = () => {
 	const route = useRoute();
-	return (
-		<div className="mx-auto w-full max-w-[1180px] px-7 pt-5 pb-14">
-			{route.tab === "mine" ? <MyStreamers /> : <FindStreamers />}
-		</div>
-	);
+	return <Page>{route.tab === "mine" ? <MyStreamers /> : <FindStreamers />}</Page>;
 };

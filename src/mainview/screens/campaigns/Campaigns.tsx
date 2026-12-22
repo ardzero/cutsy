@@ -1,14 +1,24 @@
 import { useState } from "react";
 import type { CampaignRecord } from "../../../shared/creators";
 import { navigate, useRoute, useSnapshot } from "../../lib/store";
-import { cx } from "../../lib/cx";
-import { Button, Card, Empty, Icon, Select, SearchInput } from "../../ui/kit";
+import { cn } from "cn";
+import {
+	Button,
+	Card,
+	Empty,
+	Icon,
+	Page,
+	Select,
+	SearchInput,
+	Skeleton,
+} from "../../ui/kit";
 import { jobCampaignKey, useCampaignLibrary } from "../../app/data";
 import { CardGridSkeleton, DiscoveryNote } from "../discover/parts";
 import {
 	CampaignBadge,
 	CampaignCard,
 	EMPTY_USAGE,
+	retryCampaignLibrary,
 	retryCampaigns,
 	usd,
 	useCampaignListing,
@@ -81,7 +91,7 @@ const CampaignFlow = ({ library }: { library: CampaignRecord[] }) => {
 				<li
 					key={step.title}
 					title={step.text}
-					className={cx("flex items-start gap-3 rounded-2xl border p-3", {
+					className={cn("flex items-start gap-3 rounded-2xl border p-3", {
 						"border-fg bg-muted": index === next,
 						"border-line": index !== next,
 						"opacity-60": step.done,
@@ -177,9 +187,16 @@ export const NewCampaignButton = () => {
 };
 
 const MyCampaigns = () => {
-	const library = useCampaignLibrary().data;
+	const { data: library, error } = useCampaignLibrary();
 	const list = library?.campaigns ?? [];
-	if (!library) return null;
+	if (!library)
+		return error ? (
+			<DiscoveryNote retry={retryCampaignLibrary}>
+				Your campaigns can't be loaded right now.
+			</DiscoveryNote>
+		) : (
+			<Skeleton className="h-64" />
+		);
 	if (!list.length)
 		return (
 			<Empty
@@ -216,7 +233,7 @@ const MyCampaigns = () => {
 							{["Campaign", "Pay", "Used by", "Videos", "Clips", "Status"].map((h) => (
 								<th
 									key={h}
-									className={cx("px-4 py-2.5 font-medium", {
+									className={cn("px-4 py-2.5 font-medium", {
 										"text-right": h === "Videos" || h === "Clips",
 									})}
 								>
@@ -238,7 +255,7 @@ const MyCampaigns = () => {
 									onClick={handleOpen}
 									onKeyDown={(event) => event.key === "Enter" && handleOpen()}
 									aria-label={`Open ${entry.name}`}
-									className="cursor-default border-b border-line last:border-0 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+									className="cursor-default border-b border-line last:border-0 hover:bg-muted focus-visible:-outline-offset-2"
 								>
 									<td className="px-4 py-2.5">
 										<span className="flex items-center gap-2.5 font-medium">
@@ -285,7 +302,7 @@ export const Campaigns = () => {
 	const route = useRoute();
 	const tab = route.tab ?? "find";
 	return (
-		<div className="mx-auto w-full max-w-[1180px] px-7 pt-5 pb-14">
+		<Page>
 			{tab === "find" ? (
 				<FindCampaigns />
 			) : tab === "mine" ? (
@@ -293,6 +310,6 @@ export const Campaigns = () => {
 			) : (
 				<CampaignPage key={tab} campaignKey={tab} />
 			)}
-		</div>
+		</Page>
 	);
 };

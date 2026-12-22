@@ -96,7 +96,7 @@ export const LiveCard = ({ job, clips }: { job: Job; clips: Clip[] }) => {
 					label="Kept in buffer"
 				/>
 				<Stat value={verdicts.length} label="AI checks" />
-				<Stat value={clips.length} label="Clips so far" />
+				<Stat value={visible.length} label="Clips so far" />
 			</div>
 			<div className="grid gap-3 sm:grid-cols-2">
 				<div className="rounded-xl bg-muted p-4">
@@ -120,7 +120,7 @@ export const LiveCard = ({ job, clips }: { job: Job; clips: Clip[] }) => {
 					<h4 className="mb-2 text-xs font-semibold text-dim">Chat</h4>
 					<p className="text-[13px]">
 						{live.chatOnline
-							? `Reading chat · ${live.chatMessages ?? 0} messages so far`
+							? `Reading chat · ${(live.chatMessages ?? 0).toLocaleString()} messages so far`
 							: "Chat isn't connected for this stream. Clips are picked from what is said."}
 					</p>
 				</div>

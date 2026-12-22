@@ -8,7 +8,7 @@ import {
 } from "@ui-sdk/react/popover";
 import type { ReactNode, ReactElement } from "react";
 import { MOD } from "./CommandPalette";
-import { cx } from "../lib/cx";
+import { cn } from "cn";
 import {
 	act,
 	navigate,
@@ -61,7 +61,7 @@ const NavItem = ({
 			disabled={disabled}
 			aria-current={on ? "page" : undefined}
 			title={title ?? label}
-			className={cx(
+			className={cn(
 				"group/nav flex min-h-[34px] w-full flex-none cursor-default items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-text transition-colors hover:bg-muted disabled:opacity-45 disabled:hover:bg-transparent",
 				"in-data-collapsed:justify-center in-data-collapsed:px-0",
 				{ "bg-strong font-semibold": on },
@@ -77,7 +77,7 @@ const NavItem = ({
 const NavIcon = ({ name, on }: { name: IconName; on: boolean }) => (
 	<Icon
 		name={on && `${name}_f` in iconsFilled ? (`${name}_f` as IconName) : name}
-		className={cx("size-[17px]", { "text-dim": !on, "text-text": on })}
+		className={cn("size-[17px]", { "text-dim": !on, "text-text": on })}
 	/>
 );
 const iconsFilled = { home_f: 1, film_f: 1, cog_f: 1 };
@@ -93,13 +93,13 @@ const Count = ({ children, title }: { children: ReactNode; title?: string }) => 
 
 const Tag = ({ children, rec }: { children: ReactNode; rec?: boolean }) => (
 	<span
-		className={cx(
+		className={cn(
 			"inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase",
 			{ "bg-fg text-ink": rec, "border border-line-2 text-text": !rec },
 		)}
 	>
 		<span
-			className={cx("size-1.5 animate-pulse-dot rounded-full", {
+			className={cn("size-1.5 animate-pulse-dot rounded-full", {
 				"bg-ink": rec,
 				"bg-fg": !rec,
 			})}
@@ -133,7 +133,7 @@ const StreamerItem = ({ creator }: { creator: CreatorRow }) => {
 };
 
 const popClass =
-	"z-50 w-[320px] rounded-2xl border border-line bg-panel p-2 text-text shadow-2xl backdrop-blur-2xl";
+	"z-50 w-[320px] gap-0 rounded-2xl border border-line bg-panel p-2 text-text shadow-2xl backdrop-blur-2xl outline-none";
 
 const NOTICE_ICON: Record<string, IconName> = {
 	live: "radio",
@@ -144,15 +144,18 @@ const NOTICE_ICON: Record<string, IconName> = {
 
 const BellPopover = () => {
 	const notices = useNotices();
+	const [open, setOpen] = useState(false);
 	const unread = notices.data?.unread ?? 0;
 	const handleMarkRead = async () => {
 		await api.maintenance({ type: "readNotices" });
 		invalidateResources("snapshot:notices");
 	};
 	const handleOpenChange = (open: boolean) => {
+		setOpen(open);
 		if (open && unread) setTimeout(() => void handleMarkRead(), 1500);
 	};
 	const handleOpenNotice = (link: string) => {
+		setOpen(false);
 		const match = link.match(/creators\/([^/]+)/);
 		if (match)
 			navigate({ view: "creator", id: decodeURIComponent(match[1]!), tab: "clips" });
@@ -160,11 +163,11 @@ const BellPopover = () => {
 			navigate({ view: "library" });
 	};
 	return (
-		<Popover onOpenChange={handleOpenChange}>
+		<Popover open={open} onOpenChange={handleOpenChange}>
 			<PopoverTrigger
 				aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
 				title="Notifications"
-				className="relative grid size-9 flex-none place-items-center rounded-[10px] text-dim hover:bg-muted hover:text-text in-data-collapsed:hidden"
+				className="relative grid size-9 flex-none place-items-center rounded-[10px] text-dim hover:bg-muted hover:text-text"
 			>
 				<Icon name="bell" />
 				{unread > 0 && (
@@ -197,7 +200,7 @@ const BellPopover = () => {
 								key={notice.id}
 								type="button"
 								onClick={() => handleOpenNotice(notice.link)}
-								className={cx(
+								className={cn(
 									"flex w-full gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-muted",
 									{ "bg-muted": !notice.read },
 								)}
@@ -247,7 +250,7 @@ const MoreMenu = () => {
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
 				title="More"
-				className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-left hover:bg-muted in-data-collapsed:justify-center in-data-collapsed:px-0"
+				className="flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2.5 rounded-lg px-2.5 text-left hover:bg-muted in-data-collapsed:w-full in-data-collapsed:justify-center in-data-collapsed:px-0"
 			>
 				<Icon name="menu" className="size-[17px] text-dim" />
 				<span className="grid min-w-0 leading-tight in-data-collapsed:hidden">
@@ -259,7 +262,7 @@ const MoreMenu = () => {
 				side="right"
 				align="end"
 				sideOffset={14}
-				className={cx(popClass, "w-60")}
+				className={cn(popClass, "w-60")}
 				onClick={() => setOpen(false)}
 			>
 				<PopoverTitle className="sr-only">More</PopoverTitle>
@@ -293,7 +296,7 @@ const AiCard = () => {
 					? `AI: ${usage.data?.provider}, ${usage.data?.today_calls ?? 0} calls today`
 					: "The AI is not set up"
 			}
-			className={cx(
+			className={cn(
 				"mt-1.5 flex w-full items-center gap-2.5 rounded-xl border border-line bg-muted px-2.5 py-2 text-left hover:bg-strong in-data-collapsed:justify-center in-data-collapsed:px-0",
 				{ "bg-strong": route.view === "ai" },
 			)}
@@ -343,7 +346,7 @@ export const Sidebar = () => {
 		<aside
 			aria-label="Sidebar"
 			data-collapsed={collapsed ? "" : undefined}
-			className={cx(
+			className={cn(
 				"relative flex h-full min-w-0 flex-col pt-[52px] pr-2 pb-3 pl-2.5 transition-[width] duration-200",
 				{ "w-[240px]": !collapsed, "w-[68px]": collapsed },
 			)}
@@ -420,7 +423,7 @@ export const Sidebar = () => {
 					title={`Settings (${MOD},)`}
 				/>
 				<AiCard />
-				<div className="mt-2 flex items-center gap-1 border-t border-line pt-2">
+				<div className="mt-2 flex items-center gap-1 border-t border-line pt-2 in-data-collapsed:flex-col">
 					<MoreMenu />
 					<BellPopover />
 				</div>

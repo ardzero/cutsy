@@ -7,7 +7,7 @@ import { useCampaignLibrary, useCreators } from "../../app/data";
 import { formatLength, formatSize } from "../../app/format";
 import { StyleMini } from "../../app/StyleMini";
 import { allTemplates, useTemplateCatalog } from "../../app/templates";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { useImportDraft } from "../../lib/import-drafts";
 import { act, errorText, toast, useSnapshot } from "../../lib/store";
 import {
@@ -147,7 +147,7 @@ const OptionsPanel = ({
 								onChange={(e) => set(key, e.target.value)}
 								placeholder={placeholder}
 								aria-label={aria}
-								className={cx(inputClass, "w-20 text-center")}
+								className={cn(inputClass, "w-20 text-center")}
 							/>
 							min
 						</label>
@@ -353,12 +353,12 @@ export const Composer = ({
 			}}
 			onDrop={handleDrop}
 			aria-label="Add videos"
-			className={cx(
+			className={cn(
 				"mx-auto w-full overflow-hidden rounded-2xl border border-line-2 bg-muted text-left shadow-[0_1px_0_var(--line)] backdrop-blur-xl transition-colors focus-within:border-fg/40",
-				{ "ring-2 ring-fg": dragging, "max-w-[820px]": hero, "mb-6": !hero },
+				{ "ring-2 ring-fg": dragging, "max-w-[820px]": hero },
 			)}
 		>
-			<div className={cx("flex items-center gap-3 px-4", hero ? "h-16" : "h-13")}>
+			<div className={cn("flex items-center gap-3 px-4", hero ? "h-16" : "h-13")}>
 				<Icon name="link" className="size-[18px] text-dim" />
 				<Input
 					data-composer-link
@@ -375,7 +375,7 @@ export const Composer = ({
 					placeholder={
 						used ? "Paste another link" : "Paste a YouTube, Twitch or Kick video link"
 					}
-					className={cx(
+					className={cn(
 						"h-full min-w-0 flex-1 border-0 bg-transparent p-0 shadow-none outline-none placeholder:text-faint",
 						hero ? "text-base" : "text-sm",
 					)}
@@ -536,35 +536,36 @@ export const Composer = ({
 						]}
 					/>
 				)}
-				<span className="grow" />
-				{!creatorId && (
-					<button
-						type="button"
-						aria-expanded={optionsOpen}
-						aria-label="Options"
-						title="Options"
-						onClick={() => setOptionsOpen((open) => !open)}
-						className={cx(
-							"grid size-9 place-items-center rounded-full text-dim hover:bg-muted hover:text-text",
-							{ "bg-strong text-text": optionsOpen },
-						)}
-					>
-						<Icon name="sliders" className="size-4" />
-					</button>
-				)}
-				<Button type="submit" variant="primary" disabled={busy || draft.busy}>
-					{busy ? (
-						<>
-							<Spinner className="border-ink/30 border-t-ink" />
-							{draft.queued ? "Finding video" : "Starting"}
-						</>
-					) : (
-						<>
-							<Icon name="scissors" className="size-4" />
-							Make clips{ready > 1 ? ` (${ready})` : ""}
-						</>
+				<div className="ml-auto flex items-center gap-1.5">
+					{!creatorId && (
+						<button
+							type="button"
+							aria-expanded={optionsOpen}
+							aria-label="Options"
+							title="Options"
+							onClick={() => setOptionsOpen((open) => !open)}
+							className={cn(
+								"grid size-9 place-items-center rounded-full text-dim hover:bg-muted hover:text-text",
+								{ "bg-strong text-text": optionsOpen },
+							)}
+						>
+							<Icon name="sliders" className="size-4" />
+						</button>
 					)}
-				</Button>
+					<Button type="submit" variant="primary" disabled={busy || draft.busy}>
+						{busy ? (
+							<>
+								<Spinner className="border-ink/30 border-t-ink" />
+								{draft.queued ? "Finding video" : "Starting"}
+							</>
+						) : (
+							<>
+								<Icon name="scissors" className="size-4" />
+								Make clips{ready > 1 ? ` (${ready})` : ""}
+							</>
+						)}
+					</Button>
+				</div>
 			</div>
 			{chosenTemplate?.hq && !creatorId && (
 				<p className="flex items-center gap-2 border-t border-line px-4 py-2 text-xs text-dim">
@@ -576,7 +577,7 @@ export const Composer = ({
 			{!creatorId && (
 				<div
 					inert={!optionsOpen}
-					className={cx(
+					className={cn(
 						"grid transition-[grid-template-rows] duration-300 ease-out",
 						optionsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
 					)}

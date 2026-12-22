@@ -1,7 +1,7 @@
 import type { PointerEvent, ReactNode } from "react";
 import type { Box, Caption, Heading, Look } from "../../../shared/templates";
 import { useTemplateCatalog } from "../../app/templates";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { handleBoxDrag } from "../../lib/style-box-drag";
 import { tplFit, tplGeo } from "../../lib/style-geometry";
 import { CAP_PRESETS, HOOK_PRESETS, LAYOUT_PRESETS } from "../../lib/style-presets";
@@ -86,7 +86,7 @@ const Swatches = ({
 					aria-checked={color === value}
 					aria-label={`#${color}`}
 					onClick={() => onChange(color)}
-					className={cx("size-6 rounded-full border border-line-2", {
+					className={cn("size-6 rounded-full border border-line-2", {
 						"ring-2 ring-fg ring-offset-2 ring-offset-bg": color === value,
 					})}
 					style={{ background: `#${color}` }}
@@ -94,7 +94,7 @@ const Swatches = ({
 			))}
 			<label
 				title="Any colour"
-				className={cx(
+				className={cn(
 					"relative size-6 overflow-hidden rounded-full border border-line-2 bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)]",
 					{ "ring-2 ring-fg ring-offset-2 ring-offset-bg": !COLORS.includes(value) },
 				)}
@@ -142,7 +142,7 @@ const Fonts = ({
 					type="button"
 					aria-pressed={value === font}
 					onClick={() => onChange(font)}
-					className={cx(
+					className={cn(
 						"h-10 truncate rounded-lg border border-line bg-muted px-2 text-[15px] hover:border-line-2",
 						{ "border-fg! ring-1 ring-fg": value === font },
 					)}
@@ -178,7 +178,7 @@ const PresetGrid = <T,>({
 					aria-label={name}
 					title={name}
 					onClick={() => onPick(value)}
-					className={cx(
+					className={cn(
 						"grid min-w-0 gap-1.5 rounded-xl border border-line bg-muted p-1.5 text-left hover:border-line-2",
 						{ "border-fg! ring-1 ring-fg": selected(value) },
 					)}

@@ -38,7 +38,8 @@ export const PLATFORM_NAMES: Record<string, string> = {
 
 export const formatCount = (value: unknown) => {
 	const n = Number(value) || 0;
-	if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
+	// 999,950 and up would round to 1000K.
+	if (n >= 999_950) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
 	if (n >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
 	return String(n);
 };

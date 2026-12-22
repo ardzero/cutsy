@@ -72,7 +72,7 @@ const ChannelRow = ({
 	};
 	const known = url && profile && profile.channel === url;
 	return (
-		<div className="flex items-center gap-3 rounded-xl border border-line p-2 pl-3">
+		<div className="flex items-center gap-3 rounded-xl border border-line p-2 pl-3 has-[input:not([type=radio]):focus]:border-fg/60">
 			<span className="w-16 text-xs font-semibold text-dim">{name}</span>
 			{!url ? (
 				<>
@@ -268,19 +268,21 @@ const valuesOf = (creator: CreatorRow, fallbackTemplate: string): Values =>
 const opts = (entries: Record<string, string>) =>
 	Object.entries(entries).map(([value, label]) => ({ value, label }));
 
-const setupDrafts = new Map<string, Values>();
+// Only the fields the user touched, so late-loading defaults never look like edits.
+const setupDrafts = new Map<string, Partial<Values>>();
 
 export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 	const catalog = useTemplateCatalog().data;
 	const templates = allTemplates(catalog);
 	const saved = valuesOf(creator, catalog?.default ?? "");
-	const [values, setValues] = useState<Values>(
-		() => setupDrafts.get(creator.id) ?? saved,
+	const [edits, setEdits] = useState<Partial<Values>>(
+		() => setupDrafts.get(creator.id) ?? {},
 	);
+	const values: Values = { ...saved, ...edits };
 	const [busy, setBusy] = useState(false);
 	const dirty = FIELDS.some((k) => String(values[k]) !== String(saved[k]));
 	const set = (k: Key) => (v: string | number | boolean) =>
-		setValues((cur) => {
+		setEdits((cur) => {
 			const next = { ...cur, [k]: v };
 			setupDrafts.set(creator.id, next);
 			return next;
@@ -527,7 +529,7 @@ export const SetupTab = ({ creator }: { creator: CreatorRow }) => {
 						variant="ghost"
 						onClick={() => {
 							setupDrafts.delete(creator.id);
-							setValues(saved);
+							setEdits({});
 						}}
 					>
 						Discard

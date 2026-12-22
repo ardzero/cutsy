@@ -1,7 +1,7 @@
 import { api } from "../../lib/api";
 import { useLive } from "../../lib/resource";
 import { act, openClip, toast, useSnapshot } from "../../lib/store";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { ask } from "../../ui/dialog";
 import { Icon, IconButton } from "../../ui/kit";
 import { clipPostText, formatLength } from "../../app/format";
@@ -59,7 +59,7 @@ export const ClipTile = ({
 		void act({ type: "exportClip", id: clip.id }).catch(() => {});
 	return (
 		<article
-			className={cx(
+			className={cn(
 				"group/clip flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-muted transition-colors",
 				{ "border-fg ring-1 ring-fg": selected },
 			)}
@@ -122,11 +122,11 @@ export const ClipTile = ({
 				<p className="line-clamp-2 text-[13px] leading-snug font-semibold" title={title}>
 					{title}
 				</p>
-				<div className="@container mt-auto flex items-center gap-0.5">
+				<div className="@container -mx-1.5 mt-auto flex items-center gap-0.5">
 					{!busy && onSelect && (
 						<label
 							title="Select this clip"
-							className="grid size-8 place-items-center rounded-lg hover:bg-strong"
+							className="grid size-7 flex-none place-items-center rounded-lg hover:bg-strong"
 						>
 							<input
 								type="checkbox"
@@ -141,21 +141,21 @@ export const ClipTile = ({
 						<IconButton
 							icon="down"
 							label="Download"
-							className="size-8"
+							className="size-7"
 							onClick={handleDownload}
 						/>
 					)}
 					<IconButton
 						icon="copy"
 						label="Copy post text"
-						className="size-8"
+						className="size-7"
 						onClick={() => void copyPostText(clip)}
 					/>
 					{!busy && (
 						<IconButton
 							icon="trash"
 							label="Delete this clip"
-							className="size-8"
+							className="size-7"
 							onClick={() => void handleDelete()}
 						/>
 					)}

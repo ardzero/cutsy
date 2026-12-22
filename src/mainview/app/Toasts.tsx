@@ -1,5 +1,5 @@
 import { dismissToast, useToasts } from "../lib/store";
-import { cx } from "../lib/cx";
+import { cn } from "cn";
 import { Icon } from "../ui/kit";
 
 export const Toasts = () => {
@@ -13,7 +13,7 @@ export const Toasts = () => {
 				<div
 					key={toast.id}
 					role={toast.kind === "error" ? "alert" : "status"}
-					className={cx(
+					className={cn(
 						"pointer-events-auto flex animate-rise items-start gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-sm shadow-2xl backdrop-blur-2xl",
 						{ "text-bad": toast.kind === "error" },
 					)}

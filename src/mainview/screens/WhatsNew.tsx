@@ -1,7 +1,7 @@
 import { version } from "../../shared/version";
 import { useState } from "react";
 import { navigate, setShell, useShell, type View } from "../lib/store";
-import { Button, Card, Icon, type IconName } from "../ui/kit";
+import { Button, Card, Icon, Page, type IconName } from "../ui/kit";
 import { Modal } from "../ui/dialog";
 
 const highlights = [
@@ -43,7 +43,7 @@ const highlights = [
 ] as const satisfies readonly (readonly [IconName, string, string, View, string])[];
 
 export const WhatsNew = () => (
-	<div className="mx-auto grid max-w-4xl gap-5 p-7">
+	<Page className="grid gap-4">
 		<header className="grid justify-items-start gap-3 py-4">
 			<p className="text-xs font-medium tracking-widest text-dim">CUTSY {version}</p>
 			<h2 className="text-3xl font-semibold tracking-tight">What's new in Cutsy</h2>
@@ -65,7 +65,7 @@ export const WhatsNew = () => (
 				</Button>
 			</Card>
 		))}
-	</div>
+	</Page>
 );
 
 const steps = [

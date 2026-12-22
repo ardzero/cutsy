@@ -8,7 +8,7 @@ import {
 import type { CampaignRecord } from "../../../shared/creators";
 import { useCampaignLibrary } from "../../app/data";
 import { api } from "../../lib/api";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { readBase64 } from "../../lib/import-drafts";
 import { navigate, runSafe } from "../../lib/store";
 import { Modal, ask } from "../../ui/dialog";
@@ -19,12 +19,14 @@ import {
 	Empty,
 	FieldRow,
 	Icon,
+	Skeleton,
 	TextArea,
 	TextInput,
 	buttonClass,
 } from "../../ui/kit";
+import { DiscoveryNote } from "../discover/parts";
 import { JobList } from "../jobs/JobList";
-import { CampaignBadge, EMPTY_USAGE, usd } from "./parts";
+import { CampaignBadge, EMPTY_USAGE, retryCampaignLibrary, usd } from "./parts";
 
 const POSITIONS = [
 	["tl", "Top left"],
@@ -192,7 +194,7 @@ const Preview = ({ entry }: { entry: CampaignRecord }) => {
 					Wait for <span className="underline decoration-2 underline-offset-4">it</span>
 				</div>
 				<div
-					className={cx("absolute flex", {
+					className={cn("absolute flex", {
 						"inset-0": full,
 						"top-[3%]": !full && pos.startsWith("t"),
 						"bottom-[15.6%]": !full && pos.startsWith("b"),
@@ -236,7 +238,7 @@ const Step = ({
 }) => (
 	<section className="flex gap-4 border-b border-line pb-5 last:border-0">
 		<span
-			className={cx(
+			className={cn(
 				"grid size-7 flex-none place-items-center rounded-full text-xs font-semibold",
 				done ? "bg-fg text-ink" : "bg-strong",
 			)}
@@ -313,7 +315,7 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 		<div className="grid gap-5">
 			<Step number={1} title="What the brand wants">
 				<p
-					className={cx(
+					className={cn(
 						"rounded-xl border border-line p-3 text-[13px] whitespace-pre-wrap",
 						{ "text-dim": !entry.brief },
 					)}
@@ -467,11 +469,18 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 };
 
 export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
-	const library = useCampaignLibrary().data;
+	const { data: library, error } = useCampaignLibrary();
 	const [tab, setTab] = useState<"setup" | "videos">("setup");
 	const [editing, setEditing] = useState(false);
 	const entry = library?.campaigns.find((item) => item.key === campaignKey);
-	if (!library) return null;
+	if (!library)
+		return error ? (
+			<DiscoveryNote retry={retryCampaignLibrary}>
+				This campaign can't be loaded right now.
+			</DiscoveryNote>
+		) : (
+			<Skeleton className="h-64" />
+		);
 	if (!entry)
 		return (
 			<Empty
@@ -585,7 +594,7 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 						role="tab"
 						aria-selected={tab === key}
 						onClick={() => setTab(key)}
-						className={cx(
+						className={cn(
 							"flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium",
 							tab === key
 								? "bg-strong text-text"

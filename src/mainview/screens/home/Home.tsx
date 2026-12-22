@@ -5,6 +5,7 @@ import {
 	Card,
 	Empty,
 	Icon,
+	Page,
 	Pill,
 	SectionHead,
 	Skeleton,
@@ -323,7 +324,7 @@ const Overview = () => {
 			<Card className="p-5">
 				<h2 className="mb-3 text-[15px] font-semibold">Streamers</h2>
 				{overview.perCreator.length ? (
-					<div className="overflow-x-auto">
+					<div className="-mx-1 overflow-x-auto px-1">
 						<table className="w-full text-left text-[13px]">
 							<thead className="text-xs text-dim">
 								<tr className="border-b border-line">
@@ -396,7 +397,7 @@ const Overview = () => {
 };
 
 export const Home = () => (
-	<div className="mx-auto grid w-full max-w-[1180px] gap-9 px-7 pt-6 pb-14">
+	<Page className="grid gap-9">
 		<section className="grid justify-items-center gap-2 pt-6 text-center">
 			<h2 className="text-[30px] font-semibold tracking-tight text-balance">
 				What do you want to clip today?
@@ -411,5 +412,5 @@ export const Home = () => (
 		<HomeLive />
 		<HomeCampaigns />
 		<Overview />
-	</div>
+	</Page>
 );

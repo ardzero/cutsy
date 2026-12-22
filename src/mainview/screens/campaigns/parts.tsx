@@ -3,7 +3,7 @@ import type { CampaignListing } from "../../../shared/campaigns";
 import { api } from "../../lib/api";
 import { useLive, invalidateResources } from "../../lib/resource";
 import { navigate, toast, errorText } from "../../lib/store";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { Button, Icon, buttonClass } from "../../ui/kit";
 import { useCampaignLibrary, type CampaignUsage } from "../../app/data";
 import { RemoteImage } from "../discover/parts";
@@ -22,6 +22,8 @@ export const useCampaignListing = () =>
 		const rows = await api.campaign({ action: "list" });
 		return Array.isArray(rows) ? rows : [];
 	});
+export const retryCampaignLibrary = () =>
+	invalidateResources("snapshot:campaign-library");
 export const retryCampaigns = () => invalidateResources("campaigns:");
 
 export const money = (n: number) => {
@@ -97,7 +99,7 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 					/>
 				</div>
 				<div className="flex justify-between gap-2 text-[11px] text-dim">
-					<span>
+					<span className="whitespace-nowrap">
 						<b className="text-text">{money(row.left)}</b> left of {money(row.budget)}
 					</span>
 					<span className="truncate">{row.platforms.join(", ")}</span>
@@ -119,7 +121,7 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 							onClick={handleOpen}
 							className="flex-1"
 						>
-							{mine.ready === false ? "Set it up" : "In my campaigns"}
+							{mine.ready === false ? "Set it up" : "Added"}
 						</Button>
 					) : (
 						<Button
@@ -128,9 +130,11 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 							icon="plus"
 							disabled={busy}
 							onClick={handleAdd}
+							aria-label={`Add ${row.title} to my campaigns`}
+							title="Add to my campaigns"
 							className="flex-1"
 						>
-							Add to my campaigns
+							Add
 						</Button>
 					)}
 				</div>
@@ -162,13 +166,13 @@ export const CampaignBadge = ({
 			<img
 				src={data}
 				alt=""
-				className={cx("flex-none rounded-lg bg-muted object-contain", className)}
+				className={cn("flex-none rounded-lg bg-muted object-contain", className)}
 			/>
 		);
 	return (
 		<span
 			aria-hidden="true"
-			className={cx(
+			className={cn(
 				"grid flex-none place-items-center rounded-lg bg-strong font-bold",
 				className,
 			)}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cx } from "../lib/cx";
+import { cn } from "cn";
 import { navigate, useRoute, useSnapshot, type Route } from "../lib/store";
 import { Button, Icon, type IconName } from "../ui/kit";
 import { CreatorAvatar } from "./CreatorAvatar";
@@ -31,7 +31,7 @@ const TabBar = ({
 				role="tab"
 				aria-selected={active === tab.key}
 				onClick={() => onSelect(tab.key)}
-				className={cx(
+				className={cn(
 					"relative inline-flex items-center gap-1.5 px-3 text-[13px] font-medium text-dim transition-colors hover:text-text",
 					"after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent",
 					{ "text-text after:bg-fg": active === tab.key },
@@ -56,6 +56,7 @@ const TITLES: Partial<Record<Route["view"], [string, string]>> = {
 	styles: ["Styles", "How your clips look."],
 	settings: ["Settings", "Speech models, storage, updates and look."],
 	ai: ["AI", "Your AI service and key, and what the AI has been used for."],
+	creator: ["Streamer", ""],
 	updates: ["What's new", "The biggest changes, in one place."],
 };
 
@@ -71,7 +72,7 @@ const CreatorTitle = ({ creator }: { creator: CreatorRow }) => {
 				</h1>
 				<p className="flex items-center gap-1.5 text-xs text-dim">
 					<span
-						className={cx("size-1.5 rounded-full", {
+						className={cn("size-1.5 rounded-full", {
 							"animate-pulse-dot bg-fg": status !== "No channel yet" && !offline,
 							"bg-faint": offline,
 						})}
@@ -83,6 +84,7 @@ const CreatorTitle = ({ creator }: { creator: CreatorRow }) => {
 	);
 };
 
+/* The side padding follows the centered Page column, so titles line up with content. */
 export const Topbar = () => {
 	const route = useRoute();
 	const data = useSnapshot();
@@ -135,7 +137,8 @@ export const Topbar = () => {
 			tabs = (
 				<TabBar
 					label={isDiscover ? "Streamers sections" : "Campaigns sections"}
-					active={route.tab === "mine" ? "mine" : "find"}
+					// A campaign's own page is opened by key and belongs to My campaigns.
+					active={!route.tab || route.tab === "find" ? "find" : "mine"}
 					onSelect={(tab) => navigate({ view: route.view, tab })}
 					tabs={
 						isDiscover
@@ -159,27 +162,25 @@ export const Topbar = () => {
 	}
 	return (
 		<header
-			className={cx(
-				"sticky top-0 z-20 flex min-h-[54px] flex-wrap items-center gap-x-6 gap-y-2 border-b px-7 py-2 backdrop-blur-xl",
+			className={cn(
+				"sticky top-0 z-20 flex min-h-[54px] flex-wrap items-center gap-x-6 gap-y-2 topbar border-b px-[max(1.75rem,calc(50%-590px+1.75rem))] py-2 backdrop-blur-xl",
 				{ "border-line": Boolean(tabs), "border-transparent": !tabs },
 			)}
 		>
 			<div className="min-w-0 flex-1 basis-56">{titles}</div>
-			{tabs && <div className="flex self-stretch">{tabs}</div>}
-			<div className="ml-auto flex items-center gap-2">
-				{(route.view === "home" || route.view === "library") && (
-					<a
-						href="https://github.com/ardzero/cutsy"
-						target="_blank"
-						rel="noreferrer"
-						title="Cutsy on GitHub"
-						className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-muted px-3 text-[13px] font-medium hover:bg-strong [&_svg]:size-4"
-					>
-						<Icon name="github" />
-						GitHub
-					</a>
-				)}
-			</div>
+			{tabs && <div className="-my-2 flex self-stretch">{tabs}</div>}
+			{(route.view === "home" || route.view === "library") && (
+				<a
+					href="https://github.com/ardzero/cutsy"
+					target="_blank"
+					rel="noreferrer"
+					title="Cutsy on GitHub"
+					className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-muted px-3 text-[13px] font-medium hover:bg-strong [&_svg]:size-4"
+				>
+					<Icon name="github" />
+					GitHub
+				</a>
+			)}
 		</header>
 	);
 };
@@ -197,7 +198,7 @@ export const Banner = () => {
 	) => (
 		<div
 			role={role}
-			className="mx-7 mt-3 flex animate-rise items-center gap-3 rounded-xl border border-line bg-muted py-2.5 pr-2.5 pl-4 text-sm"
+			className="mx-[max(1.75rem,calc(50%-590px+1.75rem))] mt-3 flex animate-rise items-center gap-3 rounded-xl border border-line bg-muted py-2.5 pr-2.5 pl-4 text-sm"
 		>
 			<Icon name={icon} className="size-[18px]" />
 			<span className="min-w-0 flex-1">{text}</span>

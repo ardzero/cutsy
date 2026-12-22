@@ -19,7 +19,7 @@ import {
 } from "@ui-sdk/react/slider";
 import type { ComponentProps, ReactNode } from "react";
 import icons from "../../../assets/reference-icons.json";
-import { cx } from "../lib/cx";
+import { cn } from "cn";
 
 export type IconName = keyof typeof icons;
 
@@ -34,7 +34,7 @@ export const Icon = ({
 	<svg
 		viewBox="0 0 256 256"
 		aria-hidden="true"
-		className={cx("flex-none fill-current", className)}
+		className={cn("flex-none fill-current", className)}
 		dangerouslySetInnerHTML={{ __html: icons[name] }}
 	/>
 );
@@ -56,7 +56,7 @@ const sizeClass: Record<Size, string> = {
 	lg: "h-11 gap-2 rounded-xl px-5 text-[15px]",
 };
 export const buttonClass = (variant: Variant = "default", size: Size = "md") =>
-	cx(
+	cn(
 		"inline-flex cursor-default items-center justify-center font-medium whitespace-nowrap transition-[background-color,opacity,color] select-none disabled:pointer-events-none disabled:opacity-45 data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:size-4",
 		variantClass[variant],
 		sizeClass[size],
@@ -76,7 +76,7 @@ export const Button = ({
 	children,
 	...props
 }: ButtonProps) => (
-	<SdkButton className={cx(buttonClass(variant, size), className as string)} {...props}>
+	<SdkButton className={cn(buttonClass(variant, size), className as string)} {...props}>
 		{icon && <Icon name={icon} />}
 		{children}
 	</SdkButton>
@@ -94,7 +94,7 @@ export const IconButton = ({
 	<SdkButton
 		aria-label={label}
 		title={label}
-		className={cx(
+		className={cn(
 			"grid size-9 flex-none cursor-default place-items-center rounded-[10px] text-dim transition-colors hover:bg-muted hover:text-text disabled:opacity-45 data-disabled:opacity-45",
 			className as string,
 		)}
@@ -114,7 +114,7 @@ export const Pill = ({
 	tone?: "default" | "solid" | "outline";
 }) => (
 	<span
-		className={cx(
+		className={cn(
 			"inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap",
 			{
 				"bg-muted text-dim": tone === "default",
@@ -131,14 +131,14 @@ export const Pill = ({
 export const LiveDot = ({ className }: { className?: string }) => (
 	<span
 		aria-hidden="true"
-		className={cx("size-2 flex-none animate-pulse-dot rounded-full bg-fg", className)}
+		className={cn("size-2 flex-none animate-pulse-dot rounded-full bg-fg", className)}
 	/>
 );
 
 export const Spinner = ({ className }: { className?: string }) => (
 	<output
 		aria-label="Loading"
-		className={cx(
+		className={cn(
 			"inline-block size-4 flex-none animate-spin-slow rounded-full border-2 border-line-2 border-t-fg",
 			className,
 		)}
@@ -148,12 +148,19 @@ export const Spinner = ({ className }: { className?: string }) => (
 export const Skeleton = ({ className }: { className?: string }) => (
 	<div
 		aria-hidden="true"
-		className={cx("animate-shimmer rounded-xl bg-muted", className)}
+		className={cn("animate-shimmer rounded-xl bg-muted", className)}
 	/>
 );
 
 export const Card = ({ children, className, ...props }: ComponentProps<"div">) => (
-	<div className={cx("rounded-2xl border border-line bg-muted", className)} {...props}>
+	<div className={cn("rounded-2xl border border-line bg-muted", className)} {...props}>
+		{children}
+	</div>
+);
+
+/* The shared page column, so every screen lines up with the top bar. */
+export const Page = ({ children, className }: ComponentProps<"div">) => (
+	<div className={cn("mx-auto w-full max-w-[1180px] px-7 pt-5 pb-14", className)}>
 		{children}
 	</div>
 );
@@ -172,7 +179,7 @@ export const Empty = ({
 	className?: string;
 }) => (
 	<div
-		className={cx(
+		className={cn(
 			"grid justify-items-center gap-2 rounded-2xl border border-dashed border-line-2 px-6 py-12 text-center",
 			className,
 		)}
@@ -208,15 +215,15 @@ export const SectionHead = ({
 );
 
 export const inputClass =
-	"h-10 w-full min-w-0 rounded-[10px] border border-line bg-muted px-3 text-sm text-text outline-none placeholder:text-faint focus:border-line-2 focus-visible:outline-none disabled:opacity-50";
+	"h-10 w-full min-w-0 rounded-[10px] border border-line bg-muted px-3 text-sm text-text outline-none placeholder:text-faint focus:border-fg/60 focus:ring-2 focus:ring-line disabled:opacity-50";
 
 export const TextInput = ({ className, ...props }: ComponentProps<typeof SdkInput>) => (
-	<SdkInput className={cx(inputClass, className as string)} {...props} />
+	<SdkInput className={cn(inputClass, className as string)} {...props} />
 );
 
 export const TextArea = ({ className, ...props }: ComponentProps<typeof SdkTextarea>) => (
 	<SdkTextarea
-		className={cx(
+		className={cn(
 			inputClass,
 			"h-auto min-h-24 py-2.5 leading-relaxed",
 			className as string,
@@ -240,7 +247,7 @@ export const FieldRow = ({
 	children: ReactNode;
 	htmlFor?: string;
 }) => (
-	<div className={cx("grid content-start gap-1.5", className)}>
+	<div className={cn("grid content-start gap-1.5", className)}>
 		<label htmlFor={htmlFor} className="flex items-center gap-2 text-[13px] font-medium">
 			{label}
 			{extra}
@@ -320,7 +327,7 @@ export const Select = ({
 	>
 		<SelectTrigger
 			aria-label={label}
-			className={cx(
+			className={cn(
 				inputClass.replace("w-full ", ""),
 				"inline-flex items-center justify-between gap-2 text-left",
 				className ?? "w-full",
@@ -404,8 +411,8 @@ export const Segmented = <T extends string>({
 			if (item) onChange(item.value);
 		}}
 		aria-label={label}
-		className={cx(
-			"inline-flex flex-row flex-wrap gap-0.5 rounded-[10px] bg-muted p-0.5",
+		className={cn(
+			"inline-flex w-fit max-w-full flex-row flex-wrap gap-0.5 rounded-[10px] bg-muted p-0.5",
 			className,
 		)}
 	>
@@ -414,7 +421,7 @@ export const Segmented = <T extends string>({
 				value={item.value}
 				key={item.value}
 				disabled={item.disabled}
-				className={cx(
+				className={cn(
 					"inline-flex h-8 w-auto shrink-0 border-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-dim hover:text-text disabled:opacity-45",
 					{ "bg-fg text-ink! hover:text-ink": value === item.value },
 				)}
@@ -440,12 +447,12 @@ export const Avatar = ({
 			src={src}
 			alt=""
 			loading="lazy"
-			className={cx("flex-none rounded-full bg-muted object-cover", className)}
+			className={cn("flex-none rounded-full bg-muted object-cover", className)}
 		/>
 	) : (
 		<span
 			aria-hidden="true"
-			className={cx(
+			className={cn(
 				"grid flex-none place-items-center rounded-full bg-strong font-bold text-text",
 				className,
 			)}
@@ -484,7 +491,7 @@ export const Chip = ({
 		aria-pressed={active}
 		disabled={disabled}
 		onClick={onClick}
-		className={cx(
+		className={cn(
 			"h-8 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-45",
 			active
 				? "border-fg bg-fg text-ink"
@@ -501,8 +508,8 @@ export const SearchInput = ({
 	...props
 }: ComponentProps<"input"> & { label: string }) => (
 	<label
-		className={cx(
-			"flex h-10 flex-1 items-center gap-2 rounded-full border border-line bg-muted px-4 focus-within:border-line-2",
+		className={cn(
+			"flex h-10 flex-1 items-center gap-2 rounded-full border border-line bg-muted px-4 focus-within:border-fg/60 focus-within:ring-2 focus-within:ring-line",
 			className,
 		)}
 	>

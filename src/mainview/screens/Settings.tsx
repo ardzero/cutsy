@@ -10,13 +10,14 @@ import {
 	Button,
 	Card,
 	Icon,
+	Page,
 	Pill,
 	Segmented,
 	SliderRow,
 	Spinner,
 	Toggle,
 } from "../ui/kit";
-import { cx } from "../lib/cx";
+import { cn } from "cn";
 import { MOD } from "../app/CommandPalette";
 import { DEFAULT_TRANSLUCENCY, opacityFor } from "../app/theme";
 
@@ -284,7 +285,7 @@ const Appearance = ({ settings }: { settings: Snapshot["settings"] }) => {
 	return (
 		<>
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				Color theme
+				<span className="text-sm font-medium">Color theme</span>
 				<Segmented
 					label="Color theme"
 					value={String(settings.theme ?? "system")}
@@ -324,7 +325,7 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 	const route = useRoute();
 	const [tab, label] = sections.find(([id]) => id === route.tab) ?? sections[0];
 	return (
-		<div className="mx-auto grid max-w-5xl items-start gap-6 p-6 lg:grid-cols-[215px_1fr]">
+		<Page className="grid items-start gap-6 lg:grid-cols-[215px_minmax(0,1fr)]">
 			<nav
 				aria-label="Settings sections"
 				className="grid grid-cols-2 gap-1 lg:grid-cols-1"
@@ -335,7 +336,7 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 						type="button"
 						aria-current={tab === id ? "page" : undefined}
 						onClick={() => navigate({ view: "settings", tab: id })}
-						className={cx(
+						className={cn(
 							"flex items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-muted",
 							{ "bg-strong": tab === id },
 						)}
@@ -379,6 +380,6 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 					</>
 				)}
 			</Card>
-		</div>
+		</Page>
 	);
 };

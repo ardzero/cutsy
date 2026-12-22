@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@ui-sdk/react/select";
 import type { ReactNode } from "react";
-import { cx } from "../lib/cx";
+import { cn } from "cn";
 import { Icon } from "./kit";
 
 export type PickerItem = {
@@ -37,7 +37,7 @@ export const Picker = ({
 			<SelectTrigger
 				aria-label={label}
 				title={label}
-				className={cx(
+				className={cn(
 					"inline-flex h-9 max-w-[220px] min-w-0 items-center gap-2 rounded-full px-2.5 text-[13px] font-medium text-text hover:bg-muted data-disabled:opacity-45 data-open:bg-muted",
 					className,
 				)}

@@ -96,14 +96,18 @@ const NewStreamerForm = () => {
 	};
 	return (
 		<form onSubmit={handleSubmit} className="grid gap-4">
-			<FieldRow label="Channel link" htmlFor="new-streamer-channel">
+			<FieldRow
+				label="Channel link"
+				htmlFor="new-streamer-channel"
+				help="Works with YouTube, Twitch and Kick."
+			>
 				<TextInput
 					id="new-streamer-channel"
 					// oxlint-disable-next-line jsx-a11y/no-autofocus -- focuses primary input when modal opens
 					autoFocus
 					value={channel}
 					onChange={handleChannel}
-					placeholder="youtube.com/@name, twitch.tv/name or kick.com/name"
+					placeholder="twitch.tv/name"
 				/>
 			</FieldRow>
 			{preview.state === "busy" && <Skeleton className="h-16" />}

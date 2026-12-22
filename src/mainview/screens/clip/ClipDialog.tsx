@@ -414,7 +414,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 				<div
 					ref={handleEditorRef}
 					inert={closing || remaking || writing}
-					className="flex min-h-0 flex-col"
+					className="flex min-h-0 flex-1 flex-col"
 				>
 					<div className="grid flex-1 content-start gap-4 overflow-y-auto px-6 pb-5">
 						<FieldRow
@@ -502,6 +502,7 @@ const ClipPanel = ({ clip, job }: { clip: Clip; job: Job }) => {
 										] as const
 									).map(([name, value, field, min, max]) => (
 										<span key={name} className="flex items-center gap-1">
+											{name}
 											<IconButton
 												icon="minus"
 												label={`${name} earlier`}

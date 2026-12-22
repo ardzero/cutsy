@@ -40,7 +40,7 @@ export const Stepper = ({
 				max={max}
 				step={step}
 			>
-				<NumberInputGroup className="flex h-10 items-center rounded-[10px] border border-line bg-muted">
+				<NumberInputGroup className="flex h-10 items-center rounded-[10px] border border-line bg-muted focus-within:border-fg/60">
 					<NumberInputDecrement
 						aria-label={`Fewer: ${label}`}
 						className="grid h-full w-9 place-items-center text-dim hover:text-text"

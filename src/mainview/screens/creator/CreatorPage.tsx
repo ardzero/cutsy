@@ -1,5 +1,5 @@
 import { navigate, useRoute } from "../../lib/store";
-import { Button, Empty } from "../../ui/kit";
+import { Button, Empty, Page } from "../../ui/kit";
 import { useCreators } from "../../app/data";
 import { CampaignTab } from "./CampaignTab";
 import { ClipsTab } from "./ClipsTab";
@@ -26,7 +26,7 @@ export const CreatorPage = () => {
 		);
 	}
 	return (
-		<div className="mx-auto w-full max-w-[1180px] px-7 pt-5 pb-14">
+		<Page>
 			{route.tab === "setup" ? (
 				<SetupTab key={creator.id} creator={creator} />
 			) : route.tab === "campaign" ? (
@@ -34,6 +34,6 @@ export const CreatorPage = () => {
 			) : (
 				<ClipsTab creator={creator} />
 			)}
-		</div>
+		</Page>
 	);
 };

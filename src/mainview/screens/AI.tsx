@@ -307,7 +307,10 @@ export const Usage = () => {
 						<thead>
 							<tr>
 								{["When", "What", "Creator", "Video", "Tokens"].map((label) => (
-									<th className="pb-2 font-medium text-dim" key={label}>
+									<th
+										className="pr-4 pb-2 font-medium text-dim last:pr-0 last:text-right"
+										key={label}
+									>
 										{label}
 									</th>
 								))}
@@ -316,11 +319,15 @@ export const Usage = () => {
 						<tbody>
 							{data.recent.map((row, i) => (
 								<tr className="border-t border-line" key={row.t + "-" + i}>
-									<td className="py-2">{timeAgo(row.t)}</td>
-									<td>{row.purpose}</td>
-									<td>{row.creator_name || "None"}</td>
-									<td>{row.where}</td>
-									<td>{row.tokens.toLocaleString()}</td>
+									<td className="py-2 pr-4 whitespace-nowrap">{timeAgo(row.t)}</td>
+									<td className="pr-4">{row.purpose}</td>
+									<td className="pr-4">{row.creator_name || "None"}</td>
+									<td className="max-w-80 truncate pr-4" title={row.where}>
+										{row.where}
+									</td>
+									<td className="text-right tabular-nums">
+										{row.tokens.toLocaleString()}
+									</td>
 								</tr>
 							))}
 						</tbody>

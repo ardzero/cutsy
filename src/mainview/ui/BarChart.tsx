@@ -1,13 +1,21 @@
 import { useState } from "react";
-import { cx } from "../lib/cx";
+import { formatCount } from "../app/data";
+import { cn } from "cn";
 
 export type Bar = { key: string; label: string; value: number; detail: string };
 
-const WIDTH = 720;
-const HEIGHT = 220;
-const PAD_LEFT = 32;
+const WIDTH = 960;
+const HEIGHT = 240;
+const PAD_LEFT = 44;
 const PAD_BOTTOM = 26;
 const PAD_TOP = 10;
+
+// Rounds a gridline gap up to 1, 2, 2.5, 5 or 10 times a power of ten.
+const niceStep = (raw: number) => {
+	const unit = 10 ** Math.floor(Math.log10(raw));
+	const factors = unit >= 10 ? [1, 2, 2.5, 5, 10] : [1, 2, 5, 10];
+	return unit * factors.find((factor) => factor * unit >= raw)!;
+};
 
 // A bar with 4px rounded top corners, square on the baseline.
 const barPath = (x: number, y: number, width: number, height: number) => {
@@ -32,15 +40,17 @@ export const BarChart = ({
 	const [active, setActive] = useState<number | null>(null);
 	const chartHeight = HEIGHT - PAD_TOP - PAD_BOTTOM;
 	const peak = Math.max(1, ...bars.map((bar) => bar.value));
-	const step = Math.max(1, Math.ceil(peak / 4));
+	const step = niceStep(Math.max(1, Math.ceil(peak / 4)));
 	const top = step * 4;
 	const column = (WIDTH - PAD_LEFT) / Math.max(1, bars.length);
-	const barWidth = Math.min(18, column - 8);
+	const barWidth = Math.min(24, column - 8);
 	const yFor = (value: number) => PAD_TOP + chartHeight * (1 - value / top);
 	const empty = bars.every((bar) => !bar.value);
 	const current = active === null ? null : bars[active];
+	const tooltipLeft =
+		active === null ? 0 : ((PAD_LEFT + active * column + column / 2) / WIDTH) * 100;
 	return (
-		<div className={cx("relative", className)}>
+		<div className={cn("relative", className)}>
 			{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- clears hover tooltip when pointer exits chart */}
 			<svg
 				viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -65,7 +75,7 @@ export const BarChart = ({
 							textAnchor="end"
 							className="fill-faint"
 						>
-							{tick * step}
+							{formatCount(tick * step)}
 						</text>
 					</g>
 				))}
@@ -77,7 +87,7 @@ export const BarChart = ({
 						<g key={bar.key}>
 							<path
 								d={barPath(cx_ - barWidth / 2, yFor(bar.value), barWidth, height)}
-								className={cx("fill-fg transition-opacity", {
+								className={cn("fill-fg transition-opacity", {
 									"opacity-45": active !== null && active !== index,
 								})}
 							/>
@@ -93,9 +103,7 @@ export const BarChart = ({
 								height={chartHeight}
 								fill="transparent"
 								onMouseEnter={() => setActive(index)}
-							>
-								<title>{bar.detail}</title>
-							</rect>
+							/>
 						</g>
 					);
 				})}
@@ -113,10 +121,9 @@ export const BarChart = ({
 			{current && active !== null && (
 				<div
 					role="tooltip"
-					className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg backdrop-blur-xl"
-					style={{
-						left: `${((PAD_LEFT + active * column + column / 2) / WIDTH) * 100}%`,
-					}}
+					className="pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs whitespace-nowrap shadow-lg backdrop-blur-xl"
+					// Shifting by the same share keeps the edge tooltips inside the chart.
+					style={{ left: `${tooltipLeft}%`, translate: `-${tooltipLeft}%` }}
 				>
 					{current.detail}
 				</div>

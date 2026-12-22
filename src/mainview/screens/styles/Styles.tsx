@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { api } from "../../lib/api";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { useLive, invalidateResources } from "../../lib/resource";
 import { act, navigate, runSafe, toast, useRoute } from "../../lib/store";
-import { Button, Empty, Icon, IconButton, Skeleton, Spinner } from "../../ui/kit";
+import { Button, Empty, Icon, IconButton, Page, Skeleton, Spinner } from "../../ui/kit";
 import { Modal, ask } from "../../ui/dialog";
 import { allTemplates, useTemplateCatalog } from "../../app/templates";
 import { useJobThumb } from "../jobs/ClipTile";
@@ -72,7 +72,7 @@ const VideoRow = ({
 			type="button"
 			disabled={disabled}
 			onClick={onPick}
-			className={cx(
+			className={cn(
 				"flex w-full items-center gap-3 rounded-xl border border-line p-2 text-left hover:bg-muted disabled:opacity-60",
 				{ "border-fg!": video.picked },
 			)}
@@ -213,7 +213,7 @@ const StyleCard = ({
 				type="button"
 				onClick={handleOpen}
 				aria-label={`${template.builtin ? "Copy and edit" : "Edit"} ${template.name}`}
-				className={cx(
+				className={cn(
 					"overflow-hidden rounded-xl border border-line transition-colors hover:border-line-2",
 					{ "border-fg! ring-1 ring-fg": isDefault },
 				)}
@@ -430,7 +430,7 @@ const StyleEditor = ({ draftKey, start }: { draftKey: string; start: Start }) =>
 					onChange={(event) => handleName(event.target.value)}
 					aria-label="Style name"
 					placeholder="Style name"
-					className="h-9 min-w-40 flex-1 rounded-[10px] border border-transparent bg-transparent px-2 text-[17px] font-semibold outline-none hover:border-line focus:border-line-2"
+					className="h-9 min-w-40 flex-1 rounded-[10px] border border-transparent bg-transparent px-2 text-[17px] font-semibold outline-none hover:border-line focus:border-fg/60"
 				/>
 				<PreviewVideoButton variant="default" />
 				<Button
@@ -469,7 +469,7 @@ export const Styles = () => {
 			? startOf(route.id, allTemplates(catalog), catalog.default)
 			: null;
 	return (
-		<div className="mx-auto w-full max-w-[1180px] px-7 pt-5 pb-14">
+		<Page>
 			{!route.id ? (
 				<StyleList />
 			) : !catalog ? (
@@ -481,6 +481,6 @@ export const Styles = () => {
 					<Button onClick={() => navigate({ view: "styles" })}>All styles</Button>
 				</Empty>
 			)}
-		</div>
+		</Page>
 	);
 };

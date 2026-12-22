@@ -25,6 +25,9 @@ import { openClip, refreshSnapshot, useOpenClip } from "../../src/mainview/lib/s
 import { ClipDialog } from "../../src/mainview/screens/clip/ClipDialog";
 import { ClipTile } from "../../src/mainview/screens/jobs/ClipTile";
 import { JobList } from "../../src/mainview/screens/jobs/JobList";
+import { SetupTab } from "../../src/mainview/screens/creator/SetupTab";
+import { dropResource } from "../../src/mainview/lib/resource";
+import { BUILTIN_TEMPLATES } from "../../src/shared/templates";
 import { AskHost } from "../../src/mainview/ui/dialog";
 const data: Snapshot = {
 	jobs: [],
@@ -189,6 +192,53 @@ test("switching streamers excludes hidden clips from batch actions", async () =>
 	expect(screen.getByRole("toolbar")).toBeTruthy();
 	rerender(<JobList creatorId="second" />);
 	expect(screen.queryByRole("toolbar")).toBeNull();
+});
+test("unticking a clip of a selected video keeps the other clips selected", async () => {
+	openClip(null);
+	const state = clipFixture();
+	state.clips.push({ ...state.clips[0]!, id: "other", title: "Other clip" });
+	mocks.snapshot.mockResolvedValue(state);
+	await refreshSnapshot();
+	render(<JobList />);
+	const video = screen.getByRole<HTMLInputElement>("checkbox", {
+		name: "Select this video",
+	});
+	const clipChecks = () =>
+		screen
+			.getAllByRole<HTMLInputElement>("checkbox", { name: "Select this clip" })
+			.map((box) => box.checked);
+	await userEvent.click(video);
+	expect(clipChecks()).toEqual([true, true]);
+	await userEvent.click(
+		screen.getAllByRole("checkbox", { name: "Select this clip" })[0]!,
+	);
+	expect(video.checked).toBe(false);
+	expect(clipChecks()).toEqual([false, true]);
+	expect(screen.getByText("1 selected")).toBeTruthy();
+});
+test("streamer setup has no unsaved changes when the default style loads late", async () => {
+	dropResource("snapshot:templates");
+	let load!: (catalog: unknown) => void;
+	mocks.templateCatalog.mockImplementationOnce(
+		() => new Promise<undefined>((resolve) => (load = resolve as typeof load)),
+	);
+	render(
+		<SetupTab
+			creator={{
+				id: "late",
+				name: "Late",
+				channels: {},
+				channel: "",
+				campaign_keys: [],
+				campaign_use: "",
+				live_job: null,
+			}}
+		/>,
+	);
+	load({ own: [], builtin: BUILTIN_TEMPLATES, default: BUILTIN_TEMPLATES[0]!.id });
+	await screen.findByRole("combobox", { name: "Style" });
+	expect(screen.queryByText("You have unsaved changes")).toBeNull();
+	dropResource("snapshot:templates");
 });
 test("video selection uses keyboard and deleting requires confirmation", async () => {
 	openClip(null);

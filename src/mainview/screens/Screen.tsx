@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import type { Action, Snapshot } from "../../shared/model";
 import { useRoute } from "../lib/store";
+import { Page } from "../ui/kit";
 import { Home } from "./home/Home";
 import { Composer } from "./composer/Composer";
 import { JobList } from "./jobs/JobList";
@@ -10,10 +11,10 @@ const Styles = lazy(() => import("./styles/Styles").then((m) => ({ default: m.St
 const AIScreen = lazy(() =>
 	import("./AI").then(({ AIForm, Usage }) => ({
 		default: ({ ai, act }: { ai: Snapshot["ai"]; act: Props["act"] }) => (
-			<div className="mx-auto grid max-w-6xl gap-5 p-6">
+			<Page className="grid gap-5">
 				<AIForm ai={ai} act={act} />
 				<Usage />
-			</div>
+			</Page>
 		),
 	})),
 );
@@ -39,10 +40,10 @@ export const Screen = ({ data, act }: Props) => {
 			return <Home />;
 		case "library":
 			return (
-				<div className="mx-auto grid w-full max-w-[1180px] gap-6 px-7 pt-5 pb-14">
+				<Page className="grid gap-6">
 					<Composer variant="compact" />
 					<JobList />
-				</div>
+				</Page>
 			);
 		case "styles":
 			return <Styles />;

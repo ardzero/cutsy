@@ -4,7 +4,7 @@ import type { CSSProperties, PointerEvent } from "react";
 import { api } from "../../lib/api";
 import { useLive, invalidateResources } from "../../lib/resource";
 import { errorText, toast } from "../../lib/store";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { Button } from "../../ui/kit";
 import { useTemplateCatalog } from "../../app/templates";
 import type { Box, Look } from "../../../shared/templates";
@@ -74,7 +74,7 @@ export const BoxCorners = () =>
 		<span
 			key={corner}
 			data-corner={corner}
-			className={cx("absolute z-20 size-3 rounded border-2 border-black bg-white", {
+			className={cn("absolute z-20 size-3 rounded border-2 border-black bg-white", {
 				"left-0": corner.includes("w"),
 				"right-0": corner.includes("e"),
 				"top-0": corner.includes("n"),
@@ -197,7 +197,7 @@ export const StylePreview = ({
 	return (
 		<div
 			ref={handleMount}
-			className={cx(
+			className={cn(
 				"relative mx-auto aspect-[9/16] w-full overflow-hidden bg-black [container-type:inline-size] select-none",
 				className,
 			)}
@@ -219,7 +219,7 @@ export const StylePreview = ({
 				</>
 			) : (
 				<div
-					className={cx("absolute inset-x-0 overflow-hidden", {
+					className={cn("absolute inset-x-0 overflow-hidden", {
 						"outline-2 -outline-offset-2 outline-white/70 outline-dashed":
 							focus === "video",
 					})}
@@ -234,7 +234,7 @@ export const StylePreview = ({
 						if (onChange && look.cam)
 							handleBoxDrag(event, look.cam, (cam) => onChange({ ...look, cam }));
 					}}
-					className={cx(
+					className={cn(
 						"absolute z-10 flex touch-none flex-col items-center justify-center overflow-hidden bg-white/15 text-white",
 						{ "cursor-move border border-dashed border-white/80": editable },
 					)}
@@ -261,7 +261,7 @@ export const StylePreview = ({
 			{h.show && (
 				<div
 					onPointerDown={(event) => handleDrag(event, "hook")}
-					className={cx(
+					className={cn(
 						"absolute left-1/2 z-20 min-w-[30cqw] -translate-x-1/2 -translate-y-1/2 touch-none rounded-[2.4cqw] px-[3.4cqw] py-[1.8cqw] text-center leading-[1.15] font-extrabold whitespace-nowrap [paint-order:stroke_fill]",
 						{
 							"cursor-ns-resize": editable,
@@ -284,7 +284,7 @@ export const StylePreview = ({
 			{c.show && (
 				<div
 					onPointerDown={(event) => handleDrag(event, "cap")}
-					className={cx(
+					className={cn(
 						"absolute inset-x-[3%] z-20 -translate-y-1/2 touch-none text-center leading-[1.1] whitespace-nowrap [paint-order:stroke_fill]",
 						{
 							"cursor-ns-resize": editable,

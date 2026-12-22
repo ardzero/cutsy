@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CAP_LANGS } from "../../../shared/templates";
 import { api } from "../../lib/api";
 import { act, runSafe } from "../../lib/store";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { ask } from "../../ui/dialog";
 import { Button, Card, Icon, LiveDot, buttonClass } from "../../ui/kit";
 import { Picker } from "../../ui/Picker";
@@ -200,7 +200,7 @@ const CampaignBar = ({ creator }: { creator: CreatorRow }) => {
 					aria-label="Clip settings"
 					title="Clip settings"
 					onClick={() => setOpen((value) => !value)}
-					className={cx(
+					className={cn(
 						"grid size-9 place-items-center rounded-full text-dim hover:bg-muted hover:text-text",
 						{ "bg-strong text-text": open },
 					)}

@@ -1,6 +1,6 @@
 import { api } from "../lib/api";
 import { useLive } from "../lib/resource";
-import { cx } from "../lib/cx";
+import { cn } from "cn";
 import { Avatar } from "../ui/kit";
 import { liveOn, type CreatorRow } from "./data";
 
@@ -34,8 +34,8 @@ export const CreatorAvatar = ({
 		<Avatar
 			name={creator.name}
 			src={src}
-			className={cx(className, {
-				"ring-2 ring-fg ring-offset-2 ring-offset-transparent": live,
+			className={cn(className, {
+				"outline-2 outline-offset-2 outline-fg": live,
 			})}
 		/>
 	);

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { act, toast, useSnapshot } from "../../lib/store";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { ask, askOptions } from "../../ui/dialog";
 import { Button, Empty, Icon, IconButton, Pill } from "../../ui/kit";
 import { jobCampaignKey, useCreators } from "../../app/data";
@@ -344,7 +344,9 @@ export const JobList = ({
 			jobs.filter((job) => !isBusy(job) && picked.jobs.has(job.id)).map((job) => job.id),
 		),
 		clips: new Set(
-			visibleClips.filter((clip) => picked.clips.has(clip.id)).map((clip) => clip.id),
+			visibleClips
+				.filter((clip) => picked.clips.has(clip.id) && !picked.jobs.has(clip.jobId))
+				.map((clip) => clip.id),
 		),
 	};
 	const clipsOf = (jobId: string) => clipsByJob.get(jobId) ?? [];
@@ -355,6 +357,24 @@ export const JobList = ({
 			else next.delete(id);
 			return { ...current, [kind]: next };
 		});
+	/* Unticking one clip of a selected video keeps its other clips selected. */
+	const handleToggleClip = (jobId: string, id: string, checked: boolean) => {
+		if (checked || !selection.jobs.has(jobId)) return handleToggle("clips", id, checked);
+		const others = visibleClips.filter(
+			(clip) =>
+				clip.jobId === jobId &&
+				clip.id !== id &&
+				clip.state !== "queued" &&
+				clip.state !== "running",
+		);
+		setSelection((current) => ({
+			jobs: new Set([...current.jobs].filter((item) => item !== jobId)),
+			clips: new Set([
+				...[...current.clips].filter((item) => item !== id),
+				...others.map((clip) => clip.id),
+			]),
+		}));
+	};
 	const handleClear = () => setSelection({ jobs: new Set(), clips: new Set() });
 	const handleAll = () =>
 		setSelection({
@@ -365,7 +385,7 @@ export const JobList = ({
 		<div>
 			{live && <LiveCard job={live} clips={clipsOf(live.id)} />}
 			{jobs.length ? (
-				<div className={cx({ "mt-6": Boolean(live) })}>
+				<div className={cn({ "mt-6": Boolean(live) })}>
 					{jobs.map((job) =>
 						isLive(job) ? (
 							<div key={job.id} className="py-4">
@@ -381,7 +401,7 @@ export const JobList = ({
 								}
 								selection={selection}
 								onToggleJob={(checked) => handleToggle("jobs", job.id, checked)}
-								onToggleClip={(id, checked) => handleToggle("clips", id, checked)}
+								onToggleClip={(id, checked) => handleToggleClip(job.id, id, checked)}
 							/>
 						),
 					)}

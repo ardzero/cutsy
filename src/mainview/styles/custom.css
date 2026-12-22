@@ -100,9 +100,15 @@ body {
 ::selection {
 	background: var(--line-2);
 }
-:focus-visible {
-	outline: 2px solid var(--fg-base);
-	outline-offset: 2px;
+/* Layered so utilities such as outline-none can still override it. */
+@layer base {
+	:focus-visible {
+		outline: 2px solid var(--fg-base);
+		outline-offset: 2px;
+	}
+	input {
+		accent-color: var(--fg-base);
+	}
 }
 ::-webkit-scrollbar {
 	width: 10px;
@@ -113,6 +119,31 @@ body {
 	border-radius: 999px;
 	border: 3px solid transparent;
 	background-clip: padding-box;
+}
+/* The top bar darkens once content scrolls under it. The right side fades out
+   because the bar cannot paint over the scrollbar gutter beside it. */
+.topbar::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: linear-gradient(
+		to left,
+		transparent,
+		color-mix(in srgb, var(--bg-base) 70%, transparent) 2rem
+	);
+}
+@supports (animation-timeline: scroll()) {
+	.topbar::before {
+		animation: topbar-fill linear both;
+		animation-timeline: scroll(nearest);
+		animation-range: 0 40px;
+	}
+}
+@keyframes topbar-fill {
+	from {
+		opacity: 0;
+	}
 }
 @media (prefers-reduced-motion: reduce) {
 	*,

@@ -151,7 +151,7 @@ export const CommandPalette = () => {
 						placeholder="Search pages and actions"
 						className="h-12 w-full border-b border-line bg-transparent px-4 text-[15px] outline-none placeholder:text-faint"
 					/>
-					<CommandEmpty className="px-4 py-6 text-center text-sm text-dim">
+					<CommandEmpty className="text-center text-sm text-dim data-empty:px-4 data-empty:py-6">
 						No matching commands.
 					</CommandEmpty>
 					<CommandList className="max-h-[360px] w-full max-w-none overflow-y-auto p-1.5">

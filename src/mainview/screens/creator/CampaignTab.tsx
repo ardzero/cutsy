@@ -1,17 +1,14 @@
 import { navigate } from "../../lib/store";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { Button, Card, Icon } from "../../ui/kit";
 import { useCampaignLibrary, type CreatorRow } from "../../app/data";
-import { CampaignBadge } from "../campaigns/parts";
+import { CampaignBadge, usd } from "../campaigns/parts";
 import { updateCreator } from "./ClipsTab";
 
-const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-
-const rowClass = (on: boolean, off = false) =>
-	cx("flex items-center gap-3 rounded-xl border p-3", {
+const rowClass = (on: boolean) =>
+	cn("flex items-center gap-3 rounded-xl border p-3", {
 		"border-fg bg-muted": on,
 		"border-line": !on,
-		"opacity-60": off,
 	});
 
 export const CampaignTab = ({ creator }: { creator: CreatorRow }) => {
@@ -56,8 +53,10 @@ export const CampaignTab = ({ creator }: { creator: CreatorRow }) => {
 								.filter(Boolean)
 								.join(", ");
 					return (
-						<div key={entry.key} className={rowClass(current === entry.key, off)}>
-							<label className="flex flex-1 items-center gap-3">
+						<div key={entry.key} className={rowClass(current === entry.key)}>
+							<label
+								className={cn("flex flex-1 items-center gap-3", { "opacity-60": off })}
+							>
 								<input
 									type="radio"
 									name="campaign-use"

@@ -11,7 +11,7 @@ import {
 	toast,
 	act,
 } from "../../lib/store";
-import { cx } from "../../lib/cx";
+import { cn } from "cn";
 import { Avatar, Button, Icon, Skeleton, LiveDot, buttonClass } from "../../ui/kit";
 import { Modal } from "../../ui/dialog";
 import { useRemoteImage } from "../../app/remote";
@@ -138,9 +138,9 @@ export const RemoteImage = ({
 }) => {
 	const src = useRemoteImage(path);
 	return src ? (
-		<img src={src} alt="" loading="lazy" className={cx("object-cover", className)} />
+		<img src={src} alt="" loading="lazy" className={cn("object-cover", className)} />
 	) : (
-		<span aria-hidden="true" className={cx("block bg-strong", className)} />
+		<span aria-hidden="true" className={cn("block bg-strong", className)} />
 	);
 };
 
@@ -182,7 +182,7 @@ export const FollowButton = ({
 				{mine.auto_watch
 					? row.live
 						? "Saved, starting soon"
-						: "Saved, clips when live"
+						: "Records when live"
 					: "Saved"}
 			</Button>
 		);
@@ -232,9 +232,9 @@ export const LiveStreamCard = ({ row }: { row: DiscoveryRow }) => {
 					</span>
 				</span>
 			</button>
-			<div className="flex items-center gap-2 p-2.5">
-				<span className="min-w-0 flex-1 truncate text-xs text-dim" title={live.title}>
-					{live.title}
+			<div className="grid grid-cols-1 gap-2 p-2.5">
+				<span className="truncate text-xs text-dim" title={live.title}>
+					{live.title || "No title"}
 				</span>
 				<FollowButton row={row} />
 			</div>
@@ -255,15 +255,18 @@ export const FamousCard = ({ row }: { row: DiscoveryRow }) => {
 			>
 				<RemoteImage path={row.cover} className="size-full opacity-80" />
 			</button>
-			<div className="grid gap-2.5 p-3 pt-0">
-				<div className="-mt-5 flex items-end gap-2.5">
-					<StreamerPicture row={row} className="size-11 border-2 border-bg text-sm" />
-					<div className="min-w-0 pb-0.5">
+			<div className="grid grid-cols-1 gap-2.5 p-3 pt-0">
+				<div className="flex min-w-0 items-start gap-2.5">
+					<StreamerPicture
+						row={row}
+						className="relative -mt-5 size-11 border-2 border-bg text-sm"
+					/>
+					<div className="min-w-0 pt-1.5">
 						<b className="block truncate text-[13px] font-semibold" title={row.name}>
 							{row.name}
 						</b>
 						<span className="block truncate text-[11px] text-fg/80">
-							{row.followers ? `${formatCount(row.followers)} followers, ` : ""}offline
+							{row.followers ? `${formatCount(row.followers)} followers` : "Offline"}
 						</span>
 					</div>
 				</div>
@@ -321,7 +324,7 @@ export const LiveStage = ({
 						href={channelLink(current)}
 						target="_blank"
 						rel="noreferrer"
-						className={cx(
+						className={cn(
 							buttonClass("default", "md"),
 							"absolute right-3 bottom-3 bg-panel backdrop-blur-xl",
 						)}
