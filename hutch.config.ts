@@ -5,7 +5,9 @@ export default {
 		install: ["hutch", "pm", "install", "--frozen-lockfile"],
 		start: "hutch electrobun prepare && bun scripts/build.ts && hutch electrobun dev",
 		dev: "hutch electrobun prepare && bun scripts/build.ts && hutch electrobun dev --watch",
-		"dev:hmr": ["bunx", "concurrently", "hutch run hmr", "hutch run start"],
+		"start:hmr":
+			"hutch electrobun prepare && bun scripts/build.ts && CUTSY_HMR=1 hutch electrobun dev",
+		"dev:hmr": ["bunx", "concurrently", "hutch run hmr", "hutch run start:hmr"],
 		hmr: "hutch electrobun prepare && bunx vite --port 5173",
 		build:
 			"hutch electrobun prepare && bun scripts/build.ts && hutch electrobun build --env=stable",

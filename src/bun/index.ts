@@ -63,9 +63,28 @@ const flushEditor = async (reason: ExitReason) =>
 		Bun.sleep(5000).then(() => false),
 	]);
 
+const BUNDLED_UI = "views://mainview/index.html";
+const VITE_UI = "http://localhost:5173/";
+/* `hutch run dev:hmr` sets CUTSY_HMR. The page gets full RPC access, so only a dev
+   build may load it from Vite. */
+const resolveUiUrl = async () => {
+	if (process.env.CUTSY_HMR !== "1") return BUNDLED_UI;
+	if ((await Updater.localInfo.channel()) !== "dev") return BUNDLED_UI;
+	for (let attempt = 0; attempt < 20; attempt++) {
+		const isReady = await fetch(VITE_UI, { signal: AbortSignal.timeout(1000) }).then(
+			(response) => response.ok,
+			() => false,
+		);
+		if (isReady) return VITE_UI;
+		await Bun.sleep(250);
+	}
+	console.warn(`Vite is not running at ${VITE_UI}. Using the bundled UI without HMR.`);
+	return BUNDLED_UI;
+};
+
 const window = new BrowserWindow({
 	title: "Cutsy",
-	url: "views://mainview/index.html",
+	url: await resolveUiUrl(),
 	rpc,
 	...(isMac ? { titleBarStyle: "hiddenInset" as const, transparent: true } : {}),
 	hidden: true,
