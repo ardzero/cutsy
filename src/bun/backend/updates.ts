@@ -13,6 +13,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { createZstdDecompress } from "node:zlib";
 import { z } from "zod";
 import { RELEASE_CHANNELS, type ReleaseChannel } from "../../shared/release";
+import { version } from "../../shared/version";
 import { run } from "./process";
 import { atomicJSON, readJSON } from "./storage";
 import type { Store } from "./store";
@@ -225,8 +226,12 @@ export class NativeUpdates {
 
 	/** Finish an install that a restart interrupted: confirm it or roll it back. */
 	private async settle(release: NativeRelease, { phase, error, failed }: InstallState) {
-		// Running that release means it landed, even mid-rollback (say, the user reinstalled it by hand).
-		if (await this.updater!.healthy(release))
+		// Running that release, or a newer one the user installed by hand, means there is nothing
+		// left to finish, and rolling back would downgrade them.
+		if (
+			Bun.semver.order(version, release.version) >= 0 ||
+			(await this.updater!.healthy(release))
+		)
 			await this.confirmLaunch(release, failed === release.hash ? "" : failed);
 		else if (phase === "rollingBack") {
 			if (this.idle()) await this.rollBack(release, error);

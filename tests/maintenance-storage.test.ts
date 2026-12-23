@@ -147,8 +147,8 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 		expect(calls).toEqual(["download", "backup", "rollback"]);
 		expect(native.state().phase).toBe("failed");
 
-		// A rollback that can't finish clears once the app is running that release anyway.
-		const release = { hash: "abc123", version: "1.1.0" };
+		// A stuck rollback clears, without downgrading, once a build at least that new is running.
+		const release = { hash: "old123", version: "0.0.9" };
 		store.set("internal.nativeUpdate", {
 			phase: "rollingBack",
 			release,
@@ -159,9 +159,8 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 			store,
 			{
 				...updater,
-				healthy: async () => true,
 				rollback: async () => {
-					throw new Error("backup missing");
+					calls.push("downgrade");
 				},
 			},
 			"https://updates.example.com/cutsy",
@@ -169,6 +168,7 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 		);
 		await reinstalled.act();
 		expect(reinstalled.state()).toMatchObject({ phase: "idle", error: "", version: "" });
+		expect(calls).not.toContain("downgrade");
 
 		// Watchdog rollback restores backup when deadline expires without healthy receipt
 		const app = join(root, "Cutsy.app");

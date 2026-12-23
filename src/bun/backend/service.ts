@@ -47,7 +47,7 @@ export interface NativeServices {
 }
 
 const ALLOWED_SETTINGS = new Set(
-	"theme setupDone notifications keepAwake reduceTransparency translucency skipStatic sidebarCollapsed paused publicUrl googleClientId instagramClientId tiktokClientId dayLimit gapMinutes autoUpdate language".split(
+	"theme setupDone notifications keepAwake reduceTransparency alwaysTransparent translucency skipStatic sidebarCollapsed paused publicUrl googleClientId instagramClientId tiktokClientId dayLimit gapMinutes autoUpdate language".split(
 		" ",
 	),
 );
@@ -379,8 +379,16 @@ export class AppService {
 			case "saveSettings": {
 				for (const [key, value] of Object.entries(action.settings)) {
 					if (!ALLOWED_SETTINGS.has(key)) throw new Error(`Unknown setting: ${key}`);
-					if (["skipStatic", "keepAwake"].includes(key) && typeof value !== "boolean")
-						throw new Error("skipStatic must be a boolean");
+					if (
+						[
+							"skipStatic",
+							"keepAwake",
+							"reduceTransparency",
+							"alwaysTransparent",
+						].includes(key) &&
+						typeof value !== "boolean"
+					)
+						throw new Error(`${key} must be a boolean`);
 					if (
 						key === "translucency" &&
 						(typeof value !== "number" || value < 0 || value > 100)

@@ -23,7 +23,7 @@ import {
 	Toggle,
 } from "../ui/kit";
 import { cn } from "cn";
-import { MOD } from "../app/CommandPalette";
+import { IS_MAC, MOD } from "../app/CommandPalette";
 import { DEFAULT_TRANSLUCENCY, opacityFor } from "../app/theme";
 
 const sections = [
@@ -493,18 +493,30 @@ const Appearance = ({ settings }: { settings: Snapshot["settings"] }) => {
 				onChange={(reduceTransparency) => handleSave({ reduceTransparency })}
 			/>
 			{!solid && (
-				<SliderRow
-					label="Translucency"
-					min={0}
-					max={100}
-					value={value}
-					text={`${value}%`}
-					onChange={handleTranslucency}
-					onCommit={async (translucency) => {
-						if (!(await handleSave({ translucency })).ok)
-							handleTranslucency(Number(settings.translucency ?? DEFAULT_TRANSLUCENCY));
-					}}
-				/>
+				<>
+					<Toggle
+						label="Always transparent"
+						help={
+							IS_MAC
+								? "Keep the blur when Cutsy is in the background."
+								: "Keep the blur when Cutsy is in the background. Needs Windows 11 22H2 or newer."
+						}
+						checked={Boolean(settings.alwaysTransparent)}
+						onChange={(alwaysTransparent) => handleSave({ alwaysTransparent })}
+					/>
+					<SliderRow
+						label="Translucency"
+						min={0}
+						max={100}
+						value={value}
+						text={`${value}%`}
+						onChange={handleTranslucency}
+						onCommit={async (translucency) => {
+							if (!(await handleSave({ translucency })).ok)
+								handleTranslucency(Number(settings.translucency ?? DEFAULT_TRANSLUCENCY));
+						}}
+					/>
+				</>
 			)}
 		</>
 	);

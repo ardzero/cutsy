@@ -16,7 +16,14 @@ import {
 	openAfterExit,
 } from "./backend/updates";
 import { releaseChannelOf } from "../shared/release";
-import { applyVibrancy, setContentMinSize, setHasShadow } from "./window-effects";
+import {
+	allowTransparentWebView,
+	canUseAcrylic,
+	createBackdrop,
+	setContentMinSize,
+	setHasShadow,
+	type Backdrop,
+} from "./window-effects";
 
 const isMac = process.platform === "darwin";
 const resources = join(PATHS.RESOURCES_FOLDER, "app");
@@ -94,6 +101,11 @@ const resolveUiUrl = async () => {
 	return BUNDLED_UI;
 };
 
+// WebView2 needs a clear default background, and the backdrop only shows through a window
+// Electrobun creates as `transparent`.
+const acrylic = canUseAcrylic();
+if (acrylic) allowTransparentWebView();
+
 const window = new BrowserWindow({
 	title: "Cutsy",
 	url: await resolveUiUrl(),
@@ -101,15 +113,26 @@ const window = new BrowserWindow({
 	// hiddenInset keeps inset traffic lights on macOS and drops the system title bar elsewhere,
 	// where the renderer draws its own window controls.
 	titleBarStyle: "hiddenInset",
-	...(isMac ? { transparent: true } : {}),
+	...(isMac || acrylic ? { transparent: true } : {}),
 	hidden: true,
 	frame: { width: 1320, height: 880, x: 100, y: 80 },
 });
 if (isMac) {
 	window.setWindowButtonPosition(20, 21);
-	applyVibrancy(window);
 	setHasShadow(window, true);
 }
+const setBackdrop = createBackdrop(window);
+let backdrop: Backdrop | undefined;
+/* Follows the Appearance settings; touches the native window only when the mode changes. */
+const syncBackdrop = () => {
+	const next = store.get("reduceTransparency", false)
+		? "off"
+		: store.get("alwaysTransparent", false)
+			? "always"
+			: "focused";
+	if (next !== backdrop) setBackdrop((backdrop = next));
+};
+syncBackdrop();
 setContentMinSize(window, 1000, 680);
 setTimeout(() => window.show(), 3000);
 
@@ -246,7 +269,10 @@ if (releaseURL) {
 	}
 }
 
-watchChanges(() => rpc.send.changed(undefined));
+watchChanges(() => {
+	syncBackdrop();
+	rpc.send.changed(undefined);
+});
 
 let shuttingDown = false;
 const shutdown = async () => {

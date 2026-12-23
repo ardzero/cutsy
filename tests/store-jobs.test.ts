@@ -155,7 +155,7 @@ test("AppService validates settings and friendly redacts machine paths", async (
 		});
 		const ok = await service.action({
 			type: "saveSettings",
-			settings: { theme: "dark", translucency: 80 },
+			settings: { theme: "dark", translucency: 80, alwaysTransparent: true },
 		});
 		expect(ok.ok).toBe(true);
 		const bad = await service.action({
