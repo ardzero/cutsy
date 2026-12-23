@@ -2,7 +2,12 @@ import { version } from "../../shared/version";
 import { useState } from "react";
 import { navigate, setShell, useShell, type View } from "../lib/store";
 import { Button, Card, Icon, Page, type IconName } from "../ui/kit";
-import { Modal } from "../ui/dialog";
+import {
+	Popover,
+	PopoverContent,
+	PopoverDescription,
+	PopoverTitle,
+} from "@ui-sdk/react/popover";
 
 const highlights = [
 	[
@@ -125,6 +130,12 @@ export const startTour = () => {
 	setShell({ tour: true, palette: false });
 };
 
+/* Stands in for an anchor on the steps that point at nothing, so their popover sits mid-window. */
+const windowCenter = {
+	getBoundingClientRect: () => new DOMRect(innerWidth / 2, innerHeight / 2 - 120, 0, 0),
+};
+
+/* Each step is a non-modal popover beside its target, so the part of the app it explains stays visible. */
 const TourSteps = () => {
 	const [index, setIndex] = useState(0);
 	const [icon, title, description, selector] = steps[index]!;
@@ -160,46 +171,59 @@ const TourSteps = () => {
 	return (
 		<>
 			<div
+				key={index}
 				ref={handleTarget}
 				aria-hidden
 				className="pointer-events-none fixed z-[45] hidden rounded-2xl border-2 border-white shadow-lg"
 			/>
-			<Modal
+			<Popover
 				open
-				size="sm"
-				className={index === 1 ? "top-auto! bottom-5! translate-y-0!" : undefined}
-				title={title}
-				onOpenChange={(open) => {
-					if (!open) handleClose();
+				onOpenChange={(open, details) => {
+					// Clicking around the app shouldn't end the tour, only Escape or Finish.
+					if (!open && details.reason === "escape-key") handleClose();
 				}}
-				footer={
-					<>
-						<span className="mr-auto text-xs text-dim">
-							{index + 1} of {steps.length}
-						</span>
-						{index > 0 && <Button onClick={() => setIndex(index - 1)}>Back</Button>}
-						<Button
-							variant="primary"
-							onClick={() => (last ? handleClose() : setIndex(index + 1))}
-						>
-							{last ? "Finish" : "Next"}
-						</Button>
-					</>
-				}
 			>
-				<div aria-live="polite" className="grid gap-4">
-					<div className="grid h-24 place-items-center rounded-xl bg-muted">
-						<Icon name={icon} className="size-10" />
+				<PopoverContent
+					anchor={selector || windowCenter}
+					side={selector.startsWith("aside") ? "right" : "bottom"}
+					sideOffset={selector ? 14 : 0}
+					collisionPadding={12}
+					className="z-50 grid w-80 gap-3 rounded-2xl border border-line bg-panel p-4 text-text shadow-2xl backdrop-blur-2xl outline-none"
+				>
+					<div className="flex items-center gap-3">
+						<span className="grid size-9 flex-none place-items-center rounded-xl bg-strong">
+							<Icon name={icon} className="size-4.5" />
+						</span>
+						<PopoverTitle className="text-base font-semibold">{title}</PopoverTitle>
 					</div>
-					<p className="min-h-16 text-sm text-dim">{description}</p>
+					<PopoverDescription aria-live="polite" className="text-sm text-dim">
+						{description}
+					</PopoverDescription>
 					<div className="h-1 overflow-hidden rounded-full bg-strong">
 						<div
 							className="h-full bg-fg"
 							style={{ width: ((index + 1) / steps.length) * 100 + "%" }}
 						/>
 					</div>
-				</div>
-			</Modal>
+					<div className="flex items-center gap-2">
+						<span className="mr-auto text-xs text-dim">
+							{index + 1} of {steps.length}
+						</span>
+						{index > 0 && (
+							<Button size="sm" onClick={() => setIndex(index - 1)}>
+								Back
+							</Button>
+						)}
+						<Button
+							size="sm"
+							variant="primary"
+							onClick={() => (last ? handleClose() : setIndex(index + 1))}
+						>
+							{last ? "Finish" : "Next"}
+						</Button>
+					</div>
+				</PopoverContent>
+			</Popover>
 		</>
 	);
 };

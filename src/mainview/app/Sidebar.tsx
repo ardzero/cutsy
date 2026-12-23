@@ -7,7 +7,7 @@ import {
 	PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import type { ReactNode, ReactElement } from "react";
-import { MOD } from "./CommandPalette";
+import { IS_MAC, MOD } from "./CommandPalette";
 import { cn } from "cn";
 import {
 	act,
@@ -349,8 +349,14 @@ export const Sidebar = () => {
 			aria-label="Sidebar"
 			data-collapsed={collapsed ? "" : undefined}
 			className={cn(
-				"relative flex h-full min-w-0 flex-col pt-[52px] pr-2 pb-3 pl-2.5 transition-[width] duration-200",
-				{ "w-[240px]": !collapsed, "w-[68px]": collapsed },
+				"relative flex h-full min-w-0 flex-col pr-2 pb-3 pl-2.5 transition-[width] duration-200",
+				// macOS keeps the top clear for its traffic lights; elsewhere the logo row sits in the title bar.
+				{
+					"pt-[52px]": IS_MAC,
+					"pt-1": !IS_MAC,
+					"w-[240px]": !collapsed,
+					"w-[68px]": collapsed,
+				},
 			)}
 		>
 			<div className="flex items-center justify-between gap-2 px-1.5 pb-5 in-data-collapsed:flex-col in-data-collapsed:px-0">
@@ -363,6 +369,8 @@ export const Sidebar = () => {
 					icon="sidebar"
 					label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
 					onClick={handleToggle}
+					// Sits under the title bar's drag strip on Windows and Linux.
+					className="electrobun-webkit-app-region-no-drag relative z-40"
 				/>
 			</div>
 			<nav
