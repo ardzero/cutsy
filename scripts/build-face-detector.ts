@@ -46,7 +46,8 @@ const command = isMsvc
 	: [
 			compiler,
 			"-O3",
-			"-std=c++11",
+			// MSVC's standard headers need C++14; the pinned macOS build stays on C++11.
+			isWin ? "-std=c++14" : "-std=c++11",
 			...simdFlags,
 			"-I",
 			"native/face/vendor",

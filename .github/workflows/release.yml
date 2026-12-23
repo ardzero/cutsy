@@ -35,7 +35,6 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
       env: ${{ steps.plan.outputs.env }}
-      url: ${{ steps.plan.outputs.url }}
     steps:
       - name: Check branch
         env:
@@ -68,11 +67,10 @@ jobs:
               *) next="$major.$minor.$((patch + 1))" ;;
             esac
           fi
-          base="https://github.com/$GITHUB_REPOSITORY/releases"
           if [ "$CHANNEL" = stable ]; then
-            echo "version=$next" "tag=v$next" "env=stable" "url=$base/latest/download" | tr ' ' '\n' >> "$GITHUB_OUTPUT"
+            printf 'version=%s\ntag=v%s\nenv=stable\n' "$next" "$next" >> "$GITHUB_OUTPUT"
           else
-            echo "version=$next-nightly.$GITHUB_RUN_NUMBER" "tag=nightly" "env=canary" "url=$base/download/nightly" | tr ' ' '\n' >> "$GITHUB_OUTPUT"
+            printf 'version=%s-nightly.%s\ntag=nightly\nenv=canary\n' "$next" "$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
           fi
       - uses: ./.github/actions/setup
       - run: bun run verify
@@ -80,7 +78,7 @@ jobs:
   build:
     needs: plan
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         # No Intel Mac target: assets/tool-manifest.json has no darwin-x64 tools yet.
         include:
@@ -93,7 +91,8 @@ jobs:
       contents: read
     env:
       CUTSY_CHANNEL: ${{ inputs.channel }}
-      CUTSY_RELEASE_URL: ${{ needs.plan.outputs.url }}
+      # Update URLs per channel live in src/shared/release.ts.
+      CUTSY_RELEASE: "1"
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD_ENV: ${{ needs.plan.outputs.env }}
     steps:

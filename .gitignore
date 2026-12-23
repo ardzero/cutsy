@@ -7,3 +7,4 @@ artifacts/
 .cottontail-tmp/
 native/out/
 assets/tools/
+.ref/
