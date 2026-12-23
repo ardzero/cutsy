@@ -204,7 +204,7 @@ export class Maintenance {
 			lastDigest: "",
 		});
 		const secret = async (name: string) =>
-			(await Bun.secrets.get({ service: "com.ardzero.cutsy.alerts", name })) ?? "";
+			(await Bun.secrets.get({ service: "sh.nexzen.cutsy.alerts", name })) ?? "";
 		return {
 			...s,
 			discordWebhook: await secret("discord"),

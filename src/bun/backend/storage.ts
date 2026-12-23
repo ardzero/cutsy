@@ -23,15 +23,15 @@ import { freeBytes } from "./util";
 /* Cross-platform default Cutsy workspace folder. */
 export const defaultDataRoot = () => {
 	if (process.platform === "darwin")
-		return join(homedir(), "Library", "Application Support", "com.ardzero.cutsy");
+		return join(homedir(), "Library", "Application Support", "sh.nexzen.cutsy");
 	if (process.platform === "win32")
 		return join(
 			process.env.APPDATA || join(homedir(), "AppData", "Roaming"),
-			"com.ardzero.cutsy",
+			"sh.nexzen.cutsy",
 		);
 	return join(
 		process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"),
-		"com.ardzero.cutsy",
+		"sh.nexzen.cutsy",
 	);
 };
 

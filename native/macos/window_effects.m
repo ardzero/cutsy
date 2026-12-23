@@ -19,7 +19,7 @@ static void onMain(dispatch_block_t block) {
   }
 }
 
-static NSString *const kEffectViewId = @"com.ardzero.cutsy.vibrancy";
+static NSString *const kEffectViewId = @"sh.nexzen.cutsy.vibrancy";
 
 /// Insert (or update) an NSVisualEffectView at the bottom of the content
 /// view. `material` is an NSVisualEffectMaterial, `state` an

@@ -246,7 +246,7 @@ test.skipIf(process.platform !== "darwin")(
 			const tar = readFileSync(join(root, "bundle.tar"));
 			const prefix = `canary-macos-${process.arch}`;
 			const manifest = {
-				identifier: "com.ardzero.cutsy",
+				identifier: "sh.nexzen.cutsy",
 				channel: "canary",
 				version: "0.2.0-nightly.1",
 				hash: "nightlyhash",

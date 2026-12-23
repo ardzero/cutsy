@@ -9,7 +9,7 @@ const icon = `icons/${channel}`;
 const releaseURL = process.env.CUTSY_RELEASE ? RELEASE_CHANNELS[channel].url : "";
 
 export default {
-	app: { name: "Cutsy", identifier: "com.ardzero.cutsy", version },
+	app: { name: "Cutsy", identifier: "sh.nexzen.cutsy", version },
 	release: {
 		baseUrl: releaseURL,
 		updateAuthority: releaseURL ? "direct" : "none",

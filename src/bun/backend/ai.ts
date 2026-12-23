@@ -65,7 +65,7 @@ export class AIClient {
 		const cached = this.keyCache.get(provider);
 		if (cached !== undefined) return cached;
 		const secret =
-			(await Bun.secrets.get({ service: "com.ardzero.cutsy.ai", name: provider })) ?? "";
+			(await Bun.secrets.get({ service: "sh.nexzen.cutsy.ai", name: provider })) ?? "";
 		this.keyCache.set(provider, secret);
 		return secret;
 	}
@@ -170,12 +170,11 @@ export class AIClient {
 		if (key !== undefined) {
 			if (key)
 				await Bun.secrets.set({
-					service: "com.ardzero.cutsy.ai",
+					service: "sh.nexzen.cutsy.ai",
 					name: c.provider,
 					value: key,
 				});
-			else
-				await Bun.secrets.delete({ service: "com.ardzero.cutsy.ai", name: c.provider });
+			else await Bun.secrets.delete({ service: "sh.nexzen.cutsy.ai", name: c.provider });
 			this.keyCache.set(c.provider, key);
 		}
 		this.store.set("ai", c);
