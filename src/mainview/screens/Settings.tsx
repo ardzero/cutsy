@@ -320,6 +320,8 @@ const Updates = () => {
 	if (!data) return error ? <p>{error}</p> : <Spinner />;
 	const current = data.channel;
 	const switchingTo = data.switching ? CHANNEL_LABELS[data.switching] : "";
+	// Loading this tab runs a check, so an empty result means the check found nothing newer.
+	const upToDate = data.can && !data.error && !data.doing && !data.version;
 	const status =
 		data.why ||
 		data.error ||
@@ -327,7 +329,7 @@ const Updates = () => {
 			? `${switchingTo ? `Switching to ${switchingTo} · ` : ""}${data.doing} · ${data.percent}%`
 			: data.version
 				? "Available version · " + data.version
-				: "No newer version found.");
+				: "");
 	return (
 		<>
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -363,7 +365,14 @@ const Updates = () => {
 					Installed version · {version}
 					{data.channel && <Pill className="ml-2">{CHANNEL_LABELS[data.channel]}</Pill>}
 				</p>
-				<p className="text-dim">{status}</p>
+				{upToDate ? (
+					<output className="flex items-center gap-1.5 text-dim">
+						<Icon name="check" className="size-4 text-text" />
+						{loading ? "Checking for updates…" : "Cutsy is up to date."}
+					</output>
+				) : (
+					<p className="text-dim">{status}</p>
+				)}
 			</div>
 			<Toggle
 				label="Automatic updates"
@@ -377,7 +386,7 @@ const Updates = () => {
 					disabled={busy || loading || !data.can}
 					onClick={() => invalidateResources("settings:updates")}
 				>
-					{loading ? "Checking…" : "Check for updates"}
+					{loading ? "Checking…" : upToDate ? "Check again" : "Check for updates"}
 				</Button>
 				{data.can && data.version && !data.switching && (
 					<Button disabled={busy} onClick={handleInstall}>

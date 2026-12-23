@@ -225,11 +225,12 @@ export class NativeUpdates {
 
 	/** Finish an install that a restart interrupted: confirm it or roll it back. */
 	private async settle(release: NativeRelease, { phase, error, failed }: InstallState) {
-		if (phase === "rollingBack") {
+		// Running that release means it landed, even mid-rollback (say, the user reinstalled it by hand).
+		if (await this.updater!.healthy(release))
+			await this.confirmLaunch(release, failed === release.hash ? "" : failed);
+		else if (phase === "rollingBack") {
 			if (this.idle()) await this.rollBack(release, error);
-		} else if (await this.updater!.healthy(release))
-			await this.confirmLaunch(release, failed);
-		else if (!this.store.hasActiveWork(false))
+		} else if (!this.store.hasActiveWork(false))
 			await this.rollBack(release, "The updated app did not confirm a healthy launch.");
 	}
 
