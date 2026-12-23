@@ -20,7 +20,7 @@ hutch run build:canary
 
 ## Releasing
 
-Builds run in GitHub Actions (`.github/workflows/release.yml`), never locally. Push the branch first, then:
+Builds run in GitHub Actions (`.github/workflows/release.yml`), never locally. Push the branch and wait for CI to pass, then:
 
 ```bash
 bun run release:nightly          # nightly branch -> rolling "nightly" prerelease (Electrobun canary channel)
