@@ -135,6 +135,8 @@ body {
 }
 @supports (animation-timeline: scroll()) {
 	.topbar::before {
+		/* Pages too short to scroll have no timeline, so they keep this. */
+		opacity: 0;
 		animation: topbar-fill linear both;
 		animation-timeline: scroll(nearest);
 		animation-range: 0 40px;
@@ -143,6 +145,9 @@ body {
 @keyframes topbar-fill {
 	from {
 		opacity: 0;
+	}
+	to {
+		opacity: 1;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
