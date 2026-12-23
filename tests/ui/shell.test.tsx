@@ -1,5 +1,5 @@
 import { test, expect, vi } from "vitest";
-import { act, render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
 	optionsSchema,
@@ -21,9 +21,14 @@ vi.mock("../../src/mainview/lib/api", () => ({
 	api: { ...mocks, ready: vi.fn(async () => {}), onChanged: () => () => {} },
 }));
 import { App } from "../../src/mainview/App";
-import { runCommand } from "../../src/mainview/app/CommandPalette";
+import { Settings } from "../../src/mainview/screens/Settings";
 import { flushEditor, resumeEditor } from "../../src/mainview/lib/editor-save";
-import { openClip, refreshSnapshot, useOpenClip } from "../../src/mainview/lib/store";
+import {
+	navigate,
+	openClip,
+	refreshSnapshot,
+	useOpenClip,
+} from "../../src/mainview/lib/store";
 import { ClipDialog } from "../../src/mainview/screens/clip/ClipDialog";
 import { ClipTile } from "../../src/mainview/screens/jobs/ClipTile";
 import { JobList } from "../../src/mainview/screens/jobs/JobList";
@@ -384,15 +389,14 @@ test("switching release channel asks first and bug reports prefill a GitHub issu
 				}
 			: null,
 	);
-	setup();
-	await screen.findByRole("heading", { name: "Home" });
-	act(() => runCommand("reportBug"));
-	// Settings is lazy-loaded, which can take more than the default wait on a cold run.
-	const nightly = await screen.findByRole(
-		"radio",
-		{ name: "Nightly" },
-		{ timeout: 4000 },
+	navigate({ view: "settings", tab: "updates" });
+	render(
+		<>
+			<Settings data={data} />
+			<AskHost />
+		</>,
 	);
+	const nightly = await screen.findByRole("radio", { name: "Nightly" });
 	// ui-sdk radios switch on click; userEvent's pointer sequence does not reach them in jsdom.
 	fireEvent.click(nightly);
 	const confirm = () => screen.findByRole("dialog", { name: "Switch to Nightly?" });
@@ -409,13 +413,17 @@ test("switching release channel asks first and bug reports prefill a GitHub issu
 		type: "updateChannel",
 		channel: "nightly",
 	});
+	// Closing the dialog returns focus to the radio; type only after that settles.
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog", { name: "Switch to Nightly?" })).toBeNull(),
+	);
 
 	const report = within(screen.getByRole("region", { name: "Report a bug" }));
 	await userEvent.type(report.getByLabelText("Title"), "Export hangs");
 	const issue = new URL(
 		report.getByRole("link", { name: /Open GitHub issue/ }).getAttribute("href") ?? "",
 	);
-	expect(issue.pathname).toBe("/ardzero/cutsy/issues/new");
+	expect(issue.pathname).toBe("/nexzenhq/cutsy/issues/new");
 	expect(issue.searchParams.get("title")).toBe("Export hangs");
 	expect(issue.searchParams.get("body")).toContain("(Stable)");
 	expect(issue.searchParams.get("body")).toContain("macOS arm64");

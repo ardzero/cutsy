@@ -1,5 +1,5 @@
 import { version } from "../../shared/version";
-import { newIssueURL, type ReleaseChannel } from "../../shared/release";
+import { newIssueURL, REPO, type ReleaseChannel } from "../../shared/release";
 import { useState } from "react";
 import type { Action, Snapshot } from "../../shared/model";
 import type { MaintenanceRequest } from "../../shared/maintenance";
@@ -497,12 +497,7 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 							<Button onClick={() => navigate({ view: "updates" })}>What's new</Button>
 							<Button onClick={() => navigate({ view: "ai" })}>AI settings</Button>
 						</div>
-						<a
-							className="underline"
-							href="https://github.com/ardzero/cutsy"
-							target="_blank"
-							rel="noreferrer"
-						>
+						<a className="underline" href={REPO} target="_blank" rel="noreferrer">
 							Source code
 						</a>
 					</>

@@ -8,6 +8,27 @@ const isWin = process.platform === "win32";
 const platform = `${process.platform}-${process.arch}`;
 const binaryName = isWin ? "face-detector.exe" : "face-detector";
 const output = `native/out/${binaryName}`;
+const bundled = `assets/tools/${binaryName}`;
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+// Only platforms with a face detector pinned in the manifest ship one. Other compiler
+// versions emit different bytes, so release CI downloads the pinned binary (from the
+// `tools` release) and this script keeps it instead of rebuilding.
+const manifest = (await Bun.file("assets/tool-manifest.json").json()) as {
+	id: string;
+	platform?: string;
+	sha256: string;
+}[];
+const artifact = manifest.find(
+	(a) => a.id === "face-detector" && (!a.platform || a.platform === platform),
+);
+if (!artifact) {
+	console.warn(`Face detector skipped: none pinned for ${platform}`);
+	process.exit(0);
+}
+const existing = Bun.file(bundled);
+if ((await existing.exists()) && sha256(await existing.bytes()) === artifact.sha256)
+	process.exit(0);
 const sources = [
 	"native/face/main.cpp",
 	"native/face/vendor/facedetectcnn.cpp",
@@ -46,8 +67,7 @@ const command = isMsvc
 	: [
 			compiler,
 			"-O3",
-			// MSVC's standard headers need C++14; the pinned macOS build stays on C++11.
-			isWin ? "-std=c++14" : "-std=c++11",
+			"-std=c++11",
 			...simdFlags,
 			"-I",
 			"native/face/vendor",
@@ -60,15 +80,7 @@ const result = Bun.spawnSync(command, { stdout: "inherit", stderr: "inherit" });
 if (result.exitCode !== 0) throw new Error("Face detector build failed");
 
 const bytes = await Bun.file(output).bytes();
-const hash = createHash("sha256").update(bytes).digest("hex");
-const manifest = (await Bun.file("assets/tool-manifest.json").json()) as {
-	id: string;
-	platform?: string;
-	sha256: string;
-}[];
-const artifact = manifest.find(
-	(a) => a.id === "face-detector" && (!a.platform || a.platform === platform),
-);
-if (artifact && artifact.sha256 !== hash)
+const hash = sha256(bytes);
+if (artifact.sha256 !== hash)
 	throw new Error(`Face detector differs from pinned manifest (${platform}): ${hash}`);
-await Bun.write(`assets/tools/${binaryName}`, bytes);
+await Bun.write(bundled, bytes);

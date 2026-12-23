@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "cn";
+import { REPO } from "../../shared/release";
 import { navigate, useRoute, useSnapshot, type Route } from "../lib/store";
 import { Button, Icon, type IconName } from "../ui/kit";
 import { CreatorAvatar } from "./CreatorAvatar";
@@ -171,7 +172,7 @@ export const Topbar = () => {
 			{tabs && <div className="-my-2 flex self-stretch">{tabs}</div>}
 			{(route.view === "home" || route.view === "library") && (
 				<a
-					href="https://github.com/ardzero/cutsy"
+					href={REPO}
 					target="_blank"
 					rel="noreferrer"
 					title="Cutsy on GitHub"

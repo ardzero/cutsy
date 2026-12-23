@@ -1,6 +1,6 @@
 // Where releases live. Electrobun builds bake one channel in ("stable" or "canary"); Cutsy
 // calls canary "nightly". The app reads these to switch channels and file bug reports.
-const REPO = "https://github.com/ardzero/cutsy";
+export const REPO = "https://github.com/nexzenhq/cutsy";
 
 export const RELEASE_CHANNELS = {
 	stable: { build: "stable", url: `${REPO}/releases/latest/download` },

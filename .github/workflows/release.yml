@@ -5,6 +5,7 @@
 # nightly : from nightly, Electrobun "canary" channel, rolling prerelease tagged `nightly`
 #
 # Versions come from git tags, so the pipeline never commits to a branch.
+# Runs on Blacksmith runners (app.blacksmith.sh, installed on the nexzenhq org).
 name: Release
 
 on:
@@ -28,7 +29,7 @@ concurrency:
 
 jobs:
   plan:
-    runs-on: macos-latest
+    runs-on: blacksmith-6vcpu-macos-latest
     permissions:
       contents: read
     outputs:
@@ -82,9 +83,9 @@ jobs:
       matrix:
         # No Intel Mac target: assets/tool-manifest.json has no darwin-x64 tools yet.
         include:
-          - os: macos-latest
+          - os: blacksmith-6vcpu-macos-latest
             target: macos-arm64
-          - os: windows-latest
+          - os: blacksmith-4vcpu-windows-2025
             target: win-x64
     runs-on: ${{ matrix.os }}
     permissions:
@@ -100,16 +101,17 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # The macOS ffmpeg bundle is built offline (scripts/build-ffmpeg.ts) and hosted on the
-      # `tools` prerelease. Its sha256 is pinned in assets/tool-manifest.json.
-      - name: Fetch bundled ffmpeg
+      # Bundled macOS tools (ffmpeg, face detector) are built offline and hosted on the
+      # `tools` prerelease; their sha256 is pinned in assets/tool-manifest.json.
+      - name: Fetch bundled tools
         if: matrix.target == 'macos-arm64'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r name sha < <(jq -r '.[] | select(.id == "ffmpeg" and .platform == "darwin-arm64") | "\(.url | ltrimstr("bundle:")) \(.sha256)"' assets/tool-manifest.json)
-          gh release download tools --pattern "$name" --dir assets/tools
-          echo "$sha  assets/tools/$name" | shasum -a 256 -c
+          jq -r '[.[] | select(.platform == "darwin-arm64" and (.url | startswith("bundle:")))
+            | "\(.sha256)  \(.url | ltrimstr("bundle:"))"] | unique[]' assets/tool-manifest.json > tools.sha256
+          cut -d' ' -f3 tools.sha256 | xargs -I{} gh release download tools --pattern {} --dir assets/tools
+          (cd assets/tools && shasum -a 256 -c ../../tools.sha256)
       - name: Stamp version
         shell: bash
         run: printf 'export const version = "%s";\n' "$VERSION" > src/shared/version.ts
@@ -127,7 +129,7 @@ jobs:
 
   publish:
     needs: [plan, build]
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     permissions:
       contents: write
       id-token: write
