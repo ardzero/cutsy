@@ -1,4 +1,5 @@
 import { version } from "../../shared/version";
+import { newIssueURL, type ReleaseChannel } from "../../shared/release";
 import { useState } from "react";
 import type { Action, Snapshot } from "../../shared/model";
 import type { MaintenanceRequest } from "../../shared/maintenance";
@@ -8,13 +9,17 @@ import { invalidateResources, useLive } from "../lib/resource";
 import { ask } from "../ui/dialog";
 import {
 	Button,
+	buttonClass,
 	Card,
+	FieldRow,
 	Icon,
 	Page,
 	Pill,
 	Segmented,
 	SliderRow,
 	Spinner,
+	TextArea,
+	TextInput,
 	Toggle,
 } from "../ui/kit";
 import { cn } from "cn";
@@ -24,7 +29,7 @@ import { DEFAULT_TRANSLUCENCY, opacityFor } from "../app/theme";
 const sections = [
 	["speech", "Speech models", "Local transcription", "chat"],
 	["storage", "Storage", "Files and video tools", "folder"],
-	["updates", "Updates", "Version and installation", "down"],
+	["updates", "Updates", "Version, channel and bugs", "down"],
 	["app", "App", "About Cutsy", "cog"],
 	["appearance", "Appearance", "Theme and glass", "moon"],
 ] as const;
@@ -218,6 +223,17 @@ const Storage = ({ tools }: { tools: Snapshot["tools"] }) => {
 	);
 };
 
+const CHANNEL_LABELS = { stable: "Stable", nightly: "Nightly" } as const;
+const OS_LABELS: Record<string, string> = {
+	darwin: "macOS",
+	win32: "Windows",
+	linux: "Linux",
+};
+
+type UpdateState = Awaited<
+	ReturnType<typeof api.maintenance<{ type: "updates" }>>
+>["state"];
+
 const Updates = () => {
 	const { data, error, loading } = useLive("settings:updates", async () => {
 		const result = await api.maintenance({ type: "updates" });
@@ -234,19 +250,69 @@ const Updates = () => {
 		)
 			await handleRequest({ type: "updateInstall" });
 	};
+	const handleChannel = async (channel: ReleaseChannel) => {
+		const name = CHANNEL_LABELS[channel];
+		const risk =
+			channel === "nightly"
+				? "Nightly gets new features first and can break."
+				: "Stable may be older than the build you are on.";
+		if (
+			await ask(
+				`Switch to ${name}?`,
+				`${risk} Cutsy backs up your library, installs the ${name} build in place of this one and restarts. Your videos, clips and settings stay.`,
+				"Switch",
+			)
+		)
+			await handleRequest({ type: "updateChannel", channel });
+	};
 	if (!data) return error ? <p>{error}</p> : <Spinner />;
+	const current = data.channel;
+	const switchingTo = data.switching ? CHANNEL_LABELS[data.switching] : "";
+	const status =
+		data.why ||
+		data.error ||
+		(data.doing
+			? `${switchingTo ? `Switching to ${switchingTo} · ` : ""}${data.doing} · ${data.percent}%`
+			: data.version
+				? "Available version · " + data.version
+				: "No newer version found.");
 	return (
 		<>
-			<p>Installed version · {version}</p>
-			<p className="text-dim">
-				{data.why ||
-					data.error ||
-					(data.doing
-						? data.doing + " · " + data.percent + "%"
-						: data.version
-							? "Available version · " + data.version
-							: "No newer version found.")}
-			</p>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<div>
+					<p className="text-sm font-medium">Release channel</p>
+					<p className="text-xs text-dim">
+						{data.channel
+							? data.canSwitch
+								? "Nightly gets features first. Switching keeps your library."
+								: "Switching channels is available on macOS for now."
+							: "Development builds do not use a release channel."}
+					</p>
+				</div>
+				{data.channel && (
+					<Segmented
+						label="Release channel"
+						value={data.channel}
+						items={(["stable", "nightly"] as const).map((channel) => ({
+							value: channel,
+							label: CHANNEL_LABELS[channel],
+							disabled:
+								channel !== data.channel &&
+								(!data.canSwitch || busy || Boolean(data.doing)),
+						}))}
+						onChange={(channel) => {
+							if (channel !== data.channel) void handleChannel(channel);
+						}}
+					/>
+				)}
+			</div>
+			<div>
+				<p>
+					Installed version · {version}
+					{data.channel && <Pill className="ml-2">{CHANNEL_LABELS[data.channel]}</Pill>}
+				</p>
+				<p className="text-dim">{status}</p>
+			</div>
 			<Toggle
 				label="Automatic updates"
 				help="Install when Cutsy is idle."
@@ -261,13 +327,75 @@ const Updates = () => {
 				>
 					{loading ? "Checking…" : "Check for updates"}
 				</Button>
-				{data.can && data.version && (
+				{data.can && data.version && !data.switching && (
 					<Button disabled={busy} onClick={handleInstall}>
 						Install update
 					</Button>
 				)}
+				{data.switching && current && data.phase === "waiting" && (
+					<Button
+						disabled={busy}
+						onClick={() => handleRequest({ type: "updateChannel", channel: current })}
+					>
+						Cancel switch
+					</Button>
+				)}
 			</div>
+			<BugReport state={data} />
 		</>
+	);
+};
+
+/* Opens a prefilled GitHub issue; the app holds no GitHub credentials. */
+const BugReport = ({ state }: { state: UpdateState }) => {
+	const [title, setTitle] = useState("");
+	const [details, setDetails] = useState("");
+	const body = [
+		"### What happened",
+		details.trim() || "_What did you do, what did you expect, and what went wrong?_",
+		"### Environment",
+		`- Cutsy ${version} (${state.channel ? CHANNEL_LABELS[state.channel] : "dev"})\n- ${OS_LABELS[state.os] ?? state.os} ${state.arch}`,
+	].join("\n\n");
+	return (
+		<section
+			className="grid gap-3 border-t border-line pt-5"
+			aria-labelledby="bug-report"
+		>
+			<div>
+				<h3 id="bug-report" className="font-semibold">
+					Report a bug
+				</h3>
+				<p className="text-xs text-dim">
+					Opens a prefilled GitHub issue in your browser. Submitting needs a GitHub
+					account.
+				</p>
+			</div>
+			<FieldRow label="Title" htmlFor="bug-title">
+				<TextInput
+					id="bug-title"
+					value={title}
+					placeholder="Captions drift after trimming a clip"
+					onChange={(event) => setTitle(event.target.value)}
+				/>
+			</FieldRow>
+			<FieldRow label="What happened" htmlFor="bug-details">
+				<TextArea
+					id="bug-details"
+					value={details}
+					placeholder="Steps to reproduce, what you expected, what happened instead"
+					onChange={(event) => setDetails(event.target.value)}
+				/>
+			</FieldRow>
+			<a
+				className={cn(buttonClass(), "w-fit")}
+				href={newIssueURL(title.trim(), body)}
+				target="_blank"
+				rel="noreferrer"
+			>
+				<Icon name="link" />
+				Open GitHub issue
+			</a>
+		</section>
 	);
 };
 

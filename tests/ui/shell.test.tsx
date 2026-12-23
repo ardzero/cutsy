@@ -1,5 +1,5 @@
 import { test, expect, vi } from "vitest";
-import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
 	optionsSchema,
@@ -15,11 +15,13 @@ const mocks = vi.hoisted(() => ({
 	action: vi.fn(),
 	mediaUrl: vi.fn(async () => ""),
 	thumbnailUrl: vi.fn(async () => ""),
+	maintenance: vi.fn(),
 }));
 vi.mock("../../src/mainview/lib/api", () => ({
 	api: { ...mocks, ready: vi.fn(async () => {}), onChanged: () => () => {} },
 }));
 import { App } from "../../src/mainview/App";
+import { runCommand } from "../../src/mainview/app/CommandPalette";
 import { flushEditor, resumeEditor } from "../../src/mainview/lib/editor-save";
 import { openClip, refreshSnapshot, useOpenClip } from "../../src/mainview/lib/store";
 import { ClipDialog } from "../../src/mainview/screens/clip/ClipDialog";
@@ -356,4 +358,65 @@ test("native exit freezes the editor before a slow save and cancellation restore
 		resumeEditor("update");
 		jobs.mockReset();
 	}
+});
+
+test("switching release channel asks first and bug reports prefill a GitHub issue", async () => {
+	mocks.maintenance.mockImplementation(async (request: { type: string }) =>
+		request.type === "updates"
+			? {
+					update: null,
+					updated: null,
+					state: {
+						can: true,
+						why: "",
+						auto: false,
+						doing: "",
+						error: "",
+						percent: 0,
+						version: "",
+						phase: "idle",
+						switching: "",
+						canSwitch: true,
+						channel: "stable",
+						os: "darwin",
+						arch: "arm64",
+					},
+				}
+			: null,
+	);
+	setup();
+	await screen.findByRole("heading", { name: "Home" });
+	act(() => runCommand("reportBug"));
+	// Settings is lazy-loaded, which can take more than the default wait on a cold run.
+	const nightly = await screen.findByRole(
+		"radio",
+		{ name: "Nightly" },
+		{ timeout: 4000 },
+	);
+	// ui-sdk radios switch on click; userEvent's pointer sequence does not reach them in jsdom.
+	fireEvent.click(nightly);
+	const confirm = () => screen.findByRole("dialog", { name: "Switch to Nightly?" });
+	await userEvent.click(within(await confirm()).getByRole("button", { name: "Cancel" }));
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog", { name: "Switch to Nightly?" })).toBeNull(),
+	);
+	expect(mocks.maintenance).not.toHaveBeenCalledWith(
+		expect.objectContaining({ type: "updateChannel" }),
+	);
+	fireEvent.click(nightly);
+	await userEvent.click(within(await confirm()).getByRole("button", { name: "Switch" }));
+	expect(mocks.maintenance).toHaveBeenCalledWith({
+		type: "updateChannel",
+		channel: "nightly",
+	});
+
+	const report = within(screen.getByRole("region", { name: "Report a bug" }));
+	await userEvent.type(report.getByLabelText("Title"), "Export hangs");
+	const issue = new URL(
+		report.getByRole("link", { name: /Open GitHub issue/ }).getAttribute("href") ?? "",
+	);
+	expect(issue.pathname).toBe("/ardzero/cutsy/issues/new");
+	expect(issue.searchParams.get("title")).toBe("Export hangs");
+	expect(issue.searchParams.get("body")).toContain("(Stable)");
+	expect(issue.searchParams.get("body")).toContain("macOS arm64");
 });

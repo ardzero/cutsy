@@ -248,6 +248,13 @@ export class Maintenance {
 					throw Error("Configure the native release URL first");
 				await this.updates.native.installSoon();
 				return null;
+			case "updateChannel":
+				if (!this.updates.native) throw Error("Updates are unavailable in this build.");
+				// Picking the running channel again cancels a switch that is still waiting.
+				if (r.channel === this.updates.channel) this.updates.native.cancelSwitch();
+				// Runs in the background and restarts Cutsy; progress shows in the update state.
+				else void this.updates.native.switchChannel(r.channel);
+				return null;
 			case "updates":
 				if (this.updates.native) await this.updates.native.checkOnly();
 				return {

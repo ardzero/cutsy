@@ -9,7 +9,13 @@ import Electrobun, {
 import { join, resolve } from "node:path";
 import type { AppRPC, ExitReason } from "../shared/rpc";
 import { startRuntime } from "./backend/service";
-import { ElectrobunUpdater, NativeUpdates } from "./backend/updates";
+import {
+	ChannelSwitch,
+	ElectrobunUpdater,
+	NativeUpdates,
+	openAfterExit,
+} from "./backend/updates";
+import { releaseChannelOf } from "../shared/release";
 import { applyVibrancy, setContentMinSize, setHasShadow } from "./window-effects";
 
 const isMac = process.platform === "darwin";
@@ -166,6 +172,8 @@ Electrobun.events.on("reopen", () => {
 	window.activate();
 });
 
+const localInfo = await Updater.getLocalInfo();
+service.maintenance.updates.channel = releaseChannelOf(localInfo.channel);
 let releaseURL = process.env.CUTSY_RELEASE_URL ?? "";
 try {
 	const v = await Bun.file(join(PATHS.RESOURCES_FOLDER, "version.json")).json();
@@ -181,7 +189,7 @@ if (releaseURL) {
 	);
 	try {
 		await nativeUpdater.started();
-		service.maintenance.updates.native = new NativeUpdates(
+		const native = new NativeUpdates(
 			store,
 			nativeUpdater,
 			releaseURL,
@@ -193,6 +201,13 @@ if (releaseURL) {
 				if (!shuttingDown && uiReady) rpc.send.resumeEditor("update");
 			},
 		);
+		if (isMac)
+			native.switcher = (channel) =>
+				new ChannelSwitch(nativeUpdater, channel, localInfo.identifier, (app) => {
+					openAfterExit(app);
+					void shutdown();
+				});
+		service.maintenance.updates.native = native;
 		confirmNativeBoot = async () => {
 			if (worker.exitCode !== null) throw Error("The worker did not start");
 			await nativeUpdater.bootReady();

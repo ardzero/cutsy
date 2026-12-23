@@ -1,6 +1,19 @@
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+	cpSync,
+	createReadStream,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	renameSync,
+	rmSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
+import { createZstdDecompress } from "node:zlib";
+import { z } from "zod";
+import { RELEASE_CHANNELS, type ReleaseChannel } from "../../shared/release";
+import { run } from "./process";
 import { atomicJSON, readJSON } from "./storage";
 import type { Store } from "./store";
 
@@ -43,6 +56,8 @@ const emptyState = () => ({
 	error: "",
 	failed: "",
 	manual: false,
+	/** Set while installing another release channel's build instead of an update. */
+	switching: "" as ReleaseChannel | "",
 });
 
 type InstallState = ReturnType<typeof emptyState>;
@@ -65,6 +80,8 @@ export class NativeUpdates {
 	private operation: Promise<void> | null = null;
 	private timer: ReturnType<typeof setInterval> | undefined;
 	private stopped = false;
+	/** Builds the updater that installs another channel; unset where switching is unsupported. */
+	switcher?: (channel: ReleaseChannel) => NativeUpdater;
 
 	constructor(
 		readonly store: Store,
@@ -111,6 +128,8 @@ export class NativeUpdates {
 			percent: PHASE_PERCENT[s.phase],
 			version: s.release?.version ?? "",
 			phase: s.phase,
+			switching: s.switching,
+			canSwitch: Boolean(this.switcher),
 		};
 	}
 
@@ -162,6 +181,29 @@ export class NativeUpdates {
 		return this.act();
 	}
 
+	/** Installs the other channel's build over this one, then restarts into it. The library
+	 * database is snapshotted first, since an older build may not read newer data. */
+	switchChannel(channel: ReleaseChannel) {
+		if (!this.switcher)
+			throw Error("Switching channels is not supported on this platform yet.");
+		if (this.operation || !["idle", "waiting", "failed"].includes(this.read().phase))
+			throw Error("Wait for the current update to finish.");
+		const backups = join(this.store.root, "backups");
+		mkdirSync(backups, { recursive: true });
+		const snapshot = join(backups, `before-${channel}.sqlite`);
+		rmSync(snapshot, { force: true });
+		this.store.db.run("VACUUM INTO ?", [snapshot]);
+		this.write({ ...emptyState(), manual: true, switching: channel });
+		return this.act();
+	}
+
+	/** Drops a channel switch that is still waiting for Cutsy to go idle. */
+	cancelSwitch() {
+		if (this.operation || this.read().phase !== "waiting")
+			throw Error("The switch is already installing.");
+		this.write(emptyState());
+	}
+
 	act() {
 		if (this.operation) return this.operation;
 		if (this.stopped || !this.canInstall()[0]) return Promise.resolve();
@@ -192,8 +234,9 @@ export class NativeUpdates {
 	}
 
 	private async run() {
-		const updater = this.updater!;
 		let state = this.read();
+		const updater =
+			state.switching && this.switcher ? this.switcher(state.switching) : this.updater!;
 		let editorHeld = false;
 		const waitIfBusy = () => {
 			if (this.idle()) return false;
@@ -263,6 +306,7 @@ export class NativeUpdates {
 					error: message,
 					failed: state.release?.hash ?? "",
 					manual: false,
+					switching: "",
 				});
 			if (this.read().phase !== "rollingBack") this.setApplying(false);
 		} finally {
@@ -461,13 +505,18 @@ export class ElectrobunUpdater implements NativeUpdater {
 	async install(release: NativeRelease) {
 		if (!(await this.verify(release)))
 			throw Error("The prepared update is no longer valid.");
+		this.armRecovery(release);
+		await this.api.applyUpdate();
+	}
+
+	/** Starts the watchdog that restores the backup unless `release` reports a healthy boot. */
+	armRecovery(release: NativeRelease) {
 		const plan = this.plan();
 		if (!plan || plan.hash !== release.hash || !existsSync(plan.backup))
 			throw Error("The rollback backup is unavailable.");
 		plan.deadline = Date.now() + 120000;
 		atomicJSON(this.planPath, plan);
 		this.supervise(plan.runtime, [plan.script, this.planPath]);
-		await this.api.applyUpdate();
 	}
 
 	async restart(_release: NativeRelease) {}
@@ -485,8 +534,165 @@ export class ElectrobunUpdater implements NativeUpdater {
 	}
 }
 
+/** Opens the macOS app at `app` after this process exits, so two builds never share the library. */
+export const openAfterExit = (app: string) =>
+	spawn(
+		"/bin/sh",
+		[
+			"-c",
+			'while kill -0 "$0" 2>/dev/null; do sleep 0.2; done; /usr/bin/open -n "$1"',
+			`${process.pid}`,
+			app,
+		],
+		{ detached: true, stdio: "ignore" },
+	).unref();
+
+const OS_NAMES: Partial<Record<NodeJS.Platform, string>> = {
+	darwin: "macos",
+	win32: "win",
+};
+
+const releaseManifest = z.object({
+	identifier: z.string(),
+	channel: z.string(),
+	version: z.string(),
+	hash: z.string().min(1),
+	artifact: z.object({ file: z.string().regex(/^[\w.-]+$/) }),
+});
+const releaseChecksum = z.object({
+	hash: z.string(),
+	tarSha256: z.string().regex(/^[0-9a-f]{64}$/),
+	tarSize: z.number().int().positive(),
+});
+
+const fetchJSON = async <T>(url: string, schema: z.ZodType<T>, fetcher: typeof fetch) => {
+	const response = await fetcher(url, { signal: AbortSignal.timeout(30000) });
+	if (!response.ok) throw Error(`No release found (HTTP ${response.status}).`);
+	return schema.parse(await response.json());
+};
+
+/** Installs another release channel's build over this app on macOS, the way T3 Code swaps
+ * tracks: same app path, other channel's bundle. Backup, health receipt and rollback come from
+ * the base updater, so a switch that fails to boot restores this build. */
+export class ChannelSwitch implements NativeUpdater {
+	private checksum?: z.infer<typeof releaseChecksum>;
+	private file = "";
+
+	constructor(
+		readonly base: ElectrobunUpdater,
+		readonly channel: ReleaseChannel,
+		readonly identifier: string,
+		/** Quits this process and starts the app at the given path once it has exited. */
+		readonly relaunch: (app: string) => void,
+		readonly fetcher: typeof fetch = fetch,
+	) {}
+
+	private get prefix() {
+		const { build, url } = RELEASE_CHANNELS[this.channel];
+		return `${url}/${build}-${OS_NAMES[process.platform]}-${process.arch}`;
+	}
+
+	private get staging() {
+		return join(this.base.folder, "switch");
+	}
+
+	private stagedApp() {
+		if (!existsSync(this.staging)) return "";
+		const app = readdirSync(this.staging).find((name) => name.endsWith(".app"));
+		return app ? join(this.staging, app) : "";
+	}
+
+	async check() {
+		const [manifest, checksum] = await Promise.all([
+			fetchJSON(`${this.prefix}-update.json`, releaseManifest, this.fetcher),
+			fetchJSON(`${this.prefix}-checksum.json`, releaseChecksum, this.fetcher),
+		]);
+		if (
+			manifest.identifier !== this.identifier ||
+			manifest.channel !== RELEASE_CHANNELS[this.channel].build ||
+			checksum.hash !== manifest.hash
+		)
+			throw Error("The release metadata for that channel does not match Cutsy.");
+		this.checksum = checksum;
+		this.file = manifest.artifact.file;
+		return { hash: manifest.hash, version: manifest.version };
+	}
+
+	async download(_release: NativeRelease) {
+		const checksum = this.checksum;
+		if (!checksum) throw Error("Check the channel before downloading.");
+		remove(this.staging);
+		mkdirSync(this.staging, { recursive: true });
+		const response = await this.fetcher(
+			`${RELEASE_CHANNELS[this.channel].url}/${this.file}`,
+		);
+		if (!response.ok) throw Error(`Download failed (HTTP ${response.status}).`);
+		const archive = join(this.staging, "bundle.tar.zst");
+		await Bun.write(archive, response);
+		// The checksum covers the decompressed tar, so hash it while it streams to disk.
+		const tar = join(this.staging, "bundle.tar");
+		const hash = createHash("sha256");
+		const writer = Bun.file(tar).writer();
+		let size = 0;
+		const decompressed = createReadStream(archive).pipe(createZstdDecompress());
+		for await (const chunk of decompressed as AsyncIterable<Buffer>) {
+			hash.update(chunk);
+			size += chunk.byteLength;
+			writer.write(chunk);
+		}
+		await writer.end();
+		if (size !== checksum.tarSize || hash.digest("hex") !== checksum.tarSha256)
+			throw Error("The downloaded build failed integrity verification.");
+		await run(["/usr/bin/tar", "-xf", tar, "-C", this.staging]);
+		for (const file of [archive, tar]) rmSync(file, { force: true });
+	}
+
+	async verify(_release: NativeRelease) {
+		return Boolean(this.stagedApp());
+	}
+
+	backup(release: NativeRelease) {
+		return this.base.backup(release);
+	}
+
+	async install(release: NativeRelease) {
+		const staged = this.stagedApp();
+		if (!staged) throw Error("The downloaded build is missing.");
+		this.base.armRecovery(release);
+		const displaced = `${this.base.app}.switching`;
+		remove(displaced);
+		renameSync(this.base.app, displaced);
+		try {
+			renameSync(staged, this.base.app);
+		} catch (error) {
+			renameSync(displaced, this.base.app);
+			throw error;
+		}
+		remove(displaced);
+		remove(this.staging);
+	}
+
+	async restart(_release: NativeRelease) {
+		this.relaunch(this.base.app);
+	}
+
+	healthy(release: NativeRelease) {
+		return this.base.healthy(release);
+	}
+
+	confirm(release: NativeRelease) {
+		return this.base.confirm(release);
+	}
+
+	rollback(release: NativeRelease) {
+		return this.base.rollback(release);
+	}
+}
+
 export class Updates {
 	native?: NativeUpdates;
+	/** The running build's release channel; null for dev builds. */
+	channel: ReleaseChannel | null = null;
 
 	constructor(
 		readonly store: Store,
@@ -511,8 +717,9 @@ export class Updates {
 	}
 
 	state() {
-		return (
-			this.native?.state() ?? {
+		const about = { channel: this.channel, os: process.platform, arch: process.arch };
+		return {
+			...(this.native?.state() ?? {
 				can: false,
 				why: "Configure a native release URL before enabling updates.",
 				auto: this.store.get<boolean>("autoUpdate", false),
@@ -520,7 +727,11 @@ export class Updates {
 				error: "",
 				percent: 0,
 				version: this.running.slice(0, 7),
-			}
-		);
+				phase: "idle" as InstallPhase,
+				switching: "" as const,
+				canSwitch: false,
+			}),
+			...about,
+		};
 	}
 }

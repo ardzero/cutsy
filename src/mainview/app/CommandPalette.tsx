@@ -81,6 +81,15 @@ export const commands: ShellCommand[] = [
 		run: () => setShell({ palette: !getShell().palette }),
 	},
 	{ id: "tour", label: "Take the tour", shortcut: "", run: startTour },
+	{
+		id: "reportBug",
+		label: "Report a bug",
+		shortcut: "",
+		run: () => {
+			navigate({ view: "settings", tab: "updates" });
+			requestAnimationFrame(() => document.getElementById("bug-title")?.focus());
+		},
+	},
 ];
 
 const bindings: Record<string, string> = {

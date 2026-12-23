@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
 	existsSync,
 	mkdirSync,
@@ -10,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { zstdCompressSync } from "node:zlib";
 import { Alerts, AlertOutbox, KeepAwake } from "../src/bun/backend/alerts";
 import { LoadMonitor, canAdmit } from "../src/bun/backend/load";
 import { Notices } from "../src/bun/backend/maintenance";
@@ -17,6 +20,7 @@ import { Storage, cleanupStorage, resolveStorage } from "../src/bun/backend/stor
 import { Store } from "../src/bun/backend/store";
 import { safeEntry, sha256 } from "../src/bun/backend/tools";
 import {
+	ChannelSwitch,
 	ElectrobunUpdater,
 	NativeUpdates,
 	recoverUpdate,
@@ -222,3 +226,105 @@ test("Tools path guards, sha256, and LoadMonitor admission", async () => {
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test.skipIf(process.platform !== "darwin")(
+	"switching channels swaps the app bundle in place and rejects tampered builds",
+	async () => {
+		const root = realpathSync(mkdtempSync(join(tmpdir(), "cutsy-switch-")));
+		const store = new Store(join(root, "data"));
+		try {
+			const build = join(root, "build");
+			mkdirSync(join(build, "Cutsy-canary.app/Contents"), { recursive: true });
+			writeFileSync(join(build, "Cutsy-canary.app/Contents/build.txt"), "nightly");
+			execFileSync("/usr/bin/tar", [
+				"-cf",
+				join(root, "bundle.tar"),
+				"-C",
+				build,
+				"Cutsy-canary.app",
+			]);
+			const tar = readFileSync(join(root, "bundle.tar"));
+			const prefix = `canary-macos-${process.arch}`;
+			const manifest = {
+				identifier: "com.ardzero.cutsy",
+				channel: "canary",
+				version: "0.2.0-nightly.1",
+				hash: "nightlyhash",
+				artifact: { file: `${prefix}-Cutsy-canary.app.tar.zst` },
+			};
+			const serve = (archive: Uint8Array): typeof fetch =>
+				Object.assign(
+					async (input: string | URL | Request) => {
+						const url = String(input);
+						if (url.endsWith("-update.json")) return Response.json(manifest);
+						if (url.endsWith("-checksum.json"))
+							return Response.json({
+								hash: manifest.hash,
+								tarSha256: createHash("sha256").update(tar).digest("hex"),
+								tarSize: tar.byteLength,
+							});
+						return new Response(archive);
+					},
+					{ preconnect: fetch.preconnect },
+				);
+
+			const app = join(root, "Applications/Cutsy.app");
+			mkdirSync(join(app, "Contents"), { recursive: true });
+			writeFileSync(join(app, "Contents/build.txt"), "stable");
+			writeFileSync(join(root, "runtime"), "");
+			const base = new ElectrobunUpdater(
+				{
+					getLocalInfo: async () => ({ hash: "stablehash", baseUrl: "https://x.test" }),
+					checkForUpdate: async () => ({
+						hash: "",
+						version: "",
+						updateAvailable: false,
+						error: "",
+					}),
+					downloadUpdate: async () => {},
+					updateInfo: () => ({ hash: "", updateReady: false, error: "" }),
+					applyUpdate: async () => {},
+				},
+				"https://x.test",
+				app,
+				join(root, "updates"),
+				join(root, "runtime"),
+				join(root, "runtime"),
+				() => {},
+			);
+			const relaunched: string[] = [];
+			const switchWith = async (archive: Uint8Array) => {
+				const native = new NativeUpdates(store, base, "https://x.test", () => true);
+				native.switcher = (channel) =>
+					new ChannelSwitch(
+						base,
+						channel,
+						manifest.identifier,
+						(path) => relaunched.push(path),
+						serve(archive),
+					);
+				await native.switchChannel("nightly");
+				return native.state();
+			};
+
+			const tampered = new Uint8Array(tar);
+			tampered[tampered.length - 1] ^= 1;
+			const failed = await switchWith(zstdCompressSync(tampered));
+			expect(failed.error).toContain("integrity");
+			expect(failed.switching).toBe("");
+			expect(readFileSync(join(app, "Contents/build.txt"), "utf8")).toBe("stable");
+
+			const switched = await switchWith(zstdCompressSync(tar));
+			expect(switched.phase).toBe("awaitingLaunch");
+			expect(relaunched).toEqual([app]);
+			expect(readFileSync(join(app, "Contents/build.txt"), "utf8")).toBe("nightly");
+			expect(existsSync(join(root, "updates/previous.app/Contents/build.txt"))).toBe(
+				true,
+			);
+			expect(existsSync(join(store.root, "backups/before-nightly.sqlite"))).toBe(true);
+		} finally {
+			store.close();
+			rmSync(root, { recursive: true, force: true });
+		}
+	},
+);
