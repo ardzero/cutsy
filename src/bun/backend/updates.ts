@@ -9,7 +9,7 @@ import {
 	renameSync,
 	rmSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { createZstdDecompress } from "node:zlib";
 import { z } from "zod";
 import { RELEASE_CHANNELS, type ReleaseChannel } from "../../shared/release";
@@ -337,6 +337,15 @@ interface RecoveryReceipt {
 const remove = (path: string) => rmSync(path, { recursive: true, force: true });
 const copyNew = (from: string, to: string) =>
 	cpSync(from, to, { recursive: true, errorOnExist: true, force: false });
+// On Windows the live WebView2 profile sits inside the install folder. It is locked while
+// Cutsy runs (EBUSY) and is browser state, not part of the app, so backups leave it out.
+const copyApp = (from: string, to: string) =>
+	cpSync(from, to, {
+		recursive: true,
+		errorOnExist: true,
+		force: false,
+		filter: (path) => relative(from, path).split(sep)[0] !== "WebView2",
+	});
 
 const restoreBundle = (plan: RecoveryPlan) => {
 	if (!existsSync(plan.backup)) throw Error("The previous app backup is unavailable");
@@ -482,7 +491,7 @@ export class ElectrobunUpdater implements NativeUpdater {
 			throw new Error("An earlier update backup still needs reconciliation");
 		const staged = join(this.folder, "backup.tmp");
 		remove(staged);
-		copyNew(this.app, staged);
+		copyApp(this.app, staged);
 		renameSync(staged, backup);
 		const standalone = join(this.folder, "update-runtime");
 		const bundled = join(this.folder, "watchdog.js");

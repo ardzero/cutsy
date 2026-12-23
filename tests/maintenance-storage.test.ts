@@ -201,6 +201,20 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 			"",
 		);
 		await expect(eb.check()).rejects.toThrow("does not match");
+
+		// Windows keeps a locked WebView2 profile inside the install folder; backups skip it.
+		mkdirSync(join(app, "WebView2", "Default"), { recursive: true });
+		writeFileSync(join(app, "WebView2", "Default", "Cookies"), "locked");
+		const windows = new ElectrobunUpdater(
+			eb.api,
+			"https://updates.example.com",
+			app,
+			join(root, "win"),
+			join(app, "v.txt"),
+		);
+		await windows.backup({ hash: "h2", version: "2.0.0" });
+		expect(readFileSync(join(root, "win", "previous.app", "v.txt"), "utf8")).toBe("good");
+		expect(existsSync(join(root, "win", "previous.app", "WebView2"))).toBe(false);
 	} finally {
 		store.close();
 		rmSync(root, { recursive: true, force: true });
