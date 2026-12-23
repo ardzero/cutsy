@@ -106,6 +106,7 @@ const loadDwm = () =>
 	}).symbols;
 const loadUser32 = () =>
 	dlopen("user32.dll", {
+		IsIconic: { args: [FFIType.ptr], returns: FFIType.i32 },
 		PostMessageW: {
 			args: [FFIType.ptr, FFIType.u32, FFIType.u64, FFIType.i64],
 			returns: FFIType.i32,
@@ -131,9 +132,10 @@ const windowsBackdrop = (win: BrowserWindow) => {
 	const user32 = loadUser32();
 	let current: Backdrop = "off";
 	// Windows swaps Acrylic for a solid color once the frame turns inactive. Marking the frame
-	// active again on blur keeps the system blur, with no timer or redraw of our own.
+	// active again on blur keeps the system blur, with no timer or redraw of our own. Minimizing
+	// also blurs, and doing this then would leave the restored window drawn as inactive.
 	win.on("blur", () => {
-		if (current === "always" && win.ptr)
+		if (current === "always" && win.ptr && !user32.IsIconic(win.ptr))
 			user32.PostMessageW(win.ptr, WM_NCACTIVATE, 1, 0);
 	});
 	// Margins of -1 extend the frame over the whole window so the backdrop shows through the page.
