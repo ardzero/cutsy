@@ -23,9 +23,10 @@ const git = (...args: string[]) =>
 		.trim();
 
 // CI builds what is on GitHub, so refuse when the local branch has unpushed or unpulled commits.
-git("fetch", "--quiet", "origin", branch);
-const local = git("rev-parse", "--verify", "--quiet", branch);
-const remote = git("rev-parse", `origin/${branch}`);
+// Full refs because the rolling `nightly` release tag shares the branch's name.
+git("fetch", "--quiet", "origin", `refs/heads/${branch}:refs/remotes/origin/${branch}`);
+const local = git("rev-parse", "--verify", "--quiet", `refs/heads/${branch}`);
+const remote = git("rev-parse", `refs/remotes/origin/${branch}`);
 if (local && local !== remote)
 	throw new Error(`Local ${branch} differs from origin/${branch}. Push or pull first.`);
 
