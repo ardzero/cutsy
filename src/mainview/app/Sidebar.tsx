@@ -13,6 +13,7 @@ import {
 	act,
 	navigate,
 	setShell,
+	startSetup,
 	useRoute,
 	useShell,
 	useSnapshot,
@@ -230,6 +231,7 @@ const BellPopover = () => {
 const MORE_ITEMS: { icon: IconName; label: string; kbd?: string; run: () => void }[] = [
 	{ icon: "bolt", label: "AI", run: () => navigate({ view: "ai" }) },
 	{ icon: "play", label: "Take the tour", run: startTour },
+	{ icon: "check", label: "Run setup", run: startSetup },
 	{ icon: "up", label: "What's new", run: () => navigate({ view: "updates" }) },
 	{
 		icon: "upright",
@@ -255,7 +257,7 @@ const MoreMenu = () => {
 				<Icon name="menu" className="size-[17px] text-dim" />
 				<span className="grid min-w-0 leading-tight in-data-collapsed:hidden">
 					<b className="text-sm font-semibold">More</b>
-					<span className="truncate text-xs text-dim">AI, tour, updates</span>
+					<span className="truncate text-xs text-dim">AI, setup, updates</span>
 				</span>
 			</PopoverTrigger>
 			<PopoverContent

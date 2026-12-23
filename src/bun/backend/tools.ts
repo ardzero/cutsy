@@ -15,6 +15,22 @@ import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { run } from "./process";
 import type { Store } from "./store";
+import type { InstallState } from "../../shared/model";
+
+/* Joins an error with its causes, e.g. "fetch failed: getaddrinfo ENOTFOUND github.com", so the UI can say why. */
+export const describeError = (error: unknown) => {
+	const parts: string[] = [];
+	for (
+		let cur = error;
+		cur && parts.length < 4;
+		cur = (cur as { cause?: unknown }).cause
+	) {
+		const text = cur instanceof Error ? cur.message : String(cur);
+		const code = (cur as { code?: unknown }).code;
+		parts.push(code && !text.includes(String(code)) ? `${text} (${code})` : text);
+	}
+	return [...new Set(parts)].join(": ");
+};
 
 export interface Artifact {
 	id: string;
@@ -217,6 +233,45 @@ export class Tools {
 				: [tarBin, "-xf", part, "-C", stage],
 			{ signal },
 		);
+	}
+
+	readonly installs = new Map<string, InstallState>();
+
+	/* install() with progress for the UI. Updates bump an internal setting so the change poller refreshes the renderer. */
+	async installTracked(id: string, signal?: AbortSignal) {
+		let last = 0;
+		const update = (state: InstallState, force = false) => {
+			this.installs.set(id, state);
+			const now = Date.now();
+			if (!force && now - last < 400) return;
+			last = now;
+			this.store.set("internal.installTick", now);
+		};
+		update({ stage: "download", bytes: 0, total: 0, error: "" }, true);
+		try {
+			await this.install(id, signal, (bytes, total) =>
+				update({
+					stage: total && bytes >= total ? "install" : "download",
+					bytes,
+					total,
+					error: "",
+				}),
+			);
+			this.installs.delete(id);
+			this.store.set("internal.installTick", Date.now());
+		} catch (error) {
+			const current = this.installs.get(id);
+			update(
+				{
+					stage: "failed",
+					bytes: current?.bytes ?? 0,
+					total: current?.total ?? 0,
+					error: describeError(error),
+				},
+				true,
+			);
+			throw error;
+		}
 	}
 
 	async install(

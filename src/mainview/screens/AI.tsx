@@ -6,6 +6,7 @@ import { ask } from "../ui/dialog";
 import { BarChart } from "../ui/BarChart";
 import { Button, Card, FieldRow, Select, TextInput, Spinner } from "../ui/kit";
 import { providers } from "../../shared/providers";
+import { MAX_MODELS, ModelPicker } from "./ModelPicker";
 
 const choices = Object.entries(providers).map(([value, { label }]) => ({ value, label }));
 
@@ -17,30 +18,20 @@ export const AIForm = ({
 	act: (action: Action) => Promise<unknown>;
 }) => {
 	const [provider, setProvider] = useState(ai.provider);
-	const [models, setModels] = useState(ai.models.join(", "));
+	const [ids, setIds] = useState(ai.models);
 	const [baseUrl, setBaseUrl] = useState(ai.baseUrl);
 	const [key, setKey] = useState("");
-	const [found, setFound] = useState<string[]>([]);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
 	const saved = ai.provider === provider;
-	const ids = [
-		...new Set(
-			models
-				.split(",")
-				.map((m) => m.trim())
-				.filter(Boolean),
-		),
-	];
 	const handleProvider = (next: string) => {
 		setProvider(next);
-		setModels(next === ai.provider ? ai.models.join(", ") : "");
+		setIds(next === ai.provider ? ai.models : []);
 		setBaseUrl(next === ai.provider ? ai.baseUrl : "");
 		setKey("");
-		setFound([]);
 		setMessage("");
 	};
-	const handleAction = async (mode: "save" | "listModels" | "testAI" | "remove") => {
+	const handleAction = async (mode: "save" | "testAI" | "remove") => {
 		if (
 			mode === "remove" &&
 			!(await ask(
@@ -54,20 +45,6 @@ export const AIForm = ({
 		setBusy(true);
 		setMessage("");
 		try {
-			if (mode === "listModels") {
-				const result = await act({
-					type: "listModels",
-					draft: { provider, baseUrl: baseUrl.trim(), key: key.trim() || undefined },
-				});
-				const list = Array.isArray(result) ? result.map(String) : [];
-				setFound(list);
-				setMessage(
-					list.length
-						? "Choose a model below, then save your changes."
-						: "No models found.",
-				);
-				return;
-			}
 			await act(
 				mode === "remove"
 					? {
@@ -109,7 +86,7 @@ export const AIForm = ({
 		changedEndpoint ||
 		ids.some((id) => id.length > 120) ||
 		!ids.length ||
-		ids.length > 5 ||
+		ids.length > MAX_MODELS ||
 		(provider === "custom" && !baseUrl.trim());
 	return (
 		<Card className="p-5">
@@ -143,25 +120,23 @@ export const AIForm = ({
 							autoComplete="off"
 							maxLength={1000}
 							value={key}
-							onChange={(e) => {
-								setKey(e.target.value);
-								setFound([]);
-							}}
+							onChange={(e) => setKey(e.target.value)}
 						/>
 					</FieldRow>
 					<FieldRow
 						label="Models in fallback order"
 						htmlFor="ai-models"
 						help={
-							ids.length > 5 || ids.some((id) => id.length > 120)
-								? "Use up to five IDs with at most 120 characters each."
-								: "Enter up to five model IDs, separated by commas."
+							ids.some((id) => id.length > 120)
+								? "Model IDs can be at most 120 characters."
+								: "Pick up to five. Cutsy tries them in order and falls back to the next one."
 						}
 					>
-						<TextInput
-							id="ai-models"
-							value={models}
-							onChange={(e) => setModels(e.target.value)}
+						<ModelPicker
+							ids={ids}
+							onChange={setIds}
+							draft={{ provider, baseUrl: baseUrl.trim(), key: key.trim() || undefined }}
+							disabled={busy}
 						/>
 					</FieldRow>
 					<FieldRow
@@ -177,10 +152,7 @@ export const AIForm = ({
 							id="ai-base"
 							value={baseUrl}
 							maxLength={500}
-							onChange={(e) => {
-								setBaseUrl(e.target.value);
-								setFound([]);
-							}}
+							onChange={(e) => setBaseUrl(e.target.value)}
 						/>
 					</FieldRow>
 				</div>
@@ -189,16 +161,6 @@ export const AIForm = ({
 						Enter a key for the new endpoint or remove your saved key first.
 					</p>
 				)}
-				{found.length > 0 && (
-					<Select
-						label="Available models"
-						value={ids[0] ?? ""}
-						options={found.map((value) => ({ value, label: value }))}
-						onChange={(value) =>
-							setModels([value, ...ids.slice(1).filter((id) => id !== value)].join(", "))
-						}
-					/>
-				)}
 				<div className="flex flex-wrap items-center gap-2">
 					<Button
 						variant="primary"
@@ -206,12 +168,6 @@ export const AIForm = ({
 						onClick={() => handleAction("save")}
 					>
 						Save AI settings
-					</Button>
-					<Button
-						disabled={provider === "custom" && !baseUrl.trim()}
-						onClick={() => handleAction("listModels")}
-					>
-						Find models
 					</Button>
 					<Button disabled={invalid} onClick={() => handleAction("testAI")}>
 						Save and test connection

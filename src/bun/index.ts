@@ -58,6 +58,12 @@ const rpc = BrowserView.defineRPC<AppRPC>({
 				void confirmNativeBoot?.().catch(() => {});
 				window.show();
 			},
+			windowControl: (control) => {
+				if (control === "minimize") return window.minimize();
+				if (control === "close") return window.close();
+				if (window.isMaximized()) window.unmaximize();
+				else window.maximize();
+			},
 		},
 	},
 });
@@ -92,7 +98,10 @@ const window = new BrowserWindow({
 	title: "Cutsy",
 	url: await resolveUiUrl(),
 	rpc,
-	...(isMac ? { titleBarStyle: "hiddenInset" as const, transparent: true } : {}),
+	// hiddenInset keeps inset traffic lights on macOS and drops the system title bar elsewhere,
+	// where the renderer draws its own window controls.
+	titleBarStyle: "hiddenInset",
+	...(isMac ? { transparent: true } : {}),
 	hidden: true,
 	frame: { width: 1320, height: 880, x: 100, y: 80 },
 });
@@ -104,54 +113,69 @@ if (isMac) {
 setContentMinSize(window, 1000, 680);
 setTimeout(() => window.show(), 3000);
 
-ApplicationMenu.setApplicationMenu([
-	{
-		label: "Cutsy",
-		submenu: [
-			{ label: "About Cutsy", action: "shell:settings" },
-			{ label: "Settings…", action: "shell:settings", accelerator: "CommandOrControl+," },
-			{ type: "separator" },
-			{ label: "Quit Cutsy", role: "quit", accelerator: "CommandOrControl+Q" },
-		],
-	},
-	{
-		label: "File",
-		submenu: [
-			{
-				label: "Import Video…",
-				action: "shell:import",
-				accelerator: "CommandOrControl+I",
-			},
-			{ label: "Close Window", role: "close", accelerator: "CommandOrControl+W" },
-		],
-	},
-	{
-		label: "Edit",
-		submenu: (["undo", "redo", "cut", "copy", "paste", "selectAll"] as const).map(
-			(role) => ({
-				role,
-			}),
-		),
-	},
-	{
-		label: "View",
-		submenu: [
-			{
-				label: "Toggle Sidebar",
-				action: "shell:sidebar",
-				accelerator: "CommandOrControl+B",
-			},
-			{
-				label: "Command Palette",
-				action: "shell:commands",
-				accelerator: "CommandOrControl+P",
-			},
-			{ label: "Home", action: "shell:home", accelerator: "CommandOrControl+1" },
-			{ label: "All videos", action: "shell:library", accelerator: "CommandOrControl+2" },
-			{ label: "Streamers", action: "shell:discover", accelerator: "CommandOrControl+3" },
-		],
-	},
-]);
+// Windows and Linux show this as a menu bar under the title, so only macOS gets it.
+// The renderer handles the same Ctrl shortcuts there.
+if (isMac)
+	ApplicationMenu.setApplicationMenu([
+		{
+			label: "Cutsy",
+			submenu: [
+				{ label: "About Cutsy", action: "shell:settings" },
+				{
+					label: "Settings…",
+					action: "shell:settings",
+					accelerator: "CommandOrControl+,",
+				},
+				{ type: "separator" },
+				{ label: "Quit Cutsy", role: "quit", accelerator: "CommandOrControl+Q" },
+			],
+		},
+		{
+			label: "File",
+			submenu: [
+				{
+					label: "Import Video…",
+					action: "shell:import",
+					accelerator: "CommandOrControl+I",
+				},
+				{ label: "Close Window", role: "close", accelerator: "CommandOrControl+W" },
+			],
+		},
+		{
+			label: "Edit",
+			submenu: (["undo", "redo", "cut", "copy", "paste", "selectAll"] as const).map(
+				(role) => ({
+					role,
+				}),
+			),
+		},
+		{
+			label: "View",
+			submenu: [
+				{
+					label: "Toggle Sidebar",
+					action: "shell:sidebar",
+					accelerator: "CommandOrControl+B",
+				},
+				{
+					label: "Command Palette",
+					action: "shell:commands",
+					accelerator: "CommandOrControl+P",
+				},
+				{ label: "Home", action: "shell:home", accelerator: "CommandOrControl+1" },
+				{
+					label: "All videos",
+					action: "shell:library",
+					accelerator: "CommandOrControl+2",
+				},
+				{
+					label: "Streamers",
+					action: "shell:discover",
+					accelerator: "CommandOrControl+3",
+				},
+			],
+		},
+	]);
 ApplicationMenu.on("application-menu-clicked", (event) => {
 	const { action } = (event as { data: { action: string } }).data;
 	if (action.startsWith("shell:")) rpc.send.shell(action.slice(6));

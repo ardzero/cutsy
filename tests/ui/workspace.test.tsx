@@ -41,6 +41,7 @@ const data: Snapshot = {
 	clips: [],
 	settings: {},
 	tools: {},
+	installs: {},
 	storage: { path: "/fixture", free: 1000, total: 2000 },
 	ai: {
 		provider: "custom",
@@ -115,6 +116,33 @@ test("AI key field is secret and cleared after saving", async () => {
 		expect((screen.getByLabelText("API key") as HTMLInputElement).value).toBe(""),
 	);
 	expect(JSON.stringify(bridge.snapshot())).not.toContain("synthetic-only-secret");
+});
+
+test("AI models come from a searchable list, keep fallback order and accept custom IDs", async () => {
+	const act = vi.fn(async () => undefined);
+	vi.mocked(api.action)
+		.mockClear()
+		.mockImplementation(async () => ["model-a", "model-b"]);
+	render(<AIForm ai={data.ai} act={act} />);
+	await userEvent.click(screen.getByRole("button", { name: "Show models" }));
+	await userEvent.click(await screen.findByRole("option", { name: "model-b" }));
+	expect(api.action).toHaveBeenCalledTimes(1);
+	await userEvent.type(
+		screen.getByLabelText("Models in fallback order"),
+		"my-local-model",
+	);
+	await userEvent.click(
+		await screen.findByRole("option", { name: /Use “my-local-model”/ }),
+	);
+	await userEvent.click(screen.getByRole("button", { name: "Save AI settings" }));
+	await waitFor(() =>
+		expect(act).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "saveAI",
+				models: ["fixture", "model-b", "my-local-model"],
+			}),
+		),
+	);
 });
 
 test("reference composer validates options and exposes named agent controls", async () => {

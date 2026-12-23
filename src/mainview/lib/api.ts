@@ -118,6 +118,9 @@ export const api = {
 		}
 		(await rpc()).send.ready(undefined);
 	},
+	windowControl: async (control: "minimize" | "toggleMaximize" | "close") => {
+		if (!useDevBridge()) (await rpc()).send.windowControl(control);
+	},
 	onChanged: (callback: () => void) => {
 		handleChanged = callback;
 		return () => {

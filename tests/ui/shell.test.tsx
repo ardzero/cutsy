@@ -21,7 +21,7 @@ vi.mock("../../src/mainview/lib/api", () => ({
 	api: { ...mocks, ready: vi.fn(async () => {}), onChanged: () => () => {} },
 }));
 import { App } from "../../src/mainview/App";
-import { Settings } from "../../src/mainview/screens/Settings";
+import { Settings, Tools } from "../../src/mainview/screens/Settings";
 import { flushEditor, resumeEditor } from "../../src/mainview/lib/editor-save";
 import {
 	navigate,
@@ -41,6 +41,7 @@ const data: Snapshot = {
 	clips: [],
 	settings: { setupDone: true },
 	tools: {},
+	installs: {},
 	storage: { path: "/fixture", free: 1000, total: 2000 },
 	ai: {
 		provider: "custom",
@@ -427,4 +428,69 @@ test("switching release channel asks first and bug reports prefill a GitHub issu
 	expect(issue.searchParams.get("title")).toBe("Export hangs");
 	expect(issue.searchParams.get("body")).toContain("(Stable)");
 	expect(issue.searchParams.get("body")).toContain("macOS arm64");
+});
+
+test("first launch runs setup, finishing lands on Home and it can be run again", async () => {
+	const state = structuredClone({ ...data, settings: {} });
+	mocks.snapshot.mockImplementation(async () => structuredClone(state));
+	mocks.action.mockImplementation(async (action) => {
+		if (action.type === "saveSettings") Object.assign(state.settings, action.settings);
+		return undefined;
+	});
+	await refreshSnapshot();
+	render(<App />);
+	await screen.findByRole("heading", { name: "Welcome to Cutsy" }, { timeout: 5000 });
+	expect(screen.queryByTitle("More")).toBeNull();
+	await userEvent.click(screen.getByRole("button", { name: "Get started" }));
+	await screen.findByRole("heading", { name: "Install the video tools" });
+	await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+	await screen.findByRole("heading", { name: "Connect your AI" });
+	await userEvent.click(screen.getByRole("button", { name: "Back" }));
+	await screen.findByRole("heading", { name: "Install the video tools" });
+	await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+	await screen.findByRole("heading", { name: "Add a streamer" });
+	await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Start clipping" }));
+	await screen.findByRole("heading", { name: "Home" });
+	expect(mocks.action).toHaveBeenCalledWith({
+		type: "saveSettings",
+		settings: { setupDone: true },
+	});
+	await userEvent.click(screen.getByTitle("More"));
+	await userEvent.click(await screen.findByRole("button", { name: "Run setup" }));
+	await screen.findByRole("heading", { name: "Welcome to Cutsy" });
+	await userEvent.click(screen.getByRole("button", { name: "Skip setup" }));
+	await screen.findByRole("heading", { name: "Home" });
+});
+
+test("tool installs show download progress and the cause of a failure", () => {
+	render(
+		<Tools
+			speech
+			data={{
+				tools: { "speech-en": false, "speech-ar": false },
+				installs: {
+					"speech-en": {
+						stage: "download",
+						bytes: 5 * 1048576,
+						total: 20 * 1048576,
+						error: "",
+					},
+					"speech-ar": {
+						stage: "failed",
+						bytes: 0,
+						total: 0,
+						error: "getaddrinfo ENOTFOUND github.com",
+					},
+				},
+			}}
+		/>,
+	);
+	expect(screen.getByText("5.0 of 20 MB")).toBeTruthy();
+	expect(screen.getByText("Downloading")).toBeTruthy();
+	expect(screen.getByRole("alert").textContent).toBe(
+		"Couldn't install: getaddrinfo ENOTFOUND github.com",
+	);
+	expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 });

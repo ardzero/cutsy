@@ -13,6 +13,7 @@ import {
 	getSnapshot,
 	navigate,
 	setShell,
+	startSetup,
 	useShell,
 	type View,
 } from "../lib/store";
@@ -25,10 +26,9 @@ export type ShellCommand = {
 	run: () => void;
 };
 
-export const MOD =
-	typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform)
-		? "⌘"
-		: "Ctrl+";
+export const IS_MAC =
+	typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform);
+export const MOD = IS_MAC ? "⌘" : "Ctrl+";
 
 const currentCollapsed = () =>
 	getShell().collapsed ?? Boolean(getSnapshot()?.settings.sidebarCollapsed);
@@ -81,6 +81,7 @@ export const commands: ShellCommand[] = [
 		run: () => setShell({ palette: !getShell().palette }),
 	},
 	{ id: "tour", label: "Take the tour", shortcut: "", run: startTour },
+	{ id: "setup", label: "Run setup again", shortcut: "", run: startSetup },
 	{
 		id: "reportBug",
 		label: "Report a bug",

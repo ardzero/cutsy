@@ -1,10 +1,10 @@
 import { version } from "../../shared/version";
 import { newIssueURL, REPO, type ReleaseChannel } from "../../shared/release";
 import { useState } from "react";
-import type { Action, Snapshot } from "../../shared/model";
+import type { Action, InstallState, Snapshot } from "../../shared/model";
 import type { MaintenanceRequest } from "../../shared/maintenance";
 import { api } from "../lib/api";
-import { errorText, navigate, toast, tryAct, useRoute } from "../lib/store";
+import { errorText, navigate, startSetup, toast, tryAct, useRoute } from "../lib/store";
 import { invalidateResources, useLive } from "../lib/resource";
 import { ask } from "../ui/dialog";
 import {
@@ -67,7 +67,39 @@ const TOOL_NAMES: Record<string, string> = {
 	"face-detector": "Face detector",
 };
 
-const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean }) => {
+const toMB = (bytes: number) => (bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0);
+
+/* One tool's install state: download progress, unpacking, or the last error with its cause. */
+const InstallStatus = ({ install }: { install: InstallState }) =>
+	install.stage === "failed" ? (
+		<p role="alert" className="text-sm break-words text-bad">
+			Couldn't install: {install.error}
+		</p>
+	) : (
+		<div className="grid gap-1">
+			<progress
+				aria-label="Install progress"
+				className="h-1 w-full appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-strong [&::-webkit-progress-value]:bg-fg"
+				value={install.stage === "install" ? undefined : install.bytes}
+				max={install.total || undefined}
+			/>
+			<span className="text-xs text-dim tabular-nums">
+				{install.stage === "install"
+					? "Unpacking…"
+					: install.total
+						? `${toMB(install.bytes)} of ${toMB(install.total)} MB`
+						: `${toMB(install.bytes)} MB`}
+			</span>
+		</div>
+	);
+
+export const Tools = ({
+	data: { tools, installs },
+	speech,
+}: {
+	data: Pick<Snapshot, "tools" | "installs">;
+	speech: boolean;
+}) => {
 	const [busy, setBusy] = useState("");
 	const handleTools = async (id: string, action: Action) => {
 		if (
@@ -99,33 +131,49 @@ const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean })
 					? "Speech models transcribe videos locally on this device. English is the default."
 					: "Install the required video tools and the English speech model."}
 			</p>
-			{rows.map(([id, ready]) => (
-				<div key={id} className="flex items-center gap-3 border-t border-line pt-3">
-					<span className="flex-1">{TOOL_NAMES[id] ?? id}</span>
-					{busy === id ? (
-						<Spinner />
-					) : (
-						<>
-							<Pill>{ready ? "Installed" : "Not installed"}</Pill>
-							{(id === "speech-ar" || id === "speech-en") &&
-								(!ready || id === "speech-ar") && (
-									<Button
-										size="sm"
-										disabled={!!busy}
-										onClick={() =>
-											handleTools(id, {
-												type: ready ? "removeTool" : "installSpeech",
-												id,
-											})
-										}
-									>
-										{ready ? "Remove" : "Download"}
-									</Button>
-								)}
-						</>
-					)}
-				</div>
-			))}
+			{rows.map(([id, ready]) => {
+				const install = installs[id];
+				const active = install && install.stage !== "failed";
+				return (
+					<div key={id} className="grid gap-2 border-t border-line pt-3">
+						<div className="flex items-center gap-3">
+							<span className="flex-1">{TOOL_NAMES[id] ?? id}</span>
+							{busy === id && !install ? (
+								<Spinner />
+							) : (
+								<>
+									<Pill>
+										{active
+											? install.stage === "install"
+												? "Installing"
+												: "Downloading"
+											: ready
+												? "Installed"
+												: "Not installed"}
+									</Pill>
+									{(id === "speech-ar" || id === "speech-en") &&
+										(!ready || id === "speech-ar") &&
+										!active && (
+											<Button
+												size="sm"
+												disabled={!!busy}
+												onClick={() =>
+													handleTools(id, {
+														type: ready ? "removeTool" : "installSpeech",
+														id,
+													})
+												}
+											>
+												{ready ? "Remove" : install ? "Retry" : "Download"}
+											</Button>
+										)}
+								</>
+							)}
+						</div>
+						{install && !ready && <InstallStatus install={install} />}
+					</div>
+				);
+			})}
 			{!speech && (
 				<Button
 					className="justify-self-start"
@@ -136,14 +184,18 @@ const Tools = ({ tools, speech }: { tools: Snapshot["tools"]; speech: boolean })
 					}
 					onClick={() => handleTools("all", { type: "setupTools" })}
 				>
-					{busy ? "Installing…" : "Install missing tools"}
+					{busy
+						? "Installing…"
+						: rows.some(([id]) => installs[id]?.stage === "failed")
+							? "Retry missing tools"
+							: "Install missing tools"}
 				</Button>
 			)}
 		</div>
 	);
 };
 
-const Storage = ({ tools }: { tools: Snapshot["tools"] }) => {
+const Storage = ({ data: snapshot }: { data: Snapshot }) => {
 	const { data, error } = useLive("settings:storage", () =>
 		api.maintenance({ type: "storage" }),
 	);
@@ -218,7 +270,7 @@ const Storage = ({ tools }: { tools: Snapshot["tools"] }) => {
 				</Button>
 			</div>
 			<h3 className="mt-2 font-semibold">Video tools</h3>
-			<Tools tools={tools} speech={false} />
+			<Tools data={snapshot} speech={false} />
 		</>
 	);
 };
@@ -479,8 +531,8 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 			</nav>
 			<Card className="grid min-w-0 gap-5 p-6">
 				<h2 className="text-lg font-semibold">{label}</h2>
-				{tab === "speech" && <Tools tools={data.tools} speech />}
-				{tab === "storage" && <Storage tools={data.tools} />}
+				{tab === "speech" && <Tools data={data} speech />}
+				{tab === "storage" && <Storage data={data} />}
 				{tab === "updates" && <Updates />}
 				{tab === "appearance" && <Appearance settings={data.settings} />}
 				{tab === "app" && (
@@ -494,6 +546,7 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 							Cutsy.
 						</p>
 						<div className="flex gap-2">
+							<Button onClick={startSetup}>Run setup again</Button>
 							<Button onClick={() => navigate({ view: "updates" })}>What's new</Button>
 							<Button onClick={() => navigate({ view: "ai" })}>AI settings</Button>
 						</div>

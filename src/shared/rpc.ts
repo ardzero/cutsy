@@ -50,7 +50,11 @@ export type AppRPC = {
 				response: string;
 			};
 		};
-		messages: { ready: undefined };
+		/* windowControl drives the custom title bar buttons on Windows and Linux, where the native bar is hidden. */
+		messages: {
+			ready: undefined;
+			windowControl: "minimize" | "toggleMaximize" | "close";
+		};
 	}>;
 	webview: RPCSchema<{
 		requests: {

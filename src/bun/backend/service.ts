@@ -173,6 +173,7 @@ export class AppService {
 				.map(publicClip),
 			settings: this.store.settings(),
 			tools: this.tools.status(),
+			installs: Object.fromEntries(this.tools.installs),
 			storage: this.store.storage(),
 			ai: await this.ai.public(),
 		};
@@ -406,7 +407,7 @@ export class AppService {
 			case "testAI":
 				return this.ai.test();
 			case "installSpeech":
-				return this.tools.install(action.id);
+				return this.tools.installTracked(action.id);
 			case "removeTool":
 				if (!action.id.startsWith("speech-"))
 					throw new Error("Only speech models can be removed");
@@ -414,14 +415,21 @@ export class AppService {
 					throw new Error("Tools are in use by pending jobs");
 				this.tools.remove(action.id);
 				return;
-			case "setupTools":
+			case "setupTools": {
+				// Keep going past a failure so every tool shows its own result and cause.
+				let failed = 0;
 				for (const artifact of this.tools.artifacts) {
 					if (artifact.id === "speech-ar" || this.tools.status()[artifact.id]) continue;
 					this.store.event("Installing tool", artifact.id);
-					await this.tools.install(artifact.id);
+					await this.tools.installTracked(artifact.id).catch(() => failed++);
 				}
 				mkdirSync(join(this.store.root, "fonts"), { recursive: true });
+				if (failed)
+					throw new Error(
+						`${failed === 1 ? "A tool" : `${failed} tools`} failed to install. The cause is shown under each one.`,
+					);
 				return;
+			}
 		}
 	}
 }

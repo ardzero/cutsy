@@ -157,12 +157,20 @@ export interface Event {
 	detail: string;
 	read: boolean;
 }
+/* A tool download in progress, or the last failure with its cause until the next attempt. */
+export type InstallState = {
+	stage: "download" | "install" | "failed";
+	bytes: number;
+	total: number;
+	error: string;
+};
 export interface Snapshot {
 	queueEpoch?: number;
 	jobs: Job[];
 	clips: Clip[];
 	settings: Record<string, unknown>;
 	tools: Record<string, boolean>;
+	installs: Record<string, InstallState>;
 	storage: { path: string; free: number; total: number };
 	ai: { provider: string; models: string[]; baseUrl: string; hasKey: boolean };
 }

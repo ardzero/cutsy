@@ -37,7 +37,22 @@ const PreviewRow = ({ profile }: { profile: ProfilePreview }) => {
 	);
 };
 
-const NewStreamerForm = () => {
+type Created = Awaited<ReturnType<typeof createCreator>>;
+const createCreator = (name: string, channel: string) =>
+	api.creator({ action: "create", data: { name, channel } });
+
+/* Creates a streamer workspace. Used by the New streamer dialog and the setup flow. */
+export const NewStreamerForm = ({
+	onCancel,
+	onCreated,
+	cancelLabel = "Cancel",
+	inline = false,
+}: {
+	onCancel: () => void;
+	onCreated: (creator: Created) => void;
+	cancelLabel?: string;
+	inline?: boolean;
+}) => {
 	const [channel, setChannel] = useState("");
 	const [name, setName] = useState("");
 	const [preview, setPreview] = useState<Preview>({ state: "idle" });
@@ -45,7 +60,6 @@ const NewStreamerForm = () => {
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const sequence = useRef(0);
 	const autoName = useRef("");
-	const handleClose = () => setShell({ newStreamer: false });
 	const handleChannel = (event: ChangeEvent<HTMLInputElement>) => {
 		const value = event.target.value;
 		setChannel(value);
@@ -76,18 +90,10 @@ const NewStreamerForm = () => {
 		event.preventDefault();
 		setBusy(true);
 		try {
-			const creator = await api.creator({
-				action: "create",
-				data: { name: name.trim(), channel: channel.trim() },
-			});
+			const creator = await createCreator(name.trim(), channel.trim());
 			await refreshSnapshot();
 			invalidateResources("snapshot:");
-			handleClose();
-			navigate({
-				view: "creator",
-				id: creator.id,
-				tab: creator.channel ? "clips" : "setup",
-			});
+			onCreated(creator);
 			toast("Workspace created", "ok");
 		} catch (error) {
 			toast(errorText(error), "error");
@@ -126,9 +132,15 @@ const NewStreamerForm = () => {
 					placeholder="Filled in from the channel, or type one"
 				/>
 			</FieldRow>
-			<div className="-mx-6 -mb-5 flex justify-end gap-2 border-t border-line px-6 py-3.5">
-				<Button type="button" onClick={handleClose}>
-					Cancel
+			<div
+				className={
+					inline
+						? "flex justify-end gap-2"
+						: "-mx-6 -mb-5 flex justify-end gap-2 border-t border-line px-6 py-3.5"
+				}
+			>
+				<Button type="button" onClick={onCancel}>
+					{cancelLabel}
 				</Button>
 				<Button type="submit" variant="primary" disabled={busy || !name.trim()}>
 					Create workspace
@@ -138,17 +150,29 @@ const NewStreamerForm = () => {
 	);
 };
 
+const handleClose = () => setShell({ newStreamer: false });
+
 export const NewStreamerDialog = () => {
 	const { newStreamer } = useShell();
 	if (!newStreamer) return null;
 	return (
 		<Modal
 			open
-			onOpenChange={(open) => !open && setShell({ newStreamer: false })}
+			onOpenChange={(open) => !open && handleClose()}
 			title="New streamer"
 			size="sm"
 		>
-			<NewStreamerForm />
+			<NewStreamerForm
+				onCancel={handleClose}
+				onCreated={(creator) => {
+					handleClose();
+					navigate({
+						view: "creator",
+						id: creator.id,
+						tab: creator.channel ? "clips" : "setup",
+					});
+				}}
+			/>
 		</Modal>
 	);
 };

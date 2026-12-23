@@ -146,15 +146,21 @@ type ShellState = {
 	palette: boolean;
 	newStreamer: boolean;
 	tour: boolean;
+	/* null follows the saved setupDone setting, so setup opens on first launch only. */
+	setup: boolean | null;
 	collapsed: boolean | null;
 };
 const shellStore = createStore<ShellState>({
 	palette: false,
 	newStreamer: false,
 	tour: false,
+	setup: null,
 	collapsed: null,
 });
 export const setShell = (patch: Partial<ShellState>) =>
 	shellStore.set((current) => ({ ...current, ...patch }));
 export const useShell = () => useStore(shellStore);
 export const getShell = shellStore.get;
+
+/* Opens the first-run setup again from Settings, the sidebar or the command palette. */
+export const startSetup = () => setShell({ setup: true, palette: false, tour: false });

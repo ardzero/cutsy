@@ -171,3 +171,39 @@ test("AppService validates settings and friendly redacts machine paths", async (
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("setupTools keeps going past a failed download and records each cause", async () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-tools-"));
+	const store = new Store(root);
+	const unreachable = (id: string) => ({
+		id,
+		version: "1",
+		url: `http://127.0.0.1:9/${id}.tar.gz`,
+		sha256: "0".repeat(64),
+		archive: "tar.gz" as const,
+		entry: id,
+		license: "MIT",
+		source: "fixture",
+	});
+	try {
+		const tools = new Tools(store, [unreachable("ffmpeg"), unreachable("yt-dlp")]);
+		const service = new AppService(store, tools, {
+			pickFiles: async () => [],
+			pickFolder: async () => null,
+			openPath: () => {},
+		});
+		const result = await service.action({ type: "setupTools" });
+		expect(result).toEqual({
+			ok: false,
+			error: "2 tools failed to install. The cause is shown under each one.",
+		});
+		for (const id of ["ffmpeg", "yt-dlp"]) {
+			const install = tools.installs.get(id);
+			expect(install?.stage).toBe("failed");
+			expect(install?.error.length).toBeGreaterThan(0);
+		}
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});
