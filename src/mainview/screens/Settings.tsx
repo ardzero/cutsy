@@ -286,6 +286,18 @@ type UpdateState = Awaited<
 	ReturnType<typeof api.maintenance<{ type: "updates" }>>
 >["state"];
 
+/* Phases where an install is actually moving; the rest leave the buttons usable. */
+const INSTALL_STEPS: Partial<Record<UpdateState["phase"], string>> = {
+	checking: "Checking for updates",
+	downloading: "Downloading",
+	verifying: "Verifying",
+	backingUp: "Backing up this version",
+	installing: "Installing",
+	restarting: "Restarting",
+	awaitingLaunch: "Restarting",
+	rollingBack: "Restoring the previous version",
+};
+
 const Updates = () => {
 	const { data, error, loading } = useLive("settings:updates", async () => {
 		const result = await api.maintenance({ type: "updates" });
@@ -322,14 +334,15 @@ const Updates = () => {
 	const switchingTo = data.switching ? CHANNEL_LABELS[data.switching] : "";
 	// Loading this tab runs a check, so an empty result means the check found nothing newer.
 	const upToDate = data.can && !data.error && !data.doing && !data.version;
+	const step = INSTALL_STEPS[data.phase];
 	const status =
 		data.why ||
 		data.error ||
-		(data.doing
-			? `${switchingTo ? `Switching to ${switchingTo} · ` : ""}${data.doing} · ${data.percent}%`
-			: data.version
-				? "Available version · " + data.version
-				: "");
+		(step
+			? `${switchingTo ? `Switching to ${switchingTo} · ` : ""}${step} · ${data.percent}%`
+			: data.manual && data.phase === "waiting"
+				? `${switchingTo || data.version || "The update"} installs when Cutsy is idle.`
+				: data.version && `Available version · ${data.version}`);
 	return (
 		<>
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -351,8 +364,7 @@ const Updates = () => {
 							value: channel,
 							label: CHANNEL_LABELS[channel],
 							disabled:
-								channel !== data.channel &&
-								(!data.canSwitch || busy || Boolean(data.doing)),
+								channel !== data.channel && (!data.canSwitch || busy || Boolean(step)),
 						}))}
 						onChange={(channel) => {
 							if (channel !== data.channel) void handleChannel(channel);
@@ -388,7 +400,7 @@ const Updates = () => {
 				>
 					{loading ? "Checking…" : upToDate ? "Check again" : "Check for updates"}
 				</Button>
-				{data.can && data.version && !data.switching && (
+				{data.can && data.version && !data.switching && !step && (
 					<Button disabled={busy} onClick={handleInstall}>
 						Install update
 					</Button>

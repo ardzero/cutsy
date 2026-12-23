@@ -230,7 +230,8 @@ if (releaseURL) {
 	const nativeUpdater = new ElectrobunUpdater(
 		Updater,
 		releaseURL,
-		resolve(PATHS.RESOURCES_FOLDER, "../.."),
+		// The app itself: Cutsy.app on macOS, the folder holding bin and Resources elsewhere.
+		resolve(PATHS.RESOURCES_FOLDER, isMac ? "../.." : ".."),
 		join(root, "updates"),
 		join(resources, "worker/update-watchdog.js"),
 	);

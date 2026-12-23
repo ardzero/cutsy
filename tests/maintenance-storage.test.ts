@@ -224,20 +224,6 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 			"",
 		);
 		await expect(eb.check()).rejects.toThrow("does not match");
-
-		// Windows keeps a locked WebView2 profile inside the install folder; backups skip it.
-		mkdirSync(join(app, "WebView2", "Default"), { recursive: true });
-		writeFileSync(join(app, "WebView2", "Default", "Cookies"), "locked");
-		const windows = new ElectrobunUpdater(
-			eb.api,
-			"https://updates.example.com",
-			app,
-			join(root, "win"),
-			join(app, "v.txt"),
-		);
-		await windows.backup({ hash: "h2", version: "2.0.0" });
-		expect(readFileSync(join(root, "win", "previous.app", "v.txt"), "utf8")).toBe("good");
-		expect(existsSync(join(root, "win", "previous.app", "WebView2"))).toBe(false);
 	} finally {
 		store.close();
 		rmSync(root, { recursive: true, force: true });
@@ -365,3 +351,67 @@ test.skipIf(process.platform !== "darwin")(
 		}
 	},
 );
+
+test("A failed native install reports its cause and later checks recover", async () => {
+	const root = mkdtempSync(join(tmpdir(), "cutsy-upd-fail-"));
+	const store = new Store(root);
+	try {
+		const app = join(root, "app");
+		mkdirSync(app);
+		writeFileSync(join(app, "v.txt"), "current");
+		const script = join(root, "watchdog.js");
+		writeFileSync(script, "");
+		const release = { hash: "h2", version: "9.0.0" };
+		let error = "";
+		let online = true;
+		const supervised: string[] = [];
+		const updater = new ElectrobunUpdater(
+			{
+				getLocalInfo: async () => ({ hash: "h1", baseUrl: "https://x.test" }),
+				checkForUpdate: async () => {
+					if (!online) throw new Error("offline");
+					return { ...release, updateAvailable: true, error: "" };
+				},
+				downloadUpdate: async () => {
+					error = "";
+				},
+				updateInfo: () => ({ hash: release.hash, updateReady: true, error }),
+				// Electrobun resolves here even when the install fails.
+				applyUpdate: async () => {
+					error = "Cannot apply update: AccessDenied";
+				},
+			},
+			"https://x.test",
+			app,
+			join(root, "updates"),
+			script,
+			script,
+			(executable) => supervised.push(executable),
+		);
+		const native = new NativeUpdates(store, updater, "https://x.test", () => true);
+		await native.installSoon();
+		expect(supervised).toHaveLength(1);
+		expect(native.state()).toMatchObject({
+			phase: "failed",
+			error: "Cannot apply update: AccessDenied",
+		});
+		expect(readFileSync(join(app, "v.txt"), "utf8")).toBe("current");
+
+		// The cause stays visible with the retry, and a connection error clears once back online.
+		await native.checkOnly();
+		expect(native.state()).toMatchObject({
+			phase: "waiting",
+			version: "9.0.0",
+			error: "Cannot apply update: AccessDenied",
+		});
+		online = false;
+		await native.checkOnly();
+		expect(native.state().error).toBe("Could not check for updates.");
+		online = true;
+		await native.checkOnly();
+		expect(native.state().error).toBe("");
+	} finally {
+		store.close();
+		rmSync(root, { recursive: true, force: true });
+	}
+});

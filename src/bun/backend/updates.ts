@@ -9,7 +9,7 @@ import {
 	renameSync,
 	rmSync,
 } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { createZstdDecompress } from "node:zlib";
 import { z } from "zod";
 import { RELEASE_CHANNELS, type ReleaseChannel } from "../../shared/release";
@@ -33,6 +33,8 @@ export interface NativeUpdater {
 	healthy(release: NativeRelease): Promise<boolean>;
 	rollback(release: NativeRelease): Promise<void>;
 	confirm(release: NativeRelease): Promise<void>;
+	/** Why the last install attempt failed, when the native updater recorded it. */
+	failure?(): string;
 }
 
 const PHASE_PERCENT = {
@@ -76,6 +78,8 @@ const ROLLBACK_PHASES = new Set<InstallPhase>([
 
 const isUnsettled = (phase: InstallPhase) =>
 	ACTIVE_PHASES.has(phase) || phase === "rollingBack";
+
+const CHECK_FAILED = "Could not check for updates.";
 
 export class NativeUpdates {
 	private operation: Promise<void> | null = null;
@@ -129,6 +133,7 @@ export class NativeUpdates {
 			percent: PHASE_PERCENT[s.phase],
 			version: s.release?.version ?? "",
 			phase: s.phase,
+			manual: s.manual,
 			switching: s.switching,
 			canSwitch: Boolean(this.switcher),
 		};
@@ -169,9 +174,16 @@ export class NativeUpdates {
 		return this.guard(async () => {
 			try {
 				const release = await this.updater!.check();
-				if (!this.stopped) this.write({ release, phase: release ? "waiting" : "idle" });
+				if (this.stopped) return;
+				const { error } = this.read();
+				// Keep why an install failed visible, but drop errors this check just disproved.
+				this.write({
+					release,
+					phase: release ? "waiting" : "idle",
+					error: release && error !== CHECK_FAILED ? error : "",
+				});
 			} catch {
-				this.write({ error: "Could not check for updates." });
+				this.write({ error: CHECK_FAILED });
 			}
 		});
 	}
@@ -236,7 +248,10 @@ export class NativeUpdates {
 		else if (phase === "rollingBack") {
 			if (this.idle()) await this.rollBack(release, error);
 		} else if (!this.store.hasActiveWork(false))
-			await this.rollBack(release, "The updated app did not confirm a healthy launch.");
+			await this.rollBack(
+				release,
+				this.updater!.failure?.() || "The updated app did not confirm a healthy launch.",
+			);
 	}
 
 	private async run() {
@@ -343,16 +358,6 @@ interface RecoveryReceipt {
 const remove = (path: string) => rmSync(path, { recursive: true, force: true });
 const copyNew = (from: string, to: string) =>
 	cpSync(from, to, { recursive: true, errorOnExist: true, force: false });
-// On Windows the live WebView2 profile sits inside the install folder. It is locked while
-// Cutsy runs (EBUSY) and is browser state, not part of the app, so backups leave it out.
-const copyApp = (from: string, to: string) =>
-	cpSync(from, to, {
-		recursive: true,
-		errorOnExist: true,
-		force: false,
-		filter: (path) => relative(from, path).split(sep)[0] !== "WebView2",
-	});
-
 const restoreBundle = (plan: RecoveryPlan) => {
 	if (!existsSync(plan.backup)) throw Error("The previous app backup is unavailable");
 	const staging = join(dirname(plan.app), ".cutsy-rollback-staging.app");
@@ -427,8 +432,9 @@ export class ElectrobunUpdater implements NativeUpdater {
 		readonly folder: string,
 		readonly script: string,
 		readonly runtime = process.execPath,
+		// Runs outside the app: Windows can't replace a folder that is a process's working directory.
 		readonly supervise = (executable: string, args: string[]) => {
-			spawn(executable, args, { detached: true, stdio: "ignore" }).unref();
+			spawn(executable, args, { cwd: folder, detached: true, stdio: "ignore" }).unref();
 		},
 	) {
 		this.planPath = join(folder, "recovery.json");
@@ -497,7 +503,7 @@ export class ElectrobunUpdater implements NativeUpdater {
 			throw new Error("An earlier update backup still needs reconciliation");
 		const staged = join(this.folder, "backup.tmp");
 		remove(staged);
-		copyApp(this.app, staged);
+		copyNew(this.app, staged);
 		renameSync(staged, backup);
 		const standalone = join(this.folder, "update-runtime");
 		const bundled = join(this.folder, "watchdog.js");
@@ -522,6 +528,13 @@ export class ElectrobunUpdater implements NativeUpdater {
 			throw Error("The prepared update is no longer valid.");
 		this.armRecovery(release);
 		await this.api.applyUpdate();
+		// A failed apply resolves too, and only shows up here.
+		const { error } = this.api.updateInfo();
+		if (error) throw Error(error);
+	}
+
+	failure() {
+		return this.api.updateInfo().error;
 	}
 
 	/** Starts the watchdog that restores the backup unless `release` reports a healthy boot. */
@@ -545,7 +558,9 @@ export class ElectrobunUpdater implements NativeUpdater {
 		const plan = this.plan();
 		if (!plan) return;
 		atomicJSON(plan.receipt, { hash: plan.hash, cancelled: true });
-		if (existsSync(plan.backup)) restoreBundle(plan);
+		// Windows locks a running app, so an update only replaces it after it quits. Still running
+		// means nothing was replaced, and there is nothing to restore.
+		if (process.platform !== "win32" && existsSync(plan.backup)) restoreBundle(plan);
 	}
 }
 
@@ -743,6 +758,7 @@ export class Updates {
 				percent: 0,
 				version: this.running.slice(0, 7),
 				phase: "idle" as InstallPhase,
+				manual: false,
 				switching: "" as const,
 				canSwitch: false,
 			}),

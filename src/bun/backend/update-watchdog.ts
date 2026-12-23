@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { recoverUpdate, type RecoveryPlan } from "./updates";
 const path = process.argv[2];
 if (!path) throw Error("Update watchdog requires a recovery journal");
@@ -13,7 +14,10 @@ await recoverUpdate(plan, {
 		await Bun.sleep(5000);
 	},
 	async launch(app) {
-		const cmd = process.platform === "darwin" ? ["/usr/bin/open", "-n", app] : [app];
+		const cmd =
+			process.platform === "darwin"
+				? ["/usr/bin/open", "-n", app]
+				: [join(app, "bin", process.platform === "win32" ? "launcher.exe" : "launcher")];
 		const child = Bun.spawn(cmd, {
 			stdout: "ignore",
 			stderr: "ignore",
