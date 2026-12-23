@@ -9,12 +9,9 @@ permissions:
   contents: read
 
 jobs:
+  # One Linux job: verify does no platform builds, and release.yml still builds on macOS and Windows.
   verify:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
