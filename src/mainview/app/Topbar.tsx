@@ -164,10 +164,16 @@ export const Topbar = () => {
 	return (
 		<header
 			className={cn(
-				"sticky top-0 z-20 flex min-h-[54px] flex-wrap items-center gap-x-6 gap-y-2 topbar border-b px-[max(1.75rem,calc(50%-590px+1.75rem))] py-2 backdrop-blur-xl",
+				"sticky top-0 z-20 flex min-h-[54px] flex-wrap items-center gap-x-6 gap-y-2 border-b px-[max(1.75rem,calc(50%-590px+1.75rem))] py-2 backdrop-blur-xl",
 				{ "border-line": Boolean(tabs), "border-transparent": !tabs },
 			)}
 		>
+			{/* Chromium keeps the last scroll progress when a page is too short to scroll, so each page gets a fresh fill. */}
+			<div
+				key={`${route.view}:${route.id ?? ""}:${route.tab ?? ""}`}
+				aria-hidden="true"
+				className="topbar-fill"
+			/>
 			<div className="min-w-0 flex-1 basis-56">{titles}</div>
 			{tabs && <div className="-my-2 flex self-stretch">{tabs}</div>}
 			{(route.view === "home" || route.view === "library") && (

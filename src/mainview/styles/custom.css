@@ -122,8 +122,7 @@ body {
 }
 /* The top bar darkens once content scrolls under it. The right side fades out
    because the bar cannot paint over the scrollbar gutter beside it. */
-.topbar::before {
-	content: "";
+.topbar-fill {
 	position: absolute;
 	inset: 0;
 	z-index: -1;
@@ -134,7 +133,7 @@ body {
 	);
 }
 @supports (animation-timeline: scroll()) {
-	.topbar::before {
+	.topbar-fill {
 		/* Pages too short to scroll have no timeline, so they keep this. */
 		opacity: 0;
 		animation: topbar-fill linear both;
