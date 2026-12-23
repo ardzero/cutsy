@@ -438,7 +438,10 @@ export class ElectrobunUpdater implements NativeUpdater {
 		readonly runtime = process.execPath,
 		// Runs outside the app: Windows can't replace a folder that is a process's working directory.
 		readonly supervise = (executable: string, args: string[]) => {
-			spawn(executable, args, { cwd: folder, detached: true, stdio: "ignore" }).unref();
+			// An unhandled spawn error would crash Cutsy mid-install.
+			spawn(executable, args, { cwd: folder, detached: true, stdio: "ignore" })
+				.on("error", (error) => console.error("Update watchdog failed to start", error))
+				.unref();
 		},
 	) {
 		this.planPath = join(folder, "recovery.json");
@@ -512,7 +515,11 @@ export class ElectrobunUpdater implements NativeUpdater {
 		remove(staged);
 		copyNew(this.app, staged);
 		renameSync(staged, backup);
-		const standalone = join(this.folder, "update-runtime");
+		// Windows only runs executables with an extension.
+		const standalone = join(
+			this.folder,
+			process.platform === "win32" ? "update-runtime.exe" : "update-runtime",
+		);
 		const bundled = join(this.folder, "watchdog.js");
 		cpSync(this.runtime, standalone);
 		cpSync(this.script, bundled);
