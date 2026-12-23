@@ -120,17 +120,16 @@ body {
 	border: 3px solid transparent;
 	background-clip: padding-box;
 }
-/* The top bar darkens once content scrolls under it. The right side fades out
-   because the bar cannot paint over the scrollbar gutter beside it. */
+/* The top bar blurs and darkens once content scrolls under it. The blur lives here
+   and not on the bar: in a transparent Windows window it darkens whatever it covers.
+   The right side fades out because the bar cannot paint over the scrollbar gutter. */
 .topbar-fill {
 	position: absolute;
 	inset: 0;
 	z-index: -1;
-	background: linear-gradient(
-		to left,
-		transparent,
-		color-mix(in srgb, var(--bg-base) 70%, transparent) 2rem
-	);
+	background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+	backdrop-filter: blur(24px);
+	mask-image: linear-gradient(to left, transparent, #000 2rem);
 }
 @supports (animation-timeline: scroll()) {
 	.topbar-fill {

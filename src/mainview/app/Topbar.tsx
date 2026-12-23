@@ -164,7 +164,7 @@ export const Topbar = () => {
 	return (
 		<header
 			className={cn(
-				"sticky top-0 z-20 flex min-h-[54px] flex-wrap items-center gap-x-6 gap-y-2 border-b px-[max(1.75rem,calc(50%-590px+1.75rem))] py-2 backdrop-blur-xl",
+				"sticky top-0 z-20 flex min-h-[54px] flex-wrap items-center gap-x-6 gap-y-2 border-b px-[max(1.75rem,calc(50%-590px+1.75rem))] py-2",
 				{ "border-line": Boolean(tabs), "border-transparent": !tabs },
 			)}
 		>

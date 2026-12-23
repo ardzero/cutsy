@@ -354,7 +354,7 @@ export const Composer = ({
 			onDrop={handleDrop}
 			aria-label="Add videos"
 			className={cn(
-				"mx-auto w-full overflow-hidden rounded-2xl border border-line-2 bg-muted text-left shadow-[0_1px_0_var(--line)] backdrop-blur-xl transition-colors focus-within:border-fg/40",
+				"mx-auto w-full overflow-hidden rounded-2xl border border-line-2 bg-muted text-left shadow-[0_1px_0_var(--line)] transition-colors focus-within:border-fg/40",
 				{ "ring-2 ring-fg": dragging, "max-w-[820px]": hero },
 			)}
 		>
