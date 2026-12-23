@@ -1,9 +1,9 @@
 {
-	"extends": "./.hutch/devkit/tsconfig.json",
 	"compilerOptions": {
-		"target": "ES2020",
+		"target": "ES2022",
 		"useDefineForClassFields": true,
-		"lib": ["ES2020", "DOM", "DOM.Iterable"],
+		"lib": ["ES2022", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
+		"types": ["bun"],
 		"module": "ESNext",
 		"skipLibCheck": true,
 		"moduleResolution": "bundler",
@@ -15,7 +15,35 @@
 		"strict": true,
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
-		"noFallthroughCasesInSwitch": true
+		"noFallthroughCasesInSwitch": true,
+		"paths": {
+			"electrobun": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/main": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/main/ui/jsx-runtime": [
+				"./.hutch/devkit/api/sdks/main/ui/jsx-runtime.ts"
+			],
+			"electrobun/main/ui/jsx-dev-runtime": [
+				"./.hutch/devkit/api/sdks/main/ui/jsx-dev-runtime.ts"
+			],
+			"electrobun/main/*": ["./.hutch/devkit/api/sdks/main/entries/*.ts"],
+			"electrobun/bun": ["./.hutch/devkit/api/sdks/main/index.ts"],
+			"electrobun/bun/ui/jsx-runtime": [
+				"./.hutch/devkit/api/sdks/main/ui/jsx-runtime.ts"
+			],
+			"electrobun/bun/ui/jsx-dev-runtime": [
+				"./.hutch/devkit/api/sdks/main/ui/jsx-dev-runtime.ts"
+			],
+			"electrobun/bun/*": ["./.hutch/devkit/api/sdks/main/entries/*.ts"],
+			"electrobun/rpc": ["./.hutch/devkit/api/sdks/main/entries/rpc.ts"],
+			"electrobun/view": ["./.hutch/devkit/api/browser/index.ts"],
+			"electrobun/browser/ui": ["./.hutch/devkit/api/browser/ui/index.ts"],
+			"electrobun/browser/ui/jsx-runtime": [
+				"./.hutch/devkit/api/browser/ui/jsx-runtime.ts"
+			],
+			"electrobun/browser/ui/jsx-dev-runtime": [
+				"./.hutch/devkit/api/browser/ui/jsx-dev-runtime.ts"
+			]
+		}
 	},
 	"include": ["src"],
 	"exclude": ["node_modules", "dist", "build", "../../package/dist"]

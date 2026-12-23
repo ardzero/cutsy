@@ -1,0 +1,26 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+	"jsPlugins": ["./oxlint-plugin-cutsy.mjs"],
+	"rules": {
+		"typescript/no-explicit-any": "error",
+		"cutsy/no-unreasoned-state-sync": "error"
+	},
+	"categories": {
+		"correctness": "error"
+	},
+	"env": {
+		"builtin": true,
+		"browser": true
+	},
+	"ignorePatterns": [
+		".hutch/**",
+		".agents/**",
+		"build/**",
+		"dist/**",
+		"artifacts/**",
+		"native/**",
+		"assets/**",
+		"tests/fixtures/**"
+	]
+}

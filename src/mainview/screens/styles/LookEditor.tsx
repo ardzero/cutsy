@@ -1,0 +1,632 @@
+import type { PointerEvent, ReactNode } from "react";
+import type { Box, Caption, Heading, Look } from "../../../shared/templates";
+import { useTemplateCatalog } from "../../app/templates";
+import { cn } from "cn";
+import { handleBoxDrag } from "../../lib/style-box-drag";
+import { tplFit, tplGeo } from "../../lib/style-geometry";
+import { CAP_PRESETS, HOOK_PRESETS, LAYOUT_PRESETS } from "../../lib/style-presets";
+import { Button, Segmented, SliderRow, Toggle } from "../../ui/kit";
+import { BoxCorners, StylePreview, useStyleSample } from "./StylePreview";
+
+export type EditorTab = "captions" | "heading" | "layout";
+type Props = { look: Look; onChange: (look: Look) => void };
+
+const COLORS =
+	"FFFFFF FFF000 FFE600 FF8B33 FF3C3C FF2E63 A78BFA 6BD7FF 4ADE80 0E1014".split(" ");
+const CAM_AT: Record<"top" | "bottom" | "corner", Box> = {
+	top: { x: 0, y: 0, w: 100, h: 40 },
+	bottom: { x: 0, y: 60, w: 100, h: 40 },
+	corner: { x: 4, y: 4, w: 44, h: 17 },
+};
+const WORD_COUNTS = (["1", "2", "3", "4", "5"] as const).map((v) => ({
+	value: v,
+	label: v,
+}));
+const TABS = [
+	{ value: "captions" as const, label: "Captions" },
+	{ value: "heading" as const, label: "Heading" },
+	{ value: "layout" as const, label: "Layout" },
+];
+const CAM_SRCS = [
+	{ value: "ai" as const, label: "AI picks it" },
+	{ value: "draw" as const, label: "Draw it" },
+];
+const GAME_SRCS = [
+	{ value: "all" as const, label: "All of it" },
+	{ value: "part" as const, label: "Pick a part" },
+];
+
+const same = (current: object, preset: object) =>
+	Object.entries(preset).every(
+		([k, v]) =>
+			JSON.stringify((current as Record<string, unknown>)[k] ?? null) ===
+			JSON.stringify(v ?? null),
+	);
+const sizeText = (v: number, s: number, m: number) =>
+	v < s ? "Small" : v < m ? "Medium" : "Large";
+const noneOr = (v: number, unit = "") => (v ? `${v}${unit}` : "None");
+
+const Section = ({ title, children }: { title?: string; children: ReactNode }) => (
+	<section className="grid gap-3 border-t border-line py-4 first:border-t-0 first:pt-0">
+		{title && (
+			<h4 className="text-xs font-semibold tracking-wide text-dim uppercase">{title}</h4>
+		)}
+		{children}
+	</section>
+);
+
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+	<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+		<span className="text-sm font-medium">{label}</span>
+		{children}
+	</div>
+);
+
+const Swatches = ({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	onChange: (v: string) => void;
+}) => (
+	<Row label={label}>
+		<div
+			className="flex flex-wrap items-center gap-1.5"
+			role="radiogroup"
+			aria-label={label}
+		>
+			{COLORS.map((color) => (
+				<button
+					key={color}
+					type="button"
+					// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom color swatch radio button
+					role="radio"
+					aria-checked={color === value}
+					aria-label={`#${color}`}
+					onClick={() => onChange(color)}
+					className={cn("size-6 rounded-full border border-line-2", {
+						"ring-2 ring-fg ring-offset-2 ring-offset-bg": color === value,
+					})}
+					style={{ background: `#${color}` }}
+				/>
+			))}
+			<label
+				title="Any colour"
+				className={cn(
+					"relative size-6 overflow-hidden rounded-full border border-line-2 bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)]",
+					{ "ring-2 ring-fg ring-offset-2 ring-offset-bg": !COLORS.includes(value) },
+				)}
+			>
+				<input
+					type="color"
+					aria-label={`${label}: any colour`}
+					value={`#${value}`}
+					onChange={(e) => onChange(e.target.value.slice(1).toUpperCase())}
+					className="absolute inset-0 cursor-default opacity-0"
+				/>
+			</label>
+		</div>
+	</Row>
+);
+
+const Place = ({ value, onAuto }: { value: number | null; onAuto: () => void }) => (
+	<Row label="Place">
+		<div className="flex items-center gap-2 text-sm">
+			<span className="text-dim">
+				{value == null ? "Automatic" : `${Math.round(value)}% down`}
+			</span>
+			{value != null && (
+				<Button size="sm" variant="ghost" onClick={onAuto}>
+					Automatic
+				</Button>
+			)}
+		</div>
+	</Row>
+);
+
+const Fonts = ({
+	value,
+	onChange,
+}: {
+	value: string;
+	onChange: (font: string) => void;
+}) => {
+	const fonts = Object.keys(useTemplateCatalog().data?.fonts ?? {});
+	return (
+		<div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-1.5">
+			{fonts.map((font) => (
+				<button
+					key={font}
+					type="button"
+					aria-pressed={value === font}
+					onClick={() => onChange(font)}
+					className={cn(
+						"h-10 truncate rounded-lg border border-line bg-muted px-2 text-[15px] hover:border-line-2",
+						{ "border-fg! ring-1 ring-fg": value === font },
+					)}
+					style={{ fontFamily: `'pcf ${font}',sans-serif` }}
+				>
+					{font}
+				</button>
+			))}
+		</div>
+	);
+};
+
+const PresetGrid = <T,>({
+	title = "Presets",
+	items,
+	selected,
+	onPick,
+	children,
+}: {
+	title?: string;
+	items: readonly (readonly [string, T])[];
+	selected: (value: T) => boolean;
+	onPick: (value: T) => void;
+	children: (value: T) => ReactNode;
+}) => {
+	const grid = (
+		<div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+			{items.map(([name, value]) => (
+				<button
+					key={name}
+					type="button"
+					aria-pressed={selected(value)}
+					aria-label={name}
+					title={name}
+					onClick={() => onPick(value)}
+					className={cn(
+						"grid min-w-0 gap-1.5 rounded-xl border border-line bg-muted p-1.5 text-left hover:border-line-2",
+						{ "border-fg! ring-1 ring-fg": selected(value) },
+					)}
+				>
+					{children(value)}
+					<span className="truncate px-0.5 text-[12px] font-medium">{name}</span>
+				</button>
+			))}
+		</div>
+	);
+	return title ? <Section title={title}>{grid}</Section> : grid;
+};
+
+const HeadingSample = ({ preset }: { preset: Partial<Heading> }) => {
+	const blur = useStyleSample().data?.blur;
+	return (
+		<span
+			className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg bg-black bg-cover bg-center"
+			style={{ backgroundImage: blur ? `url('${blur}')` : undefined }}
+		>
+			<span
+				className="rounded-md px-2 py-1 text-[15px] [paint-order:stroke_fill]"
+				style={{
+					fontFamily: `'pcf ${preset.font}',sans-serif`,
+					color: `#${preset.color}`,
+					background: preset.bg ? `#${preset.bgc}` : undefined,
+					WebkitTextStroke: preset.outline ? `${preset.outline / 3}px #000` : undefined,
+				}}
+			>
+				He did it
+			</span>
+		</span>
+	);
+};
+
+const SourcePicker = ({
+	kind,
+	box,
+	look,
+	label,
+	onChange,
+}: {
+	kind: "cam" | "game";
+	box: Box;
+	look: Look;
+	label: string;
+	onChange: (box: Box) => void;
+}) => {
+	const picture = useStyleSample().data?.picture;
+	const fit = tplFit(kind, look, box);
+	const pct = { x: box.x * 100, y: box.y * 100, w: box.w * 100, h: box.h * 100 };
+	const handleDrag = (e: PointerEvent<HTMLElement>) =>
+		handleBoxDrag(
+			e,
+			pct,
+			(n) => onChange({ x: n.x / 100, y: n.y / 100, w: n.w / 100, h: n.h / 100 }),
+			4,
+			4,
+		);
+	return (
+		<div className="grid gap-2">
+			<p className="text-xs text-dim">
+				Drag the box, pull its corners to fit. The dashed part is what the clip shows.
+			</p>
+			<div className="relative aspect-video overflow-hidden rounded-lg bg-black">
+				{picture && <img src={picture} alt="" className="h-full w-full object-cover" />}
+				<div
+					onPointerDown={handleDrag}
+					className="absolute cursor-move touch-none border-2 border-white bg-white/10"
+					style={{
+						left: `${pct.x}%`,
+						top: `${pct.y}%`,
+						width: `${pct.w}%`,
+						height: `${pct.h}%`,
+					}}
+				>
+					<i
+						className="absolute border border-dashed border-white/80"
+						style={{
+							left: `${fit.x * 100}%`,
+							top: `${fit.y * 100}%`,
+							width: `${fit.w * 100}%`,
+							height: `${fit.h * 100}%`,
+						}}
+					/>
+					<b className="absolute top-1 left-1 rounded bg-black/70 px-1.5 text-[11px] text-white">
+						{label}
+					</b>
+					<BoxCorners />
+				</div>
+			</div>
+		</div>
+	);
+};
+
+type ControlKey<T, V> = {
+	[K in keyof T]-?: NonNullable<T[K]> extends V ? K : never;
+}[keyof T];
+
+const controlsOf = <T extends object>(value: T, set: (patch: Partial<T>) => void) => {
+	const update = <K extends keyof T>(key: K, next: T[K]) => {
+		const patch: Partial<T> = {};
+		patch[key] = next;
+		set(patch);
+	};
+	return {
+		toggle: <K extends ControlKey<T, boolean>>(key: K, label: string) => (
+			<Toggle
+				label={label}
+				checked={Boolean(value[key])}
+				onChange={(next) => update(key, next as T[K])}
+			/>
+		),
+		swatch: <K extends ControlKey<T, string>>(key: K, label: string) => (
+			<Swatches
+				label={label}
+				value={String(value[key])}
+				onChange={(next) => update(key, next as T[K])}
+			/>
+		),
+		slider: <K extends ControlKey<T, number>>(
+			key: K,
+			label: string,
+			min: number,
+			max: number,
+			text: string,
+		) => (
+			<SliderRow
+				label={label}
+				value={Number(value[key])}
+				min={min}
+				max={max}
+				text={text}
+				onChange={(next) => update(key, next as T[K])}
+			/>
+		),
+	};
+};
+
+const CaptionControls = ({ look, onChange }: Props) => {
+	const catalog = useTemplateCatalog().data;
+	const c = look.cap;
+	const set = (patch: Partial<Caption>) => onChange({ ...look, cap: { ...c, ...patch } });
+	const sampleOf = (patch: Partial<Caption>): Look => ({
+		...look,
+		cap: { ...c, ...patch, y: 50 },
+		hook: { ...look.hook, show: false },
+		layout: "crop",
+		cam: null,
+	});
+	const controls = controlsOf({ ...c }, set);
+	const showToggle = controls.toggle("show", "Show the captions");
+	if (!c.show) return <Section>{showToggle}</Section>;
+	return (
+		<>
+			<Section>{showToggle}</Section>
+			<PresetGrid items={CAP_PRESETS} selected={(preset) => same(c, preset)} onPick={set}>
+				{(preset) => (
+					<StylePreview still look={sampleOf(preset)} className="rounded-lg" />
+				)}
+			</PresetGrid>
+			<Section title="Animation">
+				<PresetGrid
+					title=""
+					items={Object.entries(catalog?.anims ?? {}).map(
+						([key, name]) => [name, key] as const,
+					)}
+					selected={(key) => c.anim === key}
+					onPick={(key) => set({ anim: key })}
+				>
+					{(key) => (
+						<StylePreview
+							still
+							look={sampleOf({ anim: key, per: 2, size: Math.max(c.size, 150) })}
+							className="rounded-lg"
+						/>
+					)}
+				</PresetGrid>
+			</Section>
+			<Section title="Font">
+				<Fonts value={c.font} onChange={(font) => set({ font })} />
+			</Section>
+			<Section title="Colours">
+				{controls.swatch("color", "Text")}
+				{c.anim !== "none" &&
+					controls.swatch("hi", c.anim === "box" ? "Box" : "Word being said")}
+				{controls.swatch("key", "Key words")}
+				{controls.toggle("bg", "Background behind the words")}
+				{c.bg && controls.swatch("bgc", "Background colour")}
+			</Section>
+			<Section title="Size and shape">
+				{controls.slider("size", "Size", 60, 200, sizeText(c.size, 95, 140))}
+				{controls.slider("outline", "Outline", 0, 14, noneOr(c.outline))}
+				{controls.toggle("shadow", "Shadow")}
+				<Row label="Words at a time">
+					<Segmented
+						label="Words at a time"
+						value={String(c.per) as (typeof WORD_COUNTS)[number]["value"]}
+						items={WORD_COUNTS}
+						onChange={(per) => set({ per: Number(per) })}
+					/>
+				</Row>
+				{controls.toggle("upper", "Capital letters")}
+				<Place value={c.y} onAuto={() => set({ y: null })} />
+			</Section>
+		</>
+	);
+};
+
+const HeadingControls = ({ look, onChange }: Props) => {
+	const h = look.hook;
+	const outline = h.outline ?? (h.bg ? 0 : 6);
+	const set = (patch: Partial<Heading>) =>
+		onChange({ ...look, hook: { ...h, ...patch } });
+	const controls = controlsOf({ ...h, outline, size: h.size || 96 }, set);
+	const showToggle = controls.toggle("show", "Show the heading");
+	if (!h.show) return <Section>{showToggle}</Section>;
+	return (
+		<>
+			<Section>{showToggle}</Section>
+			<PresetGrid
+				items={HOOK_PRESETS}
+				selected={(preset) => same({ ...h, outline }, preset)}
+				onPick={set}
+			>
+				{(preset) => <HeadingSample preset={preset} />}
+			</PresetGrid>
+			<Section title="Font">
+				<Fonts value={h.font} onChange={(font) => set({ font })} />
+			</Section>
+			<Section title="Colours">
+				{controls.swatch("color", "Text")}
+				{controls.toggle("bg", "Box behind the heading")}
+				{h.bg && controls.swatch("bgc", "Box colour")}
+				{controls.slider("outline", "Outline", 0, 14, noneOr(outline))}
+			</Section>
+			<Section title="Size and letters">
+				{controls.slider("size", "Size", 60, 160, sizeText(h.size || 96, 85, 115))}
+				{controls.toggle("upper", "Capital letters")}
+			</Section>
+			<Section title="Place">
+				<Place value={h.y} onAuto={() => set({ y: null })} />
+			</Section>
+		</>
+	);
+};
+
+const LayoutControls = ({ look, onChange }: Props) => {
+	const catalog = useTemplateCatalog().data;
+	const cam = look.cam;
+	const camStyle = look.cam_style ?? { r: 0, bw: 0, bc: "FFFFFF" };
+	const podcast = look.layout === "podcast";
+	const set = (patch: Partial<Look>) => onChange({ ...look, ...patch });
+	const setCamStyle = (patch: Partial<Look["cam_style"]>) =>
+		set({ cam_style: { ...camStyle, ...patch } });
+	const controls = controlsOf({ ...camStyle }, setCamStyle);
+	const tileLook = (patch: Partial<Look>): Look => ({
+		...look,
+		...patch,
+		hook: { ...look.hook, show: false },
+	});
+	return (
+		<>
+			<PresetGrid
+				items={LAYOUT_PRESETS}
+				selected={(preset) => same(look, preset)}
+				onPick={(preset) => set(structuredClone(preset))}
+			>
+				{(preset) => (
+					<StylePreview still look={tileLook(preset)} className="rounded-lg" />
+				)}
+			</PresetGrid>
+			<Section title="Video">
+				<PresetGrid
+					title=""
+					items={Object.entries(catalog?.layouts ?? {}).map(
+						([key, name]) => [name, key] as const,
+					)}
+					selected={(key) => look.layout === key}
+					onPick={(key) => set({ layout: key, cam: key === "podcast" ? null : look.cam })}
+				>
+					{(key) => (
+						<StylePreview
+							still
+							look={tileLook({
+								layout: key,
+								cam: key === "podcast" ? null : look.cam,
+								cap: { ...look.cap, y: null },
+							})}
+							className="rounded-lg"
+						/>
+					)}
+				</PresetGrid>
+				{cam && tplGeo(look).stack && (
+					<p className="text-xs text-dim">
+						The cam fills the full width, so the game fills the rest of the screen.
+					</p>
+				)}
+				{podcast && (
+					<p className="text-xs text-dim">
+						For podcasts: two people on screen are shown one above the other, one person
+						fills the screen. It switches by itself with the camera.
+					</p>
+				)}
+			</Section>
+			{!podcast && (
+				<Section title="Streamer cam">
+					{cam ? (
+						<>
+							<p className="text-xs text-dim">
+								Your streamer's camera goes in this box. Drag it on the preview to move
+								it, pull its corner to resize it.
+							</p>
+							<div className="flex flex-wrap items-center gap-2">
+								{(
+									[
+										["top", "Top half"],
+										["bottom", "Bottom half"],
+										["corner", "Corner"],
+									] as const
+								).map(([key, label]) => (
+									<Button
+										key={key}
+										size="sm"
+										variant={same(cam, CAM_AT[key]) ? "primary" : "default"}
+										onClick={() => set({ cam: CAM_AT[key] })}
+									>
+										{label}
+									</Button>
+								))}
+								<span className="grow" />
+								<Button
+									size="sm"
+									variant="ghost"
+									icon="trash"
+									onClick={() => set({ cam: null })}
+								>
+									Remove
+								</Button>
+							</div>
+							{controls.slider(
+								"r",
+								"Rounded corners",
+								0,
+								50,
+								camStyle.r >= 50 ? "Round" : noneOr(camStyle.r, "%"),
+							)}
+							{controls.slider("bw", "Border", 0, 24, noneOr(camStyle.bw, " px"))}
+							{camStyle.bw > 0 && controls.swatch("bc", "Border colour")}
+							<Row label="Where's the cam in the stream?">
+								<Segmented
+									label="Where's the cam in the stream?"
+									value={look.cam_src ? "draw" : "ai"}
+									items={CAM_SRCS}
+									onChange={(mode) =>
+										set({
+											cam_src:
+												mode === "draw"
+													? (catalog?.sample_cam ?? { x: 0.7, y: 0.05, w: 0.25, h: 0.3 })
+													: null,
+										})
+									}
+								/>
+							</Row>
+							{look.cam_src ? (
+								<SourcePicker
+									kind="cam"
+									box={look.cam_src}
+									look={look}
+									label="Cam"
+									onChange={(cam_src) => set({ cam_src })}
+								/>
+							) : (
+								<p className="text-xs text-dim">
+									Cutsy finds the camera in each stream by itself.
+								</p>
+							)}
+						</>
+					) : (
+						<>
+							<p className="text-xs text-dim">
+								Put the streamer's camera in the clip. Cutsy finds it in their stream by
+								itself.
+							</p>
+							<div>
+								<Button icon="plus" onClick={() => set({ cam: CAM_AT.top })}>
+									Add streamer cam
+								</Button>
+							</div>
+						</>
+					)}
+				</Section>
+			)}
+			<Section title="Part of the video">
+				<p className="text-xs text-dim">
+					Zoomed-in stream, or only one part matters? Draw the part to show.
+				</p>
+				<div>
+					<Segmented
+						label="Part of the video"
+						value={look.game_src ? "part" : "all"}
+						items={GAME_SRCS}
+						onChange={(mode) =>
+							set({
+								game_src: mode === "part" ? { x: 0.1, y: 0.1, w: 0.8, h: 0.8 } : null,
+							})
+						}
+					/>
+				</div>
+				{look.game_src && (
+					<SourcePicker
+						kind="game"
+						box={look.game_src}
+						look={look}
+						label="Video"
+						onChange={(game_src) => set({ game_src })}
+					/>
+				)}
+			</Section>
+		</>
+	);
+};
+
+export const LookEditor = ({
+	tab,
+	onTab,
+	look,
+	onChange,
+}: Props & { tab: EditorTab; onTab: (tab: EditorTab) => void }) => (
+	<div className="grid min-w-0 content-start gap-4">
+		<Segmented
+			label="Style part"
+			value={tab}
+			onChange={onTab}
+			className="self-start"
+			items={TABS}
+		/>
+		<div className="rounded-2xl border border-line bg-panel/60 p-4">
+			{tab === "captions" ? (
+				<CaptionControls look={look} onChange={onChange} />
+			) : tab === "heading" ? (
+				<HeadingControls look={look} onChange={onChange} />
+			) : (
+				<LayoutControls look={look} onChange={onChange} />
+			)}
+		</div>
+	</div>
+);
+
+export const focusOf = (tab: EditorTab) =>
+	tab === "captions" ? "cap" : tab === "heading" ? "hook" : "video";

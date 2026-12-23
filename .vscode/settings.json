@@ -1,0 +1,12 @@
+{
+	"projectColors.mainColor": "#9676d1",
+	"window.title": "${activeEditorShort}${separator}${rootName}${separator}${folderLocation}${separator}${profileName}",
+	"workbench.colorCustomizations": {
+		"statusBar.debugging.background": "#151D25",
+		"statusBar.debugging.foreground": "#B6BEC6",
+		"statusBar.debugging.border": "#28323C",
+		"statusBar.noFolder.background": "#151D25",
+		"statusBar.noFolder.foreground": "#B6BEC6",
+		"statusBar.noFolder.border": "#28323C"
+	}
+}

@@ -1,0 +1,359 @@
+import { test, expect, vi } from "vitest";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+	optionsSchema,
+	pickSchema,
+	styleSchema,
+	type Snapshot,
+} from "../../src/shared/model";
+const mocks = vi.hoisted(() => ({
+	snapshot: vi.fn(),
+	jobs: vi.fn(),
+	creator: vi.fn(async () => []),
+	templateCatalog: vi.fn(async () => undefined),
+	action: vi.fn(),
+	mediaUrl: vi.fn(async () => ""),
+	thumbnailUrl: vi.fn(async () => ""),
+}));
+vi.mock("../../src/mainview/lib/api", () => ({
+	api: { ...mocks, ready: vi.fn(async () => {}), onChanged: () => () => {} },
+}));
+import { App } from "../../src/mainview/App";
+import { flushEditor, resumeEditor } from "../../src/mainview/lib/editor-save";
+import { openClip, refreshSnapshot, useOpenClip } from "../../src/mainview/lib/store";
+import { ClipDialog } from "../../src/mainview/screens/clip/ClipDialog";
+import { ClipTile } from "../../src/mainview/screens/jobs/ClipTile";
+import { JobList } from "../../src/mainview/screens/jobs/JobList";
+import { SetupTab } from "../../src/mainview/screens/creator/SetupTab";
+import { dropResource } from "../../src/mainview/lib/resource";
+import { BUILTIN_TEMPLATES } from "../../src/shared/templates";
+import { AskHost } from "../../src/mainview/ui/dialog";
+const data: Snapshot = {
+	jobs: [],
+	clips: [],
+	settings: { setupDone: true },
+	tools: {},
+	storage: { path: "/fixture", free: 1000, total: 2000 },
+	ai: {
+		provider: "custom",
+		models: ["fixture"],
+		baseUrl: "http://localhost:1234/v1",
+		hasKey: false,
+	},
+};
+const setup = () => {
+	const state = structuredClone(data);
+	mocks.snapshot.mockImplementation(async () => structuredClone(state));
+	mocks.action.mockImplementation(async (action) => {
+		if (action.type === "saveSettings") Object.assign(state.settings, action.settings);
+		return undefined;
+	});
+	render(<App />);
+};
+test("sidebar button and Glassrune shortcuts collapse and restore with focus", async () => {
+	setup();
+	const toggle = await screen.findByRole("button", { name: "Collapse sidebar" });
+	await userEvent.click(toggle);
+	await waitFor(() =>
+		expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy(),
+	);
+	expect(document.activeElement).toBe(toggle);
+	expect(mocks.action).toHaveBeenCalledWith({
+		type: "saveSettings",
+		settings: { sidebarCollapsed: true },
+	});
+	fireEvent.keyDown(window, { key: "b", metaKey: true });
+	await waitFor(() =>
+		expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy(),
+	);
+});
+test("palette and settings use Glassrune chords; plain keys do nothing", async () => {
+	setup();
+	await screen.findByRole("heading", { name: "Home" });
+	fireEvent.keyDown(window, { key: "p" });
+	expect(screen.queryByRole("dialog")).toBeNull();
+	fireEvent.keyDown(window, { key: "p", metaKey: true });
+	await screen.findByRole("dialog", { name: "Search Cutsy" });
+	await waitFor(() =>
+		expect(document.activeElement).toBe(
+			screen.getByRole("combobox", { name: "Search Cutsy commands" }),
+		),
+	);
+	await userEvent.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	fireEvent.keyDown(window, { key: ",", metaKey: true });
+	await screen.findByRole("heading", { name: "Speech models" });
+});
+test("⌘I returns to Home from any page", async () => {
+	setup();
+	fireEvent.keyDown(window, { key: ",", metaKey: true });
+	await screen.findByRole("heading", { name: "Settings" });
+	fireEvent.keyDown(window, { key: "i", metaKey: true });
+	await screen.findByRole("heading", { name: "Home" });
+});
+
+test("source grouped clip exposes preview, edit and download actions", async () => {
+	const Active = () => <output>{useOpenClip()}</output>;
+	render(
+		<>
+			<Active />
+			<ClipTile
+				selected={false}
+				clip={{
+					...pickSchema.parse({
+						start: 0,
+						end: 7,
+						score: 80,
+						title: "A full readable title",
+						hook: "Watch this",
+					}),
+					id: "clip",
+					jobId: "source",
+					words: [],
+					style: styleSchema.parse({}),
+					state: "succeeded",
+					error: null,
+					revision: 1,
+					renderedRevision: 1,
+					file: "/fixture.mp4",
+				}}
+			/>
+		</>,
+	);
+	await userEvent.click(
+		screen.getByRole("button", { name: "Open clip: A full readable title" }),
+	);
+	expect(screen.getByText("clip")).toBeTruthy();
+	await userEvent.click(screen.getByRole("button", { name: "Edit this clip" }));
+	await userEvent.click(screen.getByRole("button", { name: "Download" }));
+	expect(mocks.action).toHaveBeenCalledWith({ type: "exportClip", id: "clip" });
+});
+
+const clipFixture = () => {
+	const state = structuredClone(data);
+	state.jobs.push({
+		id: "source",
+		title: "Fixture source",
+		source: "/fixture.mp4",
+		kind: "file",
+		state: "succeeded",
+		stage: "Ready",
+		progress: 100,
+		options: optionsSchema.parse({ templateId: "b-clean" }),
+		checkpoint: { duration: 8 },
+		error: null,
+		createdAt: 0,
+		updatedAt: 0,
+	});
+	state.clips.push({
+		...pickSchema.parse({
+			start: 0,
+			end: 7,
+			score: 80,
+			title: "Fixture clip",
+			hook: "Watch",
+		}),
+		id: "clip",
+		jobId: "source",
+		words: [{ w: "heard", s: 1, e: 2 }],
+		style: styleSchema.parse({}),
+		state: "succeeded",
+		error: null,
+		revision: 1,
+		renderedRevision: 1,
+		file: "/fixture.mp4",
+	});
+	return state;
+};
+test("trim keeps the current look and submits corrected transcript words", async () => {
+	mocks.snapshot.mockResolvedValue(clipFixture());
+	await refreshSnapshot();
+	openClip("clip");
+	render(<ClipDialog />);
+	await userEvent.click(screen.getByRole("button", { name: "End later" }));
+	expect(screen.getByText("0:07.5")).toBeTruthy();
+	fireEvent.change(screen.getByLabelText("Word 1"), { target: { value: "herd" } });
+	await userEvent.click(screen.getByRole("button", { name: "Make again" }));
+	expect(mocks.jobs).toHaveBeenCalledWith({
+		type: "render",
+		id: "clip",
+		changes: { start: 0, end: 7.5, hook: "Watch", words: [{ w: "herd", s: 1, e: 2 }] },
+	});
+});
+test("switching streamers excludes hidden clips from batch actions", async () => {
+	openClip(null);
+	const state = clipFixture();
+	state.jobs[0]!.options.creatorId = "first";
+	mocks.snapshot.mockResolvedValue(state);
+	await refreshSnapshot();
+	const { rerender } = render(<JobList creatorId="first" />);
+	await userEvent.click(screen.getByRole("checkbox", { name: "Select this clip" }));
+	expect(screen.getByRole("toolbar")).toBeTruthy();
+	rerender(<JobList creatorId="second" />);
+	expect(screen.queryByRole("toolbar")).toBeNull();
+});
+test("unticking a clip of a selected video keeps the other clips selected", async () => {
+	openClip(null);
+	const state = clipFixture();
+	state.clips.push({ ...state.clips[0]!, id: "other", title: "Other clip" });
+	mocks.snapshot.mockResolvedValue(state);
+	await refreshSnapshot();
+	render(<JobList />);
+	const video = screen.getByRole<HTMLInputElement>("checkbox", {
+		name: "Select this video",
+	});
+	const clipChecks = () =>
+		screen
+			.getAllByRole<HTMLInputElement>("checkbox", { name: "Select this clip" })
+			.map((box) => box.checked);
+	await userEvent.click(video);
+	expect(clipChecks()).toEqual([true, true]);
+	await userEvent.click(
+		screen.getAllByRole("checkbox", { name: "Select this clip" })[0]!,
+	);
+	expect(video.checked).toBe(false);
+	expect(clipChecks()).toEqual([false, true]);
+	expect(screen.getByText("1 selected")).toBeTruthy();
+});
+test("streamer setup has no unsaved changes when the default style loads late", async () => {
+	dropResource("snapshot:templates");
+	let load!: (catalog: unknown) => void;
+	mocks.templateCatalog.mockImplementationOnce(
+		() => new Promise<undefined>((resolve) => (load = resolve as typeof load)),
+	);
+	render(
+		<SetupTab
+			creator={{
+				id: "late",
+				name: "Late",
+				channels: {},
+				channel: "",
+				campaign_keys: [],
+				campaign_use: "",
+				live_job: null,
+			}}
+		/>,
+	);
+	load({ own: [], builtin: BUILTIN_TEMPLATES, default: BUILTIN_TEMPLATES[0]!.id });
+	await screen.findByRole("combobox", { name: "Style" });
+	expect(screen.queryByText("You have unsaved changes")).toBeNull();
+	dropResource("snapshot:templates");
+});
+test("video selection uses keyboard and deleting requires confirmation", async () => {
+	openClip(null);
+	const state = clipFixture();
+	const action = mocks.action.mockClear();
+	mocks.snapshot.mockResolvedValue(state);
+	await refreshSnapshot();
+	render(
+		<>
+			<JobList />
+			<AskHost />
+		</>,
+	);
+	const selection = screen.getByRole("checkbox", { name: "Select this video" });
+	selection.focus();
+	await userEvent.keyboard(" ");
+	expect(screen.getByText("1 selected")).toBeTruthy();
+	await userEvent.click(screen.getByRole("button", { name: "Delete this clip" }));
+	await screen.findByRole("dialog", { name: "Delete this clip?" });
+	await userEvent.click(
+		within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }),
+	);
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(action).not.toHaveBeenCalled();
+	await userEvent.click(screen.getByRole("button", { name: "Delete this clip" }));
+	await userEvent.click(
+		within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
+	);
+	expect(action).toHaveBeenCalledWith({ type: "deleteClip", id: "clip" });
+});
+
+test("the tour opens from What's new, moves both ways and returns to Home", async () => {
+	setup();
+	fireEvent.keyDown(window, { key: "1", metaKey: true });
+	await userEvent.click(await screen.findByTitle("More"));
+	await userEvent.click(await screen.findByRole("button", { name: "What's new" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Take the tour" }));
+	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
+	await userEvent.click(screen.getByRole("button", { name: "Next" }));
+	await screen.findByRole("dialog", { name: "Start with any video" });
+	await userEvent.click(screen.getByRole("button", { name: "Back" }));
+	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
+	await userEvent.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
+});
+
+test("closing flushes pending fields and restores the look and transcript on reopen", async () => {
+	const state = clipFixture();
+	const clip = state.clips[0]!;
+	mocks.snapshot.mockImplementation(async () => structuredClone(state));
+	const jobs = mocks.jobs.mockClear().mockImplementation(async ({ changes }) => {
+		Object.assign(clip, changes);
+		return { clip };
+	});
+	await refreshSnapshot();
+	openClip("clip");
+	const first = render(<ClipDialog />);
+	fireEvent.change(screen.getByPlaceholderText("What the post is called"), {
+		target: { value: "Updated" },
+	});
+	fireEvent.change(screen.getByPlaceholderText("The text on top of the clip"), {
+		target: { value: "New heading" },
+	});
+	fireEvent.change(screen.getByLabelText("Word 1"), { target: { value: "herd" } });
+	await userEvent.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	first.unmount();
+	openClip("clip");
+	render(<ClipDialog />);
+	expect(screen.getByDisplayValue("Updated")).toBeTruthy();
+	expect(screen.getByDisplayValue("New heading")).toBeTruthy();
+	expect(screen.getByDisplayValue("herd")).toBeTruthy();
+	fireEvent.change(screen.getByPlaceholderText("Write a caption"), {
+		target: { value: "New caption" },
+	});
+	await userEvent.click(screen.getByLabelText("Close Updated"));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(jobs.mock.calls.at(-1)![0].changes).not.toHaveProperty("title");
+	expect(clip).toMatchObject({ title: "Updated", description: "New caption" });
+	jobs.mockReset();
+});
+
+test("native exit freezes the editor before a slow save and cancellation restores input", async () => {
+	mocks.snapshot.mockResolvedValue(clipFixture());
+	await refreshSnapshot();
+	openClip("clip");
+	render(<ClipDialog />);
+	const input = screen.getByPlaceholderText("The text on top of the clip");
+	const change = (value: string) => fireEvent.change(input, { target: { value } });
+	let finish!: () => void;
+	const jobs = mocks.jobs.mockReset().mockImplementationOnce(
+		() =>
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	try {
+		change("Before quit");
+		const save = flushEditor({ reason: "quit", deadline: Date.now() + 5000 });
+		expect(document.body.inert).toBe(true);
+		await waitFor(() => expect(jobs).toHaveBeenCalledTimes(1));
+		change("While saving");
+		expect(screen.getByDisplayValue("Before quit")).toBeTruthy();
+		finish();
+		await expect(save).resolves.toBe(true);
+		expect(document.body.inert).toBe(true);
+		resumeEditor("quit");
+		expect(document.body.inert).toBe(false);
+		change("After cancellation");
+		await flushEditor({ reason: "update", deadline: Date.now() + 5000 });
+		expect(jobs.mock.calls.at(-1)![0].changes.draft.hook).toBe("After cancellation");
+	} finally {
+		resumeEditor("quit");
+		resumeEditor("update");
+		jobs.mockReset();
+	}
+});

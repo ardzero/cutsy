@@ -3,21 +3,47 @@
 	"version": "1.0.0",
 	"description": "Electrobun app with React, Tailwind CSS, and Vite HMR",
 	"license": "GPL-3.0-only",
+	"scripts": {
+		"dev": "concurrently -k \"bun scripts/dev-server.ts\" \"bunx vite\"",
+		"build": "bun scripts/build.ts",
+		"check": "bun check --no-script",
+		"typecheck": "bun check --no-script",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"test": "bun test tests/*.test.ts",
+		"test:ui": "vitest run",
+		"verify": "bun run check && bun run lint && bun run format:check && bun run test && bun run test:ui"
+	},
 	"dependencies": {
+		"@tanstack/react-query": "^5.108.9",
+		"@types/fontkit": "^2.0.9",
 		"@ui-sdk/core": "^0.1.0-beta.23",
 		"@ui-sdk/react": "^0.1.0-beta.23",
+		"cn": "^0.5.2",
+		"fontkit": "^3.0.0",
 		"react": "^19",
-		"react-dom": "^19"
+		"react-dom": "^19",
+		"zod": "^4.6.7",
+		"zustand": "^5.1.0"
 	},
 	"devDependencies": {
 		"@tailwindcss/vite": "^4.3.3",
+		"@testing-library/dom": "^10.4.2",
+		"@testing-library/react": "^16.3.3",
+		"@testing-library/user-event": "^14.6.13",
 		"@types/bun": "latest",
 		"@types/react": "^19",
 		"@types/react-dom": "^19",
 		"@vitejs/plugin-react": "^5.2.0",
 		"concurrently": "^9.2.5",
+		"jsdom": "^31.0.1",
+		"oxfmt": "^0.83.0",
+		"oxlint": "^1.98.0",
 		"tailwindcss": "^4.3.3",
 		"typescript": "~5.9.3",
-		"vite": "^7.3.7"
+		"vite": "^7.3.7",
+		"vitest": "^5.1.2"
 	}
 }

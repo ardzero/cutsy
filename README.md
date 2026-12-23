@@ -23,9 +23,11 @@ hutch run build:canary
 When you run `hutch run dev:hmr`:
 
 1. **Vite dev server** starts on `http://localhost:5173` with HMR enabled
-2. **Electrobun** starts and detects the running Vite server
+2. **Electrobun** starts with `CUTSY_HMR=1` and waits for the Vite server
 3. The app loads from the Vite dev server instead of bundled assets
 4. Changes to React components update instantly without full page reload
+
+Changes in `src/bun/` or `src/worker/` still need a restart. If Vite is not reachable, the app falls back to the bundled UI.
 
 When you run `hutch run dev` (without HMR):
 

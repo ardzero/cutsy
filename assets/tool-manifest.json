@@ -1,0 +1,143 @@
+[
+	{
+		"id": "ffprobe",
+		"platform": "darwin-arm64",
+		"version": "8.0.1-cutsy-2",
+		"url": "bundle:ffmpeg-8.0.1-macos-arm64.tar.gz",
+		"sha256": "cf86f173bd2d8020dc9a8bc39bd380d6e342428fd05a251163e892b4e08ba2f4",
+		"archive": "tar.gz",
+		"license": "GPL-3.0-or-later; dependency licenses included",
+		"source": "bundled source/ directory",
+		"entry": "bin/ffprobe"
+	},
+	{
+		"id": "ffmpeg",
+		"platform": "darwin-arm64",
+		"version": "8.0.1-cutsy-2",
+		"url": "bundle:ffmpeg-8.0.1-macos-arm64.tar.gz",
+		"sha256": "cf86f173bd2d8020dc9a8bc39bd380d6e342428fd05a251163e892b4e08ba2f4",
+		"archive": "tar.gz",
+		"license": "GPL-3.0-or-later; dependency licenses included",
+		"source": "bundled source/ directory",
+		"entry": "bin/ffmpeg"
+	},
+	{
+		"id": "sherpa",
+		"platform": "darwin-arm64",
+		"version": "v2.0.3",
+		"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-osx-arm64-shared-no-tts.tar.bz2",
+		"sha256": "611aee84500fbc8a1295c05c15afeefa74380602ddc1a212e8a703cfe76981fd",
+		"archive": "tar.bz2",
+		"entry": "sherpa-onnx-v2.0.3-osx-arm64-shared-no-tts/bin/sherpa-onnx-offline",
+		"license": "Apache-2.0",
+		"source": "https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.3"
+	},
+	{
+		"id": "yt-dlp",
+		"platform": "darwin-arm64",
+		"version": "2026.11.23",
+		"url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp_macos",
+		"sha256": "57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb",
+		"archive": "raw",
+		"entry": "yt-dlp",
+		"license": "Unlicense; bundled dependencies have separate licenses",
+		"source": "https://github.com/yt-dlp/yt-dlp/tree/2026.11.23"
+	},
+	{
+		"id": "deno",
+		"platform": "darwin-arm64",
+		"version": "v2.9.8",
+		"url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-aarch64-apple-darwin.zip",
+		"sha256": "9f0bf660393da2eaff044cdc7444cb08c73f235849b61d224d825a194ce7c98e",
+		"archive": "zip",
+		"entry": "deno",
+		"license": "MIT",
+		"source": "https://github.com/denoland/deno/tree/v2.9.8"
+	},
+	{
+		"id": "face-detector",
+		"platform": "darwin-arm64",
+		"version": "libfacedetection-cutsy-1",
+		"url": "bundle:face-detector",
+		"sha256": "c9344efe5ae756758988eb6115fd0dd7b1134ab29f4a38d9b07d46e5a10f8653",
+		"archive": "raw",
+		"entry": "face-detector",
+		"license": "BSD-3-Clause",
+		"source": "native/face/vendor; https://github.com/ShiqiYu/libfacedetection"
+	},
+	{
+		"id": "ffprobe",
+		"platform": "win32-x64",
+		"version": "n8.1.4-43",
+		"url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-n8.1.4-43-gfc652537fd-win64-gpl-8.1.zip",
+		"sha256": "2508c6a64519c9727c8d27765e7fa0ca2c7644f0cf93c70726b0f7ce51bdceab",
+		"archive": "zip",
+		"entry": "ffmpeg-n8.1.4-43-gfc652537fd-win64-gpl-8.1/bin/ffprobe.exe",
+		"license": "GPL-3.0-or-later",
+		"source": "https://github.com/BtbN/FFmpeg-Builds"
+	},
+	{
+		"id": "ffmpeg",
+		"platform": "win32-x64",
+		"version": "n8.1.4-43",
+		"url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-20-12-53/ffmpeg-n8.1.4-43-gfc652537fd-win64-gpl-8.1.zip",
+		"sha256": "2508c6a64519c9727c8d27765e7fa0ca2c7644f0cf93c70726b0f7ce51bdceab",
+		"archive": "zip",
+		"entry": "ffmpeg-n8.1.4-43-gfc652537fd-win64-gpl-8.1/bin/ffmpeg.exe",
+		"license": "GPL-3.0-or-later",
+		"source": "https://github.com/BtbN/FFmpeg-Builds"
+	},
+	{
+		"id": "sherpa",
+		"platform": "win32-x64",
+		"version": "v2.0.3",
+		"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-win-x64-static-MT-Release-no-tts.tar.bz2",
+		"sha256": "1613d78adffc96982064407be83ceaa29543f38502dc779bba162ab2937fa1dd",
+		"archive": "tar.bz2",
+		"entry": "sherpa-onnx-v2.0.3-win-x64-static-MT-Release-no-tts/bin/sherpa-onnx-offline.exe",
+		"license": "Apache-2.0",
+		"source": "https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.3"
+	},
+	{
+		"id": "yt-dlp",
+		"platform": "win32-x64",
+		"version": "2026.11.23",
+		"url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp.exe",
+		"sha256": "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c",
+		"archive": "raw",
+		"entry": "yt-dlp.exe",
+		"license": "Unlicense; bundled dependencies have separate licenses",
+		"source": "https://github.com/yt-dlp/yt-dlp/tree/2026.11.23"
+	},
+	{
+		"id": "deno",
+		"platform": "win32-x64",
+		"version": "v2.9.8",
+		"url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip",
+		"sha256": "cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf",
+		"archive": "zip",
+		"entry": "deno.exe",
+		"license": "MIT",
+		"source": "https://github.com/denoland/deno/tree/v2.9.8"
+	},
+	{
+		"id": "speech-en",
+		"version": "parakeet-tdt-v2-int8-2026-11-07",
+		"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+		"sha256": "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714",
+		"archive": "tar.bz2",
+		"entry": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/tokens.txt",
+		"license": "CC-BY-4.0",
+		"source": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2"
+	},
+	{
+		"id": "speech-ar",
+		"version": "fastconformer-int8-3ae1fba",
+		"url": "https://huggingface.co/darkid/cutsy-arabic-speech/resolve/8b378f0a391941ea4caa72009ccd87896cf66766/sherpa-onnx-nemo-fastconformer-ar-int8.tar.bz2",
+		"sha256": "033ac7d886b3a4f04f66f3b8959456d7f4aa28ad4dae9da96a9cc716448efff9",
+		"archive": "tar.bz2",
+		"entry": "sherpa-onnx-nemo-fastconformer-ar-int8/tokens.txt",
+		"license": "CC-BY-4.0",
+		"source": "https://huggingface.co/nvidia/stt_ar_fastconformer_hybrid_large_pc_v1.0"
+	}
+]
