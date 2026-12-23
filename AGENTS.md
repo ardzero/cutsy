@@ -34,6 +34,10 @@ The rest of this document is meant to help you navigate the codebase and make ch
 - Run `bun scripts/build.ts` (or `hutch run build`) when changing Electrobun config, entrypoints, dependencies, or native assets.
 - Add tests to `tests/` (backend with `bun:test`) or `tests/ui/` (frontend with Vitest) only for real user-facing behavior or non-trivial regressions. Skip smoke tests and standalone test files for tiny fixes.
 
+## Releasing
+
+- `bun run release:nightly` releases `origin/nightly`; `bun run release:stable [patch|minor|major]` releases `origin/main`. Both only trigger CI, so push first. Only release when the developer asks.
+
 ## Pull requests
 
 - Never make a PR unless the developer explicitly asks you to do so.

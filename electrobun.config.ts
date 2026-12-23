@@ -1,5 +1,9 @@
 import { version } from "./src/shared/version";
 import type { ElectrobunConfig } from "electrobun";
+
+// Release builds set CUTSY_CHANNEL=nightly for the canary channel so it gets its own icon.
+const icon = process.env.CUTSY_CHANNEL === "nightly" ? "icons/nightly" : "icons/stable";
+
 export default {
 	app: { name: "Cutsy", identifier: "com.ardzero.cutsy", version },
 	release: {
@@ -22,8 +26,8 @@ export default {
 			LICENSE: "licenses/LICENSE",
 		},
 		watchIgnore: ["dist/**", "native/out/**"],
-		mac: { bundleCEF: false },
-		linux: { bundleCEF: false },
-		win: { bundleCEF: false },
+		mac: { bundleCEF: false, icons: `${icon}.iconset` },
+		linux: { bundleCEF: false, icon: `${icon}.png` },
+		win: { bundleCEF: false, icon: `${icon}.png` },
 	},
 } satisfies ElectrobunConfig;

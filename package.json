@@ -6,6 +6,8 @@
 	"scripts": {
 		"dev": "concurrently -k \"bun scripts/dev-server.ts\" \"bunx vite\"",
 		"build": "bun scripts/build.ts",
+		"release:stable": "bun scripts/release.ts stable",
+		"release:nightly": "bun scripts/release.ts nightly",
 		"check": "bun check --no-script",
 		"typecheck": "bun check --no-script",
 		"lint": "oxlint",

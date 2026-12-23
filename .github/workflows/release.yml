@@ -1,0 +1,169 @@
+# Builds and publishes Cutsy to GitHub Releases. Start it with `bun run release:stable`
+# or `bun run release:nightly` (see scripts/release.ts).
+#
+# stable  : from main, tag vX.Y.Z, updates served from /releases/latest/download
+# nightly : from nightly, Electrobun "canary" channel, rolling prerelease tagged `nightly`
+#
+# Versions come from git tags, so the pipeline never commits to a branch.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [nightly, stable]
+        required: true
+      bump:
+        description: Version bump for stable releases
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions: {}
+
+concurrency:
+  group: release-${{ inputs.channel }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      env: ${{ steps.plan.outputs.env }}
+      url: ${{ steps.plan.outputs.url }}
+    steps:
+      - name: Check branch
+        env:
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          expected=$([ "$CHANNEL" = stable ] && echo main || echo nightly)
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::$CHANNEL releases must run from $expected, not $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          latest=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$latest" ]; then
+            # First release ships the version in src/shared/version.ts.
+            next=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' src/shared/version.ts)
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            [ "$CHANNEL" = nightly ] && BUMP=patch
+            case "$BUMP" in
+              major) next="$((major + 1)).0.0" ;;
+              minor) next="$major.$((minor + 1)).0" ;;
+              *) next="$major.$minor.$((patch + 1))" ;;
+            esac
+          fi
+          base="https://github.com/$GITHUB_REPOSITORY/releases"
+          if [ "$CHANNEL" = stable ]; then
+            echo "version=$next" "tag=v$next" "env=stable" "url=$base/latest/download" | tr ' ' '\n' >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$next-nightly.$GITHUB_RUN_NUMBER" "tag=nightly" "env=canary" "url=$base/download/nightly" | tr ' ' '\n' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/setup
+      - run: bun run verify
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: true
+      matrix:
+        # No Intel Mac target: assets/tool-manifest.json has no darwin-x64 tools yet.
+        include:
+          - os: macos-latest
+            target: macos-arm64
+          - os: windows-latest
+            target: win-x64
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    env:
+      CUTSY_CHANNEL: ${{ inputs.channel }}
+      CUTSY_RELEASE_URL: ${{ needs.plan.outputs.url }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      BUILD_ENV: ${{ needs.plan.outputs.env }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The macOS ffmpeg bundle is built offline (scripts/build-ffmpeg.ts) and hosted on the
+      # `tools` prerelease. Its sha256 is pinned in assets/tool-manifest.json.
+      - name: Fetch bundled ffmpeg
+        if: matrix.target == 'macos-arm64'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r name sha < <(jq -r '.[] | select(.id == "ffmpeg" and .platform == "darwin-arm64") | "\(.url | ltrimstr("bundle:")) \(.sha256)"' assets/tool-manifest.json)
+          gh release download tools --pattern "$name" --dir assets/tools
+          echo "$sha  assets/tools/$name" | shasum -a 256 -c
+      - name: Stamp version
+        shell: bash
+        run: printf 'export const version = "%s";\n' "$VERSION" > src/shared/version.ts
+      - name: Build
+        shell: bash
+        run: |
+          bun scripts/build.ts
+          hutch electrobun build --env="$BUILD_ENV"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cutsy-${{ matrix.target }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cutsy-*
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifacts/*
+      - name: Publish stable
+        if: inputs.channel == 'stable'
+        run: |
+          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" \
+            --title "Cutsy $VERSION" --generate-notes --latest
+      - name: Publish nightly
+        if: inputs.channel == 'nightly'
+        run: |
+          if ! gh release view nightly > /dev/null 2>&1; then
+            gh release create nightly --prerelease --target "$GITHUB_SHA" \
+              --title "Cutsy Nightly" --notes "Rolling nightly build."
+          fi
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          # Archives and patches first, update.json last, so clients never see a manifest
+          # pointing at files that are not uploaded yet. Old patches stay so older nightlies
+          # can still chain small updates.
+          find artifacts -type f ! -name '*-update.json' -print0 | xargs -0 gh release upload nightly --clobber
+          gh release upload nightly artifacts/*-update.json --clobber
+          gh release edit nightly --notes "Cutsy $VERSION built from $GITHUB_SHA."

@@ -12,7 +12,7 @@ export default {
 		build:
 			"hutch electrobun prepare && bun scripts/build.ts && hutch electrobun build --env=stable",
 		"build:canary":
-			"hutch electrobun prepare && bun scripts/build.ts && hutch electrobun build --env=canary",
+			"hutch electrobun prepare && bun scripts/build.ts && CUTSY_CHANNEL=nightly hutch electrobun build --env=canary",
 	},
 	electrobun: {
 		version: "2.0.7",

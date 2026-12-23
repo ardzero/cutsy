@@ -18,6 +18,23 @@ hutch run dev:hmr
 hutch run build:canary
 ```
 
+## Releasing
+
+Builds run in GitHub Actions (`.github/workflows/release.yml`), never locally. Push the branch first, then:
+
+```bash
+bun run release:nightly          # nightly branch -> rolling "nightly" prerelease (Electrobun canary channel)
+bun run release:stable           # main -> vX.Y.Z, patch bump
+bun run release:stable minor     # or: major
+```
+
+| Channel | Branch    | Release tag         | App updates from             | Icon                |
+| ------- | --------- | ------------------- | ---------------------------- | ------------------- |
+| stable  | `main`    | `vX.Y.Z` (latest)   | `/releases/latest/download`  | `icons/stable.svg`  |
+| nightly | `nightly` | `nightly` (rolling) | `/releases/download/nightly` | `icons/nightly.svg` |
+
+Versions come from git tags, so releases never commit to a branch. Electrobun builds a small binary patch against the previous release, so installed apps usually download KBs instead of the full bundle. Edit an icon SVG, then run `bun scripts/build-icons.ts`.
+
 ## How HMR Works
 
 When you run `hutch run dev:hmr`:
