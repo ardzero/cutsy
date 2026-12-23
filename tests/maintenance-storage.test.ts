@@ -170,6 +170,17 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 		expect(reinstalled.state()).toMatchObject({ phase: "idle", error: "", version: "" });
 		expect(calls).not.toContain("downgrade");
 
+		// Switching to an older channel build is different: not running it means the switch failed.
+		store.set("internal.nativeUpdate", {
+			phase: "awaitingLaunch",
+			release,
+			error: "",
+			failed: "",
+			switching: "stable",
+		});
+		await reinstalled.act();
+		expect(reinstalled.state()).toMatchObject({ phase: "failed", switching: "" });
+
 		// Watchdog rollback restores backup when deadline expires without healthy receipt
 		const app = join(root, "Cutsy.app");
 		const backup = join(root, "previous.app");
@@ -224,6 +235,26 @@ test("NativeUpdates rolls back failed installs and ElectrobunUpdater validates r
 			"",
 		);
 		await expect(eb.check()).rejects.toThrow("does not match");
+		const older = new ElectrobunUpdater(
+			{
+				...eb.api,
+				getLocalInfo: async () => ({
+					hash: "h1",
+					baseUrl: "https://updates.example.com",
+				}),
+				checkForUpdate: async () => ({
+					hash: "h0",
+					version: "0.0.9",
+					updateAvailable: true,
+					error: "",
+				}),
+			},
+			"https://updates.example.com",
+			app,
+			join(root, "rec"),
+			"",
+		);
+		expect(await older.check()).toBeNull();
 	} finally {
 		store.close();
 		rmSync(root, { recursive: true, force: true });

@@ -232,16 +232,20 @@ export class NativeUpdates {
 	private async rollBack(release: NativeRelease, error: string) {
 		this.write({ phase: "rollingBack", error, failed: release.hash });
 		await this.updater!.rollback(release);
-		this.write({ phase: "failed", manual: false });
+		this.write({ phase: "failed", manual: false, switching: "" });
 		this.setApplying(false);
 	}
 
 	/** Finish an install that a restart interrupted: confirm it or roll it back. */
-	private async settle(release: NativeRelease, { phase, error, failed }: InstallState) {
+	private async settle(
+		release: NativeRelease,
+		{ phase, error, failed, switching }: InstallState,
+	) {
 		// Running that release, or a newer one the user installed by hand, means there is nothing
-		// left to finish, and rolling back would downgrade them.
+		// left to finish, and rolling back would downgrade them. A channel switch may go to an
+		// older version, so only its hash can tell.
 		if (
-			Bun.semver.order(version, release.version) >= 0 ||
+			(!switching && Bun.semver.order(version, release.version) >= 0) ||
 			(await this.updater!.healthy(release))
 		)
 			await this.confirmLaunch(release, failed === release.hash ? "" : failed);
@@ -473,7 +477,10 @@ export class ElectrobunUpdater implements NativeUpdater {
 		await this.local();
 		const info = await this.api.checkForUpdate();
 		if (info.error) throw Error(info.error);
-		return info.updateAvailable ? { hash: info.hash, version: info.version } : null;
+		// Electrobun compares hashes only, so an older published build would count as an update.
+		return info.updateAvailable && Bun.semver.order(info.version, version) > 0
+			? { hash: info.hash, version: info.version }
+			: null;
 	}
 
 	async download(release: NativeRelease) {
