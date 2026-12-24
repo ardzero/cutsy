@@ -89,38 +89,32 @@ const steps = [
 	[
 		"radio",
 		"Streamers",
-		"Find a live stream or save a streamer to record their next broadcast.",
-		'aside [title="Streamers"]',
+		"Find a live stream, or save a streamer to record their next broadcast. My streamers keeps their channels, settings and clips together.",
+		'[data-tour="discover"]',
 	],
 	[
 		"money",
 		"Campaigns",
 		"Add a logo, hashtags and rules once and reuse them across clips.",
-		'aside [title="Campaigns"]',
-	],
-	[
-		"user",
-		"Your streamers",
-		"Create a workspace to keep a streamer’s channels, settings and clips together.",
-		'aside [title="New streamer"]',
+		'[data-tour="campaigns"]',
 	],
 	[
 		"film",
 		"Every video in one place",
 		"Open a clip to trim it, change its captions or download the finished video.",
-		'aside [title="All videos"]',
+		'[data-tour="library"]',
 	],
 	[
 		"bolt",
 		"Choose your AI",
-		"Connect an AI service or a local model. Open AI to see calls and token usage.",
-		'aside [title^="AI:"],aside [title="The AI is not set up"]',
+		"Connect an AI service or a local model. The gear beside it has setup, the tour and updates.",
+		'[data-tour="ai"]',
 	],
 	[
 		"bell",
 		"Stay up to date",
 		"The bell shows finished clips and recordings. Open Settings to manage storage and speech models.",
-		'aside [title="Notifications"]',
+		'[data-tour="bell"]',
 	],
 	["check", "You’re ready to clip", "Add a video on Home and press Make clips.", ""],
 ] as const;
@@ -179,7 +173,7 @@ const TourSteps = () => {
 			<Popover
 				open
 				onOpenChange={(open, details) => {
-					// Clicking around the app shouldn't end the tour, only Escape or Finish.
+					// Clicking around the app shouldn't end the tour, only Escape, Skip or Finish.
 					if (!open && details.reason === "escape-key") handleClose();
 				}}
 			>
@@ -188,7 +182,7 @@ const TourSteps = () => {
 					side={selector.startsWith("aside") ? "right" : "bottom"}
 					sideOffset={selector ? 14 : 0}
 					collisionPadding={12}
-					className="z-50 grid w-80 gap-3 rounded-2xl border border-line bg-panel p-4 text-text shadow-2xl backdrop-blur-2xl outline-none"
+					className="glass z-50 grid w-80 gap-3 overflow-visible rounded-2xl border border-line bg-transparent p-4 text-text shadow-2xl outline-none"
 				>
 					<div className="flex items-center gap-3">
 						<span className="grid size-9 flex-none place-items-center rounded-xl bg-strong">
@@ -199,16 +193,28 @@ const TourSteps = () => {
 					<PopoverDescription aria-live="polite" className="text-sm text-dim">
 						{description}
 					</PopoverDescription>
-					<div className="h-1 overflow-hidden rounded-full bg-strong">
-						<div
-							className="h-full bg-fg"
-							style={{ width: ((index + 1) / steps.length) * 100 + "%" }}
-						/>
-					</div>
-					<div className="flex items-center gap-2">
-						<span className="mr-auto text-xs text-dim">
+					<div className="flex items-center gap-3">
+						<div className="h-1 flex-1 overflow-hidden rounded-full bg-strong">
+							<div
+								className="h-full bg-fg"
+								style={{ width: ((index + 1) / steps.length) * 100 + "%" }}
+							/>
+						</div>
+						<span className="text-xs text-dim">
 							{index + 1} of {steps.length}
 						</span>
+					</div>
+					<div className="flex items-center justify-end gap-2">
+						{!last && (
+							<Button
+								size="sm"
+								variant="ghost"
+								className="mr-auto -ml-2.5"
+								onClick={handleClose}
+							>
+								Skip tour
+							</Button>
+						)}
 						{index > 0 && (
 							<Button size="sm" onClick={() => setIndex(index - 1)}>
 								Back

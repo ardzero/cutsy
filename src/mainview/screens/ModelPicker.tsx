@@ -121,43 +121,45 @@ export const ModelPicker = ({
 					<Icon name="caret" className="size-3.5" />
 				</ComboboxTrigger>
 			</div>
-			<ComboboxContent className="z-50 max-h-[min(320px,var(--available-height))] w-(--anchor-width) overflow-auto rounded-xl border border-line bg-panel p-1 text-text shadow-2xl backdrop-blur-xl">
-				{status && (
-					<p className="flex items-center gap-2 px-2.5 py-2 text-[13px] text-dim">
-						{loading && <Spinner />}
-						{status}
-					</p>
-				)}
-				<ComboboxList>
-					{options.map((model) => (
-						<ComboboxItem
-							key={model}
-							value={model}
-							className="group/item flex h-9 cursor-default items-center gap-2 rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted"
+			<ComboboxContent className="glass z-50 flex max-h-[min(320px,var(--available-height))] w-(--anchor-width) flex-col overflow-visible rounded-xl border border-line bg-transparent p-0 text-text shadow-2xl">
+				<div className="min-h-0 overflow-auto p-1">
+					{status && (
+						<p className="flex items-center gap-2 px-2.5 py-2 text-[13px] text-dim">
+							{loading && <Spinner />}
+							{status}
+						</p>
+					)}
+					<ComboboxList>
+						{options.map((model) => (
+							<ComboboxItem
+								key={model}
+								value={model}
+								className="group/item flex h-9 cursor-default items-center gap-2 rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted"
+							>
+								<span className="min-w-0 flex-1 truncate">{model}</span>
+								<ComboboxItemIndicator>
+									<Icon name="check" className="size-3.5" />
+								</ComboboxItemIndicator>
+							</ComboboxItem>
+						))}
+						<ComboboxCreate
+							minLength={1}
+							onCreate={(query) => {
+								const id = query.trim();
+								if (id && ids.length < MAX_MODELS && !ids.includes(id))
+									onChange([...ids, id]);
+							}}
+							className="flex h-9 cursor-default items-center gap-2 rounded-lg px-2.5 text-sm data-highlighted:bg-muted"
 						>
-							<span className="min-w-0 flex-1 truncate">{model}</span>
-							<ComboboxItemIndicator>
-								<Icon name="check" className="size-3.5" />
-							</ComboboxItemIndicator>
-						</ComboboxItem>
-					))}
-					<ComboboxCreate
-						minLength={1}
-						onCreate={(query) => {
-							const id = query.trim();
-							if (id && ids.length < MAX_MODELS && !ids.includes(id))
-								onChange([...ids, id]);
-						}}
-						className="flex h-9 cursor-default items-center gap-2 rounded-lg px-2.5 text-sm data-highlighted:bg-muted"
-					>
-						{(state) => (
-							<>
-								<Icon name="plus" className="size-3.5 text-dim" />
-								Use “{state.query.trim()}”
-							</>
-						)}
-					</ComboboxCreate>
-				</ComboboxList>
+							{(state) => (
+								<>
+									<Icon name="plus" className="size-3.5 text-dim" />
+									Use “{state.query.trim()}”
+								</>
+							)}
+						</ComboboxCreate>
+					</ComboboxList>
+				</div>
 			</ComboboxContent>
 		</Combobox>
 	);

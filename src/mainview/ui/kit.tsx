@@ -19,6 +19,7 @@ import {
 } from "@ui-sdk/react/slider";
 import type { ComponentProps, ReactNode } from "react";
 import icons from "../../../assets/reference-icons.json";
+import duoIcons from "../../../assets/solar-icons.json";
 import { cn } from "cn";
 
 export type IconName = keyof typeof icons;
@@ -36,6 +37,25 @@ export const Icon = ({
 		aria-hidden="true"
 		className={cn("flex-none fill-current", className)}
 		dangerouslySetInnerHTML={{ __html: icons[name] }}
+	/>
+);
+
+export type DuoIconName = keyof typeof duoIcons;
+
+/* Two-tone icons for the window shell: sidebar, title bar and page titles. */
+export const DuoIcon = ({
+	name,
+	className = "size-5",
+}: {
+	name: DuoIconName;
+	className?: string;
+}) => (
+	// Static Solar paths (CC BY 4.0), never user or AI input.
+	<svg
+		viewBox="0 0 24 24"
+		aria-hidden="true"
+		className={cn("flex-none fill-current", className)}
+		dangerouslySetInnerHTML={{ __html: duoIcons[name] }}
 	/>
 );
 
@@ -336,17 +356,19 @@ export const Select = ({
 			<SelectValue />
 			<Icon name="caret" className="size-3.5 text-dim" />
 		</SelectTrigger>
-		<SelectContent className="z-50 max-h-(--available-height) min-w-(--anchor-width) overflow-auto rounded-xl border border-line bg-panel p-1 shadow-2xl backdrop-blur-xl">
-			{options.map((option) => (
-				<SelectItem
-					key={option.value}
-					value={option.value}
-					disabled={option.disabled}
-					className="flex h-9 cursor-default items-center rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted data-selected:font-semibold"
-				>
-					{option.label}
-				</SelectItem>
-			))}
+		<SelectContent className="glass z-50 flex max-h-(--available-height) min-w-(--anchor-width) flex-col overflow-visible rounded-xl border border-line bg-transparent p-0 shadow-2xl">
+			<div className="min-h-0 overflow-auto p-1">
+				{options.map((option) => (
+					<SelectItem
+						key={option.value}
+						value={option.value}
+						disabled={option.disabled}
+						className="flex h-9 cursor-default items-center rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted data-selected:font-semibold"
+					>
+						{option.label}
+					</SelectItem>
+				))}
+			</div>
 		</SelectContent>
 	</SdkSelect>
 );

@@ -1,235 +1,90 @@
-import { useState } from "react";
-import { startTour } from "../screens/WhatsNew";
+import { useState, type CSSProperties } from "react";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTitle,
 	PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import type { ReactNode, ReactElement } from "react";
-import { IS_MAC, MOD } from "./CommandPalette";
 import { cn } from "cn";
+import { REPO } from "../../shared/release";
+import { startTour } from "../screens/WhatsNew";
 import {
 	act,
 	navigate,
 	setShell,
 	startSetup,
+	stepPage,
+	useCanStep,
 	useRoute,
 	useShell,
 	useSnapshot,
-	type Route,
+	type Step,
+	type View,
 } from "../lib/store";
-import { api } from "../lib/api";
-import { invalidateResources } from "../lib/resource";
-import { Icon, IconButton, Spinner, type IconName } from "../ui/kit";
-import { CreatorAvatar } from "./CreatorAvatar";
-import {
-	formatCount,
-	liveOn,
-	PLATFORM_NAMES,
-	timeAgo,
-	useCreators,
-	useNotices,
-	useUsage,
-	type CreatorRow,
-} from "./data";
+import { DuoIcon, Icon, type DuoIconName, type IconName } from "../ui/kit";
+import { Activity } from "./Activity";
+import { IS_MAC, MOD } from "./CommandPalette";
+import { Hint } from "./Hint";
+import { BellPopover, popClass } from "./Notifications";
+import { SidebarNotice } from "./SidebarNotice";
+import { SidebarResizer, useSidebarWidth } from "./SidebarResizer";
+import { useCreators } from "./data";
 
-const isOn = (route: Route, target: Route) =>
-	route.view === target.view && (target.id === undefined || route.id === target.id);
+const NAV: [View, DuoIconName, string][] = [
+	["home", "home", "Home"],
+	["library", "videos", "All videos"],
+	["discover", "streamers", "Streamers"],
+	["campaigns", "campaigns", "Campaigns"],
+	["styles", "styles", "Styles"],
+];
 
 const NavItem = ({
-	target,
+	view,
 	icon,
 	label,
-	extra,
-	disabled,
-	title,
+	count,
 }: {
-	target: Route;
-	icon: ReactElement | IconName;
+	view: View;
+	icon: DuoIconName;
 	label: string;
-	extra?: ReactNode;
-	disabled?: boolean;
-	title?: string;
+	count?: number;
 }) => {
-	const route = useRoute();
-	const on = isOn(route, target);
-	const handleClick = () => navigate(target);
+	const current = useRoute().view;
+	// A streamer's own page belongs to Streamers.
+	const on = current === view || (view === "discover" && current === "creator");
+	const handleClick = () => navigate({ view });
 	return (
-		<button
-			type="button"
-			onClick={handleClick}
-			disabled={disabled}
-			aria-current={on ? "page" : undefined}
-			title={title ?? label}
-			className={cn(
-				"group/nav flex min-h-[34px] w-full flex-none cursor-default items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium text-text transition-colors hover:bg-muted disabled:opacity-45 disabled:hover:bg-transparent",
-				"in-data-collapsed:justify-center in-data-collapsed:px-0",
-				{ "bg-strong font-semibold": on },
-			)}
-		>
-			{typeof icon === "string" ? <NavIcon name={icon} on={on} /> : icon}
-			<span className="min-w-0 flex-1 truncate in-data-collapsed:hidden">{label}</span>
-			{extra && <span className="in-data-collapsed:hidden">{extra}</span>}
-		</button>
-	);
-};
-
-const NavIcon = ({ name, on }: { name: IconName; on: boolean }) => (
-	<Icon
-		name={on && `${name}_f` in iconsFilled ? (`${name}_f` as IconName) : name}
-		className={cn("size-[17px]", { "text-dim": !on, "text-text": on })}
-	/>
-);
-const iconsFilled = { home_f: 1, film_f: 1, cog_f: 1 };
-
-const Count = ({ children, title }: { children: ReactNode; title?: string }) => (
-	<span
-		title={title}
-		className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
-	>
-		{children}
-	</span>
-);
-
-const Tag = ({ children, rec }: { children: ReactNode; rec?: boolean }) => (
-	<span
-		className={cn(
-			"inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase",
-			{ "bg-fg text-ink": rec, "border border-line-2 text-text": !rec },
-		)}
-	>
-		<span
-			className={cn("size-1.5 animate-pulse-dot rounded-full", {
-				"bg-ink": rec,
-				"bg-fg": !rec,
-			})}
-		/>
-		{children}
-	</span>
-);
-
-const StreamerItem = ({ creator }: { creator: CreatorRow }) => {
-	const live = liveOn(creator);
-	const tag = creator.live_job ? (
-		<Tag rec>Rec</Tag>
-	) : live.length ? (
-		<Tag>Live</Tag>
-	) : null;
-	return (
-		<NavItem
-			target={{ view: "creator", id: creator.id, tab: "clips" }}
-			icon={<CreatorAvatar creator={creator} />}
-			label={creator.name}
-			title={
-				creator.live_job
-					? `${creator.name}, recording now`
-					: live.length
-						? `${creator.name}, live on ${live.map(([key]) => PLATFORM_NAMES[key]).join(" and ")}`
-						: creator.name
-			}
-			extra={tag}
-		/>
-	);
-};
-
-const popClass =
-	"z-50 w-[320px] gap-0 rounded-2xl border border-line bg-panel p-2 text-text shadow-2xl backdrop-blur-2xl outline-none";
-
-const NOTICE_ICON: Record<string, IconName> = {
-	live: "radio",
-	clips: "scissors",
-	post: "warn",
-	fail: "warn",
-};
-
-const BellPopover = () => {
-	const notices = useNotices();
-	const [open, setOpen] = useState(false);
-	const unread = notices.data?.unread ?? 0;
-	const handleMarkRead = async () => {
-		await api.maintenance({ type: "readNotices" });
-		invalidateResources("snapshot:notices");
-	};
-	const handleOpenChange = (open: boolean) => {
-		setOpen(open);
-		if (open && unread) setTimeout(() => void handleMarkRead(), 1500);
-	};
-	const handleOpenNotice = (link: string) => {
-		setOpen(false);
-		const match = link.match(/creators\/([^/]+)/);
-		if (match)
-			navigate({ view: "creator", id: decodeURIComponent(match[1]!), tab: "clips" });
-		else if (link.includes("videos") || link.includes("library"))
-			navigate({ view: "library" });
-	};
-	return (
-		<Popover open={open} onOpenChange={handleOpenChange}>
-			<PopoverTrigger
-				aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
-				title="Notifications"
-				className="relative grid size-9 flex-none place-items-center rounded-[10px] text-dim hover:bg-muted hover:text-text"
+		<Hint label={label} command={view}>
+			<button
+				type="button"
+				data-tour={view}
+				onClick={handleClick}
+				aria-current={on ? "page" : undefined}
+				className={cn(
+					"flex h-[31px] w-full flex-none cursor-default items-center gap-2.5 rounded-lg px-1.5 text-left text-[13px] font-medium transition-colors",
+					"in-data-collapsed:justify-center in-data-collapsed:px-0",
+					{ "bg-strong": on, "text-text/85 hover:bg-muted hover:text-text": !on },
+				)}
 			>
-				<Icon name="bell" />
-				{unread > 0 && (
-					<span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-fg px-1 text-[10px] font-bold text-ink">
-						{unread > 9 ? "9+" : unread}
+				<DuoIcon name={icon} className="size-4" />
+				<span className="min-w-0 flex-1 truncate in-data-collapsed:hidden">{label}</span>
+				{count ? (
+					<span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold in-data-collapsed:hidden">
+						{count}
 					</span>
-				)}
-			</PopoverTrigger>
-			<PopoverContent side="right" align="end" sideOffset={14} className={popClass}>
-				<div className="flex items-center justify-between px-2 pt-1 pb-2">
-					<PopoverTitle className="text-sm font-semibold">Notifications</PopoverTitle>
-					{unread > 0 && (
-						<button
-							type="button"
-							onClick={handleMarkRead}
-							className="text-xs text-dim hover:text-text"
-						>
-							Mark all as read
-						</button>
-					)}
-				</div>
-				{notices.loading && !notices.data ? (
-					<div className="grid place-items-center py-8">
-						<Spinner />
-					</div>
-				) : notices.data?.items.length ? (
-					<div className="grid max-h-[420px] gap-0.5 overflow-y-auto">
-						{notices.data.items.map((notice) => (
-							<button
-								key={notice.id}
-								type="button"
-								onClick={() => handleOpenNotice(notice.link)}
-								className={cn(
-									"flex w-full gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-muted",
-									{ "bg-muted": !notice.read },
-								)}
-							>
-								<span className="grid size-8 flex-none place-items-center rounded-full bg-strong">
-									<Icon name={NOTICE_ICON[notice.kind] ?? "bell"} className="size-4" />
-								</span>
-								<span className="grid min-w-0 gap-0.5">
-									<b className="text-[13px] font-semibold">{notice.title}</b>
-									{notice.body && <span className="text-xs text-dim">{notice.body}</span>}
-									<small className="text-[11px] text-faint">{timeAgo(notice.t)}</small>
-								</span>
-							</button>
-						))}
-					</div>
-				) : (
-					<div className="grid justify-items-center gap-2 px-6 py-8 text-center text-[13px] text-dim">
-						<Icon name="bell" className="size-6" />
-						Nothing yet. Recordings and finished clips show up here.
-					</div>
-				)}
-			</PopoverContent>
-		</Popover>
+				) : null}
+			</button>
+		</Hint>
 	);
 };
 
-const MORE_ITEMS: { icon: IconName; label: string; kbd?: string; run: () => void }[] = [
-	{ icon: "bolt", label: "AI", run: () => navigate({ view: "ai" }) },
+const MENU: { icon: IconName; label: string; kbd?: string; run: () => void }[] = [
+	{
+		icon: "cog",
+		label: "Settings",
+		kbd: `${MOD},`,
+		run: () => navigate({ view: "settings" }),
+	},
 	{ icon: "play", label: "Take the tour", run: startTour },
 	{ icon: "check", label: "Run setup", run: startSetup },
 	{ icon: "up", label: "What's new", run: () => navigate({ view: "updates" }) },
@@ -238,41 +93,35 @@ const MORE_ITEMS: { icon: IconName; label: string; kbd?: string; run: () => void
 		label: "Check for updates",
 		run: () => navigate({ view: "settings", tab: "updates" }),
 	},
-	{
-		icon: "search",
-		label: "Commands",
-		kbd: `${MOD}P`,
-		run: () => setShell({ palette: true }),
-	},
 ];
+const footButton =
+	"relative grid size-7 flex-none place-items-center rounded-lg p-0 opacity-85 hover:opacity-100";
+const menuItemClass =
+	"flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-dim";
 
-const MoreMenu = () => {
+/* Settings and everything else without its own page link. */
+const SettingsMenu = () => {
 	const [open, setOpen] = useState(false);
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger
-				title="More"
-				className="flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2.5 rounded-lg px-2.5 text-left hover:bg-muted in-data-collapsed:w-full in-data-collapsed:justify-center in-data-collapsed:px-0"
-			>
-				<Icon name="menu" className="size-[17px] text-dim" />
-				<span className="grid min-w-0 leading-tight in-data-collapsed:hidden">
-					<b className="text-sm font-semibold">More</b>
-					<span className="truncate text-xs text-dim">AI, setup, updates</span>
-				</span>
-			</PopoverTrigger>
+			<Hint label="Settings menu" side="top">
+				<PopoverTrigger data-tour="menu" className={footButton}>
+					<DuoIcon name="settings" className="size-4" />
+				</PopoverTrigger>
+			</Hint>
 			<PopoverContent
-				side="right"
-				align="end"
-				sideOffset={14}
+				side="top"
+				align="start"
+				sideOffset={8}
 				className={cn(popClass, "w-60")}
 				onClick={() => setOpen(false)}
 			>
-				<PopoverTitle className="sr-only">More</PopoverTitle>
-				{MORE_ITEMS.map((item) => (
+				<PopoverTitle className="sr-only">Settings menu</PopoverTitle>
+				{MENU.map((item) => (
 					<button
 						key={item.label}
 						type="button"
-						className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm hover:bg-muted disabled:opacity-45 [&_svg]:size-4 [&_svg]:text-dim"
+						className={menuItemClass}
 						onClick={item.run}
 					>
 						<Icon name={item.icon} />
@@ -280,164 +129,161 @@ const MoreMenu = () => {
 						{item.kbd && <kbd className="ml-auto text-xs text-faint">{item.kbd}</kbd>}
 					</button>
 				))}
+				<a href={REPO} target="_blank" rel="noreferrer" className={menuItemClass}>
+					<Icon name="github" />
+					Cutsy on GitHub
+				</a>
 			</PopoverContent>
 		</Popover>
 	);
 };
 
-const AiCard = () => {
-	const usage = useUsage();
-	const route = useRoute();
-	const ready = usage.data?.ready ?? false;
+const AIButton = () => {
+	const on = useRoute().view === "ai";
+	const handleClick = () => navigate({ view: "ai" });
 	return (
-		<button
-			type="button"
-			onClick={() => navigate({ view: "ai" })}
-			title={
-				ready
-					? `AI: ${usage.data?.provider}, ${usage.data?.today_calls ?? 0} calls today`
-					: "The AI is not set up"
-			}
-			className={cn(
-				"mt-1.5 flex w-full items-center gap-2.5 rounded-xl border border-line bg-muted px-2.5 py-2 text-left hover:bg-strong in-data-collapsed:justify-center in-data-collapsed:px-0",
-				{ "bg-strong": route.view === "ai" },
-			)}
-		>
-			<span className="grid size-8 flex-none place-items-center rounded-lg bg-strong">
-				<Icon name="bolt" className="size-4" />
-			</span>
-			<span className="grid min-w-0 flex-1 leading-tight in-data-collapsed:hidden">
-				<small className="text-[11px] text-dim">AI</small>
-				<b className="truncate text-[13px] font-semibold">
-					{usage.data ? (ready ? usage.data.provider : "Not set up") : "Checking"}
-				</b>
-			</span>
-			{ready && (
-				<span className="text-[11px] whitespace-nowrap text-dim in-data-collapsed:hidden">
-					{formatCount(usage.data?.today_calls)} today
-				</span>
-			)}
-		</button>
+		<Hint label="AI" command="ai" side="top">
+			<button
+				type="button"
+				data-tour="ai"
+				onClick={handleClick}
+				aria-current={on ? "page" : undefined}
+				className={cn(footButton, { "bg-strong opacity-100": on })}
+			>
+				<DuoIcon name="ai" className="size-4" />
+			</button>
+		</Hint>
 	);
 };
 
-export const Sidebar = () => {
-	const data = useSnapshot();
-	const creators = useCreators();
-	const shell = useShell();
-	const collapsed = shell.collapsed ?? Boolean(data?.settings.sidebarCollapsed);
-	let jobCount = 0;
-	let making = 0;
-	let recording = 0;
-	for (const job of data?.jobs ?? []) {
-		if (job.kind === "render" || job.kind === "cleanup") continue;
-		jobCount++;
-		if (job.state === "queued" || job.state === "running") {
-			if (job.kind === "live") recording++;
-			else making++;
-		}
-	}
-	const working = making + recording;
-	const rows = [...(creators.data ?? [])].sort(
-		(a, b) =>
-			Number(Boolean(b.live_job)) - Number(Boolean(a.live_job)) ||
-			liveOn(b).length - liveOn(a).length,
+const Logo = () => (
+	<strong className="mr-1.5 flex items-center gap-2 text-sm font-bold tracking-tight in-data-collapsed:hidden">
+		<Icon name="scissors" className="size-4" />
+		Cutsy
+	</strong>
+);
+
+// Sits above the window's drag strip.
+const topButton =
+	"electrobun-webkit-app-region-no-drag relative z-40 grid size-[26px] flex-none place-items-center rounded-md text-dim not-aria-disabled:hover:bg-muted not-aria-disabled:hover:text-text aria-disabled:opacity-35";
+
+const StepButton = ({ step }: { step: Step }) => {
+	const enabled = useCanStep(step);
+	const label = step === -1 ? "Go back" : "Go forward";
+	const handleClick = () => stepPage(step);
+	return (
+		<Hint label={label} side="bottom">
+			<button
+				type="button"
+				aria-disabled={!enabled}
+				onClick={handleClick}
+				className={topButton}
+			>
+				<Icon name="arrowr" className={cn("size-4", { "rotate-180": step === -1 })} />
+			</button>
+		</Hint>
 	);
+};
+
+const SearchButton = () => {
+	const handleClick = () => setShell({ palette: true });
+	return (
+		<Hint label="Search" command="commands">
+			<button
+				type="button"
+				onClick={handleClick}
+				className="mx-1.5 flex h-[30px] flex-none items-center justify-start gap-2.5 rounded-[9px] bg-strong px-2 text-[13px] text-dim hover:bg-line-2 in-data-collapsed:justify-center in-data-collapsed:px-0"
+			>
+				<Icon name="search" className="size-3.5 flex-none" />
+				<span className="in-data-collapsed:hidden">Search...</span>
+			</button>
+		</Hint>
+	);
+};
+
+export const useCollapsed = () => {
+	const saved = useSnapshot()?.settings.sidebarCollapsed;
+	return useShell().collapsed ?? Boolean(saved);
+};
+
+export const Sidebar = () => {
+	const streamers = useCreators().data?.length;
+	const collapsed = useCollapsed();
+	const width = useSidebarWidth();
 	const handleToggle = () => toggleSidebar(collapsed);
+	const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
 	return (
 		<aside
 			aria-label="Sidebar"
 			data-collapsed={collapsed ? "" : undefined}
+			style={{ "--sidebar-width": `${width}px` } as CSSProperties}
 			className={cn(
-				"relative flex h-full min-w-0 flex-col pr-2 pb-3 pl-2.5 transition-[width] duration-200",
-				// macOS keeps the top clear for its traffic lights; elsewhere the logo row sits in the title bar.
+				"relative flex h-full flex-none flex-col transition-[width] duration-200 data-resizing:transition-none",
 				{
-					"pt-[52px]": IS_MAC,
-					"pt-1": !IS_MAC,
-					"w-[240px]": !collapsed,
-					"w-[68px]": collapsed,
+					"w-(--sidebar-width)": !collapsed,
+					"w-12": collapsed,
 				},
 			)}
 		>
-			<div className="flex items-center justify-between gap-2 px-1.5 pb-5 in-data-collapsed:flex-col in-data-collapsed:px-0">
-				<strong className="flex items-center gap-2 text-[22px] font-bold tracking-tight in-data-collapsed:hidden">
-					<Icon name="scissors" className="size-6" />
-					Cutsy
-				</strong>
-				<IconButton
-					id="sidebar-toggle"
-					icon="sidebar"
-					label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					onClick={handleToggle}
-					// Sits under the title bar's drag strip on Windows and Linux.
-					className="electrobun-webkit-app-region-no-drag relative z-40"
-				/>
-			</div>
-			<nav
-				aria-label="Main"
-				className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col gap-0.5 overflow-y-auto"
+			<div className="electrobun-webkit-app-region-drag absolute inset-x-0 top-0 z-30 h-9" />
+			{/* macOS draws its traffic lights on the left; elsewhere the logo goes there. The lights
+			    are wider than the collapsed sidebar, so on a Mac this row keeps its full width
+			    and the page starts below it. */}
+			<div
+				className={cn("flex h-9 flex-none items-center pr-1.5", {
+					"w-(--sidebar-width) pl-[66px]": IS_MAC,
+					"pl-3 in-data-collapsed:justify-center in-data-collapsed:px-0": !IS_MAC,
+				})}
 			>
-				<NavItem target={{ view: "home" }} icon="home" label="Home" />
-				<NavItem
-					target={{ view: "library" }}
-					icon="film"
-					label="All videos"
-					extra={
-						working ? (
-							<span
-								className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-dim"
-								title={[
-									making && `${making} video${making > 1 ? "s" : ""} being made`,
-									recording && `${recording} stream${recording > 1 ? "s" : ""} recording`,
-								]
-									.filter(Boolean)
-									.join(", ")}
-							>
-								<span className="size-1.5 animate-pulse-dot rounded-full bg-fg" />
-								{working} working
-							</span>
-						) : jobCount ? (
-							<Count>{jobCount}</Count>
-						) : null
-					}
-				/>
-				<NavItem
-					target={{ view: "discover" }}
-					icon="radio"
-					label="Streamers"
-					extra={rows.length ? <Count title="Your streamers">{rows.length}</Count> : null}
-				/>
-				<NavItem target={{ view: "campaigns" }} icon="money" label="Campaigns" />
-				<h4 className="px-2.5 pt-3.5 pb-1 text-xs font-medium text-dim in-data-collapsed:hidden">
-					Your streamers
-				</h4>
-				{rows.map((creator) => (
-					<StreamerItem key={creator.id} creator={creator} />
-				))}
-				<button
-					type="button"
-					title="New streamer"
-					onClick={() => setShell({ newStreamer: true })}
-					className="flex min-h-[34px] w-full flex-none items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium hover:bg-muted in-data-collapsed:justify-center in-data-collapsed:px-0"
+				{!IS_MAC && <Logo />}
+				<Hint label={toggleLabel} command="sidebar" side="bottom">
+					<button
+						id="sidebar-toggle"
+						type="button"
+						onClick={handleToggle}
+						className={topButton}
+					>
+						{/* Solar draws the panel on the right. */}
+						<DuoIcon name="sidebar" className="size-4 -scale-x-100" />
+					</button>
+				</Hint>
+				<div
+					className={cn("ml-auto flex", {
+						"in-data-collapsed:ml-1": IS_MAC,
+						"in-data-collapsed:hidden": !IS_MAC,
+					})}
 				>
-					<Icon name="plusc" className="size-[17px] text-dim" />
-					<span className="in-data-collapsed:hidden">New streamer</span>
-				</button>
-			</nav>
-			<div className="flex flex-col gap-0.5 border-t border-line pt-3">
-				<NavItem target={{ view: "styles" }} icon="sliders" label="Styles" />
-				<NavItem
-					target={{ view: "settings" }}
-					icon="cog"
-					label="Settings"
-					title={`Settings (${MOD},)`}
-				/>
-				<AiCard />
-				<div className="mt-2 flex items-center gap-1 border-t border-line pt-2 in-data-collapsed:flex-col">
-					<MoreMenu />
-					<BellPopover />
+					<StepButton step={-1} />
+					<StepButton step={1} />
 				</div>
 			</div>
+			<SearchButton />
+			<nav
+				aria-label="Main"
+				className="grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto px-1.5 py-2"
+			>
+				{NAV.map(([view, icon, label]) => (
+					<NavItem
+						key={view}
+						view={view}
+						icon={icon}
+						label={label}
+						count={view === "discover" ? streamers : undefined}
+					/>
+				))}
+			</nav>
+			<div className="flex flex-none flex-col gap-1 px-1.5 pt-2 pb-3 in-data-collapsed:items-center">
+				<SidebarNotice />
+				<div className="flex items-center justify-between in-data-collapsed:flex-col-reverse">
+					<div className="flex gap-0.5 in-data-collapsed:flex-col-reverse">
+						<SettingsMenu />
+						<AIButton />
+					</div>
+					<Activity />
+					<BellPopover className={footButton} />
+				</div>
+			</div>
+			<SidebarResizer width={width} />
 		</aside>
 	);
 };
@@ -446,15 +292,4 @@ export const toggleSidebar = (collapsed: boolean) => {
 	setShell({ collapsed: !collapsed });
 	document.getElementById("sidebar-toggle")?.focus();
 	void act({ type: "saveSettings", settings: { sidebarCollapsed: !collapsed } });
-};
-
-export const statusText = (creator: CreatorRow) => {
-	if (creator.live_job) return "Recording";
-	const live = liveOn(creator);
-	if (live.length) {
-		const [key, profile] = live[0]!;
-		return `Live on ${PLATFORM_NAMES[key]}${profile.viewers ? ` · ${formatCount(profile.viewers)} watching` : ""}`;
-	}
-	if (!Object.keys(creator.channels ?? {}).length) return "No channel yet";
-	return `Offline${creator.auto_watch ? " · records when live" : ""}`;
 };

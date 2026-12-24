@@ -46,24 +46,26 @@ export const Picker = ({
 				<span className="truncate">{current.label}</span>
 				<Icon name="caret" className="size-3.5 text-dim" />
 			</SelectTrigger>
-			<SelectContent className="z-50 max-h-[min(360px,var(--available-height))] min-w-[220px] overflow-auto rounded-xl border border-line bg-panel p-1 text-text shadow-2xl backdrop-blur-2xl">
-				{items.map((item) => (
-					<SelectItem
-						key={item.value}
-						value={item.value}
-						className="group/item flex min-h-10 cursor-default items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] data-highlighted:bg-muted"
-					>
-						{item.leading}
-						<span className="grid min-w-0 flex-1">
-							<span className="truncate">{item.label}</span>
-							{item.hint && <small className="text-[11px] text-dim">{item.hint}</small>}
-						</span>
-						<Icon
-							name="check"
-							className="size-3.5 opacity-0 group-data-selected/item:opacity-100"
-						/>
-					</SelectItem>
-				))}
+			<SelectContent className="glass z-50 flex max-h-[min(360px,var(--available-height))] min-w-[220px] flex-col overflow-visible rounded-xl border border-line bg-transparent p-0 text-text shadow-2xl">
+				<div className="min-h-0 overflow-auto p-1">
+					{items.map((item) => (
+						<SelectItem
+							key={item.value}
+							value={item.value}
+							className="group/item flex min-h-10 cursor-default items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] data-highlighted:bg-muted"
+						>
+							{item.leading}
+							<span className="grid min-w-0 flex-1">
+								<span className="truncate">{item.label}</span>
+								{item.hint && <small className="text-[11px] text-dim">{item.hint}</small>}
+							</span>
+							<Icon
+								name="check"
+								className="size-3.5 opacity-0 group-data-selected/item:opacity-100"
+							/>
+						</SelectItem>
+					))}
+				</div>
 			</SelectContent>
 		</Select>
 	);

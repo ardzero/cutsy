@@ -1,5 +1,12 @@
 import { test, expect, vi } from "vitest";
-import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import {
+	createEvent,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
 	optionsSchema,
@@ -21,6 +28,7 @@ vi.mock("../../src/mainview/lib/api", () => ({
 	api: { ...mocks, ready: vi.fn(async () => {}), onChanged: () => () => {} },
 }));
 import { App } from "../../src/mainview/App";
+import { WindowStrip } from "../../src/mainview/app/WindowControls";
 import { Settings, Tools } from "../../src/mainview/screens/Settings";
 import { flushEditor, resumeEditor } from "../../src/mainview/lib/editor-save";
 import {
@@ -62,6 +70,8 @@ const setup = () => {
 test("sidebar button and Glassrune shortcuts collapse and restore with focus", async () => {
 	setup();
 	const toggle = await screen.findByRole("button", { name: "Collapse sidebar" });
+	await userEvent.hover(toggle);
+	expect((await screen.findByRole("tooltip")).textContent).toMatch(/Collapse sidebar.*B/);
 	await userEvent.click(toggle);
 	await waitFor(() =>
 		expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy(),
@@ -75,6 +85,32 @@ test("sidebar button and Glassrune shortcuts collapse and restore with focus", a
 	await waitFor(() =>
 		expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeTruthy(),
 	);
+});
+test("the open sidebar resizes within its limits, saves its width and resets", async () => {
+	setup();
+	const edge = await screen.findByRole("separator", { name: "Resize sidebar" });
+	const width = () => Number(edge.getAttribute("aria-valuenow"));
+	const saved = (sidebarWidth: number) =>
+		expect(mocks.action).toHaveBeenLastCalledWith({
+			type: "saveSettings",
+			settings: { sidebarWidth },
+		});
+	edge.setPointerCapture = vi.fn();
+	const drag = (by: number) => {
+		fireEvent.pointerDown(edge, { button: 0, clientX: 240 });
+		fireEvent.pointerMove(edge, { clientX: 240 + by });
+		fireEvent.lostPointerCapture(edge);
+	};
+	drag(40);
+	expect(width()).toBe(280);
+	saved(280);
+	drag(500);
+	expect(width()).toBe(360);
+	fireEvent.keyDown(edge, { key: "ArrowLeft" });
+	expect(width()).toBe(350);
+	fireEvent.doubleClick(edge);
+	expect(width()).toBe(240);
+	saved(240);
 });
 test("palette and settings use Glassrune chords; plain keys do nothing", async () => {
 	setup();
@@ -99,6 +135,55 @@ test("⌘I returns to Home from any page", async () => {
 	await screen.findByRole("heading", { name: "Settings" });
 	fireEvent.keyDown(window, { key: "i", metaKey: true });
 	await screen.findByRole("heading", { name: "Home" });
+});
+test("swiping sideways goes back and forward between pages, but not behind a dialog", async () => {
+	setup();
+	fireEvent.keyDown(window, { key: "1", metaKey: true });
+	fireEvent.keyDown(window, { key: "5", metaKey: true });
+	const heading = await screen.findByRole("heading", { name: "Styles", level: 1 });
+	// Swipes are told apart by the time between events, so the test keeps its own clock.
+	let clock = 0;
+	const swipe = (deltaX: number, deltaY = 0) => {
+		clock += 1000;
+		for (let i = 0; i < 6; i++) {
+			const wheel = createEvent.wheel(heading, { deltaX, deltaY });
+			Object.defineProperty(wheel, "timeStamp", { value: (clock += 10) });
+			fireEvent(heading, wheel);
+		}
+	};
+	const page = (name: string) => screen.queryByRole("heading", { name, level: 1 });
+	swipe(-30, 60);
+	swipe(-10);
+	swipe(60);
+	expect(page("Styles")).toBeTruthy();
+	fireEvent.keyDown(window, { key: "p", metaKey: true });
+	await screen.findByRole("dialog", { name: "Search Cutsy" });
+	swipe(-60);
+	await userEvent.keyboard("{Escape}");
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	expect(page("Styles")).toBeTruthy();
+	// One long swipe goes back a single page.
+	fireEvent.keyDown(window, { key: "4", metaKey: true });
+	swipe(-200);
+	expect(page("Styles")).toBeTruthy();
+	swipe(-60);
+	expect(page("Home")).toBeTruthy();
+	swipe(60);
+	expect(page("Styles")).toBeTruthy();
+});
+
+test("window buttons slide in at the top edge and leave with the pointer", async () => {
+	render(<WindowStrip />);
+	const strip = screen.getByRole("button", { name: "Close" }).closest(".peer")!;
+	const shown = () => strip.hasAttribute("data-shown");
+	fireEvent.pointerMove(window, { clientX: 500, clientY: 25 });
+	expect(shown()).toBe(false);
+	fireEvent.pointerMove(window, { clientX: 500, clientY: 4 });
+	expect(shown()).toBe(true);
+	fireEvent.pointerMove(window, { clientX: 500, clientY: 25 });
+	expect(shown()).toBe(true);
+	fireEvent.pointerMove(window, { clientX: 500, clientY: 200 });
+	await waitFor(() => expect(shown()).toBe(false));
 });
 
 test("source grouped clip exposes preview, edit and download actions", async () => {
@@ -278,10 +363,10 @@ test("video selection uses keyboard and deleting requires confirmation", async (
 	expect(action).toHaveBeenCalledWith({ type: "deleteClip", id: "clip" });
 });
 
-test("the tour opens from What's new, moves both ways and returns to Home", async () => {
+test("the tour opens from What's new, moves both ways, can be skipped and returns to Home", async () => {
 	setup();
 	fireEvent.keyDown(window, { key: "1", metaKey: true });
-	await userEvent.click(await screen.findByTitle("More"));
+	await userEvent.click(await screen.findByRole("button", { name: "Settings menu" }));
 	await userEvent.click(await screen.findByRole("button", { name: "What's new" }));
 	await userEvent.click(await screen.findByRole("button", { name: "Take the tour" }));
 	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
@@ -292,6 +377,12 @@ test("the tour opens from What's new, moves both ways and returns to Home", asyn
 	await userEvent.keyboard("{Escape}");
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
+
+	await userEvent.click(screen.getByRole("button", { name: "Settings menu" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Take the tour" }));
+	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
+	await userEvent.click(screen.getByRole("button", { name: "Skip tour" }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
 test("closing flushes pending fields and restores the look and transcript on reopen", async () => {
@@ -440,7 +531,7 @@ test("first launch runs setup, finishing lands on Home and it can be run again",
 	await refreshSnapshot();
 	render(<App />);
 	await screen.findByRole("heading", { name: "Welcome to Cutsy" }, { timeout: 5000 });
-	expect(screen.queryByTitle("More")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Settings menu" })).toBeNull();
 	await userEvent.click(screen.getByRole("button", { name: "Get started" }));
 	await screen.findByRole("heading", { name: "Install the video tools" });
 	await userEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -457,7 +548,7 @@ test("first launch runs setup, finishing lands on Home and it can be run again",
 		type: "saveSettings",
 		settings: { setupDone: true },
 	});
-	await userEvent.click(screen.getByTitle("More"));
+	await userEvent.click(screen.getByRole("button", { name: "Settings menu" }));
 	await userEvent.click(await screen.findByRole("button", { name: "Run setup" }));
 	await screen.findByRole("heading", { name: "Welcome to Cutsy" });
 	await userEvent.click(screen.getByRole("button", { name: "Skip setup" }));

@@ -129,12 +129,49 @@ export type View =
 	| "updates"
 	| "creator";
 export type Route = { view: View; tab?: string; id?: string };
-const routeStore = createStore<Route>({ view: "home" });
-export const navigate = (route: Route) => {
-	routeStore.set(route);
-	document.getElementById("main")?.scrollTo?.(0, 0);
+type Visit = { route: Route; scroll: number };
+/* Every page opened so far, so a swipe can go back and forward between them. */
+const historyStore = createStore<{ visits: Visit[]; index: number }>({
+	visits: [{ route: { view: "home" }, scroll: 0 }],
+	index: 0,
+});
+const mainPanel = () => document.getElementById("main");
+const leavePage = () => {
+	const { visits, index } = historyStore.get();
+	const scroll = mainPanel()?.scrollTop ?? 0;
+	return visits.map((visit, at) => (at === index ? { ...visit, scroll } : visit));
 };
-export const useRoute = () => useStore(routeStore);
+export const navigate = (route: Route) => {
+	const { visits, index } = historyStore.get();
+	const { view, id, tab } = visits[index]!.route;
+	if (view !== route.view || id !== route.id || tab !== route.tab)
+		historyStore.set({
+			visits: [...leavePage().slice(0, index + 1), { route, scroll: 0 }],
+			index: index + 1,
+		});
+	mainPanel()?.scrollTo?.(0, 0);
+};
+export type Step = -1 | 1;
+export const canStep = (step: Step) => {
+	const { visits, index } = historyStore.get();
+	return !!visits[index + step];
+};
+export const useCanStep = (step: Step) => {
+	const { visits, index } = useStore(historyStore);
+	return !!visits[index + step];
+};
+/* Goes one page back or forward and returns to where that page was scrolled. */
+export const stepPage = (step: Step) => {
+	if (!canStep(step)) return;
+	const index = historyStore.get().index + step;
+	const visits = leavePage();
+	historyStore.set({ visits, index });
+	requestAnimationFrame(() => mainPanel()?.scrollTo?.(0, visits[index]!.scroll));
+};
+export const useRoute = () => {
+	const { visits, index } = useStore(historyStore);
+	return visits[index]!.route;
+};
 
 /* Clip dialog. */
 const openClipStore = createStore<string | null>(null);
@@ -149,6 +186,8 @@ type ShellState = {
 	/* null follows the saved setupDone setting, so setup opens on first launch only. */
 	setup: boolean | null;
 	collapsed: boolean | null;
+	/* null follows the saved width. */
+	sidebarWidth: number | null;
 };
 const shellStore = createStore<ShellState>({
 	palette: false,
@@ -156,6 +195,7 @@ const shellStore = createStore<ShellState>({
 	tour: false,
 	setup: null,
 	collapsed: null,
+	sidebarWidth: null,
 });
 export const setShell = (patch: Partial<ShellState>) =>
 	shellStore.set((current) => ({ ...current, ...patch }));

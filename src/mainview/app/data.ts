@@ -57,13 +57,6 @@ export const timeAgo = (seconds: number) => {
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export const greeting = () => {
-	const hour = new Date().getHours();
-	if (hour < 12) return "Good morning";
-	if (hour < 18) return "Good afternoon";
-	return "Good evening";
-};
-
 /* The user's own campaigns and where each one is used. */
 /* The campaign a job was made for. Older jobs store it as `campaign`. */
 export const jobCampaignKey = (job: { checkpoint: Record<string, unknown> }) =>

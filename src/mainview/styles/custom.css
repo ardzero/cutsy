@@ -8,8 +8,8 @@
 
 :root {
 	color-scheme: dark;
-	--bg-base: #000000;
-	--fg-base: #fcfcfc;
+	--bg-base: #060606;
+	--fg-base: #f9fafe;
 	--bg-opacity: 0.525;
 	--bg: color-mix(in srgb, var(--bg-base) calc(var(--bg-opacity) * 100%), transparent);
 	--text: var(--fg-base);
@@ -20,6 +20,9 @@
 	--muted: color-mix(in srgb, var(--fg-base) 7%, transparent);
 	--strong: color-mix(in srgb, var(--fg-base) 14%, transparent);
 	--panel: color-mix(in srgb, #1c1c1c 94%, transparent);
+	--surface: rgb(0 0 0 / 0.65);
+	--rec: #ff7f2b;
+	--warn: #ffb347;
 	--scrim: color-mix(in srgb, #000 45%, transparent);
 	--bad: #ff8a8a;
 	--ui-font-sans: Sora, system-ui, sans-serif;
@@ -37,6 +40,9 @@
 	--bg-base: #ffffff;
 	--fg-base: #0d0d0d;
 	--panel: color-mix(in srgb, #fafafa 96%, transparent);
+	--surface: #f4f4f6;
+	--rec: #c2510a;
+	--warn: #8f5400;
 	--scrim: color-mix(in srgb, #000 22%, transparent);
 	--bad: #b3261e;
 }
@@ -57,6 +63,9 @@
 	--color-muted: var(--muted);
 	--color-strong: var(--strong);
 	--color-panel: var(--panel);
+	--color-surface: var(--surface);
+	--color-rec: var(--rec);
+	--color-warn: var(--warn);
 	--color-scrim: var(--scrim);
 	--color-bad: var(--bad);
 	--animate-rise: rise 0.25s ease both;
@@ -120,14 +129,34 @@ body {
 	border: 3px solid transparent;
 	background-clip: padding-box;
 }
-/* The top bar blurs and darkens once content scrolls under it. The blur lives here
-   and not on the bar: in a transparent Windows window it darkens whatever it covers.
-   The right side fades out because the bar cannot paint over the scrollbar gutter. */
+/* See-through menus. The window itself is see-through, so one blur leaves the sharp page
+   showing underneath; the second covers it. Lists must scroll in a child, or the layers
+   scroll away with them. */
+@utility glass {
+	isolation: isolate;
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -1px;
+		z-index: -1;
+		border-radius: inherit;
+		backdrop-filter: blur(40px);
+		pointer-events: none;
+	}
+	&::after {
+		/* The layers cover the menu's own border, so the top one draws it again. */
+		border: 1px solid var(--line);
+		background: color-mix(in srgb, var(--panel) 74%, transparent);
+	}
+}
+/* A page's tab bar blurs and fills once content scrolls under it. The right side
+   fades out because the bar cannot paint over the scrollbar gutter beside it. */
 .topbar-fill {
 	position: absolute;
 	inset: 0;
 	z-index: -1;
-	background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+	background: color-mix(in srgb, var(--surface) 80%, transparent);
 	backdrop-filter: blur(24px);
 	mask-image: linear-gradient(to left, transparent, #000 2rem);
 }

@@ -6,6 +6,7 @@ import { creatorRequestSchema, type CreatorResult } from "../../shared/creators"
 import { discoverRequestSchema, type DiscoverResult } from "../../shared/discover";
 import type { JobResponse } from "../../shared/jobs";
 import {
+	SIDEBAR_WIDTH,
 	actionSchema,
 	type Action,
 	type ActionResult,
@@ -47,7 +48,7 @@ export interface NativeServices {
 }
 
 const ALLOWED_SETTINGS = new Set(
-	"theme setupDone notifications keepAwake reduceTransparency alwaysTransparent translucency skipStatic sidebarCollapsed paused publicUrl googleClientId instagramClientId tiktokClientId dayLimit gapMinutes autoUpdate language".split(
+	"theme setupDone notifications keepAwake reduceTransparency alwaysTransparent translucency skipStatic sidebarCollapsed sidebarWidth paused publicUrl googleClientId instagramClientId tiktokClientId dayLimit gapMinutes autoUpdate language".split(
 		" ",
 	),
 );
@@ -394,6 +395,15 @@ export class AppService {
 						(typeof value !== "number" || value < 0 || value > 100)
 					)
 						throw new Error("translucency must be a number from 0 to 100");
+					if (
+						key === "sidebarWidth" &&
+						(typeof value !== "number" ||
+							value < SIDEBAR_WIDTH.min ||
+							value > SIDEBAR_WIDTH.max)
+					)
+						throw new Error(
+							`sidebarWidth must be a number from ${SIDEBAR_WIDTH.min} to ${SIDEBAR_WIDTH.max}`,
+						);
 				}
 				this.store.db.transaction(() => {
 					for (const [key, value] of Object.entries(action.settings))

@@ -118,7 +118,7 @@ const window = new BrowserWindow({
 	frame: { width: 1320, height: 880, x: 100, y: 80 },
 });
 if (isMac) {
-	window.setWindowButtonPosition(20, 21);
+	window.setWindowButtonPosition(10, 11);
 	setHasShadow(window, true);
 }
 const setBackdrop = createBackdrop(window);

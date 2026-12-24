@@ -109,6 +109,12 @@ const bindings: Record<string, string> = {
 	"6": "ai",
 };
 
+/* The keys that run a command, written for ui-sdk: "mod+b". */
+export const shortcutOf = (id: string) => {
+	const key = Object.keys(bindings).find((key) => bindings[key] === id);
+	return key && `mod+${key}`;
+};
+
 export const runCommand = (id: string) =>
 	commands.find((command) => command.id === id)?.run();
 
@@ -151,7 +157,7 @@ export const CommandPalette = () => {
 			<DialogBackdrop className="fixed inset-0 z-40 bg-scrim" />
 			<DialogContent
 				initialFocus="#cutsy-command-search"
-				className="fixed top-[18vh] left-1/2 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-panel text-text shadow-2xl backdrop-blur-2xl outline-none"
+				className="glass fixed top-[18vh] left-1/2 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-2xl border border-line bg-transparent text-text shadow-2xl outline-none"
 			>
 				<DialogTitle className="sr-only">Search Cutsy</DialogTitle>
 				<Command className="w-full max-w-none" onAction={handleAction}>

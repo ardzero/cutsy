@@ -163,6 +163,10 @@ test("AppService validates settings and friendly redacts machine paths", async (
 			settings: { unknownKey: true },
 		});
 		expect(bad.ok).toBe(false);
+		const width = (sidebarWidth: unknown) =>
+			service.action({ type: "saveSettings", settings: { sidebarWidth } });
+		expect((await width(300)).ok).toBe(true);
+		expect((await width(20)).ok).toBe(false);
 		expect(
 			friendly(new Error("ERROR: [yt] Failed at /Users/alice/secret/file.mp4")),
 		).toBe("Failed at [file]");

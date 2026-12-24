@@ -2,6 +2,9 @@ import { z } from "zod";
 import { cleanLook } from "./templates";
 import { cleanHook, cleanDescription } from "./clip-text";
 
+/* The open sidebar, in pixels. */
+export const SIDEBAR_WIDTH = { min: 200, max: 360, default: 240 } as const;
+
 export const wordSchema = z
 	.object({
 		w: z.string().max(200),
