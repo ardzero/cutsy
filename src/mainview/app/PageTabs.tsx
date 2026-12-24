@@ -56,7 +56,7 @@ const TabBar = ({
 				onClick={() => onSelect(tab.key)}
 				className={cn(
 					"relative inline-flex items-center gap-1.5 px-3 text-[13px] font-medium text-dim transition-colors hover:text-text",
-					"after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent",
+					"after:absolute after:inset-x-2 after:top-0 after:h-0.5 after:rounded-b-full after:bg-transparent",
 					{ "text-text after:bg-fg": active === tab.key },
 				)}
 			>
@@ -126,13 +126,18 @@ export const PageTabs = () => {
 	if (!tabs) return null;
 	return (
 		// The side padding follows the centered Page column, so tabs line up with content.
-		<div className="sticky top-0 z-20 flex h-12 border-b border-line px-[max(1rem,calc(50%-590px+1rem))]">
+		<div className="sticky top-0 z-20 flex h-12 px-[max(1rem,calc(50%-590px+1rem))]">
 			{/* Chromium keeps the last scroll progress when a page is too short to scroll, so each page gets a fresh fill. */}
 			<div
 				key={`${route.view}:${route.id ?? ""}:${route.tab ?? ""}`}
 				aria-hidden="true"
 				className="topbar-fill"
-			/>
+			>
+				<span />
+				<span />
+				<span />
+				<span />
+			</div>
 			{tabs}
 		</div>
 	);

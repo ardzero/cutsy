@@ -21,6 +21,7 @@
 	--strong: color-mix(in srgb, var(--fg-base) 14%, transparent);
 	--panel: color-mix(in srgb, #1c1c1c 94%, transparent);
 	--surface: rgb(0 0 0 / 0.65);
+	--bar-fade: rgb(0 0 0 / 0.88);
 	--rec: #ff7f2b;
 	--warn: #ffb347;
 	--scrim: color-mix(in srgb, #000 45%, transparent);
@@ -41,6 +42,7 @@
 	--fg-base: #0d0d0d;
 	--panel: color-mix(in srgb, #fafafa 96%, transparent);
 	--surface: #f4f4f6;
+	--bar-fade: rgb(244 244 246 / 0.94);
 	--rec: #c2510a;
 	--warn: #8f5400;
 	--scrim: color-mix(in srgb, #000 22%, transparent);
@@ -207,18 +209,57 @@ body {
 		background: color-mix(in srgb, var(--panel) 74%, transparent);
 	}
 }
-/* A page's tab bar blurs and fills once content scrolls under it. The right side
-   fades out because the bar cannot paint over the scrollbar gutter beside it. */
+/* Once content scrolls under a page's tab bar, it blurs and darkens little by little towards
+   the top, with no edge. Each layer blurs what the ones before it already blurred. The right
+   side fades out because the bar cannot paint over the scrollbar gutter beside it. The layers
+   fade in one by one: opacity on their parent would stop them from seeing the page. */
 .topbar-fill {
 	position: absolute;
-	inset: 0;
+	inset: 0 0 auto;
 	z-index: -1;
-	background: color-mix(in srgb, var(--surface) 80%, transparent);
-	backdrop-filter: blur(24px);
-	mask-image: linear-gradient(to left, transparent, #000 2rem);
+	height: 5.5rem;
+	pointer-events: none;
+	&::after,
+	& > span {
+		content: "";
+		position: absolute;
+		inset: 0;
+		mask-image:
+			linear-gradient(#000 var(--solid, 100%), transparent var(--gone, 100%)),
+			linear-gradient(to left, transparent, #000 2rem);
+		mask-composite: intersect;
+	}
+	&::after {
+		background: linear-gradient(
+			var(--bar-fade),
+			color-mix(in srgb, var(--bar-fade) 82%, transparent) 35%,
+			color-mix(in srgb, var(--bar-fade) 32%, transparent) 70%,
+			transparent
+		);
+	}
+	& > :nth-child(1) {
+		--solid: 60%;
+		backdrop-filter: blur(1px);
+	}
+	& > :nth-child(2) {
+		--solid: 40%;
+		--gone: 85%;
+		backdrop-filter: blur(3px);
+	}
+	& > :nth-child(3) {
+		--solid: 20%;
+		--gone: 70%;
+		backdrop-filter: blur(8px);
+	}
+	& > :nth-child(4) {
+		--solid: 5%;
+		--gone: 55%;
+		backdrop-filter: blur(16px);
+	}
 }
 @supports (animation-timeline: scroll()) {
-	.topbar-fill {
+	.topbar-fill::after,
+	.topbar-fill > span {
 		/* Pages too short to scroll have no timeline, so they keep this. */
 		opacity: 0;
 		animation: topbar-fill linear both;
