@@ -290,13 +290,7 @@ const StyleList = () => {
 					New style
 				</Button>
 			</div>
-			{!catalog.data ? (
-				<Grid title="Ready-made">
-					{Array.from({ length: 6 }, (_, index) => (
-						<Skeleton key={index} className="aspect-[9/16] rounded-xl" />
-					))}
-				</Grid>
-			) : (
+			{catalog.data && (
 				<>
 					{(
 						[
@@ -472,9 +466,7 @@ export const Styles = () => {
 		<Page>
 			{!route.id ? (
 				<StyleList />
-			) : !catalog ? (
-				<Skeleton className="h-[480px] rounded-2xl" />
-			) : start ? (
+			) : !catalog ? null : start ? (
 				<StyleEditor key={route.id} draftKey={route.id} start={start} />
 			) : (
 				<Empty icon="sliders" title="That style isn't here any more">

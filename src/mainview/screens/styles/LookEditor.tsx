@@ -104,7 +104,7 @@ const Swatches = ({
 					aria-label={`${label}: any colour`}
 					value={`#${value}`}
 					onChange={(e) => onChange(e.target.value.slice(1).toUpperCase())}
-					className="absolute inset-0 cursor-default opacity-0"
+					className="absolute inset-0 opacity-0"
 				/>
 			</label>
 		</div>

@@ -12,7 +12,16 @@ import {
 	act,
 } from "../../lib/store";
 import { cn } from "cn";
-import { Avatar, Button, Icon, Skeleton, LiveDot, buttonClass } from "../../ui/kit";
+import {
+	Avatar,
+	Button,
+	Icon,
+	Skeleton,
+	Skeletons,
+	SkeletonText,
+	LiveDot,
+	buttonClass,
+} from "../../ui/kit";
 import { Modal } from "../../ui/dialog";
 import { useRemoteImage } from "../../app/remote";
 import {
@@ -276,12 +285,74 @@ export const FamousCard = ({ row }: { row: DiscoveryRow }) => {
 	);
 };
 
-export const CardGridSkeleton = ({ count, tall }: { count: number; tall?: boolean }) => (
-	<div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
-		{Array.from({ length: count }, (_, index) => (
-			<Skeleton key={index} className={tall ? "aspect-[4/3]" : "h-36"} />
-		))}
-	</div>
+export const LIVE_GRID = "grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3";
+export const FAMOUS_GRID = "grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3";
+
+/* Placeholders with the same shape as the cards above. */
+export const LiveGridSkeleton = () => (
+	<Skeletons label="Loading live streams" count={6} className={LIVE_GRID}>
+		<div className="overflow-hidden rounded-2xl border border-line bg-muted">
+			<Skeleton className="aspect-video rounded-none bg-strong" />
+			<div className="grid gap-2 p-2.5">
+				<SkeletonText className="w-3/4 text-xs" />
+				<Skeleton className="h-8 rounded-lg bg-strong" />
+			</div>
+		</div>
+	</Skeletons>
+);
+
+export const FamousGridSkeleton = () => (
+	<Skeletons label="Loading streamers" count={10} className={FAMOUS_GRID}>
+		<div className="overflow-hidden rounded-2xl border border-line bg-muted">
+			<Skeleton className="h-20 rounded-none" />
+			<div className="grid gap-2.5 p-3 pt-0">
+				<div className="flex items-start gap-2.5">
+					<Skeleton className="relative -mt-5 size-11 flex-none rounded-full bg-strong" />
+					<div className="flex-1 pt-1.5">
+						<SkeletonText className="w-4/5 text-[13px]" />
+						<SkeletonText className="w-3/5 text-[11px]" />
+					</div>
+				</div>
+				<Skeleton className="h-8 rounded-lg bg-strong" />
+			</div>
+		</div>
+	</Skeletons>
+);
+
+export const LiveStageSkeleton = ({ more = false }: { more?: boolean }) => (
+	<Skeletons
+		label="Loading live streams"
+		className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px]"
+	>
+		<div className="overflow-hidden rounded-2xl border border-line bg-muted">
+			<Skeleton className="aspect-video rounded-none bg-strong" />
+			<div className="flex items-center gap-3 p-3">
+				<Skeleton className="size-9 flex-none rounded-full bg-strong" />
+				<div className="flex-1">
+					<SkeletonText className="w-32 text-sm" />
+					<SkeletonText className="w-64 text-xs" />
+				</div>
+				<Skeleton className="h-9 w-40 rounded-[10px] bg-strong" />
+			</div>
+		</div>
+		<div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-muted p-2.5">
+			<h4 className="px-1 pb-1 text-xs font-semibold text-dim">More live now</h4>
+			{Array.from({ length: 6 }, (_, index) => (
+				<div key={index} className="flex items-center gap-2.5 p-1.5">
+					<Skeleton className="h-12 w-20 flex-none rounded-lg bg-strong" />
+					<div className="flex-1">
+						<SkeletonText className="w-4/5 text-[13px]" />
+						<SkeletonText className="w-3/5 text-[11px]" />
+					</div>
+				</div>
+			))}
+			{more && (
+				<div className="mt-auto px-1 pt-1">
+					<SkeletonText className="w-24" />
+				</div>
+			)}
+		</div>
+	</Skeletons>
 );
 
 export const DiscoveryNote = ({

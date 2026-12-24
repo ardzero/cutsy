@@ -1,3 +1,4 @@
+import { queryClient } from "../../src/mainview/lib/resource";
 import { test, expect, vi } from "vitest";
 import {
 	createEvent,
@@ -455,6 +456,36 @@ test("native exit freezes the editor before a slow save and cancellation restore
 		resumeEditor("update");
 		jobs.mockReset();
 	}
+});
+
+test("the updates page is usable while the check is still asking the internet", async () => {
+	const state = {
+		can: true,
+		why: "",
+		auto: false,
+		doing: "",
+		error: "",
+		percent: 0,
+		version: "",
+		phase: "idle",
+		switching: "",
+		canSwitch: true,
+		channel: "stable",
+		os: "darwin",
+		arch: "arm64",
+	};
+	mocks.maintenance.mockImplementation((request: { type: string; check?: boolean }) =>
+		request.type === "updates" && request.check === false
+			? Promise.resolve({ update: null, updated: null, state })
+			: new Promise(() => {}),
+	);
+	navigate({ view: "settings", tab: "updates" });
+	const { unmount } = render(<Settings data={data} />);
+	await screen.findByRole("radio", { name: "Nightly" });
+	expect(screen.getByRole("region", { name: "Report a bug" })).toBeTruthy();
+	expect(screen.getByText("Checking for updates…")).toBeTruthy();
+	unmount();
+	queryClient.clear();
 });
 
 test("switching release channel asks first and bug reports prefill a GitHub issue", async () => {

@@ -38,6 +38,26 @@ const NAV: [View, DuoIconName, string][] = [
 	["styles", "styles", "Styles"],
 ];
 
+// A streamer's own page belongs to Streamers.
+const useNavIndex = () => {
+	const { view } = useRoute();
+	return NAV.findIndex(([item]) => item === (view === "creator" ? "discover" : view));
+};
+
+/* The highlight behind the open page. One element that glides, so it moves between rows. */
+const NavHighlight = () => {
+	const index = useNavIndex();
+	if (index < 0) return null;
+	return (
+		<span
+			aria-hidden="true"
+			// Rows are 31px high with a 2px gap.
+			style={{ translate: `0 ${index * 33}px` }}
+			className="absolute inset-x-1.5 top-2 h-[31px] rounded-lg bg-strong transition-[translate,opacity] duration-400 ease-glide starting:opacity-0"
+		/>
+	);
+};
+
 const NavItem = ({
 	view,
 	icon,
@@ -49,9 +69,7 @@ const NavItem = ({
 	label: string;
 	count?: number;
 }) => {
-	const current = useRoute().view;
-	// A streamer's own page belongs to Streamers.
-	const on = current === view || (view === "discover" && current === "creator");
+	const on = NAV[useNavIndex()]?.[0] === view;
 	const handleClick = () => navigate({ view });
 	return (
 		<Hint label={label} command={view}>
@@ -61,9 +79,9 @@ const NavItem = ({
 				onClick={handleClick}
 				aria-current={on ? "page" : undefined}
 				className={cn(
-					"flex h-[31px] w-full flex-none cursor-default items-center gap-2.5 rounded-lg px-1.5 text-left text-[13px] font-medium transition-colors",
+					"relative flex h-[31px] w-full flex-none items-center gap-2.5 rounded-lg px-1.5 text-left text-[13px] font-medium transition-colors",
 					"in-data-collapsed:justify-center in-data-collapsed:px-0",
-					{ "bg-strong": on, "text-text/85 hover:bg-muted hover:text-text": !on },
+					{ "text-text/85 hover:bg-muted hover:text-text": !on },
 				)}
 			>
 				<DuoIcon name={icon} className="size-4" />
@@ -158,7 +176,10 @@ const AIButton = () => {
 
 const Logo = () => (
 	<strong className="mr-1.5 flex items-center gap-2 text-sm font-bold tracking-tight in-data-collapsed:hidden">
-		<Icon name="scissors" className="size-4" />
+		{/* The mark from icons/stable.svg, without its background. */}
+		<svg viewBox="242 208 580 580" aria-hidden="true" className="size-4 fill-current">
+			<path d="M566 251.4 L479.53 269.73 A262 262 0 0 0 534 788 H782 V670 H534 A144 144 0 0 1 504.06 385.15 Z M622.34 239.37 L710.37 220.66 648.83 354.38 560.8 373.09 Z M767.1 208.6 L791.63 324.02 705.57 342.31 Z" />
+		</svg>
 		Cutsy
 	</strong>
 );
@@ -260,8 +281,9 @@ export const Sidebar = () => {
 			<SearchButton />
 			<nav
 				aria-label="Main"
-				className="grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto px-1.5 py-2"
+				className="relative grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto px-1.5 py-2"
 			>
+				<NavHighlight />
 				{NAV.map(([view, icon, label]) => (
 					<NavItem
 						key={view}

@@ -187,7 +187,7 @@ export const AIForm = ({
 
 export const Usage = () => {
 	const { data, error } = useUsage();
-	if (!data) return error ? <p>{error}</p> : <Spinner />;
+	if (!data) return error ? <p>{error}</p> : null;
 	const stats = [
 		[data.ready ? data.provider : "Not set up", data.model],
 		[formatCount(data.today_calls), "AI calls today"],

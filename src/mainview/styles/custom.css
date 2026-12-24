@@ -70,7 +70,29 @@
 	--color-bad: var(--bad);
 	--animate-rise: rise 0.25s ease both;
 	--animate-pulse-dot: pulse-dot 1.3s ease-in-out infinite;
-	--animate-shimmer: shimmer 1.4s ease-in-out infinite;
+	/* Waits a moment first, so something that loads at once never flashes a placeholder. */
+	--animate-shimmer:
+		appear 0.2s ease-out 0.1s backwards, shimmer 1.4s ease-in-out 0.3s infinite;
+	/* A 0.4s spring with a slight bounce. */
+	--ease-glide: linear(
+		0,
+		0.097,
+		0.29,
+		0.491,
+		0.662,
+		0.792,
+		0.881,
+		0.939,
+		0.974,
+		0.993,
+		1.002,
+		1.006,
+		1.006,
+		1.005,
+		1.004,
+		1.003,
+		1
+	);
 	--animate-spin-slow: spin 0.9s linear infinite;
 }
 
@@ -83,6 +105,11 @@
 @keyframes pulse-dot {
 	50% {
 		opacity: 0.35;
+	}
+}
+@keyframes appear {
+	from {
+		opacity: 0;
 	}
 }
 @keyframes shimmer {
@@ -117,6 +144,36 @@ body {
 	}
 	input {
 		accent-color: var(--fg-base);
+	}
+	/* Everything you can click shows a hand. Resize handles set their own cursor. */
+	:where(
+		button,
+		a[href],
+		summary,
+		select,
+		[role="button"],
+		[role="tab"],
+		[role="option"],
+		[role="menuitem"],
+		[role="radio"],
+		[role="checkbox"],
+		[role="switch"],
+		[type="checkbox"],
+		[type="radio"],
+		[type="color"],
+		[type="file"],
+		label:has(
+			[type="checkbox"],
+			[type="radio"],
+			[type="file"],
+			[role="radio"],
+			[role="switch"]
+		)
+	) {
+		cursor: pointer;
+	}
+	:is(:disabled, [data-disabled], [aria-disabled="true"]) {
+		cursor: default;
 	}
 }
 ::-webkit-scrollbar {

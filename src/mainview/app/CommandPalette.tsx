@@ -175,7 +175,7 @@ export const CommandPalette = () => {
 							<CommandItem
 								key={command.id}
 								value={command.id}
-								className="flex h-10 cursor-default items-center justify-between rounded-lg px-3 text-sm data-highlighted:bg-muted"
+								className="flex h-10 items-center justify-between rounded-lg px-3 text-sm data-highlighted:bg-muted"
 							>
 								<span>{command.label}</span>
 								<kbd className="font-sans text-xs text-faint">{command.shortcut}</kbd>

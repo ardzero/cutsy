@@ -15,12 +15,15 @@ import {
 	SectionHead,
 	Select,
 	SearchInput,
-	Skeleton,
 } from "../../ui/kit";
 import { CreatorAvatar } from "../../app/CreatorAvatar";
 import { formatCount, liveOn, useCampaignLibrary, useCreators } from "../../app/data";
 import {
-	CardGridSkeleton,
+	FAMOUS_GRID,
+	FamousGridSkeleton,
+	LIVE_GRID,
+	LiveGridSkeleton,
+	LiveStageSkeleton,
 	DiscoveryNote,
 	FamousCard,
 	LiveStage,
@@ -50,13 +53,7 @@ const StreamerGrid = ({
 	if (!rows.length) return null;
 	const Card = live ? LiveStreamCard : FamousCard;
 	return (
-		<div
-			className={
-				live
-					? "grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3"
-					: "grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3"
-			}
-		>
+		<div className={live ? LIVE_GRID : FAMOUS_GRID}>
 			{rows.map((row) => (
 				<Card key={row.key} row={row} />
 			))}
@@ -69,7 +66,7 @@ const SearchResults = ({ query, search }: { query: string; search: Search }) => 
 	return (
 		<section>
 			<SectionHead title={`Results for "${query.trim()}"`} />
-			{search.state === "busy" && <DiscoveryNote>Searching</DiscoveryNote>}
+			{search.state === "busy" && <FamousGridSkeleton />}
 			{search.state === "error" && <DiscoveryNote>{search.text}</DiscoveryNote>}
 			{search.state === "done" && !search.rows.length && (
 				<DiscoveryNote>
@@ -169,7 +166,7 @@ const FindStreamers = () => {
 						Live streams can't be loaded right now. Check your connection and try again.
 					</DiscoveryNote>
 				) : !live.data && !trending.length ? (
-					<Skeleton className="aspect-[16/7]" />
+					<LiveStageSkeleton more />
 				) : trending.length ? (
 					<LiveStage
 						rows={trending}
@@ -188,11 +185,7 @@ const FindStreamers = () => {
 			{(trending.length > 0 || (!live.data && !live.error)) && (
 				<section>
 					<SectionHead title="All live streams" />
-					{trending.length ? (
-						<StreamerGrid live rows={trending} />
-					) : (
-						<CardGridSkeleton count={6} tall />
-					)}
+					{trending.length ? <StreamerGrid live rows={trending} /> : <LiveGridSkeleton />}
 				</section>
 			)}
 			<section>
@@ -209,7 +202,7 @@ const FindStreamers = () => {
 				{famous.error && !famous.data ? (
 					<DiscoveryNote retry>Famous streamers can't be loaded right now.</DiscoveryNote>
 				) : !famous.data ? (
-					<CardGridSkeleton count={8} />
+					<FamousGridSkeleton />
 				) : offline.length ? (
 					<StreamerGrid rows={offline} />
 				) : (
@@ -239,9 +232,7 @@ const MyStreamers = () => {
 			<DiscoveryNote retry={() => invalidateResources("snapshot:creators")}>
 				Your streamers can't be loaded right now.
 			</DiscoveryNote>
-		) : (
-			<Skeleton className="h-64" />
-		);
+		) : null;
 	if (!sorted.length)
 		return (
 			<Empty
@@ -314,7 +305,7 @@ const MyStreamers = () => {
 									onClick={handleOpen}
 									onKeyDown={(event) => event.key === "Enter" && handleOpen()}
 									aria-label={`Open ${creator.name}`}
-									className="cursor-default border-b border-line last:border-0 hover:bg-muted focus-visible:-outline-offset-2"
+									className="cursor-pointer border-b border-line last:border-0 hover:bg-muted focus-visible:-outline-offset-2"
 								>
 									<td className="px-4 py-2.5">
 										<span className="flex items-center gap-2.5 font-medium">

@@ -10,13 +10,14 @@ import {
 	Page,
 	Select,
 	SearchInput,
-	Skeleton,
+	SkeletonText,
 } from "../../ui/kit";
 import { jobCampaignKey, useCampaignLibrary } from "../../app/data";
-import { CardGridSkeleton, DiscoveryNote } from "../discover/parts";
+import { DiscoveryNote } from "../discover/parts";
 import {
 	CampaignBadge,
 	CampaignCard,
+	CampaignGridSkeleton,
 	EMPTY_USAGE,
 	retryCampaignLibrary,
 	retryCampaigns,
@@ -112,6 +113,8 @@ const CampaignFlow = ({ library }: { library: CampaignRecord[] }) => {
 	);
 };
 
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3";
+
 const FindCampaigns = () => {
 	const listing = useCampaignListing();
 	const library = useCampaignLibrary().data?.campaigns ?? [];
@@ -149,10 +152,12 @@ const FindCampaigns = () => {
 						{ value: "new", label: "Newest" },
 					]}
 				/>
-				{listing.data && (
+				{listing.data ? (
 					<span className="text-xs text-dim">
 						{listing.data.length} campaigns, paid per 1K views on Content Rewards
 					</span>
+				) : (
+					!listing.error && <SkeletonText className="w-72 text-xs" />
 				)}
 			</div>
 			{listing.error && !listing.data ? (
@@ -160,9 +165,9 @@ const FindCampaigns = () => {
 					Campaigns can't be loaded right now. Check your connection, then try again.
 				</DiscoveryNote>
 			) : !listing.data ? (
-				<CardGridSkeleton count={6} tall />
+				<CampaignGridSkeleton count={6} className={GRID} />
 			) : sorted.length ? (
-				<div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+				<div className={GRID}>
 					{sorted.map((row) => (
 						<CampaignCard key={row.id} row={row} />
 					))}
@@ -194,9 +199,7 @@ const MyCampaigns = () => {
 			<DiscoveryNote retry={retryCampaignLibrary}>
 				Your campaigns can't be loaded right now.
 			</DiscoveryNote>
-		) : (
-			<Skeleton className="h-64" />
-		);
+		) : null;
 	if (!list.length)
 		return (
 			<Empty
@@ -255,7 +258,7 @@ const MyCampaigns = () => {
 									onClick={handleOpen}
 									onKeyDown={(event) => event.key === "Enter" && handleOpen()}
 									aria-label={`Open ${entry.name}`}
-									className="cursor-default border-b border-line last:border-0 hover:bg-muted focus-visible:-outline-offset-2"
+									className="cursor-pointer border-b border-line last:border-0 hover:bg-muted focus-visible:-outline-offset-2"
 								>
 									<td className="px-4 py-2.5">
 										<span className="flex items-center gap-2.5 font-medium">

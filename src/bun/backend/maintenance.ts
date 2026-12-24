@@ -256,7 +256,7 @@ export class Maintenance {
 				else void this.updates.native.switchChannel(r.channel);
 				return null;
 			case "updates":
-				if (this.updates.native) await this.updates.native.checkOnly();
+				if (r.check) await this.updates.native?.checkOnly();
 				return {
 					update: null,
 					state: this.updates.state(),

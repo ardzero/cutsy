@@ -15,7 +15,7 @@ import {
 } from "@ui-sdk/react/combobox";
 import { api } from "../lib/api";
 import { errorText } from "../lib/store";
-import { Icon, Spinner, inputClass } from "../ui/kit";
+import { Icon, Skeletons, SkeletonText, inputClass } from "../ui/kit";
 import { cn } from "cn";
 
 export const MAX_MODELS = 5;
@@ -64,13 +64,11 @@ export const ModelPicker = ({
 			setLoading(false);
 		}
 	};
-	const status = loading
-		? "Loading models…"
-		: current?.error
-			? `Couldn't load models (${shortError(current.error)}). Check your key, or type a model ID.`
-			: current && !current.models.length
-				? "No models found. Type a model ID to add it."
-				: "";
+	const status = current?.error
+		? `Couldn't load models (${shortError(current.error)}). Check your key, or type a model ID.`
+		: current && !current.models.length
+			? "No models found. Type a model ID to add it."
+			: "";
 	return (
 		<Combobox
 			multiple
@@ -125,16 +123,22 @@ export const ModelPicker = ({
 				<div className="min-h-0 overflow-auto p-1">
 					{status && (
 						<p className="flex items-center gap-2 px-2.5 py-2 text-[13px] text-dim">
-							{loading && <Spinner />}
 							{status}
 						</p>
+					)}
+					{loading && (
+						<Skeletons label="Loading models" count={5}>
+							<div className="flex h-9 items-center px-2.5 text-sm">
+								<SkeletonText className="w-48" />
+							</div>
+						</Skeletons>
 					)}
 					<ComboboxList>
 						{options.map((model) => (
 							<ComboboxItem
 								key={model}
 								value={model}
-								className="group/item flex h-9 cursor-default items-center gap-2 rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted"
+								className="group/item flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted"
 							>
 								<span className="min-w-0 flex-1 truncate">{model}</span>
 								<ComboboxItemIndicator>
@@ -149,7 +153,7 @@ export const ModelPicker = ({
 								if (id && ids.length < MAX_MODELS && !ids.includes(id))
 									onChange([...ids, id]);
 							}}
-							className="flex h-9 cursor-default items-center gap-2 rounded-lg px-2.5 text-sm data-highlighted:bg-muted"
+							className="flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm data-highlighted:bg-muted"
 						>
 							{(state) => (
 								<>

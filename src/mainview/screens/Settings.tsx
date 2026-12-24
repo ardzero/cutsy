@@ -16,6 +16,7 @@ import {
 	Page,
 	Pill,
 	Segmented,
+	SkeletonText,
 	SliderRow,
 	Spinner,
 	TextArea,
@@ -212,32 +213,38 @@ const Storage = ({ data: snapshot }: { data: Snapshot }) => {
 		)
 			await handleRequest({ type: "storageCleanup" });
 	};
-	if (!data) return error ? <p>{error}</p> : <Spinner />;
+	if (error && !data) return <p>{error}</p>;
 	return (
 		<>
 			<div className="flex flex-wrap gap-6">
 				{[
-					[data.used_gb, "Workspace"],
-					[data.free_gb, "Free"],
-					[data.total_gb, "Drive capacity"],
+					[data?.used_gb, "Workspace"],
+					[data?.free_gb, "Free"],
+					[data?.total_gb, "Drive capacity"],
 				].map(([amount, label]) => (
 					<div key={label}>
-						<b className="block text-lg">{amount} GB</b>
+						{amount === undefined ? (
+							<SkeletonText className="w-20 text-lg" />
+						) : (
+							<b className="block text-lg">{amount} GB</b>
+						)}
 						<span className="text-xs text-dim">{label}</span>
 					</div>
 				))}
 			</div>
-			<p className="rounded-lg bg-muted p-3 text-sm break-all">{data.path}</p>
-			{data.full && (
+			<p className="min-h-[calc(1lh+1.5rem)] rounded-lg bg-muted p-3 text-sm break-all">
+				{data?.path}
+			</p>
+			{data?.full && (
 				<p className="text-bad">
 					Free at least {data.min_free_gb} GB on this drive to continue.
 				</p>
 			)}
-			{data.fixed ? (
+			{data?.fixed ? (
 				<p className="text-sm text-dim">
 					CUTSY_DATA sets the workspace folder for this session.
 				</p>
-			) : data.pending ? (
+			) : data?.pending ? (
 				<div className="grid gap-2 break-all">
 					Restart Cutsy to switch to {data.pending}
 					<Button
@@ -260,7 +267,7 @@ const Storage = ({ data: snapshot }: { data: Snapshot }) => {
 					Open folder
 				</Button>
 				<Button
-					disabled={busy || data.fixed || !!data.pending}
+					disabled={busy || !data || data.fixed || !!data.pending}
 					onClick={() => handleRequest({ type: "storageChoose", move })}
 				>
 					Choose folder
@@ -299,10 +306,18 @@ const INSTALL_STEPS: Partial<Record<UpdateState["phase"], string>> = {
 };
 
 const Updates = () => {
-	const { data, error, loading } = useLive("settings:updates", async () => {
+	// What this copy knows shows at once, while the check asks the internet for a newer one.
+	const known = useLive("settings:update-state", async () => {
+		const result = await api.maintenance({ type: "updates", check: false });
+		return result.state;
+	});
+	const checked = useLive("settings:updates", async () => {
 		const result = await api.maintenance({ type: "updates" });
 		return result.state;
 	});
+	const { loading } = checked;
+	const error = checked.error || known.error;
+	const data = loading ? (known.data ?? checked.data) : (checked.data ?? known.data);
 	const { busy, handleRequest } = useMaintenance();
 	const handleInstall = async () => {
 		if (
@@ -329,7 +344,7 @@ const Updates = () => {
 		)
 			await handleRequest({ type: "updateChannel", channel });
 	};
-	if (!data) return error ? <p>{error}</p> : <Spinner />;
+	if (!data) return error ? <p>{error}</p> : null;
 	const current = data.channel;
 	const switchingTo = data.switching ? CHANNEL_LABELS[data.switching] : "";
 	// Loading this tab runs a check, so an empty result means the check found nothing newer.
@@ -379,7 +394,7 @@ const Updates = () => {
 				</p>
 				{upToDate ? (
 					<output className="flex items-center gap-1.5 text-dim">
-						<Icon name="check" className="size-4 text-text" />
+						{!loading && <Icon name="check" className="size-4 text-text" />}
 						{loading ? "Checking for updates…" : "Cutsy is up to date."}
 					</output>
 				) : (

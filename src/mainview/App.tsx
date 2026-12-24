@@ -1,5 +1,4 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy } from "react";
 import { cn } from "cn";
 import {
 	act,
@@ -21,15 +20,12 @@ import { useThemeSync } from "./app/theme";
 import { AskHost } from "./ui/dialog";
 import { DiscoveryDialogs } from "./screens/discover/parts";
 import { NewStreamerDialog } from "./app/NewStreamer";
-import { Empty, Spinner } from "./ui/kit";
+import { Empty } from "./ui/kit";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { ClipDialog } from "./screens/clip/ClipDialog";
 import { Screen } from "./screens/Screen";
+import Setup from "./screens/Setup";
 import { Tour } from "./screens/WhatsNew";
-
-const Setup = lazy(() => import("./screens/Setup"));
-const ClipDialog = lazy(() =>
-	import("./screens/clip/ClipDialog").then((m) => ({ default: m.ClipDialog })),
-);
 
 startSnapshot();
 
@@ -54,9 +50,7 @@ export const App = () => {
 					<>
 						<div className="electrobun-webkit-app-region-drag absolute inset-x-0 top-0 z-30 h-9" />
 						{!IS_MAC && <WindowControls />}
-						<Suspense fallback={null}>
-							<Setup data={data} />
-						</Suspense>
+						<Setup data={data} />
 					</>
 				) : (
 					<>
@@ -93,27 +87,15 @@ export const App = () => {
 								<SwipeNavigation />
 								<PageTabs />
 								<ErrorBoundary key={`${route.view}:${route.id ?? ""}`}>
-									<Suspense
-										fallback={
-											<div className="grid place-items-center py-24">
-												<Spinner />
-											</div>
-										}
-									>
-										{data ? (
-											<Screen data={data} act={act} />
-										) : error ? (
-											<div className="p-8">
-												<Empty icon="warn" title="Cutsy couldn't open your workspace">
-													{error}
-												</Empty>
-											</div>
-										) : (
-											<div className="grid place-items-center py-24">
-												<Spinner />
-											</div>
-										)}
-									</Suspense>
+									{data ? (
+										<Screen data={data} act={act} />
+									) : error ? (
+										<div className="p-8">
+											<Empty icon="warn" title="Cutsy couldn't open your workspace">
+												{error}
+											</Empty>
+										</div>
+									) : null}
 								</ErrorBoundary>
 							</main>
 						</div>
@@ -122,11 +104,7 @@ export const App = () => {
 				<CommandPalette />
 				<AskHost />
 				<DiscoveryDialogs />
-				{openClipId && (
-					<Suspense fallback={null}>
-						<ClipDialog />
-					</Suspense>
-				)}
+				{openClipId && <ClipDialog />}
 				<NewStreamerDialog />
 				<Tour />
 				<Toasts />

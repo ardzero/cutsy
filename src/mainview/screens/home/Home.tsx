@@ -8,14 +8,15 @@ import {
 	Page,
 	Pill,
 	SectionHead,
-	Skeleton,
 	LiveDot,
 	type IconName,
 } from "../../ui/kit";
 import { BarChart, type Bar } from "../../ui/BarChart";
 import { Composer } from "../composer/Composer";
 import {
-	CardGridSkeleton,
+	FAMOUS_GRID,
+	FamousGridSkeleton,
+	LiveStageSkeleton,
 	DiscoveryNote,
 	FamousCard,
 	LiveStage,
@@ -23,7 +24,11 @@ import {
 	useFamous,
 	useLiveStreams,
 } from "../discover/parts";
-import { CampaignCard, useCampaignListing } from "../campaigns/parts";
+import {
+	CampaignCard,
+	CampaignGridSkeleton,
+	useCampaignListing,
+} from "../campaigns/parts";
 import { CreatorAvatar } from "../../app/CreatorAvatar";
 import {
 	liveOn,
@@ -58,7 +63,7 @@ const HomeLive = () => {
 						Live streams can't be loaded right now. Check your connection and try again.
 					</DiscoveryNote>
 				) : !ready ? (
-					<Skeleton className="aspect-[16/7]" />
+					<LiveStageSkeleton />
 				) : trending.length ? (
 					<LiveStage rows={trending} />
 				) : (
@@ -80,9 +85,9 @@ const HomeLive = () => {
 				{famous.error && !famous.data ? (
 					<DiscoveryNote retry>Famous streamers can't be loaded right now.</DiscoveryNote>
 				) : !famous.data ? (
-					<CardGridSkeleton count={5} />
+					<FamousGridSkeleton />
 				) : (
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
+					<div className={FAMOUS_GRID}>
 						{offline.map((row) => (
 							<FamousCard key={row.key} row={row} />
 						))}
@@ -92,6 +97,8 @@ const HomeLive = () => {
 		</>
 	);
 };
+
+const CAMPAIGN_GRID = "grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3";
 
 const HomeCampaigns = () => {
 	const campaigns = useCampaignListing();
@@ -106,13 +113,13 @@ const HomeCampaigns = () => {
 				</Button>
 			</SectionHead>
 			{rows ? (
-				<div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+				<div className={CAMPAIGN_GRID}>
 					{rows.slice(0, 4).map((row) => (
 						<CampaignCard key={row.id} row={row} />
 					))}
 				</div>
 			) : (
-				<CardGridSkeleton count={4} tall />
+				<CampaignGridSkeleton count={4} className={CAMPAIGN_GRID} />
 			)}
 		</section>
 	);

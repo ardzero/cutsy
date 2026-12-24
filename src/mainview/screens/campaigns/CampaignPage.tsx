@@ -19,7 +19,6 @@ import {
 	Empty,
 	FieldRow,
 	Icon,
-	Skeleton,
 	TextArea,
 	TextInput,
 	buttonClass,
@@ -421,7 +420,7 @@ const SetupSteps = ({ entry }: { entry: CampaignRecord }) => {
 				/>
 			</Step>
 			<details className="group rounded-xl border border-line">
-				<summary className="flex cursor-default items-center gap-2 p-3 text-[13px] font-medium">
+				<summary className="flex items-center gap-2 p-3 text-[13px] font-medium">
 					<Icon name="sliders" className="size-4" />
 					Clip settings
 					<span className="ml-auto text-xs text-dim">
@@ -478,9 +477,7 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 			<DiscoveryNote retry={retryCampaignLibrary}>
 				This campaign can't be loaded right now.
 			</DiscoveryNote>
-		) : (
-			<Skeleton className="h-64" />
-		);
+		) : null;
 	if (!entry)
 		return (
 			<Empty

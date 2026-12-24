@@ -52,7 +52,7 @@ export const Picker = ({
 						<SelectItem
 							key={item.value}
 							value={item.value}
-							className="group/item flex min-h-10 cursor-default items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] data-highlighted:bg-muted"
+							className="group/item flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] data-highlighted:bg-muted"
 						>
 							{item.leading}
 							<span className="grid min-w-0 flex-1">

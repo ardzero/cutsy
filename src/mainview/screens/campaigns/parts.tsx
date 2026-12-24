@@ -4,7 +4,14 @@ import { api } from "../../lib/api";
 import { useLive, invalidateResources } from "../../lib/resource";
 import { navigate, toast, errorText } from "../../lib/store";
 import { cn } from "cn";
-import { Button, Icon, buttonClass } from "../../ui/kit";
+import {
+	Button,
+	Icon,
+	Skeleton,
+	Skeletons,
+	SkeletonText,
+	buttonClass,
+} from "../../ui/kit";
 import { useCampaignLibrary, type CampaignUsage } from "../../app/data";
 import { RemoteImage } from "../discover/parts";
 
@@ -142,6 +149,35 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 		</article>
 	);
 };
+
+/* A placeholder with the same shape as CampaignCard. */
+export const CampaignGridSkeleton = ({
+	count,
+	className,
+}: {
+	count: number;
+	className: string;
+}) => (
+	<Skeletons label="Loading campaigns" count={count} className={className}>
+		<div className="overflow-hidden rounded-2xl border border-line bg-muted">
+			<Skeleton className="aspect-[16/8] rounded-none bg-strong" />
+			<div className="grid gap-2 p-3">
+				<SkeletonText className="w-24 text-xs" />
+				<SkeletonText className="w-3/4 text-[13px]" />
+				<div>
+					<SkeletonText className="text-xs" />
+					<SkeletonText className="w-2/3 text-xs" />
+				</div>
+				<Skeleton className="h-1 rounded-full bg-strong" />
+				<SkeletonText className="w-1/2 text-[11px]" />
+				<div className="flex gap-2 pt-1">
+					<Skeleton className="h-8 w-20 rounded-lg bg-strong" />
+					<Skeleton className="h-8 flex-1 rounded-lg bg-strong" />
+				</div>
+			</div>
+		</div>
+	</Skeletons>
+);
 
 const isMovie = (file: unknown) => /\.(mp4|mov|webm)$/i.test(String(file || ""));
 

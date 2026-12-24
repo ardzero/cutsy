@@ -17,7 +17,7 @@ import {
 	SliderThumb,
 	SliderTrack,
 } from "@ui-sdk/react/slider";
-import type { ComponentProps, ReactNode } from "react";
+import { Fragment, type ComponentProps, type ReactNode } from "react";
 import icons from "../../../assets/reference-icons.json";
 import duoIcons from "../../../assets/solar-icons.json";
 import { cn } from "cn";
@@ -77,7 +77,7 @@ const sizeClass: Record<Size, string> = {
 };
 export const buttonClass = (variant: Variant = "default", size: Size = "md") =>
 	cn(
-		"inline-flex cursor-default items-center justify-center font-medium whitespace-nowrap transition-[background-color,opacity,color] select-none disabled:pointer-events-none disabled:opacity-45 data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:size-4",
+		"inline-flex items-center justify-center font-medium whitespace-nowrap transition-[background-color,opacity,color] select-none disabled:pointer-events-none disabled:opacity-45 data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:size-4",
 		variantClass[variant],
 		sizeClass[size],
 	);
@@ -115,7 +115,7 @@ export const IconButton = ({
 		aria-label={label}
 		title={label}
 		className={cn(
-			"grid size-9 flex-none cursor-default place-items-center rounded-[10px] text-dim transition-colors hover:bg-muted hover:text-text disabled:opacity-45 data-disabled:opacity-45",
+			"grid size-9 flex-none place-items-center rounded-[10px] text-dim transition-colors hover:bg-muted hover:text-text disabled:opacity-45 data-disabled:opacity-45",
 			className as string,
 		)}
 		{...props}
@@ -170,6 +170,33 @@ export const Skeleton = ({ className }: { className?: string }) => (
 		aria-hidden="true"
 		className={cn("animate-shimmer rounded-xl bg-muted", className)}
 	/>
+);
+
+/* A line of text that hasn't arrived. Give it the real text's size, so nothing moves when it does. */
+export const SkeletonText = ({ className }: { className?: string }) => (
+	<div className={cn("flex h-[1lh] items-center", className)}>
+		<Skeleton className="h-[0.75em] w-full rounded-full bg-strong" />
+	</div>
+);
+
+/* Repeats a placeholder while data from the internet loads. Data on this computer arrives in
+   a few milliseconds, so its screens show nothing until then instead. */
+export const Skeletons = ({
+	label,
+	count = 1,
+	className,
+	children,
+}: {
+	label: string;
+	count?: number;
+	className?: string;
+	children: ReactNode;
+}) => (
+	<output aria-label={label} className={cn("block", className)}>
+		{Array.from({ length: count }, (_, index) => (
+			<Fragment key={index}>{children}</Fragment>
+		))}
+	</output>
 );
 
 export const Card = ({ children, className, ...props }: ComponentProps<"div">) => (
@@ -363,7 +390,7 @@ export const Select = ({
 						key={option.value}
 						value={option.value}
 						disabled={option.disabled}
-						className="flex h-9 cursor-default items-center rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted data-selected:font-semibold"
+						className="flex h-9 items-center rounded-lg px-2.5 text-sm data-disabled:opacity-45 data-highlighted:bg-muted data-selected:font-semibold"
 					>
 						{option.label}
 					</SelectItem>

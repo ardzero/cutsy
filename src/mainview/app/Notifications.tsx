@@ -9,7 +9,7 @@ import { cn } from "cn";
 import { api } from "../lib/api";
 import { invalidateResources } from "../lib/resource";
 import { navigate } from "../lib/store";
-import { DuoIcon, Icon, Spinner, type IconName } from "../ui/kit";
+import { DuoIcon, Icon, type IconName } from "../ui/kit";
 import { Hint } from "./Hint";
 import { timeAgo, useNotices } from "./data";
 
@@ -69,11 +69,7 @@ export const BellPopover = ({ className }: { className?: string }) => {
 						</button>
 					)}
 				</div>
-				{notices.loading && !notices.data ? (
-					<div className="grid place-items-center py-8">
-						<Spinner />
-					</div>
-				) : notices.data?.items.length ? (
+				{!notices.data ? null : notices.data.items.length ? (
 					<div className="grid max-h-[420px] gap-0.5 overflow-y-auto">
 						{notices.data.items.map((notice) => (
 							<button
