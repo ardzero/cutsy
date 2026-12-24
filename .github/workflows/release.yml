@@ -1,13 +1,20 @@
 # Builds and publishes Cutsy to GitHub Releases. Start it with `bun run release:stable`
-# or `bun run release:nightly` (see scripts/release.ts).
+# or `bun run release:nightly` (see scripts/release.ts); nightlies also run on a schedule.
 #
-# stable  : from main, tag vX.Y.Z, updates served from /releases/latest/download
-# nightly : from nightly, Electrobun "canary" channel, rolling prerelease tagged `nightly`
+# nightly : head of the `nightly` branch, Electrobun "canary" channel, rolling prerelease
+#           tagged `nightly`. The hourly schedule ships one only when the branch has new
+#           commits and the last nightly is at least 6 hours old.
+# stable  : rebuilds the exact commit the latest nightly shipped (it must already be on
+#           main), tag vX.Y.Z, updates served from /releases/latest/download
 #
 # Versions come from git tags, so the pipeline never commits to a branch.
+# Scheduled runs use this file from main (the default branch), even though they build `nightly`.
 name: Release
 
 on:
+  schedule:
+    # Avoid minute zero, when GitHub's scheduled jobs are busiest.
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       channel:
@@ -22,24 +29,31 @@ on:
 
 permissions: {}
 
+# queue: max keeps every pending run instead of GitHub's newest-wins single slot, so a
+# scheduled nightly can never silently replace a queued manual one.
 concurrency:
-  group: release-${{ inputs.channel }}
+  group: release-${{ inputs.channel || 'nightly' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   plan:
     # Linux, not macOS: GitHub's macOS arm64 pool is often at capacity, and plan only
-    # needs to confirm CI already passed for this commit.
+    # resolves what to build.
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
-      actions: read
     outputs:
+      release: ${{ steps.plan.outputs.release }}
+      channel: ${{ steps.plan.outputs.channel }}
+      ref: ${{ steps.plan.outputs.ref }}
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
       env: ${{ steps.plan.outputs.env }}
     steps:
       - name: Check branch
+        if: github.event_name == 'workflow_dispatch'
         env:
           CHANNEL: ${{ inputs.channel }}
         run: |
@@ -54,9 +68,56 @@ jobs:
           persist-credentials: false
       - id: plan
         env:
-          CHANNEL: ${{ inputs.channel }}
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ inputs.channel || 'nightly' }}
           BUMP: ${{ inputs.bump }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
         run: |
+          # Prints nothing when the lookup fails; gh writes a 404's error body to stdout.
+          api() {
+            local out
+            out=$(gh api "repos/$GITHUB_REPOSITORY/$1" --jq "$2" 2>/dev/null) || return 0
+            echo "$out"
+          }
+          skip() {
+            echo "::notice::$1"
+            echo release=false >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          # Full refs: the rolling `nightly` release tag shares the branch's name.
+          shipped=$(api git/ref/tags/nightly .object.sha)
+
+          if [ "$CHANNEL" = stable ]; then
+            # Stable only ships a build nightly users have already run.
+            if [ -z "$shipped" ]; then
+              echo "::error::No nightly has shipped yet, so there is nothing to promote."
+              exit 1
+            fi
+            case "$(api "compare/main...$shipped" .status)" in
+              identical | behind) ref=$shipped ;;
+              *)
+                echo "::error::Nightly commit $shipped is not on main yet. Merge nightly into main, then release again."
+                exit 1
+                ;;
+            esac
+          else
+            ref=$(api git/ref/heads/nightly .object.sha)
+            if [ -z "$ref" ]; then
+              echo "::error::Could not resolve the nightly branch."
+              exit 1
+            fi
+            if [ "$SCHEDULED" = true ]; then
+              if [ "$ref" = "$shipped" ]; then
+                skip "No new commits on nightly since the last nightly."
+              fi
+              # update.json is uploaded last, so its time is when the last nightly finished.
+              last=$(api releases/tags/nightly '[.assets[] | select(.name | endswith("update.json")) | .updated_at] | max // empty')
+              if [ -n "$last" ] && [ $(($(date +%s) - $(date -d "$last" +%s))) -lt 21600 ]; then
+                skip "The last nightly shipped at $last, less than 6 hours ago."
+              fi
+            fi
+          fi
+
           latest=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1)
           if [ -z "$latest" ]; then
             # First release ships the version in src/shared/version.ts.
@@ -70,23 +131,32 @@ jobs:
               *) next="$major.$minor.$((patch + 1))" ;;
             esac
           fi
+          printf 'release=true\nchannel=%s\nref=%s\n' "$CHANNEL" "$ref" >> "$GITHUB_OUTPUT"
           if [ "$CHANNEL" = stable ]; then
             printf 'version=%s\ntag=v%s\nenv=stable\n' "$next" "$next" >> "$GITHUB_OUTPUT"
           else
             printf 'version=%s-nightly.%s\ntag=nightly\nenv=canary\n' "$next" "$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
           fi
-      - name: Require green CI
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)
-          if [ "$passed" = 0 ]; then
-            echo "::error::CI has not passed for $GITHUB_SHA yet. Wait for it, then release again."
-            exit 1
-          fi
+
+  # Runs beside the builds instead of gating them; publish waits for both.
+  verify:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run verify
 
   build:
     needs: plan
+    if: needs.plan.outputs.release == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -97,10 +167,12 @@ jobs:
           - os: windows-latest
             target: win-x64
     runs-on: ${{ matrix.os }}
+    # Counts from job start, so time spent waiting for a macOS runner is not included.
+    timeout-minutes: 30
     permissions:
       contents: read
     env:
-      CUTSY_CHANNEL: ${{ inputs.channel }}
+      CUTSY_CHANNEL: ${{ needs.plan.outputs.channel }}
       # Update URLs per channel live in src/shared/release.ts.
       CUTSY_RELEASE: "1"
       VERSION: ${{ needs.plan.outputs.version }}
@@ -108,6 +180,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup
       # Bundled macOS tools (ffmpeg, face detector) are built offline and hosted on the
@@ -137,8 +210,9 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [plan, build]
+    needs: [plan, verify, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       id-token: write
@@ -146,9 +220,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      CHANNEL: ${{ inputs.channel }}
       VERSION: ${{ needs.plan.outputs.version }}
       TAG: ${{ needs.plan.outputs.tag }}
+      REF: ${{ needs.plan.outputs.ref }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -159,21 +233,21 @@ jobs:
         with:
           subject-path: artifacts/*
       - name: Publish stable
-        if: inputs.channel == 'stable'
+        if: needs.plan.outputs.channel == 'stable'
         run: |
-          gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" \
+          gh release create "$TAG" artifacts/* --target "$REF" \
             --title "Cutsy $VERSION" --generate-notes --latest
       - name: Publish nightly
-        if: inputs.channel == 'nightly'
+        if: needs.plan.outputs.channel == 'nightly'
         run: |
           if ! gh release view nightly > /dev/null 2>&1; then
-            gh release create nightly --prerelease --target "$GITHUB_SHA" \
+            gh release create nightly --prerelease --target "$REF" \
               --title "Cutsy Nightly" --notes "Rolling nightly build."
           fi
-          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$REF" -F force=true > /dev/null
           # Archives and patches first, update.json last, so clients never see a manifest
           # pointing at files that are not uploaded yet. Old patches stay so older nightlies
           # can still chain small updates.
           find artifacts -type f ! -name '*-update.json' -print0 | xargs -0 gh release upload nightly --clobber
           gh release upload nightly artifacts/*-update.json --clobber
-          gh release edit nightly --notes "Cutsy $VERSION built from $GITHUB_SHA."
+          gh release edit nightly --notes "Cutsy $VERSION built from $REF."

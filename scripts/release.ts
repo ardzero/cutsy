@@ -1,6 +1,8 @@
 // Starts the Release workflow on GitHub. Builds and signing happen in CI, never locally.
-//   bun run release:nightly          -> nightly prerelease from the `nightly` branch
-//   bun run release:stable [bump]    -> vX.Y.Z from `main`; bump is patch (default), minor, or major
+//   bun run release:nightly          -> nightly prerelease from the `nightly` branch now
+//                                       (an hourly schedule also ships new commits, at most every 6h)
+//   bun run release:stable [bump]    -> vX.Y.Z of the commit the latest nightly shipped, which must
+//                                       already be on `main`; bump is patch (default), minor, or major
 const CHANNELS = { stable: "main", nightly: "nightly" } as const;
 const BUMPS = ["patch", "minor", "major"] as const;
 
@@ -48,5 +50,9 @@ const run = Bun.spawnSync(
 if (run.exitCode !== 0) process.exit(run.exitCode);
 
 const repo = git("remote", "get-url", "origin").replace(/^.*github\.com[:/]|\.git$/g, "");
-console.log(`Started ${channelArg} release of ${branch}@${remote.slice(0, 7)}.`);
+console.log(
+	channelArg === "stable"
+		? "Started stable release of the commit the latest nightly shipped."
+		: `Started nightly release of ${branch}@${remote.slice(0, 7)}.`,
+);
 console.log(`Follow it: https://github.com/${repo}/actions/workflows/release.yml`);

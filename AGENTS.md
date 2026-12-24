@@ -36,7 +36,9 @@ The rest of this document is meant to help you navigate the codebase and make ch
 
 ## Releasing
 
-- `bun run release:nightly` releases `origin/nightly`; `bun run release:stable [patch|minor|major]` releases `origin/main`. Both only trigger CI and refuse commits whose CI has not passed, so push and wait first. Only release when the developer asks.
+- Nightlies ship automatically: an hourly schedule builds `origin/nightly` when it has new commits and the last nightly is 6+ hours old. `bun run release:nightly` ships one now.
+- `bun run release:stable [patch|minor|major]` rebuilds the exact commit the latest nightly shipped, and refuses if that commit is not on `origin/main` yet.
+- Both only trigger CI. The release runs `verify` beside the builds and publishes only if both pass. Only release when the developer asks.
 
 ## Pull requests
 
