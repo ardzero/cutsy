@@ -1,0 +1,138 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Img from "@/components/utils/Img.astro";
+import { REPO } from "@/lib/data/siteData";
+import setup from "@/assets/screenshots/setup.webp";
+
+const sections = [
+	["install", "Install"],
+	["setup", "Set up"],
+	["clips", "Make clips"],
+	["styles", "Caption styles"],
+	["streamers", "Streamers"],
+	["campaigns", "Campaigns"],
+	["updates", "Updates and channels"],
+	["help", "Get help"],
+] as const;
+---
+
+<Layout title="Docs" description="Install Cutsy, set it up and make your first clips.">
+	<div class="mx-auto grid max-w-5xl gap-12 px-6 pt-36 pb-24 md:grid-cols-[180px_1fr]">
+		<nav aria-label="On this page" class="md:sticky md:top-28 md:self-start">
+			<p class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+				On this page
+			</p>
+			<ul class="mt-4 grid gap-2 text-sm">
+				{sections.map(([id, label]) => (
+					<li>
+						<a
+							href={`#${id}`}
+							class="text-muted-foreground transition-colors hover:text-foreground"
+						>
+							{label}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
+
+		<article class="prose-cutsy min-w-0" data-reveal>
+			<p class="text-sm font-semibold text-brand">Docs</p>
+			<h1 class="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">Getting started</h1>
+			<p class="text-lg">
+				Cutsy turns long videos and live streams into captioned vertical clips, right on your
+				computer. Setup takes a couple of minutes.
+			</p>
+
+			<h2 id="install">Install</h2>
+			<p>
+				Download Cutsy for macOS (Apple Silicon) or Windows (x64) from the{" "}
+				<a href="/#download">download section</a>. Cutsy isn't code signed yet, so the first launch
+				needs one extra click. The download section walks through it for each platform.
+			</p>
+
+			<h2 id="setup">Set up</h2>
+			<p>The first launch opens setup. It has five short steps:</p>
+			<ol>
+				<li>
+					<strong>Welcome.</strong> What Cutsy does.
+				</li>
+				<li>
+					<strong>Video tools.</strong> Cutsy installs its downloader, encoder and speech tools.
+				</li>
+				<li>
+					<strong>AI.</strong> Add a key for OpenAI, Claude, Gemini, Groq or OpenRouter, or point
+					Cutsy at a local model in Ollama or LM Studio.
+				</li>
+				<li>
+					<strong>Streamer.</strong> Optional: save a streamer you clip often.
+				</li>
+				<li>
+					<strong>Ready.</strong> Start clipping.
+				</li>
+			</ol>
+			<div class="mt-6 overflow-hidden rounded-2xl border border-white/10">
+				<Img
+					src={setup}
+					alt="Cutsy's setup screen with steps for video tools, AI and a streamer."
+					width={1320}
+					height={880}
+					useAstroImage
+				/>
+			</div>
+			<p>
+				You can run setup again anytime from <strong>Settings → App</strong>.
+			</p>
+
+			<h2 id="clips">Make clips</h2>
+			<p>
+				On <strong>Home</strong>, paste a YouTube, Twitch or Kick link, or upload a file, then press{" "}
+				<strong>Make clips</strong>. Open <strong>Options</strong> to choose the length and number
+				of clips. Cutsy transcribes the video on your computer, the AI picks the best moments and
+				writes a hook for each, and the clips render in the background.
+			</p>
+			<p>
+				Open a clip to trim it, change its captions or download the finished video. The bell shows
+				finished clips and recordings.
+			</p>
+
+			<h2 id="styles">Caption styles</h2>
+			<p>
+				<strong>Styles</strong> holds ready-made caption looks. Copy one to change its captions,
+				heading and layout, and make your favorite the default for new clips.
+			</p>
+
+			<h2 id="streamers">Streamers</h2>
+			<p>
+				Find a live stream, or save a streamer to record their next broadcast. Each saved streamer
+				keeps their channels, settings and clips together.
+			</p>
+
+			<h2 id="campaigns">Campaigns</h2>
+			<p>
+				In <strong>Campaigns</strong>, brands pay you for every 1,000 views your clips get. Pick a
+				campaign, add its logo and hashtags, make clips from a live stream or a video, then download
+				them and post them to your channels.
+			</p>
+
+			<h2 id="updates">Updates and channels</h2>
+			<p>
+				Cutsy updates itself with small patch downloads. <strong>Stable</strong> gets tested
+				releases;
+				<strong>Nightly</strong> gets new features first and can break. On macOS you can switch
+				channels under <strong>Settings → Updates</strong> without losing your library. See{" "}
+				<a href="/whats-new">what's new</a> in each release.
+			</p>
+
+			<h2 id="help">Get help</h2>
+			<p>
+				Found a bug? Use <strong>Settings → Updates → Report a bug</strong> in the app, which fills
+				in your version and platform, or{" "}
+				<a href={`${REPO}/issues/new`} target="_blank" rel="noreferrer">
+					open an issue on GitHub
+				</a>
+				.
+			</p>
+		</article>
+	</div>
+</Layout>

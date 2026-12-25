@@ -1,0 +1,324 @@
+---
+import Icon from "@/components/Icon.astro";
+import OsIcon from "@/components/OsIcon.astro";
+import { downloads, REPO, SMART_APP_CONTROL_VIDEO } from "@/lib/data/siteData";
+
+const QUARANTINE = "xattr -dr com.apple.quarantine /Applications/Cutsy*.app";
+const os = [
+	{ id: "mac", label: "macOS" },
+	{ id: "win", label: "Windows" },
+] as const;
+const channels = [
+	{
+		id: "stable",
+		label: "Stable",
+		who: "Everyday use",
+		branch: "main",
+		cadence: "Tested releases",
+	},
+	{
+		id: "nightly",
+		label: "Nightly",
+		who: "Early testers. Newest features, may break",
+		branch: "nightly",
+		cadence: "Frequent",
+	},
+] as const;
+const segmented =
+	"rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors aria-selected:bg-white aria-selected:text-black";
+---
+
+<section
+	id="download"
+	class="relative scroll-mt-24 border-t border-white/10"
+	data-download
+	data-os="mac"
+	data-channel="stable"
+>
+	<div class="mx-auto max-w-5xl px-6 py-28">
+		<div class="mx-auto max-w-2xl text-center" data-reveal>
+			<p class="text-sm font-semibold text-brand">Download</p>
+			<h2 class="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">Get Cutsy</h2>
+			<p class="mt-4 text-muted-foreground">
+				Free, open source, and it updates itself with small patch downloads.
+			</p>
+		</div>
+
+		<div class="mt-12 flex flex-col items-center gap-5" data-reveal>
+			<div class="flex flex-wrap justify-center gap-3">
+				<div
+					role="tablist"
+					aria-label="Platform"
+					class="flex gap-1 rounded-full border border-white/10 bg-card p-1"
+				>
+					{os.map((item) => (
+						<button
+							type="button"
+							role="tab"
+							data-pick-os={item.id}
+							aria-selected={item.id === "mac" ? "true" : "false"}
+							class={segmented}
+						>
+							{item.label}
+						</button>
+					))}
+				</div>
+				<div
+					role="tablist"
+					aria-label="Release channel"
+					class="flex gap-1 rounded-full border border-white/10 bg-card p-1"
+				>
+					{channels.map((item) => (
+						<button
+							type="button"
+							role="tab"
+							data-pick-channel={item.id}
+							aria-selected={item.id === "stable" ? "true" : "false"}
+							class={segmented}
+						>
+							{item.label}
+						</button>
+					))}
+				</div>
+			</div>
+			{channels.map((channel) =>
+				os.map((platform) => (
+					<a
+						href={downloads[channel.id][platform.id]}
+						data-show-os={platform.id}
+						data-show-channel={channel.id}
+						class="items-center gap-2.5 rounded-full bg-white px-7 py-3.5 font-semibold text-black transition-transform hover:scale-[1.03] active:scale-100"
+					>
+						<OsIcon os={platform.id} />
+						Download {channel.label} for {platform.label}
+					</a>
+				)),
+			)}
+			<p class="text-xs text-muted-foreground">
+				<span data-show-os="mac">Needs a Mac with Apple Silicon (M1 or newer).</span>
+				<span data-show-os="win">Needs 64-bit Windows 10 or 11 on an x64 PC.</span>
+			</p>
+		</div>
+
+		<div class="mt-16 rounded-3xl border border-white/10 bg-card p-8" data-reveal>
+			<h3 class="text-xl font-semibold">Install</h3>
+			<p class="mt-2 text-sm text-muted-foreground">
+				Cutsy isn't code signed yet, so macOS and Windows warn you the first time you open it. The
+				steps show the one extra click it needs.
+			</p>
+			<ol class="mt-6 grid list-decimal gap-3 pl-5 text-sm marker:text-brand" data-show-os="mac">
+				<li>
+					Open the .dmg and drag Cutsy into <b>Applications</b>.
+				</li>
+				<li>
+					Open Cutsy. macOS says it can't verify the app. Click <b>Done</b>.
+				</li>
+				<li>
+					Go to <b>System Settings → Privacy & Security</b>, scroll down, click <b>Open Anyway</b>{" "}
+					next to Cutsy, and confirm.
+				</li>
+			</ol>
+			<div class="mt-6 grid gap-2" data-show-os="mac">
+				<p class="text-sm text-muted-foreground">Prefer the terminal? Skip steps 2 and 3:</p>
+				<div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5 pl-4">
+					<code class="flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap">
+						{QUARANTINE}
+					</code>
+					<button
+						type="button"
+						data-copy={QUARANTINE}
+						aria-label="Copy the command"
+						class="grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-foreground"
+					>
+						<span data-copy-icon="copy">
+							<Icon name="copy" className="size-4" />
+						</span>
+						<span data-copy-icon="check" hidden>
+							<Icon name="check" className="size-4" />
+						</span>
+					</button>
+				</div>
+			</div>
+			<ol class="mt-6 grid list-decimal gap-3 pl-5 text-sm marker:text-brand" data-show-os="win">
+				<li>
+					Right-click the downloaded .zip and choose <b>Extract All</b>. Keep the extracted files
+					together.
+				</li>
+				<li>
+					Run <b>Cutsy-Setup.exe</b> from the extracted folder.
+				</li>
+				<li>
+					If you see <b>Windows protected your PC</b>, click <b>More info → Run anyway</b>.
+				</li>
+			</ol>
+			<details
+				class="group mt-6 rounded-xl border border-white/10 bg-black/30 p-4 text-sm"
+				data-show-os="win"
+			>
+				<summary class="cursor-pointer font-medium">Blocked by "Smart App Control"?</summary>
+				<p class="mt-3 text-muted-foreground">
+					There's no "Run anyway" for apps that aren't signed yet. Turn it off, then run setup
+					again:
+				</p>
+				<ol class="mt-3 grid list-decimal gap-2 pl-5">
+					<li>
+						Open <b>Windows Security</b>
+					</li>
+					<li>
+						Go to <b>App & browser control → Smart App Control settings</b>
+					</li>
+					<li>
+						Select <b>Off</b>
+					</li>
+				</ol>
+				<a
+					href={SMART_APP_CONTROL_VIDEO}
+					target="_blank"
+					rel="noreferrer"
+					class="mt-3 inline-flex items-center gap-1 underline underline-offset-4"
+				>
+					Watch the video walkthrough <Icon name="upright" className="size-3.5" />
+				</a>
+				<p class="mt-3 text-muted-foreground">
+					On some Windows versions it can't be turned back on without resetting Windows. Signed
+					builds are coming.
+				</p>
+			</details>
+		</div>
+
+		<div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group>
+			<div class="rounded-3xl border border-white/10 bg-card p-8" data-reveal>
+				<h3 class="text-xl font-semibold">Channels</h3>
+				<table class="mt-5 w-full text-left text-sm">
+					<thead class="text-xs text-muted-foreground">
+						<tr>
+							<th class="pr-4 pb-2 font-medium">Channel</th>
+							<th class="pr-4 pb-2 font-medium">Who it's for</th>
+							<th class="pr-4 pb-2 font-medium">Updates</th>
+						</tr>
+					</thead>
+					<tbody>
+						{channels.map((channel) => (
+							<tr class="border-t border-white/10">
+								<td class="py-3 pr-4 font-semibold">{channel.label}</td>
+								<td class="py-3 pr-4 text-muted-foreground">{channel.who}</td>
+								<td class="py-3 pr-4 text-muted-foreground">{channel.cadence}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+				<p class="mt-4 text-sm text-muted-foreground">
+					On macOS you can switch channels later under <b>Settings → Updates</b> without losing
+					data, so there's no need to reinstall.
+				</p>
+			</div>
+			<div class="rounded-3xl border border-white/10 bg-card p-8" data-reveal>
+				<h3 class="text-xl font-semibold">All downloads</h3>
+				<table class="mt-5 w-full text-left text-sm">
+					<thead class="text-xs text-muted-foreground">
+						<tr>
+							<th class="pr-4 pb-2 font-medium">Channel</th>
+							<th class="pr-4 pb-2 font-medium">macOS</th>
+							<th class="pr-4 pb-2 font-medium">Windows</th>
+							<th class="pr-4 pb-2 font-medium">
+								<span class="sr-only">Release notes</span>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{channels.map((channel) => {
+							const files = downloads[channel.id];
+							return (
+								<tr class="border-t border-white/10">
+									<td class="py-3 pr-4 font-semibold">{channel.label}</td>
+									<td class="py-3 pr-4">
+										<a href={files.mac} class="underline underline-offset-4">
+											{files.macFile}
+										</a>
+									</td>
+									<td class="py-3 pr-4">
+										<a href={files.win} class="underline underline-offset-4">
+											{files.winFile}
+										</a>
+									</td>
+									<td class="py-3 pr-4 text-right">
+										<a
+											href={files.notes}
+											target="_blank"
+											rel="noreferrer"
+											class="text-muted-foreground hover:text-foreground"
+										>
+											Notes
+										</a>
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+				<p class="mt-4 text-sm text-muted-foreground">
+					Every release is built on GitHub Actions with a signed build provenance attestation.
+					Source:{" "}
+					<a href={REPO} target="_blank" rel="noreferrer" class="underline underline-offset-4">
+						github.com/nexzenhq/cutsy
+					</a>
+					.
+				</p>
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	/* Shows only the parts for the picked platform and channel. */
+	[data-download][data-os="mac"] [data-show-os="win"],
+	[data-download][data-os="win"] [data-show-os="mac"],
+	[data-download][data-channel="stable"] [data-show-channel="nightly"],
+	[data-download][data-channel="nightly"] [data-show-channel="stable"] {
+		display: none;
+	}
+	a[data-show-os] {
+		display: flex;
+	}
+</style>
+
+<script>
+	const setUp = () => {
+		const section = document.querySelector<HTMLElement>("[data-download]");
+		if (!section) return;
+		const select = (attribute: "os" | "channel", value: string) => {
+			section.dataset[attribute] = value;
+			section
+				.querySelectorAll<HTMLElement>(`[data-pick-${attribute}]`)
+				.forEach((tab) =>
+					tab.setAttribute(
+						"aria-selected",
+						String(tab.dataset[attribute === "os" ? "pickOs" : "pickChannel"] === value),
+					),
+				);
+		};
+		if (/Windows/i.test(navigator.userAgent)) select("os", "win");
+		section
+			.querySelectorAll<HTMLElement>("[data-pick-os]")
+			.forEach((tab) => tab.addEventListener("click", () => select("os", tab.dataset.pickOs!)));
+		section
+			.querySelectorAll<HTMLElement>("[data-pick-channel]")
+			.forEach((tab) =>
+				tab.addEventListener("click", () => select("channel", tab.dataset.pickChannel!)),
+			);
+		section.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
+			const handleCopy = async () => {
+				await navigator.clipboard.writeText(button.dataset.copy!);
+				const [copy, check] = button.querySelectorAll<HTMLElement>("[data-copy-icon]");
+				copy.hidden = true;
+				check.hidden = false;
+				setTimeout(() => {
+					copy.hidden = false;
+					check.hidden = true;
+				}, 1500);
+			};
+			button.addEventListener("click", handleCopy);
+		});
+	};
+	document.addEventListener("astro:page-load", setUp);
+</script>

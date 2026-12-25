@@ -1,0 +1,42 @@
+---
+import Logo from "@/components/Logo.astro";
+import { footerLinks, siteData } from "@/lib/data/siteData";
+---
+
+<footer class="border-t border-white/10">
+	<div class="mx-auto grid max-w-5xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+		<div class="grid content-start gap-3">
+			<Logo className="text-lg" />
+			<p class="max-w-xs text-sm text-muted-foreground">
+				Turn VODs and live streams into captioned vertical clips, right on your computer.
+			</p>
+		</div>
+		{footerLinks.map((column) => (
+			<div>
+				<p class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+					{column.title}
+				</p>
+				<ul class="mt-4 grid gap-2.5 text-sm">
+					{column.links.map((link) => (
+						<li>
+							<a
+								href={link.href}
+								target={link.external ? "_blank" : undefined}
+								rel={link.external ? "noreferrer" : undefined}
+								class="text-muted-foreground transition-colors hover:text-foreground"
+							>
+								{link.label}
+							</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		))}
+	</div>
+	<div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-6 pb-10 text-xs text-muted-foreground">
+		<p>
+			© {new Date().getFullYear()} {siteData.shortName}. Open source under GPL-3.0.
+		</p>
+		<p>Built with Electrobun and Bun.</p>
+	</div>
+</footer>

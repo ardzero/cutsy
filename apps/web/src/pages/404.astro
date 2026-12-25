@@ -1,0 +1,24 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Icon from "@/components/Icon.astro";
+---
+
+<Layout title="Page not found" robots={{ index: false, follow: true }}>
+	<div class="flex min-h-[80vh] flex-col items-center justify-center px-6 text-center">
+		<h1 class="text-8xl font-bold tracking-tight">404</h1>
+		<p class="mt-3 text-lg text-muted-foreground">
+			Sorry, we couldn&apos;t find{" "}
+			<code class="rounded-md bg-muted px-2 py-1 text-sm" id="pathname"></code>
+		</p>
+		<a
+			href="/"
+			class="mt-10 flex items-center gap-2 rounded-full bg-white px-5 py-2.5 font-semibold text-black"
+		>
+			<Icon name="arrowr" className="size-4 rotate-180" />
+			Back to Cutsy
+		</a>
+	</div>
+</Layout>
+<script>
+	document.getElementById("pathname")!.textContent = window.location.pathname;
+</script>

@@ -1,0 +1,5 @@
+{
+	"$schema": "./node_modules/knip/schema.json",
+	"entry": ["src/components/utils/**/*.astro", "src/lib/**/*.ts", "src/types/**/*.ts"],
+	"ignoreDependencies": ["@astrojs/check", "baseline-browser-mapping"]
+}
