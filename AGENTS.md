@@ -2,6 +2,15 @@
 
 Cutsy is a local-first desktop app built with Electrobun, Bun, React, Tailwind CSS v4, and Vercel's `@ui-sdk/react`. It turns VODs and livestreams from YouTube, Twitch, and Kick into vertical clips with local speech recognition, AI moment selection, caption rendering, creator tracking, and campaign workflows.
 
+## Monorepo
+
+This repo is a Bun workspace with two apps and no shared package until something is actually shared:
+
+- `apps/desktop` is the Electrobun app. Everything below is about it unless it says otherwise.
+- `apps/web` is the static Astro marketing site at cutsy.nexzen.sh. It has its own `AGENTS.md`; read it before working there.
+
+Run `bun install` at the root. Root scripts call into the apps (`bun run dev`, `bun run dev:web`, `bun run verify`), or use `bun run --cwd apps/<app> <script>`. CI runs the root `verify`; the release workflow builds and verifies only `apps/desktop`.
+
 ## What makes Cutsy special?
 
 ### 1. Local-first desktop architecture
@@ -10,7 +19,7 @@ Cutsy runs media processing, SQLite persistence, speech recognition, and backgro
 
 ### 2. Typed end-to-end boundaries
 
-Shared Zod schemas and Electrobun RPC contracts live in `src/shared/`. Keep main-process, worker, and renderer communication strictly typed and validated at boundaries instead of passing loose payloads around.
+Shared Zod schemas and Electrobun RPC contracts live in `apps/desktop/src/shared/`. Keep main-process, worker, and renderer communication strictly typed and validated at boundaries instead of passing loose payloads around.
 
 ## A note from Ard
 
@@ -22,17 +31,17 @@ The rest of this document is meant to help you navigate the codebase and make ch
 
 ## Easy ways to break things here
 
-1. **Overwriting `src/mainview/index.css`.** Never replace `index.css` wholesale. Edit theme variables in place, and put custom CSS in `src/mainview/styles/custom.css`.
-2. **Drifting RPC contracts.** When changing a backend action or payload, update `src/shared/rpc.ts` (and its schemas), `src/bun/index.ts`, and `src/mainview/lib/api.ts` together.
+1. **Overwriting `apps/desktop/src/mainview/index.css`.** Never replace `index.css` wholesale. Edit theme variables in place, and put custom CSS in `apps/desktop/src/mainview/styles/custom.css`.
+2. **Drifting RPC contracts.** When changing a backend action or payload, update `src/shared/rpc.ts` (and its schemas), `src/bun/index.ts`, and `src/mainview/lib/api.ts` in `apps/desktop` together.
 3. **Missing surfaces or reverse states.** Before calling UI work done, check every entry point (screens, modals, command palette, sidebar) and reverse states (enable/disable, open/close, discard/save, light/dark themes). A one-way door is a bug.
 4. **Leaking processes or timers.** Respect `AbortSignal` in backend tasks and ensure spawned processes and watchers shut down cleanly on stop or quit.
 
 ## Verifying
 
-- Before handing back or pushing, run `bun run verify` (runs `check`, `lint`, `format:check`, `test`, and `test:ui`).
-- Auto-fix formatting and lint with `bun run format` and `bun run lint:fix`.
-- Run `bun scripts/build.ts` (or `hutch run build`) when changing Electrobun config, entrypoints, dependencies, or native assets.
-- Add tests to `tests/` (backend with `bun:test`) or `tests/ui/` (frontend with Vitest) only for real user-facing behavior or non-trivial regressions. Skip smoke tests and standalone test files for tiny fixes.
+- Before handing back or pushing, run `bun run verify` at the root (runs each app's `verify`; for the desktop that's `check`, `lint`, `format:check`, `test`, and `test:ui`).
+- Auto-fix formatting and lint with `bun run format` and `bun run lint:fix` inside the app you changed.
+- Run `bun scripts/build.ts` (or `hutch run build`) in `apps/desktop` when changing Electrobun config, entrypoints, dependencies, or native assets.
+- Add tests to `apps/desktop/tests/` (backend with `bun:test`) or `apps/desktop/tests/ui/` (frontend with Vitest) only for real user-facing behavior or non-trivial regressions. Skip smoke tests and standalone test files for tiny fixes.
 
 ## Releasing
 
@@ -50,6 +59,8 @@ The rest of this document is meant to help you navigate the codebase and make ch
 - Do not commit implementation plans, research notes, or agent scratch files (keep temporary material outside the worktree).
 
 ## Where code lives
+
+Desktop paths are relative to `apps/desktop`.
 
 - `src/bun/` is the Electrobun/Bun main process (`src/bun/backend/` has core services); `src/worker/` runs as a separate background worker process.
 - `src/shared/rpc.ts` (and sibling Zod schemas) defines the typed RPC boundary between main and renderer.
@@ -74,7 +85,7 @@ The rest of this document is meant to help you navigate the codebase and make ch
 
 ## ui-sdk
 
-Before using `ui-sdk`, follow the `ui-sdk` skill if it is installed, and read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading and read `node_modules/@ui-sdk/react/docs/rendering.md`.
+Before using `ui-sdk`, follow the `ui-sdk` skill if it is installed, and read `apps/desktop/node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `apps/desktop/node_modules/@ui-sdk/react/docs/core.md` by heading and read `apps/desktop/node_modules/@ui-sdk/react/docs/rendering.md`.
 
 ## Using reference GitHub repo links
 
