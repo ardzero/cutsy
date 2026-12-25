@@ -1,4 +1,4 @@
-import type { KeyboardEvent, PointerEvent } from "react";
+import type { FocusEvent, KeyboardEvent, PointerEvent } from "react";
 import { SIDEBAR_WIDTH } from "../../shared/model";
 import { act, setShell, useShell, useSnapshot } from "../lib/store";
 
@@ -53,6 +53,14 @@ export const SidebarResizer = ({ width }: { width: number }) => {
 		event.preventDefault();
 		if (clamp(next) !== width) saveWidth(clamp(next));
 	};
+	/* The window hands focus to the handle on launch, and WebKit counts that as focus-visible.
+	   Tabbing in ends with a keyup here, so the line shows only once a key reaches the handle. */
+	const handleKeyUp = (event: KeyboardEvent<HTMLDivElement>) => {
+		event.currentTarget.dataset.keyboard = "";
+	};
+	const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+		delete event.currentTarget.dataset.keyboard;
+	};
 	return (
 		<div
 			// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an hr can't hold the line shown on hover
@@ -67,10 +75,12 @@ export const SidebarResizer = ({ width }: { width: number }) => {
 			onPointerDown={handlePointerDown}
 			onDoubleClick={() => saveWidth(SIDEBAR_WIDTH.default)}
 			onKeyDown={handleKeyDown}
+			onKeyUp={handleKeyUp}
+			onBlur={handleBlur}
 			// Starts below the title row, so it never competes with dragging the window.
 			className="group absolute top-9 -right-1 bottom-0 z-20 w-2.5 cursor-col-resize touch-none outline-none select-none in-data-collapsed:hidden"
 		>
-			<span className="absolute inset-y-2 left-1 w-0.5 rounded-full bg-fg opacity-0 transition-opacity group-hover:opacity-30 group-hover:delay-100 group-focus-visible:opacity-80 in-data-resizing:opacity-60" />
+			<span className="absolute inset-y-2 left-1 w-0.5 rounded-full bg-fg opacity-0 transition-opacity group-hover:opacity-30 group-hover:delay-100 group-data-keyboard:opacity-80 in-data-resizing:opacity-60" />
 		</div>
 	);
 };

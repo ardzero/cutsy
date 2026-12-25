@@ -156,7 +156,7 @@ const AppMenu = () => {
 					<section
 						key={title ?? index}
 						aria-labelledby={title && `menu-${title}`}
-						className="grid border-line not-first:mt-1 not-first:border-t not-first:pt-1"
+						className="grid border-line not-first-of-type:mt-1 not-first-of-type:border-t not-first-of-type:pt-1"
 					>
 						{title && (
 							<span
