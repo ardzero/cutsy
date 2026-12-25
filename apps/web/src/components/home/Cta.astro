@@ -4,29 +4,34 @@ import Logo from "@/components/Logo.astro";
 
 <section class="px-4 pb-24">
 	<div
-		class="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-card px-6 pt-20 pb-28 text-center"
+		class="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-black px-6 pt-24 pb-32 text-center shadow-[inset_0_1px_0_0] shadow-white/10"
 		data-reveal
 	>
-		<div
-			class="glow-brand pointer-events-none absolute inset-0 rotate-180"
-			aria-hidden="true"
-		></div>
-		<div class="relative flex flex-col items-center">
+		<div class="glow-brand pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+		<div class="flex flex-col items-center">
 			<Logo
 				showName={false}
-				markClassName="size-10"
-				className="rounded-2xl border border-white/15 bg-black p-3"
+				markClassName="size-9"
+				className="rounded-2xl border border-white/20 bg-white/10 p-3.5 shadow-[inset_0_1px_0_0] shadow-white/25 backdrop-blur-md"
 			/>
-			<h2 class="mt-8 max-w-2xl text-4xl font-semibold tracking-tight text-balance md:text-5xl">
+			<h2 class="mt-8 max-w-3xl text-4xl font-normal tracking-[-0.04em] text-balance md:text-6xl">
 				Ready to clip your next stream?
 			</h2>
-			<p class="mt-4 text-muted-foreground">Free, local, and set up in a couple of minutes.</p>
-			<a
-				href="#download"
-				class="mt-8 rounded-full bg-white px-6 py-3 font-semibold text-black transition-transform hover:scale-[1.03] active:scale-100"
-			>
-				Download Cutsy
-			</a>
+			<p class="mt-5 text-white/70">Free, local, and set up in a couple of minutes.</p>
+			<div class="mt-9 flex flex-wrap justify-center gap-3">
+				<a
+					href="#download"
+					class="flex h-10 items-center rounded-full bg-white px-5 text-sm font-medium text-black transition-transform hover:scale-[1.03] active:scale-100"
+				>
+					Download Cutsy
+				</a>
+				<a
+					href="/docs"
+					class="flex h-10 items-center rounded-full border border-white/20 bg-white/10 px-5 text-sm font-medium shadow-[inset_0_1px_0_0] shadow-white/15 backdrop-blur-md transition-colors hover:bg-white/15"
+				>
+					Read the docs
+				</a>
+			</div>
 		</div>
 	</div>
 </section>

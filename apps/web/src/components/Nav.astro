@@ -4,18 +4,18 @@ import { navLinks, REPO } from "@/lib/data/siteData";
 import Icon from "@/components/Icon.astro";
 ---
 
-<header class="fixed inset-x-0 top-0 z-50">
-	<nav
-		aria-label="Main"
-		class="mx-auto mt-3 flex h-14 max-w-5xl items-center gap-6 rounded-full border border-white/10 bg-black/45 px-5 backdrop-blur-xl max-md:mx-3"
-	>
-		<a href="/" aria-label="Cutsy home" class="text-[15px]">
+<header
+	data-nav
+	class="fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300 data-scrolled:border-white/10 data-scrolled:bg-black/60 data-scrolled:backdrop-blur-xl"
+>
+	<nav aria-label="Main" class="mx-auto flex h-16 max-w-6xl items-center gap-10 px-6">
+		<a href="/" aria-label="Cutsy home" class="text-[17px]">
 			<Logo />
 		</a>
-		<ul class="flex items-center gap-5 text-sm text-muted-foreground max-md:hidden">
+		<ul class="flex items-center gap-8 text-sm text-white/80 max-md:hidden">
 			{navLinks.map((link) => (
 				<li>
-					<a href={link.href} class="transition-colors hover:text-foreground">
+					<a href={link.href} class="transition-colors hover:text-white">
 						{link.label}
 					</a>
 				</li>
@@ -26,17 +26,35 @@ import Icon from "@/components/Icon.astro";
 				href={REPO}
 				target="_blank"
 				rel="noreferrer"
+				class="flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors hover:bg-white/10 max-sm:hidden"
+			>
+				<Icon name="github" className="size-4" />
+				GitHub
+			</a>
+			<a
+				href={REPO}
+				target="_blank"
+				rel="noreferrer"
 				aria-label="Cutsy on GitHub"
-				class="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
+				class="grid size-9 place-items-center rounded-full transition-colors hover:bg-white/10 sm:hidden"
 			>
 				<Icon name="github" className="size-[18px]" />
 			</a>
 			<a
 				href="/#download"
-				class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition-transform hover:scale-[1.03] active:scale-100"
+				class="flex h-9 items-center rounded-full bg-white px-4 text-sm font-medium text-black transition-transform hover:scale-[1.03] active:scale-100"
 			>
 				Download
 			</a>
 		</div>
 	</nav>
 </header>
+
+<script>
+	// The bar sits on the page until it scrolls, then frosts over what passes under it.
+	// One listener for the whole visit: it looks the header up each time, since navigation swaps it.
+	const handleScroll = () =>
+		document.querySelector("[data-nav]")?.toggleAttribute("data-scrolled", scrollY > 8);
+	addEventListener("scroll", handleScroll, { passive: true });
+	document.addEventListener("astro:page-load", handleScroll);
+</script>

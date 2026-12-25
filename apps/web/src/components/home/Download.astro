@@ -1,4 +1,5 @@
 ---
+import Eyebrow from "@/components/Eyebrow.astro";
 import Icon from "@/components/Icon.astro";
 import OsIcon from "@/components/OsIcon.astro";
 import { downloads, REPO, SMART_APP_CONTROL_VIDEO } from "@/lib/data/siteData";
@@ -37,8 +38,8 @@ const segmented =
 >
 	<div class="mx-auto max-w-5xl px-6 py-28">
 		<div class="mx-auto max-w-2xl text-center" data-reveal>
-			<p class="text-sm font-semibold text-brand">Download</p>
-			<h2 class="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">Get Cutsy</h2>
+			<Eyebrow>Download</Eyebrow>
+			<h2 class="mt-5 text-4xl font-normal tracking-[-0.04em] md:text-6xl">Get Cutsy</h2>
 			<p class="mt-4 text-muted-foreground">
 				Free, open source, and it updates itself with small patch downloads.
 			</p>
@@ -49,7 +50,7 @@ const segmented =
 				<div
 					role="tablist"
 					aria-label="Platform"
-					class="flex gap-1 rounded-full border border-white/10 bg-card p-1"
+					class="surface flex gap-1 rounded-full border border-white/10 p-1"
 				>
 					{os.map((item) => (
 						<button
@@ -66,7 +67,7 @@ const segmented =
 				<div
 					role="tablist"
 					aria-label="Release channel"
-					class="flex gap-1 rounded-full border border-white/10 bg-card p-1"
+					class="surface flex gap-1 rounded-full border border-white/10 p-1"
 				>
 					{channels.map((item) => (
 						<button
@@ -87,7 +88,7 @@ const segmented =
 						href={downloads[channel.id][platform.id]}
 						data-show-os={platform.id}
 						data-show-channel={channel.id}
-						class="items-center gap-2.5 rounded-full bg-white px-7 py-3.5 font-semibold text-black transition-transform hover:scale-[1.03] active:scale-100"
+						class="h-11 items-center gap-2.5 rounded-full bg-white px-6 text-sm font-medium text-black shadow-[0_8px_30px_-6px] shadow-brand/40 transition-transform hover:scale-[1.03] active:scale-100"
 					>
 						<OsIcon os={platform.id} />
 						Download {channel.label} for {platform.label}
@@ -100,8 +101,8 @@ const segmented =
 			</p>
 		</div>
 
-		<div class="mt-16 rounded-3xl border border-white/10 bg-card p-8" data-reveal>
-			<h3 class="text-xl font-semibold">Install</h3>
+		<div class="surface mt-16 rounded-3xl border border-white/10 p-8" data-reveal>
+			<h3 class="text-xl font-medium tracking-tight">Install</h3>
 			<p class="mt-2 text-sm text-muted-foreground">
 				Cutsy isn't code signed yet, so macOS and Windows warn you the first time you open it. The
 				steps show the one extra click it needs.
@@ -187,8 +188,8 @@ const segmented =
 		</div>
 
 		<div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group>
-			<div class="rounded-3xl border border-white/10 bg-card p-8" data-reveal>
-				<h3 class="text-xl font-semibold">Channels</h3>
+			<div class="surface rounded-3xl border border-white/10 p-8" data-reveal>
+				<h3 class="text-xl font-medium tracking-tight">Channels</h3>
 				<table class="mt-5 w-full text-left text-sm">
 					<thead class="text-xs text-muted-foreground">
 						<tr>
@@ -212,8 +213,8 @@ const segmented =
 					data, so there's no need to reinstall.
 				</p>
 			</div>
-			<div class="rounded-3xl border border-white/10 bg-card p-8" data-reveal>
-				<h3 class="text-xl font-semibold">All downloads</h3>
+			<div class="surface rounded-3xl border border-white/10 p-8" data-reveal>
+				<h3 class="text-xl font-medium tracking-tight">All downloads</h3>
 				<table class="mt-5 w-full text-left text-sm">
 					<thead class="text-xs text-muted-foreground">
 						<tr>
