@@ -1,0 +1,107 @@
+---
+import Img from "@/components/utils/Img.astro";
+import Icon from "@/components/Icon.astro";
+import OsIcon from "@/components/OsIcon.astro";
+import { downloads } from "@/lib/data/siteData";
+import { getLatestStable } from "@/lib/releases";
+import home from "@/assets/screenshots/home.webp";
+
+const latest = await getLatestStable();
+const platforms = ["YouTube", "Twitch", "Kick"];
+---
+
+<section class="relative overflow-hidden pt-36 pb-10">
+	<div
+		class="glow-brand pointer-events-none absolute inset-x-0 top-0 h-[760px]"
+		aria-hidden="true"
+	></div>
+	<div
+		class="relative mx-auto flex max-w-5xl flex-col items-center px-6 text-center"
+		data-reveal-group
+	>
+		{latest && (
+			<a
+				href="/whats-new"
+				data-reveal
+				class="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pr-3 pl-1 text-xs text-muted-foreground backdrop-blur transition-colors hover:text-foreground"
+			>
+				<span class="rounded-full bg-brand px-2 py-0.5 font-semibold text-black">New</span>
+				{latest.name} is out
+				<Icon name="arrowr" className="size-3.5" />
+			</a>
+		)}
+		<h1
+			data-reveal
+			class="mt-6 max-w-3xl text-[2.6rem] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl md:text-7xl"
+		>
+			Long streams in.
+			<br />
+			Clips out.
+		</h1>
+		<p data-reveal class="mt-6 max-w-xl text-lg text-balance text-muted-foreground">
+			Cutsy finds the best moments in VODs and live streams, then cuts them into captioned vertical
+			clips. Everything runs on your computer.
+		</p>
+		<div data-reveal class="mt-9 flex flex-wrap justify-center gap-3">
+			<a
+				href={downloads.stable.mac}
+				data-os-download
+				data-mac={downloads.stable.mac}
+				data-win={downloads.stable.win}
+				class="flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-black transition-transform hover:scale-[1.03] active:scale-100"
+			>
+				<span data-os-icon="mac">
+					<OsIcon os="mac" />
+				</span>
+				<span data-os-icon="win" hidden>
+					<OsIcon os="win" />
+				</span>
+				<span data-os-label>Download for macOS</span>
+			</a>
+			<a
+				href="#features"
+				class="rounded-full border border-white/15 bg-white/5 px-6 py-3 font-semibold backdrop-blur transition-colors hover:bg-white/10"
+			>
+				See how it works
+			</a>
+		</div>
+		<p data-reveal class="mt-4 text-xs text-muted-foreground">
+			Free and open source · macOS (Apple Silicon) and Windows
+		</p>
+	</div>
+
+	<div class="relative mx-auto mt-16 max-w-6xl px-4" data-reveal>
+		<div class="fade-bottom rounded-2xl border border-white/15 bg-white/5 p-1.5 shadow-[0_30px_120px_-20px] shadow-brand/30 backdrop-blur">
+			<Img
+				src={home}
+				alt="Cutsy's Home screen: paste a YouTube, Twitch or Kick link and press Make clips."
+				width={1320}
+				height={370}
+				useAstroImage
+				loading="eager"
+				className="rounded-xl"
+			/>
+		</div>
+	</div>
+
+	<div class="relative mx-auto mt-10 flex max-w-3xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-6 md:gap-x-12">
+		<span class="text-xs tracking-wider text-muted-foreground uppercase">Clips from</span>
+		{platforms.map((name) => (
+			<span class="text-xl font-bold text-white/55">{name}</span>
+		))}
+	</div>
+</section>
+
+<script>
+	// Points the hero button at the visitor's platform. macOS stays the default.
+	const pickPlatform = () => {
+		if (!/Windows/i.test(navigator.userAgent)) return;
+		document.querySelectorAll<HTMLAnchorElement>("[data-os-download]").forEach((link) => {
+			link.href = link.dataset.win ?? link.href;
+			link.querySelector("[data-os-label]")!.textContent = "Download for Windows";
+			link.querySelector<HTMLElement>('[data-os-icon="mac"]')!.hidden = true;
+			link.querySelector<HTMLElement>('[data-os-icon="win"]')!.hidden = false;
+		});
+	};
+	document.addEventListener("astro:page-load", pickPlatform);
+</script>

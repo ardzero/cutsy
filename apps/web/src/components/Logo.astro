@@ -1,0 +1,22 @@
+---
+import { cn } from "@/lib/utils";
+
+// The Cutsy mark from the app icon (apps/desktop/icons/stable.svg), without its background.
+interface Props {
+	className?: string;
+	markClassName?: string;
+	showName?: boolean;
+}
+const { className, markClassName, showName = true } = Astro.props;
+---
+
+<span class={cn("flex items-center gap-2 font-bold tracking-tight", className)}>
+	<svg
+		viewBox="242 208 580 580"
+		aria-hidden="true"
+		class={cn("size-5 fill-current", markClassName)}
+	>
+		<path d="M566 251.4 L479.53 269.73 A262 262 0 0 0 534 788 H782 V670 H534 A144 144 0 0 1 504.06 385.15 Z M622.34 239.37 L710.37 220.66 648.83 354.38 560.8 373.09 Z M767.1 208.6 L791.63 324.02 705.57 342.31 Z"></path>
+	</svg>
+	{showName && "Cutsy"}
+</span>

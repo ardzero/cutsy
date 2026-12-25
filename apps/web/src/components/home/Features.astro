@@ -1,0 +1,110 @@
+---
+import Img from "@/components/utils/Img.astro";
+import Icon from "@/components/Icon.astro";
+import type { TIconName } from "@/types";
+import styles from "@/assets/screenshots/styles.webp";
+import campaigns from "@/assets/screenshots/campaigns.webp";
+
+const small: { icon: TIconName; title: string; text: string }[] = [
+	{
+		icon: "ai",
+		title: "AI picks the moments",
+		text: "It reads the whole transcript, picks the parts worth sharing and writes a hook for each. Use an AI service or a local model.",
+	},
+	{
+		icon: "chat",
+		title: "Speech stays on your computer",
+		text: "Speech recognition runs locally, so your videos never leave your machine to be transcribed.",
+	},
+	{
+		icon: "radio",
+		title: "Clip while they're live",
+		text: "Save a streamer and Cutsy records their next broadcast, keeping their channels, settings and clips together.",
+	},
+];
+const steps = [
+	{ title: "Paste a link", text: "A YouTube, Twitch or Kick video, or a file from your computer." },
+	{ title: "Cutsy finds the moments", text: "Choose how long and how many. AI does the watching." },
+	{
+		title: "Download and post",
+		text: "Trim, restyle captions, then post the vertical clips anywhere.",
+	},
+];
+---
+
+<section id="features" class="mx-auto max-w-6xl scroll-mt-24 px-6 py-28">
+	<div class="mx-auto max-w-2xl text-center" data-reveal>
+		<p class="text-sm font-semibold text-brand">Features</p>
+		<h2 class="mt-3 text-4xl font-semibold tracking-tight text-balance md:text-5xl">
+			Everything between a 6 hour VOD and a 30 second short
+		</h2>
+	</div>
+
+	<div class="mt-16 grid gap-4 md:grid-cols-5" data-reveal-group>
+		<article
+			data-reveal
+			class="grid-lines relative overflow-hidden rounded-3xl border border-white/10 bg-card p-8 md:col-span-3"
+		>
+			<Icon name="styles" className="size-6 text-brand" />
+			<h3 class="mt-4 text-2xl font-semibold">Captions that pop</h3>
+			<p class="mt-2 max-w-md text-muted-foreground">
+				Pick a caption preset and animation, add a heading and a layout, and every clip keeps the
+				look.
+			</p>
+			<div class="fade-bottom mt-8 -mb-8 overflow-hidden rounded-t-xl border border-b-0 border-white/10">
+				<Img
+					src={styles}
+					alt="Cutsy's caption style editor with presets like Classic pop, Big word and Karaoke."
+					width={690}
+					height={590}
+					useAstroImage
+				/>
+			</div>
+		</article>
+
+		<div class="grid gap-4 md:col-span-2">
+			{small.map((card) => (
+				<article data-reveal class="rounded-3xl border border-white/10 bg-card p-7">
+					<Icon name={card.icon} className="size-6 text-brand" />
+					<h3 class="mt-4 text-lg font-semibold">{card.title}</h3>
+					<p class="mt-1.5 text-sm text-muted-foreground">{card.text}</p>
+				</article>
+			))}
+		</div>
+
+		<article
+			data-reveal
+			class="relative overflow-hidden rounded-3xl border border-white/10 bg-card p-8 md:col-span-5"
+		>
+			<div class="flex flex-wrap items-end justify-between gap-4">
+				<div>
+					<Icon name="money" className="size-6 text-brand" />
+					<h3 class="mt-4 text-2xl font-semibold">Get paid for your clips</h3>
+					<p class="mt-2 max-w-xl text-muted-foreground">
+						Browse campaigns where brands pay for every 1,000 views your clips get. Cutsy adds their
+						logo and hashtags for you.
+					</p>
+				</div>
+			</div>
+			<div class="mt-8 overflow-hidden rounded-xl border border-white/10">
+				<Img
+					src={campaigns}
+					alt="The four campaign steps in Cutsy: pick, set it up, make clips, post."
+					width={1030}
+					height={125}
+					useAstroImage
+				/>
+			</div>
+		</article>
+	</div>
+
+	<ol class="mt-24 grid gap-10 md:grid-cols-3" data-reveal-group>
+		{steps.map((step, index) => (
+			<li data-reveal class="border-t border-white/15 pt-6">
+				<span class="font-mono text-sm text-brand">0{index + 1}</span>
+				<h3 class="mt-3 text-xl font-semibold">{step.title}</h3>
+				<p class="mt-2 text-muted-foreground">{step.text}</p>
+			</li>
+		))}
+	</ol>
+</section>

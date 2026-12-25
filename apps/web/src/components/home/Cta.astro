@@ -1,0 +1,32 @@
+---
+import Logo from "@/components/Logo.astro";
+---
+
+<section class="px-4 pb-24">
+	<div
+		class="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 bg-card px-6 pt-20 pb-28 text-center"
+		data-reveal
+	>
+		<div
+			class="glow-brand pointer-events-none absolute inset-0 rotate-180"
+			aria-hidden="true"
+		></div>
+		<div class="relative flex flex-col items-center">
+			<Logo
+				showName={false}
+				markClassName="size-10"
+				className="rounded-2xl border border-white/15 bg-black p-3"
+			/>
+			<h2 class="mt-8 max-w-2xl text-4xl font-semibold tracking-tight text-balance md:text-5xl">
+				Ready to clip your next stream?
+			</h2>
+			<p class="mt-4 text-muted-foreground">Free, local, and set up in a couple of minutes.</p>
+			<a
+				href="#download"
+				class="mt-8 rounded-full bg-white px-6 py-3 font-semibold text-black transition-transform hover:scale-[1.03] active:scale-100"
+			>
+				Download Cutsy
+			</a>
+		</div>
+	</div>
+</section>

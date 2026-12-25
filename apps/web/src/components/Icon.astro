@@ -1,0 +1,20 @@
+---
+import icons from "@/lib/data/icons.json";
+import type { TIconName } from "@/types";
+import { cn } from "@/lib/utils";
+
+// Solar Bold Duotone icons, copied from the desktop app's set so both look the same.
+interface Props {
+	name: TIconName;
+	className?: string;
+}
+const { name, className } = Astro.props;
+---
+
+<svg
+	viewBox="0 0 24 24"
+	fill="currentColor"
+	aria-hidden="true"
+	class={cn("size-5 flex-none", className)}
+	set:html={icons[name]}
+/>

@@ -1,0 +1,93 @@
+---
+import "@/styles/global.css";
+import "@/styles/custom.css";
+import { Font } from "astro:assets";
+// Fonts are loaded via Astro's Fonts API in astro.config.mjs (https://docs.astro.build/en/guides/fonts/)
+// Change the default body/heading font via --font-sans / --font-heading in src/styles/global.css
+
+// https://docs.astro.build/en/guides/view-transitions/#trigger-navigation
+import { ClientRouter } from "astro:transitions";
+
+import type { MetadataProps, ApplicationContextProps } from "@/types";
+// head componets
+import Metadata from "@/components/utils/Metadata.astro";
+import ApplicationContext from "@/components/utils/ApplicationContext.astro";
+// page components
+import PageLoader from "@/components/utils/PageLoader.astro";
+import Nav from "@/components/Nav.astro";
+import Footer from "@/components/Footer.astro";
+
+interface Props extends MetadataProps {
+	pageLoader?: boolean;
+	applicationContext?: ApplicationContextProps;
+}
+const { pageLoader = true, applicationContext, ...metadataProps }: Props = Astro.props;
+// The site is dark only, like the app.
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+
+		<!-- fonts -->
+		<!-- bunestro:fonts:start -->
+		<Font cssVariable="--font-sora" preload />
+		<!-- bunestro:fonts:end -->
+		<!-- meta data  (seo and open graph metadata) -->
+		<Metadata {...metadataProps} />
+		<!-- application context json (for product seo) -->
+		{applicationContext && <ApplicationContext {...applicationContext} />}
+		<!-- view transitions router -->
+		<ClientRouter />
+		<!-- Hides reveal targets only when scripts run, so the page still shows without JS. -->
+		<script is:inline>
+			document.documentElement.classList.add("js");
+		</script>
+	</head>
+	<body class="bg-background text-foreground antialiased">
+		<Nav />
+		<main>
+			<slot />
+		</main>
+		<Footer />
+		{pageLoader && <PageLoader />}
+	</body>
+</html>
+
+<script>
+	import { animate, inView, stagger } from "motion";
+
+	// Fades sections up as they scroll in. `data-reveal-group` staggers its `data-reveal` children.
+	const reveal = () => {
+		const targets = document.querySelectorAll<HTMLElement>("[data-reveal]");
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			targets.forEach((target) => (target.style.opacity = "1"));
+			return;
+		}
+		inView(
+			"[data-reveal]:not([data-reveal-group] [data-reveal])",
+			(element) => {
+				animate(
+					element,
+					{ opacity: [0, 1], y: [16, 0], filter: ["blur(6px)", "blur(0px)"] },
+					{ duration: 0.7, ease: [0.22, 1, 0.36, 1] },
+				);
+			},
+			{ amount: 0.2 },
+		);
+		inView(
+			"[data-reveal-group]",
+			(group) => {
+				animate(
+					group.querySelectorAll("[data-reveal]"),
+					{ opacity: [0, 1], y: [16, 0], filter: ["blur(6px)", "blur(0px)"] },
+					{ duration: 0.7, delay: stagger(0.08), ease: [0.22, 1, 0.36, 1] },
+				);
+			},
+			{ amount: 0.15 },
+		);
+	};
+	document.addEventListener("astro:page-load", reveal);
+</script>
