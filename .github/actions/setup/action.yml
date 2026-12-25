@@ -10,7 +10,7 @@ runs:
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.hutch
-        key: hutch-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('hutch.config.ts') }}
+        key: hutch-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/desktop/hutch.config.ts') }}
     - name: Install Hutch (Unix)
       if: runner.os != 'Windows'
       shell: bash
@@ -29,6 +29,7 @@ runs:
         Add-Content -Path $env:GITHUB_PATH -Value "$HOME\.hutch\bin"
     - name: Prepare Electrobun devkit
       shell: bash
+      working-directory: apps/desktop
       run: hutch electrobun prepare
     - shell: bash
       run: bun install --frozen-lockfile

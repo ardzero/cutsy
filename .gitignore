@@ -5,6 +5,8 @@ dist/
 artifacts/
 *.tsbuildinfo
 .cottontail-tmp/
-native/out/
-assets/tools/
+apps/desktop/native/out/
+apps/desktop/assets/tools/
 .ref/
+.astro/
+.vercel/
