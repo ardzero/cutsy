@@ -222,13 +222,18 @@ const FootLink = ({ view, label }: { view: "settings" | "ai"; label: string }) =
 	);
 };
 
-const Logo = () => (
-	<strong className="mr-1.5 flex items-center gap-2 text-sm font-bold tracking-tight in-data-collapsed:hidden">
+const Logo = ({ className }: { className?: string }) => (
+	<strong
+		className={cn(
+			"mr-1.5 flex items-center gap-2 text-sm font-bold tracking-tight",
+			className,
+		)}
+	>
 		{/* The mark from icons/stable.svg, without its background. */}
 		<svg viewBox="242 208 580 580" aria-hidden="true" className="size-4 fill-current">
 			<path d="M566 251.4 L479.53 269.73 A262 262 0 0 0 534 788 H782 V670 H534 A144 144 0 0 1 504.06 385.15 Z M622.34 239.37 L710.37 220.66 648.83 354.38 560.8 373.09 Z M767.1 208.6 L791.63 324.02 705.57 342.31 Z" />
 		</svg>
-		Cutsy
+		<span className="in-data-collapsed:hidden">Cutsy</span>
 	</strong>
 );
 
@@ -295,7 +300,7 @@ export const Sidebar = () => {
 			)}
 		>
 			<div className="electrobun-webkit-app-region-drag absolute inset-x-0 top-0 z-30 h-9" />
-			{/* macOS draws its traffic lights on the left; elsewhere the logo goes there. The lights
+			{/* macOS draws its traffic lights on the left, so the logo sits above search there. The lights
 			    are wider than the collapsed sidebar, so on a Mac this row keeps its full width
 			    and the page starts below it. */}
 			<div
@@ -304,7 +309,7 @@ export const Sidebar = () => {
 					"pl-3 in-data-collapsed:justify-center in-data-collapsed:px-0": !IS_MAC,
 				})}
 			>
-				{!IS_MAC && <Logo />}
+				{!IS_MAC && <Logo className="in-data-collapsed:hidden" />}
 				<Hint label={toggleLabel} command="sidebar" side="bottom">
 					<button
 						id="sidebar-toggle"
@@ -326,6 +331,10 @@ export const Sidebar = () => {
 					<StepButton step={1} />
 				</div>
 			</div>
+			{/* Lines up with the search icon below it; collapsed, only the mark stays. */}
+			{IS_MAC && (
+				<Logo className="mr-0 px-3.5 pt-1 pb-2.5 in-data-collapsed:justify-center in-data-collapsed:px-0" />
+			)}
 			<SearchButton />
 			<nav
 				aria-label="Main"
