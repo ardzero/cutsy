@@ -38,7 +38,7 @@ export const Modal = ({
 		<DialogContent
 			initialFocus="content"
 			className={cn(
-				"fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-72px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl border border-line bg-panel text-text shadow-2xl backdrop-blur-2xl outline-none",
+				"fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100vh-72px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden glass rounded-2xl border border-line bg-transparent text-text shadow-2xl outline-none",
 				{
 					"max-w-[420px]": size === "sm",
 					"max-w-[560px]": size === "md",

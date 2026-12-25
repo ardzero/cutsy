@@ -129,8 +129,9 @@ const MENU: { title?: string; items: MenuItem[] }[] = [
 		],
 	},
 ];
-const footButton =
-	"relative grid size-8 flex-none place-items-center rounded-lg p-0 opacity-85 hover:opacity-100";
+const footButtonBase =
+	"relative grid h-8 flex-none place-items-center rounded-lg p-0 opacity-85 hover:opacity-100";
+const footButton = `${footButtonBase} w-8`;
 const menuItemClass =
 	"flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-dim";
 
@@ -350,8 +351,9 @@ export const Sidebar = () => {
 						<FootLink view="ai" label="AI" />
 					</div>
 					<Activity />
-					<div className="flex gap-0.5 in-data-collapsed:flex-col-reverse">
-						<UpdateButton className={footButton} />
+					{/* The update button is narrower so its larger icon sits close to the bell. */}
+					<div className="flex items-center in-data-collapsed:flex-col-reverse">
+						<UpdateButton className={`${footButtonBase} w-7`} />
 						<BellPopover className={footButton} />
 					</div>
 				</div>

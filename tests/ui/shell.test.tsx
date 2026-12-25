@@ -30,6 +30,7 @@ vi.mock("../../src/mainview/lib/api", () => ({
 }));
 import { App } from "../../src/mainview/App";
 import { WindowStrip } from "../../src/mainview/app/WindowControls";
+import { UpdateButton } from "../../src/mainview/app/UpdateButton";
 import { Settings, Tools } from "../../src/mainview/screens/Settings";
 import { flushEditor, resumeEditor } from "../../src/mainview/lib/editor-save";
 import {
@@ -455,6 +456,30 @@ test("native exit freezes the editor before a slow save and cancellation restore
 		resumeEditor("update");
 		jobs.mockReset();
 	}
+});
+
+test("the update button opens a dialog with release notes that installs the update", async () => {
+	const state = { can: true, why: "", version: "0.2.0", switching: "" };
+	mocks.maintenance.mockImplementation(async (request: { type: string }) => {
+		if (request.type === "updates") return { update: null, updated: null, state };
+		if (request.type === "releaseNotes")
+			return {
+				items: ["**Faster captions.** Renders twice as fast."],
+				more: 2,
+				published: "",
+			};
+		return null;
+	});
+	const { unmount } = render(<UpdateButton className="" />);
+	await userEvent.click(await screen.findByRole("button", { name: "Update to 0.2.0" }));
+	const dialog = await screen.findByRole("dialog", { name: "Update Cutsy?" });
+	expect(await within(dialog).findByText("Faster captions.")).toBeTruthy();
+	expect(within(dialog).getByRole("link", { name: /Plus 2 more changes/ })).toBeTruthy();
+	await userEvent.click(within(dialog).getByRole("button", { name: "Update" }));
+	expect(mocks.maintenance).toHaveBeenCalledWith({ type: "updateInstall" });
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	unmount();
+	queryClient.clear();
 });
 
 test("the updates page is usable while the check is still asking the internet", async () => {
