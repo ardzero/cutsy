@@ -1,5 +1,5 @@
 # Builds and publishes Cutsy to GitHub Releases. Start it with `bun run release:stable`
-# or `bun run release:nightly` (see scripts/release.ts); nightlies also run on a schedule.
+# or `bun run release:nightly` (see apps/desktop/scripts/release.ts); nightlies also run on a schedule.
 #
 # nightly : head of the `nightly` branch, Electrobun "canary" channel, rolling prerelease
 #           tagged `nightly`. The hourly schedule ships one only when the branch has new
@@ -120,8 +120,8 @@ jobs:
 
           latest=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1)
           if [ -z "$latest" ]; then
-            # First release ships the version in src/shared/version.ts.
-            next=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' src/shared/version.ts)
+            # First release ships the version in apps/desktop/src/shared/version.ts.
+            next=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' apps/desktop/src/shared/version.ts)
           else
             IFS=. read -r major minor patch <<< "${latest#v}"
             [ "$CHANNEL" = nightly ] && BUMP=patch
@@ -152,7 +152,9 @@ jobs:
           ref: ${{ needs.plan.outputs.ref }}
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Only the desktop app ships here; CI verifies the whole repo.
       - run: bun run verify
+        working-directory: apps/desktop
 
   build:
     needs: plan
@@ -171,9 +173,12 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    defaults:
+      run:
+        working-directory: apps/desktop
     env:
       CUTSY_CHANNEL: ${{ needs.plan.outputs.channel }}
-      # Update URLs per channel live in src/shared/release.ts.
+      # Update URLs per channel live in apps/desktop/src/shared/release.ts.
       CUTSY_RELEASE: "1"
       VERSION: ${{ needs.plan.outputs.version }}
       BUILD_ENV: ${{ needs.plan.outputs.env }}
@@ -184,7 +189,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       # Bundled macOS tools (ffmpeg, face detector) are built offline and hosted on the
-      # `tools` prerelease; their sha256 is pinned in assets/tool-manifest.json.
+      # `tools` prerelease; their sha256 is pinned in apps/desktop/assets/tool-manifest.json.
       - name: Fetch bundled tools
         if: matrix.target == 'macos-arm64'
         env:
@@ -205,7 +210,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cutsy-${{ matrix.target }}
-          path: artifacts/*
+          path: apps/desktop/artifacts/*
           if-no-files-found: error
           retention-days: 7
 

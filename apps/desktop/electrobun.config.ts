@@ -27,7 +27,7 @@ export default {
 			...(process.platform === "darwin"
 				? { "native/out/libcutsy.dylib": "native/libcutsy.dylib" }
 				: {}),
-			LICENSE: "licenses/LICENSE",
+			"../../LICENSE": "licenses/LICENSE",
 		},
 		watchIgnore: ["dist/**", "native/out/**"],
 		mac: { bundleCEF: false, icons: `${icon}.iconset` },
