@@ -70,10 +70,10 @@ export const App = () => {
 							) : (
 								<WindowStrip />
 							)}
-							<main
-								id="main"
+							{/* The panel holds the background, so the page's scroll fade masks only content. */}
+							<div
 								className={cn(
-									"relative mr-1.5 mb-1.5 min-h-0 flex-1 [scrollbar-gutter:stable] overflow-y-auto rounded-lg bg-surface",
+									"relative mr-1.5 mb-1.5 min-h-0 flex-1 rounded-lg bg-surface",
 									{
 										"mt-9": lightsRow,
 										"mt-1.5": !lightsRow,
@@ -84,20 +84,25 @@ export const App = () => {
 									},
 								)}
 							>
-								<SwipeNavigation />
-								<PageTabs />
-								<ErrorBoundary key={`${route.view}:${route.id ?? ""}`}>
-									{data ? (
-										<Screen data={data} act={act} />
-									) : error ? (
-										<div className="p-8">
-											<Empty icon="warn" title="Cutsy couldn't open your workspace">
-												{error}
-											</Empty>
-										</div>
-									) : null}
-								</ErrorBoundary>
-							</main>
+								<main
+									id="main"
+									className="scroll-fade-bottom relative h-full [scrollbar-gutter:stable] overflow-y-auto rounded-[inherit]"
+								>
+									<SwipeNavigation />
+									<PageTabs />
+									<ErrorBoundary key={`${route.view}:${route.id ?? ""}`}>
+										{data ? (
+											<Screen data={data} act={act} />
+										) : error ? (
+											<div className="p-8">
+												<Empty icon="warn" title="Cutsy couldn't open your workspace">
+													{error}
+												</Empty>
+											</div>
+										) : null}
+									</ErrorBoundary>
+								</main>
+							</div>
 						</div>
 					</>
 				)}

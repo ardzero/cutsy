@@ -291,3 +291,57 @@ body {
 		transition-duration: 0.01ms !important;
 	}
 }
+/* Scrollers fade their content out at an edge while there is more to scroll past it. Skiper UI's
+   skiper87 (after Jhey Tompkins' scroll-driven mask). A scroller with nothing to scroll has an
+   inactive timeline, so both fades stay at 0px and its edges stay sharp. Layered so a utility
+   animation or mask still wins. */
+@property --fade-top {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --fade-bottom {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+	@keyframes fade-top {
+		from {
+			--fade-top: 0px;
+		}
+		to {
+			--fade-top: 40px;
+		}
+	}
+	@keyframes fade-bottom {
+		from {
+			--fade-bottom: 40px;
+		}
+		to {
+			--fade-bottom: 0px;
+		}
+	}
+	@layer base {
+		:where(.overflow-y-auto, .overflow-y-scroll, .overflow-auto, .overflow-scroll) {
+			mask-image: linear-gradient(
+				to bottom,
+				transparent,
+				#000 var(--fade-top),
+				#000 calc(100% - var(--fade-bottom)),
+				transparent
+			);
+			animation-name: fade-top, fade-bottom;
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline: scroll(self), scroll(self);
+			animation-range:
+				0% 12%,
+				88% 100%;
+		}
+		/* The page fades only at the bottom, so its tab bar stays sharp. */
+		.scroll-fade-bottom {
+			animation-name: none, fade-bottom;
+		}
+	}
+}
