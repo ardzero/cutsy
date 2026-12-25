@@ -13,7 +13,6 @@ const TITLES: Record<Route["view"], string> = {
 	settings: "Settings",
 	ai: "AI",
 	creator: "Streamer",
-	updates: "What's new",
 };
 
 const useRouteCreator = () => {
@@ -91,7 +90,7 @@ export const PageTabs = () => {
 				onSelect={(tab) => navigate({ view: "creator", id: creator.id, tab })}
 				tabs={[
 					{ key: "clips", label: "Clips", icon: "scissors", count: jobCount },
-					{ key: "setup", label: "Setup", icon: "cog" },
+					{ key: "setup", label: "Setup", icon: "settings" },
 					{
 						key: "campaign",
 						label: "Campaign",

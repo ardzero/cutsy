@@ -6,8 +6,8 @@ import {
 	PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import { cn } from "cn";
-import { REPO } from "../../shared/release";
-import { startTour } from "../screens/WhatsNew";
+import { DOCS_URL, REPO, WHATS_NEW_URL } from "../../shared/release";
+import { startTour } from "../screens/Tour";
 import {
 	act,
 	navigate,
@@ -21,16 +21,17 @@ import {
 	type Step,
 	type View,
 } from "../lib/store";
-import { DuoIcon, Icon, type DuoIconName, type IconName } from "../ui/kit";
+import { Icon, type IconName } from "../ui/kit";
 import { Activity } from "./Activity";
-import { IS_MAC, MOD } from "./CommandPalette";
+import { IS_MAC } from "./CommandPalette";
 import { Hint } from "./Hint";
 import { BellPopover, popClass } from "./Notifications";
 import { SidebarNotice } from "./SidebarNotice";
 import { SidebarResizer, useSidebarWidth } from "./SidebarResizer";
+import { UpdateButton } from "./UpdateButton";
 import { useCreators } from "./data";
 
-const NAV: [View, DuoIconName, string][] = [
+const NAV: [View, IconName, string][] = [
 	["home", "home", "Home"],
 	["library", "videos", "All videos"],
 	["discover", "streamers", "Streamers"],
@@ -65,7 +66,7 @@ const NavItem = ({
 	count,
 }: {
 	view: View;
-	icon: DuoIconName;
+	icon: IconName;
 	label: string;
 	count?: number;
 }) => {
@@ -84,7 +85,7 @@ const NavItem = ({
 					{ "text-text/85 hover:bg-muted hover:text-text": !on },
 				)}
 			>
-				<DuoIcon name={icon} className="size-4" />
+				<Icon name={icon} className="size-4" />
 				<span className="min-w-0 flex-1 truncate in-data-collapsed:hidden">{label}</span>
 				{count ? (
 					<span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold in-data-collapsed:hidden">
@@ -96,35 +97,51 @@ const NavItem = ({
 	);
 };
 
-const MENU: { icon: IconName; label: string; kbd?: string; run: () => void }[] = [
+/* An item runs an action in Cutsy, or opens `href` in the browser with a ↗ after it. */
+type MenuItem = { icon: IconName; label: string } & (
+	| { run: () => void; href?: never }
+	| { href: string; run?: never }
+);
+/* Groups without a title sit under a plain divider. */
+const MENU: { title?: string; items: MenuItem[] }[] = [
 	{
-		icon: "cog",
-		label: "Settings",
-		kbd: `${MOD},`,
-		run: () => navigate({ view: "settings" }),
+		title: "Get started",
+		items: [
+			{ icon: "play", label: "Take the tour", run: startTour },
+			{ icon: "check", label: "Run setup", run: startSetup },
+		],
 	},
-	{ icon: "play", label: "Take the tour", run: startTour },
-	{ icon: "check", label: "Run setup", run: startSetup },
-	{ icon: "up", label: "What's new", run: () => navigate({ view: "updates" }) },
 	{
-		icon: "upright",
-		label: "Check for updates",
-		run: () => navigate({ view: "settings", tab: "updates" }),
+		title: "Updates",
+		items: [
+			{ icon: "stars", label: "What's new", href: WHATS_NEW_URL },
+			{
+				icon: "refresh",
+				label: "Check for updates",
+				run: () => navigate({ view: "settings", tab: "updates" }),
+			},
+		],
+	},
+	{
+		items: [
+			{ icon: "docs", label: "Docs", href: DOCS_URL },
+			{ icon: "github", label: "Cutsy on GitHub", href: REPO },
+		],
 	},
 ];
 const footButton =
-	"relative grid size-7 flex-none place-items-center rounded-lg p-0 opacity-85 hover:opacity-100";
+	"relative grid size-8 flex-none place-items-center rounded-lg p-0 opacity-85 hover:opacity-100";
 const menuItemClass =
 	"flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-dim";
 
-/* Settings and everything else without its own page link. */
-const SettingsMenu = () => {
+/* Everything without its own page link. */
+const AppMenu = () => {
 	const [open, setOpen] = useState(false);
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
-			<Hint label="Settings menu" side="top">
+			<Hint label="Menu" side="top">
 				<PopoverTrigger data-tour="menu" className={footButton}>
-					<DuoIcon name="settings" className="size-4" />
+					<Icon name="menu" className="size-[19px]" />
 				</PopoverTrigger>
 			</Hint>
 			<PopoverContent
@@ -134,41 +151,71 @@ const SettingsMenu = () => {
 				className={cn(popClass, "w-60")}
 				onClick={() => setOpen(false)}
 			>
-				<PopoverTitle className="sr-only">Settings menu</PopoverTitle>
-				{MENU.map((item) => (
-					<button
-						key={item.label}
-						type="button"
-						className={menuItemClass}
-						onClick={item.run}
+				<PopoverTitle className="sr-only">Menu</PopoverTitle>
+				{MENU.map(({ title, items }, index) => (
+					<section
+						key={title ?? index}
+						aria-labelledby={title && `menu-${title}`}
+						className="grid border-line not-first:mt-1 not-first:border-t not-first:pt-1"
 					>
-						<Icon name={item.icon} />
-						{item.label}
-						{item.kbd && <kbd className="ml-auto text-xs text-faint">{item.kbd}</kbd>}
-					</button>
+						{title && (
+							<span
+								id={`menu-${title}`}
+								className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-faint"
+							>
+								{title}
+							</span>
+						)}
+						{items.map((item) =>
+							item.href ? (
+								<a
+									key={item.label}
+									href={item.href}
+									target="_blank"
+									rel="noreferrer"
+									className={menuItemClass}
+								>
+									<Icon name={item.icon} />
+									{item.label}
+									<Icon name="upright" className="ml-auto" />
+								</a>
+							) : (
+								<button
+									key={item.label}
+									type="button"
+									className={menuItemClass}
+									onClick={item.run}
+								>
+									<Icon name={item.icon} />
+									{item.label}
+								</button>
+							),
+						)}
+					</section>
 				))}
-				<a href={REPO} target="_blank" rel="noreferrer" className={menuItemClass}>
-					<Icon name="github" />
-					Cutsy on GitHub
-				</a>
 			</PopoverContent>
 		</Popover>
 	);
 };
 
-const AIButton = () => {
-	const on = useRoute().view === "ai";
-	const handleClick = () => navigate({ view: "ai" });
+/* Solar draws these at different optical sizes (the bolt is narrow and light, the gear fills
+   its box), so each gets its own size to look even beside the menu, update and bell icons. */
+const FOOT_ICON_SIZE = { settings: "size-5", ai: "size-[22px]" } as const;
+
+/* A footer button that opens a page and stays lit while that page is open. */
+const FootLink = ({ view, label }: { view: "settings" | "ai"; label: string }) => {
+	const on = useRoute().view === view;
+	const handleClick = () => navigate({ view });
 	return (
-		<Hint label="AI" command="ai" side="top">
+		<Hint label={label} command={view} side="top">
 			<button
 				type="button"
-				data-tour="ai"
+				data-tour={view}
 				onClick={handleClick}
 				aria-current={on ? "page" : undefined}
 				className={cn(footButton, { "bg-strong opacity-100": on })}
 			>
-				<DuoIcon name="ai" className="size-4" />
+				<Icon name={view} className={FOOT_ICON_SIZE[view]} />
 			</button>
 		</Hint>
 	);
@@ -265,7 +312,7 @@ export const Sidebar = () => {
 						className={topButton}
 					>
 						{/* Solar draws the panel on the right. */}
-						<DuoIcon name="sidebar" className="size-4 -scale-x-100" />
+						<Icon name="sidebar" className="size-4 -scale-x-100" />
 					</button>
 				</Hint>
 				<div
@@ -298,11 +345,15 @@ export const Sidebar = () => {
 				<SidebarNotice />
 				<div className="flex items-center justify-between in-data-collapsed:flex-col-reverse">
 					<div className="flex gap-0.5 in-data-collapsed:flex-col-reverse">
-						<SettingsMenu />
-						<AIButton />
+						<AppMenu />
+						<FootLink view="settings" label="Settings" />
+						<FootLink view="ai" label="AI" />
 					</div>
 					<Activity />
-					<BellPopover className={footButton} />
+					<div className="flex gap-0.5 in-data-collapsed:flex-col-reverse">
+						<UpdateButton className={footButton} />
+						<BellPopover className={footButton} />
+					</div>
 				</div>
 			</div>
 			<SidebarResizer width={width} />

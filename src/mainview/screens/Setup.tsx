@@ -5,7 +5,7 @@ import { NewStreamerForm } from "../app/NewStreamer";
 import { Button, Icon, type IconName } from "../ui/kit";
 import { AIForm } from "./AI";
 import { Tools } from "./Settings";
-import { startTour } from "./WhatsNew";
+import { startTour } from "./Tour";
 import { cn } from "cn";
 
 const STEPS = [

@@ -9,7 +9,7 @@ import { cn } from "cn";
 import { api } from "../lib/api";
 import { invalidateResources } from "../lib/resource";
 import { navigate } from "../lib/store";
-import { DuoIcon, Icon, type IconName } from "../ui/kit";
+import { Icon, type IconName } from "../ui/kit";
 import { Hint } from "./Hint";
 import { timeAgo, useNotices } from "./data";
 
@@ -48,7 +48,7 @@ export const BellPopover = ({ className }: { className?: string }) => {
 		<Popover open={open} onOpenChange={handleOpenChange}>
 			<Hint label={unread ? `Notifications, ${unread} new` : "Notifications"} side="top">
 				<PopoverTrigger data-tour="bell" className={className}>
-					<DuoIcon name="bell" className="size-4" />
+					<Icon name="bell" className="size-[21px]" />
 					{unread > 0 && (
 						<span className="absolute top-0 right-0 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-fg px-0.5 text-[9px] font-bold text-ink">
 							{unread > 9 ? "9+" : unread}

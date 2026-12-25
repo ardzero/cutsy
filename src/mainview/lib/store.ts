@@ -126,7 +126,6 @@ export type View =
 	| "styles"
 	| "settings"
 	| "ai"
-	| "updates"
 	| "creator";
 export type Route = { view: View; tab?: string; id?: string };
 type Visit = { route: Route; scroll: number };

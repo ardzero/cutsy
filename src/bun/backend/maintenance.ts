@@ -13,6 +13,7 @@ import type { NativeServices } from "./service";
 import { Storage, cleanupStorage } from "./storage";
 import type { Store } from "./store";
 import { version } from "../../shared/version";
+import { releaseNotes } from "./release-notes";
 import { Updates } from "./updates";
 import { dayKey } from "./util";
 
@@ -255,6 +256,8 @@ export class Maintenance {
 				// Runs in the background and restarts Cutsy; progress shows in the update state.
 				else void this.updates.native.switchChannel(r.channel);
 				return null;
+			case "releaseNotes":
+				return releaseNotes(r.version, this.fetcher);
 			case "updates":
 				if (r.check) await this.updates.native?.checkOnly();
 				return {

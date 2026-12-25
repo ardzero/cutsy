@@ -124,7 +124,7 @@ export const CampaignCard = ({ row }: { row: CampaignListing }) => {
 					{mine ? (
 						<Button
 							size="sm"
-							icon={mine.ready === false ? "cog" : "check"}
+							icon={mine.ready === false ? "settings" : "check"}
 							onClick={handleOpen}
 							className="flex-1"
 						>

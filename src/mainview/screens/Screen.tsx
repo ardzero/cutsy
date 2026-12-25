@@ -4,7 +4,6 @@ import { Page } from "../ui/kit";
 import { Home } from "./home/Home";
 import { Composer } from "./composer/Composer";
 import { JobList } from "./jobs/JobList";
-import { WhatsNew } from "./WhatsNew";
 import { Styles } from "./styles/Styles";
 import { AIForm, Usage } from "./AI";
 import { Settings } from "./Settings";
@@ -44,7 +43,5 @@ export const Screen = ({ data, act }: Props) => {
 			return <CreatorPage />;
 		case "campaigns":
 			return <Campaigns />;
-		case "updates":
-			return <WhatsNew />;
 	}
 };

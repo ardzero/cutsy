@@ -43,6 +43,14 @@
 	--panel: color-mix(in srgb, #fafafa 96%, transparent);
 	--surface: #f4f4f6;
 	--bar-fade: rgb(244 244 246 / 0.94);
+	/* The native blur (HUD material) is dark even in light theme, so a thin white tint turns
+	   mid-gray and dark text fades into it. Keep at least 70% white so body text stays above
+	   4.5:1 at full translucency; the slider still spans 100% to 70% here. */
+	--bg: color-mix(
+		in srgb,
+		var(--bg-base) calc((0.7 + var(--bg-opacity) * 0.3) * 100%),
+		transparent
+	);
 	--rec: #c2510a;
 	--warn: #8f5400;
 	--scrim: color-mix(in srgb, #000 22%, transparent);

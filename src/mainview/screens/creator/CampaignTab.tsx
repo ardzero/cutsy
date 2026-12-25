@@ -73,7 +73,7 @@ export const CampaignTab = ({ creator }: { creator: CreatorRow }) => {
 							<Button
 								size="sm"
 								variant={off ? "primary" : "ghost"}
-								icon={off ? undefined : "cog"}
+								icon={off ? undefined : "settings"}
 								onClick={() => navigate({ view: "campaigns", tab: entry.key })}
 							>
 								{off ? "Set up" : "Settings"}

@@ -15,6 +15,7 @@ export const maintenanceSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("updateAuto"), on: z.boolean() }),
 	z.object({ type: z.literal("updateInstall") }),
 	z.object({ type: z.literal("updateChannel"), channel: z.enum(["stable", "nightly"]) }),
+	z.object({ type: z.literal("releaseNotes"), version: z.string().min(1).max(80) }),
 ]);
 export type MaintenanceRequest = z.input<typeof maintenanceSchema>;
 export type MaintenanceResultMap = {
@@ -34,5 +35,6 @@ export type MaintenanceResultMap = {
 	updateAuto: null;
 	updateInstall: null;
 	updateChannel: null;
+	releaseNotes: import("../bun/backend/release-notes").ReleaseNotes;
 };
 export type MaintenanceResult = MaintenanceResultMap[keyof MaintenanceResultMap];

@@ -18,12 +18,13 @@ import {
 	SliderTrack,
 } from "@ui-sdk/react/slider";
 import { Fragment, type ComponentProps, type ReactNode } from "react";
-import icons from "../../../assets/reference-icons.json";
-import duoIcons from "../../../assets/solar-icons.json";
+import icons from "../../../assets/icons.json";
 import { cn } from "cn";
 
 export type IconName = keyof typeof icons;
 
+/* Solar Bold Duotone icons. Add one by copying its body from Iconify (`solar:<name>-bold-duotone`)
+   into assets/icons.json without its fill attributes. */
 export const Icon = ({
 	name,
 	className = "size-[17px]",
@@ -31,31 +32,12 @@ export const Icon = ({
 	name: IconName;
 	className?: string;
 }) => (
-	// Static MIT-licensed upstream paths, never user or AI input.
-	<svg
-		viewBox="0 0 256 256"
-		aria-hidden="true"
-		className={cn("flex-none fill-current", className)}
-		dangerouslySetInnerHTML={{ __html: icons[name] }}
-	/>
-);
-
-export type DuoIconName = keyof typeof duoIcons;
-
-/* Two-tone icons for the window shell: sidebar, title bar and page titles. */
-export const DuoIcon = ({
-	name,
-	className = "size-5",
-}: {
-	name: DuoIconName;
-	className?: string;
-}) => (
-	// Static Solar paths (CC BY 4.0), never user or AI input.
+	// Static Solar paths (CC BY 4.0) plus GitHub's mark, never user or AI input.
 	<svg
 		viewBox="0 0 24 24"
 		aria-hidden="true"
 		className={cn("flex-none fill-current", className)}
-		dangerouslySetInnerHTML={{ __html: duoIcons[name] }}
+		dangerouslySetInnerHTML={{ __html: icons[name] }}
 	/>
 );
 
@@ -510,14 +492,26 @@ export const Avatar = ({
 		</span>
 	);
 
+/* `onReset` shows a Reset button beside the value; pass it only while the value is not the default. */
 export const SliderRow = ({
 	label,
 	text,
+	onReset,
 	...props
-}: ComponentProps<typeof Range> & { text: string }) => (
+}: ComponentProps<typeof Range> & { text: string; onReset?: () => void }) => (
 	<div className="grid gap-1.5">
-		<div className="flex items-center justify-between text-sm">
-			<span className="font-medium">{label}</span>
+		<div className="flex items-center gap-3 text-sm">
+			<span className="mr-auto font-medium">{label}</span>
+			{onReset && (
+				<button
+					type="button"
+					onClick={onReset}
+					aria-label={`Reset ${label.toLowerCase()}`}
+					className="text-xs text-dim underline-offset-4 hover:text-text hover:underline"
+				>
+					Reset
+				</button>
+			)}
 			<span className="text-dim tabular-nums">{text}</span>
 		</div>
 		<Range label={label} {...props} />

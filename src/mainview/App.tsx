@@ -25,7 +25,7 @@ import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { ClipDialog } from "./screens/clip/ClipDialog";
 import { Screen } from "./screens/Screen";
 import Setup from "./screens/Setup";
-import { Tour } from "./screens/WhatsNew";
+import { Tour } from "./screens/Tour";
 
 startSnapshot();
 

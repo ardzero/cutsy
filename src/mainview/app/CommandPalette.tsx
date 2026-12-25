@@ -1,4 +1,4 @@
-import { startTour } from "../screens/WhatsNew";
+import { startTour } from "../screens/Tour";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import {
 	Command,
@@ -17,7 +17,11 @@ import {
 	useShell,
 	type View,
 } from "../lib/store";
+import { DOCS_URL, WHATS_NEW_URL } from "../../shared/release";
 import { toggleSidebar } from "./Sidebar";
+
+/* Opens a page in the default browser, the same way a target="_blank" link does. */
+const openExternal = (url: string) => window.open(url, "_blank", "noreferrer");
 
 export type ShellCommand = {
 	id: string;
@@ -41,7 +45,6 @@ const navCommands: readonly (readonly [View, string, string])[] = [
 	["styles", "Open Styles", `${MOD}5`],
 	["ai", "Open AI", `${MOD}6`],
 	["settings", "Open Settings", `${MOD},`],
-	["updates", "What's new", ""],
 ];
 
 export const commands: ShellCommand[] = [
@@ -81,6 +84,13 @@ export const commands: ShellCommand[] = [
 		run: () => setShell({ palette: !getShell().palette }),
 	},
 	{ id: "tour", label: "Take the tour", shortcut: "", run: startTour },
+	{
+		id: "whatsNew",
+		label: "What's new",
+		shortcut: "",
+		run: () => openExternal(WHATS_NEW_URL),
+	},
+	{ id: "docs", label: "Open docs", shortcut: "", run: () => openExternal(DOCS_URL) },
 	{ id: "setup", label: "Run setup again", shortcut: "", run: startSetup },
 	{
 		id: "reportBug",

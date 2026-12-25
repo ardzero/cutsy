@@ -1,77 +1,12 @@
-import { version } from "../../shared/version";
 import { useState } from "react";
-import { navigate, setShell, useShell, type View } from "../lib/store";
-import { Button, Card, Icon, Page, type IconName } from "../ui/kit";
+import { navigate, setShell, useShell } from "../lib/store";
+import { Button, Icon } from "../ui/kit";
 import {
 	Popover,
 	PopoverContent,
 	PopoverDescription,
 	PopoverTitle,
 } from "@ui-sdk/react/popover";
-
-const highlights = [
-	[
-		"scissors",
-		"Clips from long videos",
-		"Paste links or add files, set the time range, then trim and caption each highlight.",
-		"library",
-		"All videos",
-	],
-	[
-		"radio",
-		"A workspace for each streamer",
-		"Save channels, set recording preferences and keep each streamer’s clips together.",
-		"discover",
-		"Streamers",
-	],
-	[
-		"money",
-		"Campaign rules",
-		"Keep logos, hashtags and clip requirements together and apply them to new videos.",
-		"campaigns",
-		"Campaigns",
-	],
-	[
-		"sliders",
-		"Live style previews",
-		"Drag captions and headings into place and adjust the camera crop on your own footage.",
-		"styles",
-		"Styles",
-	],
-	[
-		"bolt",
-		"Your choice of AI",
-		"Connect a provider or a local model and see how many tokens each task uses.",
-		"ai",
-		"AI",
-	],
-] as const satisfies readonly (readonly [IconName, string, string, View, string])[];
-
-export const WhatsNew = () => (
-	<Page className="grid gap-4">
-		<header className="grid justify-items-start gap-3 py-4">
-			<p className="text-xs font-medium tracking-widest text-dim">CUTSY {version}</p>
-			<h2 className="text-3xl font-semibold tracking-tight">What's new in Cutsy</h2>
-			<Button icon="play" variant="primary" onClick={startTour}>
-				Take the tour
-			</Button>
-		</header>
-		{highlights.map(([icon, title, description, view, label]) => (
-			<Card key={view} className="flex flex-wrap items-center gap-4 p-5">
-				<span className="grid size-11 place-items-center rounded-xl bg-strong">
-					<Icon name={icon} className="size-5" />
-				</span>
-				<div className="min-w-48 flex-1">
-					<h3 className="font-semibold">{title}</h3>
-					<p className="mt-1 text-sm text-dim">{description}</p>
-				</div>
-				<Button size="sm" onClick={() => navigate({ view })}>
-					{label}
-				</Button>
-			</Card>
-		))}
-	</Page>
-);
 
 const steps = [
 	[
@@ -107,7 +42,7 @@ const steps = [
 	[
 		"bolt",
 		"Choose your AI",
-		"Connect an AI service or a local model. The gear beside it has setup, the tour and updates.",
+		"Connect an AI service or a local model. Settings sits beside it, and the menu has setup, the tour and updates.",
 		'[data-tour="ai"]',
 	],
 	[

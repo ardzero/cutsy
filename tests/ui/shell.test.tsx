@@ -364,11 +364,10 @@ test("video selection uses keyboard and deleting requires confirmation", async (
 	expect(action).toHaveBeenCalledWith({ type: "deleteClip", id: "clip" });
 });
 
-test("the tour opens from What's new, moves both ways, can be skipped and returns to Home", async () => {
+test("the tour opens from the menu, moves both ways, can be skipped and returns to Home", async () => {
 	setup();
 	fireEvent.keyDown(window, { key: "1", metaKey: true });
-	await userEvent.click(await screen.findByRole("button", { name: "Settings menu" }));
-	await userEvent.click(await screen.findByRole("button", { name: "What's new" }));
+	await userEvent.click(await screen.findByRole("button", { name: "Menu" }));
 	await userEvent.click(await screen.findByRole("button", { name: "Take the tour" }));
 	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
 	await userEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -379,7 +378,7 @@ test("the tour opens from What's new, moves both ways, can be skipped and return
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
 
-	await userEvent.click(screen.getByRole("button", { name: "Settings menu" }));
+	await userEvent.click(screen.getByRole("button", { name: "Menu" }));
 	await userEvent.click(await screen.findByRole("button", { name: "Take the tour" }));
 	await screen.findByRole("dialog", { name: "Welcome to Cutsy" });
 	await userEvent.click(screen.getByRole("button", { name: "Skip tour" }));
@@ -562,7 +561,7 @@ test("first launch runs setup, finishing lands on Home and it can be run again",
 	await refreshSnapshot();
 	render(<App />);
 	await screen.findByRole("heading", { name: "Welcome to Cutsy" }, { timeout: 5000 });
-	expect(screen.queryByRole("button", { name: "Settings menu" })).toBeNull();
+	expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
 	await userEvent.click(screen.getByRole("button", { name: "Get started" }));
 	await screen.findByRole("heading", { name: "Install the video tools" });
 	await userEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -579,7 +578,7 @@ test("first launch runs setup, finishing lands on Home and it can be run again",
 		type: "saveSettings",
 		settings: { setupDone: true },
 	});
-	await userEvent.click(screen.getByRole("button", { name: "Settings menu" }));
+	await userEvent.click(screen.getByRole("button", { name: "Menu" }));
 	await userEvent.click(await screen.findByRole("button", { name: "Run setup" }));
 	await screen.findByRole("heading", { name: "Welcome to Cutsy" });
 	await userEvent.click(screen.getByRole("button", { name: "Skip setup" }));

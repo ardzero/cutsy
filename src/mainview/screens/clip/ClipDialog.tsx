@@ -114,12 +114,12 @@ const Player = ({ src, poster }: { src: string; poster?: string }) => {
 					onClick={handleToggle}
 					className="absolute top-1/2 left-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-black shadow-xl"
 				>
-					<Icon name="play_f" className="size-6" />
+					<Icon name="play" className="size-6" />
 				</button>
 			)}
 			<div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-linear-to-t from-black/75 to-transparent px-3 pt-8 pb-2.5 text-white">
 				<PlayerBtn label={paused ? "Play" : "Pause"} onClick={handleToggle}>
-					<Icon name={paused ? "play_f" : "pause"} className="size-4" />
+					<Icon name={paused ? "play" : "pause"} className="size-4" />
 				</PlayerBtn>
 				<input
 					type="range"

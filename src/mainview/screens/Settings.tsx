@@ -1,5 +1,10 @@
 import { version } from "../../shared/version";
-import { newIssueURL, REPO, type ReleaseChannel } from "../../shared/release";
+import {
+	newIssueURL,
+	REPO,
+	WHATS_NEW_URL,
+	type ReleaseChannel,
+} from "../../shared/release";
 import { useState } from "react";
 import type { Action, InstallState, Snapshot } from "../../shared/model";
 import type { MaintenanceRequest } from "../../shared/maintenance";
@@ -31,7 +36,7 @@ const sections = [
 	["speech", "Speech models", "Local transcription", "chat"],
 	["storage", "Storage", "Files and video tools", "folder"],
 	["updates", "Updates", "Version, channel and bugs", "down"],
-	["app", "App", "About Cutsy", "cog"],
+	["app", "App", "About Cutsy", "settings"],
 	["appearance", "Appearance", "Theme and glass", "moon"],
 ] as const;
 
@@ -480,8 +485,9 @@ const BugReport = ({ state }: { state: UpdateState }) => {
 				target="_blank"
 				rel="noreferrer"
 			>
-				<Icon name="link" />
+				<Icon name="github" />
 				Open GitHub issue
+				<Icon name="upright" />
 			</a>
 		</section>
 	);
@@ -497,6 +503,14 @@ const Appearance = ({ settings }: { settings: Snapshot["settings"] }) => {
 	const handleTranslucency = (next: number) => {
 		setValue(next);
 		document.documentElement.style.setProperty("--bg-opacity", opacityFor(next));
+	};
+	const handleCommit = async (translucency: number) => {
+		if (!(await handleSave({ translucency })).ok)
+			handleTranslucency(Number(settings.translucency ?? DEFAULT_TRANSLUCENCY));
+	};
+	const handleReset = () => {
+		handleTranslucency(DEFAULT_TRANSLUCENCY);
+		void handleCommit(DEFAULT_TRANSLUCENCY);
 	};
 	return (
 		<>
@@ -538,10 +552,8 @@ const Appearance = ({ settings }: { settings: Snapshot["settings"] }) => {
 						value={value}
 						text={`${value}%`}
 						onChange={handleTranslucency}
-						onCommit={async (translucency) => {
-							if (!(await handleSave({ translucency })).ok)
-								handleTranslucency(Number(settings.translucency ?? DEFAULT_TRANSLUCENCY));
-						}}
+						onCommit={handleCommit}
+						onReset={value === DEFAULT_TRANSLUCENCY ? undefined : handleReset}
 					/>
 				</>
 			)}
@@ -595,11 +607,25 @@ export const Settings = ({ data }: { data: Snapshot }) => {
 						</p>
 						<div className="flex gap-2">
 							<Button onClick={startSetup}>Run setup again</Button>
-							<Button onClick={() => navigate({ view: "updates" })}>What's new</Button>
+							<a
+								className={buttonClass()}
+								href={WHATS_NEW_URL}
+								target="_blank"
+								rel="noreferrer"
+							>
+								What's new
+								<Icon name="upright" />
+							</a>
 							<Button onClick={() => navigate({ view: "ai" })}>AI settings</Button>
 						</div>
-						<a className="underline" href={REPO} target="_blank" rel="noreferrer">
+						<a
+							className="inline-flex w-fit items-center gap-1 underline"
+							href={REPO}
+							target="_blank"
+							rel="noreferrer"
+						>
 							Source code
+							<Icon name="upright" className="size-3.5" />
 						</a>
 					</>
 				)}

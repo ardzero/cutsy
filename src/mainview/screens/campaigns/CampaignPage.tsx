@@ -179,7 +179,7 @@ const Preview = ({ entry }: { entry: CampaignRecord }) => {
 				className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-2xl bg-black text-white"
 			>
 				<div className="absolute inset-x-0 top-[34%] grid h-[32%] place-items-center bg-white/15">
-					<Icon name="play_f" className="size-8 opacity-70" />
+					<Icon name="play" className="size-8 opacity-70" />
 				</div>
 				<div className="absolute inset-x-4 top-[24%] text-center text-[15px] font-extrabold">
 					Wait for it
@@ -581,7 +581,7 @@ export const CampaignPage = ({ campaignKey }: { campaignKey: string }) => {
 			<div role="tablist" aria-label="Campaign sections" className="flex gap-1">
 				{(
 					[
-						["setup", "Setup", "cog"],
+						["setup", "Setup", "settings"],
 						["videos", "Videos", "film"],
 					] as const
 				).map(([key, label, icon]) => (
