@@ -8,35 +8,42 @@
 /* The hero glow, after the reference: black up top, a saturated Cutsy orange core rising
    behind the app shot, and a pale bloom in the bottom corners. */
 .hero-glow {
+	/* Stops sit around 82%: the section runs 10rem past the fold, so that's the fold's bottom edge. */
 	background:
 		radial-gradient(
-			55% 38% at 50% 92%,
-			color-mix(in oklab, #ffb07a 70%, transparent),
+			38% 28% at 0% 82%,
+			color-mix(in oklab, #ffbf94 70%, transparent),
+			transparent 75%
+		),
+		radial-gradient(
+			38% 28% at 100% 82%,
+			color-mix(in oklab, #ffbf94 70%, transparent),
+			transparent 75%
+		),
+		radial-gradient(
+			42% 32% at 50% 84%,
+			color-mix(in oklab, #ff9e5e 55%, transparent),
 			transparent 70%
 		),
 		radial-gradient(
-			45% 40% at 0% 100%,
-			color-mix(in oklab, #ffd0ad 75%, transparent),
-			transparent 75%
-		),
-		radial-gradient(
-			45% 40% at 100% 100%,
-			color-mix(in oklab, #ffd0ad 75%, transparent),
-			transparent 75%
-		),
-		radial-gradient(
-			85% 80% at 50% 100%,
+			85% 74% at 50% 82%,
 			#ff6a14 0%,
-			color-mix(in oklab, #e04e0a 90%, transparent) 40%,
-			transparent 80%
+			color-mix(in oklab, #e8530a 85%, transparent) 42%,
+			transparent 82%
 		),
 		radial-gradient(
-			150% 100% at 50% 100%,
-			color-mix(in oklab, #9a3412 85%, transparent),
-			transparent 88%
+			130% 96% at 50% 74%,
+			color-mix(in oklab, #c2410c 50%, transparent),
+			transparent 85%
 		);
-	/* The section runs 7rem past the fold so the glow can settle into the black page below. */
-	mask-image: linear-gradient(to bottom, #000 calc(100% - 9rem), transparent);
+	/* The section runs 10rem past the fold so the glow can settle into the black page below. */
+	mask-image: linear-gradient(
+		to bottom,
+		#000 calc(100% - 10rem),
+		rgb(0 0 0 / 0.75) calc(100% - 7rem),
+		rgb(0 0 0 / 0.35) calc(100% - 4rem),
+		transparent
+	);
 }
 
 /* The closing call to action reuses the glow, rising from the bottom of its card. */
@@ -61,13 +68,18 @@
 		0 0 0 1px color-mix(in oklab, white 6%, transparent),
 		0 -12px 70px -16px color-mix(in oklab, #ff8a3d 60%, transparent),
 		inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
+	/* On phones the shot is shorter than the space it sits in, so it fades by its own height. */
+	@media (width < 48rem) {
+		mask-image: linear-gradient(to bottom, #000 45%, transparent 95%);
+	}
 }
 
-/* Fades the shot into the glow over the part of it that's on screen, under the logo strip. */
+/* On wide screens the shot fades by the fold (this wrapper fills it), just above the logo strip. */
 .hero-shot {
-	mask-image: linear-gradient(to bottom, #000 35%, transparent calc(100% - 8rem));
+	@media (width >= 48rem) {
+		mask-image: linear-gradient(to bottom, #000 55%, transparent calc(100% - 10rem));
+	}
 }
-
 /* Cards: a faint lit glass panel on black, like the hero's bezel. */
 .surface {
 	background: linear-gradient(
