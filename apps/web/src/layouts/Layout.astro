@@ -75,7 +75,8 @@ const { pageLoader = true, applicationContext, ...metadataProps }: Props = Astro
 					{ duration: 0.7, ease: [0.22, 1, 0.36, 1] },
 				);
 			},
-			{ amount: 0.2 },
+			// Any overlap: a page taller than the screen can never show a fixed share of itself.
+			{ amount: "some" },
 		);
 		inView(
 			"[data-reveal-group]",
@@ -86,7 +87,7 @@ const { pageLoader = true, applicationContext, ...metadataProps }: Props = Astro
 					{ duration: 0.7, delay: stagger(0.08), ease: [0.22, 1, 0.36, 1] },
 				);
 			},
-			{ amount: 0.15 },
+			{ amount: "some" },
 		);
 	};
 	document.addEventListener("astro:page-load", reveal);
