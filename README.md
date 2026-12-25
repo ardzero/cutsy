@@ -6,10 +6,10 @@ Turn VODs and livestreams from YouTube, Twitch and Kick into captioned vertical 
 
 A Bun workspace with two apps:
 
-| Path           | What                                                 | Stack                                       |
-| -------------- | ---------------------------------------------------- | ------------------------------------------- |
-| `apps/desktop` | The Cutsy desktop app                                | Electrobun, Bun, React, Tailwind CSS, Vite  |
-| `apps/web`     | The marketing site, docs and release notes           | Astro (static), Tailwind CSS, Motion        |
+| Path           | What                                       | Stack                                      |
+| -------------- | ------------------------------------------ | ------------------------------------------ |
+| `apps/desktop` | The Cutsy desktop app                      | Electrobun, Bun, React, Tailwind CSS, Vite |
+| `apps/web`     | The marketing site, docs and release notes | Astro (static), Tailwind CSS, Motion       |
 
 ## Getting started
 
@@ -31,18 +31,18 @@ hutch run build:canary
 
 ## Releasing
 
-Builds run in GitHub Actions (`.github/workflows/release.yml`), never locally. Push the branch and wait for CI to pass, then:
+Builds run in GitHub Actions (`.github/workflows/release.yml`), never locally. Both channels release from `main`: work happens on `dev` and lands on `main` through PRs. Once CI passes on `main`:
 
 ```bash
-bun run release:nightly          # nightly branch -> rolling "nightly" prerelease (Electrobun canary channel)
-bun run release:stable           # the commit the latest nightly shipped, once it is on main -> vX.Y.Z
+bun run release:nightly          # main -> rolling "nightly" prerelease (Electrobun canary channel)
+bun run release:stable           # the commit the latest nightly shipped -> vX.Y.Z
 bun run release:stable minor     # or: major
 ```
 
-| Channel | Branch    | Release tag         | App updates from             | Icon                            |
-| ------- | --------- | ------------------- | ---------------------------- | ------------------------------- |
-| stable  | `main`    | `vX.Y.Z` (latest)   | `/releases/latest/download`  | `apps/desktop/icons/stable.svg`  |
-| nightly | `nightly` | `nightly` (rolling) | `/releases/download/nightly` | `apps/desktop/icons/nightly.svg` |
+| Channel | Builds                        | Release tag         | App updates from             | Icon                             |
+| ------- | ----------------------------- | ------------------- | ---------------------------- | -------------------------------- |
+| nightly | head of `main`, hourly if new | `nightly` (rolling) | `/releases/download/nightly` | `apps/desktop/icons/nightly.svg` |
+| stable  | the latest nightly's commit   | `vX.Y.Z` (latest)   | `/releases/latest/download`  | `apps/desktop/icons/stable.svg`  |
 
 Versions come from git tags, so releases never commit to a branch. Electrobun builds a small binary patch against the previous release, so installed apps usually download KBs instead of the full bundle. Edit an icon SVG, then run `bun scripts/build-icons.ts` in `apps/desktop`.
 

@@ -45,8 +45,9 @@ The rest of this document is meant to help you navigate the codebase and make ch
 
 ## Releasing
 
-- Nightlies ship automatically: an hourly schedule builds `origin/nightly` when it has new commits and the last nightly is 6+ hours old. `bun run release:nightly` ships one now.
-- `bun run release:stable [patch|minor|major]` rebuilds the exact commit the latest nightly shipped, and refuses if that commit is not on `origin/main` yet.
+- Both channels release from `main`; there is no release branch. Day-to-day work happens on `dev` and lands on `main` through PRs.
+- Nightlies ship automatically: an hourly schedule builds `origin/main` when it has new commits and the last nightly is 6+ hours old. `bun run release:nightly` ships one now.
+- `bun run release:stable [patch|minor|major]` rebuilds the exact commit the latest nightly shipped, so stable only ships what nightly users already ran.
 - Both only trigger CI. The release runs `verify` beside the builds and publishes only if both pass. Only release when the developer asks.
 
 ## Pull requests

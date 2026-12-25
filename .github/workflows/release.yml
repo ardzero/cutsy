@@ -1,14 +1,15 @@
 # Builds and publishes Cutsy to GitHub Releases. Start it with `bun run release:stable`
 # or `bun run release:nightly` (see apps/desktop/scripts/release.ts); nightlies also run on a schedule.
 #
-# nightly : head of the `nightly` branch, Electrobun "canary" channel, rolling prerelease
-#           tagged `nightly`. The hourly schedule ships one only when the branch has new
-#           commits and the last nightly is at least 6 hours old.
-# stable  : rebuilds the exact commit the latest nightly shipped (it must already be on
-#           main), tag vX.Y.Z, updates served from /releases/latest/download
+# Both channels release from main, like t3code: there is no release branch.
+# nightly : head of main, Electrobun "canary" channel, rolling prerelease tagged `nightly`.
+#           The hourly schedule ships one only when main has new commits and the last
+#           nightly is at least 6 hours old.
+# stable  : rebuilds the exact commit the latest nightly shipped, so stable only ever ships
+#           a build nightly users have already run. Tag vX.Y.Z, updates served from
+#           /releases/latest/download.
 #
 # Versions come from git tags, so the pipeline never commits to a branch.
-# Scheduled runs use this file from main (the default branch), even though they build `nightly`.
 name: Release
 
 on:
@@ -53,15 +54,10 @@ jobs:
       env: ${{ steps.plan.outputs.env }}
     steps:
       - name: Check branch
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          CHANNEL: ${{ inputs.channel }}
+        if: github.event_name == 'workflow_dispatch' && github.ref_name != 'main'
         run: |
-          expected=$([ "$CHANNEL" = stable ] && echo main || echo nightly)
-          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
-            echo "::error::$CHANNEL releases must run from $expected, not $GITHUB_REF_NAME"
-            exit 1
-          fi
+          echo "::error::Releases run from main, not $GITHUB_REF_NAME"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -84,7 +80,6 @@ jobs:
             echo release=false >> "$GITHUB_OUTPUT"
             exit 0
           }
-          # Full refs: the rolling `nightly` release tag shares the branch's name.
           shipped=$(api git/ref/tags/nightly .object.sha)
 
           if [ "$CHANNEL" = stable ]; then
@@ -96,19 +91,19 @@ jobs:
             case "$(api "compare/main...$shipped" .status)" in
               identical | behind) ref=$shipped ;;
               *)
-                echo "::error::Nightly commit $shipped is not on main yet. Merge nightly into main, then release again."
+                echo "::error::Nightly commit $shipped is no longer on main (was main rewritten?). Ship a new nightly first."
                 exit 1
                 ;;
             esac
           else
-            ref=$(api git/ref/heads/nightly .object.sha)
+            ref=$(api git/ref/heads/main .object.sha)
             if [ -z "$ref" ]; then
-              echo "::error::Could not resolve the nightly branch."
+              echo "::error::Could not resolve main."
               exit 1
             fi
             if [ "$SCHEDULED" = true ]; then
               if [ "$ref" = "$shipped" ]; then
-                skip "No new commits on nightly since the last nightly."
+                skip "No new commits on main since the last nightly."
               fi
               # update.json is uploaded last, so its time is when the last nightly finished.
               last=$(api releases/tags/nightly '[.assets[] | select(.name | endswith("update.json")) | .updated_at] | max // empty')
