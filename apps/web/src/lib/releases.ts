@@ -22,8 +22,16 @@ type GitHubRelease = {
 	body: string | null;
 };
 
-// Release notes include PR titles from anyone, so raw HTML in them is dropped, not rendered.
-marked.use({ renderer: { html: () => "" } });
+// Release notes include PR titles from anyone, so raw HTML is dropped and links may only
+// go to web pages, email or this site (no `javascript:` and the like).
+const SAFE_HREF = /^(https?:|mailto:|\/|#)/i;
+marked.use({
+	renderer: { html: () => "" },
+	walkTokens: (token) => {
+		if ((token.type === "link" || token.type === "image") && !SAFE_HREF.test(token.href))
+			token.href = "#";
+	},
+});
 
 let cached: Promise<TRelease[]> | undefined;
 
