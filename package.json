@@ -6,7 +6,8 @@
 		"apps/*"
 	],
 	"scripts": {
-		"dev": "bun run --cwd apps/desktop dev",
+		"dev": "cd apps/desktop && hutch run dev:hmr",
+		"dev:browser": "bun run --cwd apps/desktop dev",
 		"dev:web": "bun run --cwd apps/web dev",
 		"build:web": "bun run --cwd apps/web build",
 		"release:stable": "bun run --cwd apps/desktop release:stable",
