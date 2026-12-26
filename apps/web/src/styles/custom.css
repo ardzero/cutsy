@@ -49,14 +49,32 @@ body:has(.home) {
 	font-size: clamp(56px, 7.2vw, 108px);
 }
 
+/* Keep the texture behind the preview so its glass blurs the grain too. */
+.hero-glow::after,
+.glow-brand::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: url("../assets/svg/grain.svg");
+	opacity: 0.11;
+}
+
 .hero-glow {
 	height: min(100%, 156svh);
 	--horizon: 56%;
 	background:
-		radial-gradient(ellipse 42% 32% at 18% var(--horizon), #fffaffed, #e0ccff66 48%, transparent),
-		radial-gradient(ellipse 42% 32% at 82% var(--horizon), #faf7ffed, #d5caff66 48%, transparent),
 		radial-gradient(
-			ellipse 88% var(--horizon) at 50% var(--horizon),
+			ellipse 82% 31% at 50% var(--horizon) in oklab,
+			#fffaff,
+			#faf6ffed 20%,
+			#f0eaffbf 38%,
+			#e2d5ff80 55%,
+			#d5baff40 71%,
+			#d5baff10 86%,
+			transparent
+		),
+		radial-gradient(
+			ellipse 88% var(--horizon) at 50% var(--horizon) in oklab,
 			#c5acff,
 			#8057fb 34%,
 			#5329bf 55%,
@@ -64,7 +82,12 @@ body:has(.home) {
 			transparent
 		),
 		linear-gradient(#06050d, #150c39 29%, #472797 var(--horizon), var(--background));
-	mask-image: linear-gradient(black var(--horizon), transparent 98%);
+	mask-image: linear-gradient(
+		black var(--horizon),
+		rgb(0 0 0 / 97%) calc(var(--horizon) + 4%),
+		rgb(0 0 0 / 12%) 90%,
+		transparent 98%
+	);
 }
 
 .demo-window {
@@ -143,10 +166,11 @@ body:has(.home) {
 
 .glow-brand {
 	background: radial-gradient(
-		ellipse 85% 95% at 50% 120%,
+		ellipse 85% 95% at 50% 120% in oklab,
 		#e9ddff,
 		#7845ed 40%,
 		#301567 66%,
+		#18093759 86%,
 		transparent
 	);
 }
