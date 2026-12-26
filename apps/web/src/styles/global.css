@@ -87,7 +87,7 @@
 @theme inline {
 	--font-sans: var(--font-sora);
 	/* Cutsy orange, the same as the app's record accent. */
-	--color-brand: #ff7f2b;
+	--color-brand: var(--brand-accent, #ff7f2b);
 	--font-heading: var(--font-sans);
 
 	--radius-sm: calc(var(--radius) - 4px);

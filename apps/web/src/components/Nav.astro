@@ -2,12 +2,28 @@
 import Logo from "@/components/Logo.astro";
 import { navLinks, REPO } from "@/lib/data/siteData";
 import Icon from "@/components/Icon.astro";
+
+// Blur radius, solid stop and transparent stop from the desktop PageTabs gradient.
+const layers = [
+	[1, 60, 100],
+	[3, 40, 85],
+	[8, 20, 70],
+	[16, 5, 55],
+];
 ---
 
-<header
-	data-nav
-	class="fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300 data-scrolled:border-white/10 data-scrolled:bg-black/60 data-scrolled:backdrop-blur-xl"
->
+<header data-nav class="fixed inset-x-0 top-0 z-50">
+	<div class="nav-fade pointer-events-none absolute inset-x-0 top-0 -z-10 h-28" aria-hidden="true">
+		{layers.map(([radius, solid, gone]) => (
+			<span
+				class="absolute inset-0"
+				style={{
+					backdropFilter: `blur(${radius}px)`,
+					maskImage: `linear-gradient(black ${solid}%, transparent ${gone}%)`,
+				}}
+			></span>
+		))}
+	</div>
 	<nav aria-label="Main" class="mx-auto flex h-16 max-w-6xl items-center gap-10 px-6">
 		<a href="/" aria-label="Cutsy home" class="text-[17px]">
 			<Logo />
@@ -51,10 +67,12 @@ import Icon from "@/components/Icon.astro";
 </header>
 
 <script>
-	// The bar sits on the page until it scrolls, then frosts over what passes under it.
-	// One listener for the whole visit: it looks the header up each time, since navigation swaps it.
-	const handleScroll = () =>
-		document.querySelector("[data-nav]")?.toggleAttribute("data-scrolled", scrollY > 8);
+	const handleScroll = () => {
+		const progress = Math.min(1, Math.max(0, scrollY / 40));
+		document
+			.querySelector<HTMLElement>("[data-nav]")
+			?.style.setProperty("--nav-opacity", String(progress));
+	};
 	addEventListener("scroll", handleScroll, { passive: true });
 	document.addEventListener("astro:page-load", handleScroll);
 </script>

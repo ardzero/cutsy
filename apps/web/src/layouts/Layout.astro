@@ -34,6 +34,7 @@ const { pageLoader = true, applicationContext, ...metadataProps }: Props = Astro
 		<!-- fonts -->
 		<!-- bunestro:fonts:start -->
 		<Font cssVariable="--font-sora" preload />
+		<Font cssVariable="--font-bricolage" preload={Astro.url.pathname === "/"} />
 		<!-- bunestro:fonts:end -->
 		<!-- meta data  (seo and open graph metadata) -->
 		<Metadata {...metadataProps} />

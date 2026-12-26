@@ -5,81 +5,145 @@
 	opacity: 0;
 }
 
-/* The hero glow, after the reference: black up top, a saturated Cutsy orange core rising
-   behind the app shot, and a pale bloom in the bottom corners. */
-.hero-glow {
-	/* Stops sit around 82%: the section runs 10rem past the fold, so that's the fold's bottom edge. */
-	background:
-		radial-gradient(
-			38% 28% at 0% 82%,
-			color-mix(in oklab, #ffbf94 70%, transparent),
-			transparent 75%
-		),
-		radial-gradient(
-			38% 28% at 100% 82%,
-			color-mix(in oklab, #ffbf94 70%, transparent),
-			transparent 75%
-		),
-		radial-gradient(
-			42% 32% at 50% 84%,
-			color-mix(in oklab, #ff9e5e 55%, transparent),
-			transparent 70%
-		),
-		radial-gradient(
-			85% 74% at 50% 82%,
-			#ff6a14 0%,
-			color-mix(in oklab, #e8530a 85%, transparent) 42%,
-			transparent 82%
-		),
-		radial-gradient(
-			130% 96% at 50% 74%,
-			color-mix(in oklab, #c2410c 50%, transparent),
-			transparent 85%
-		);
-	/* The section runs 10rem past the fold so the glow can settle into the black page below. */
-	mask-image: linear-gradient(
-		to bottom,
-		#000 calc(100% - 10rem),
-		rgb(0 0 0 / 0.75) calc(100% - 7rem),
-		rgb(0 0 0 / 0.35) calc(100% - 4rem),
+/* Opacity on the parent would isolate the filters from content behind the nav. */
+.nav-fade > span,
+.nav-fade::after {
+	opacity: var(--nav-opacity, 0);
+}
+
+.nav-fade::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		rgb(0 0 0 / 88%),
+		rgb(0 0 0 / 72%) 35%,
+		rgb(0 0 0 / 28%) 70%,
 		transparent
 	);
 }
 
-/* The closing call to action reuses the glow, rising from the bottom of its card. */
-.glow-brand {
-	background:
-		radial-gradient(
-			60% 70% at 50% 110%,
-			color-mix(in oklab, #ffb07a 60%, transparent),
-			transparent 70%
-		),
-		radial-gradient(
-			90% 90% at 50% 120%,
-			#f2600c,
-			color-mix(in oklab, #c2410c 70%, transparent) 45%,
-			transparent 80%
-		);
+body:has(.home) {
+	isolation: isolate;
+	--blur-height: clamp(104px, 16svh, 164px);
+	padding-bottom: var(--blur-height);
 }
 
-/* The glass bezel around the hero shot: it catches the glow, then fades into it. */
+.home {
+	--brand-accent: #beabff;
+}
+
+.home :is(h1, h2, h3) {
+	font-family: var(--font-bricolage);
+	font-weight: 800;
+}
+
+.hero {
+	min-height: 100svh;
+}
+
+.hero-copy {
+	padding-top: clamp(110px, 16svh, 176px);
+}
+
+.hero h1 {
+	font-size: clamp(56px, 7.2vw, 108px);
+}
+
+.hero-glow {
+	height: min(100%, 156svh);
+	--horizon: 56%;
+	background:
+		radial-gradient(ellipse 42% 32% at 18% var(--horizon), #fffaffed, #e0ccff66 48%, transparent),
+		radial-gradient(ellipse 42% 32% at 82% var(--horizon), #faf7ffed, #d5caff66 48%, transparent),
+		radial-gradient(
+			ellipse 88% var(--horizon) at 50% var(--horizon),
+			#c5acff,
+			#8057fb 34%,
+			#5329bf 55%,
+			#281363 74%,
+			transparent
+		),
+		linear-gradient(#06050d, #150c39 29%, #472797 var(--horizon), var(--background));
+	mask-image: linear-gradient(black var(--horizon), transparent 98%);
+}
+
+.demo-window {
+	container-type: inline-size;
+	aspect-ratio: 3 / 2;
+}
+
+.demo-window iframe {
+	color-scheme: dark;
+	width: 1320px;
+	height: 880px;
+	transform: scale(tan(atan2(100cqw, 1320px)));
+}
+
+@media (width < 48rem) {
+	.demo-window {
+		aspect-ratio: 1;
+	}
+	.demo-window iframe {
+		width: 820px;
+		height: 820px;
+		transform: scale(tan(atan2(100cqw, 820px)));
+	}
+}
+
 .hero-frame {
 	box-shadow:
-		0 0 0 1px color-mix(in oklab, white 6%, transparent),
-		0 -12px 70px -16px color-mix(in oklab, #ff8a3d 60%, transparent),
-		inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
-	/* On phones the shot is shorter than the space it sits in, so it fades by its own height. */
-	@media (width < 48rem) {
-		mask-image: linear-gradient(to bottom, #000 45%, transparent 95%);
+		0 24px 75px -18px #21085b99,
+		inset 0 1px 0 #ffffff66;
+}
+
+/* In flow, the strip reserves enough space to uncover the entire window before it scrolls away. */
+.hero-strip {
+	margin-top: auto;
+}
+
+.hero-strip,
+.hero-blur {
+	height: var(--blur-height);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	#features article {
+		transition:
+			translate 400ms ease,
+			border-color 400ms;
+	}
+	#features article:hover {
+		translate: 0 -5px;
+		border-color: #c4afff77;
 	}
 }
 
-/* On wide screens the shot fades by the fold (this wrapper fills it), just above the logo strip. */
-.hero-shot {
-	@media (width >= 48rem) {
-		mask-image: linear-gradient(to bottom, #000 55%, transparent calc(100% - 10rem));
+@media (width < 48rem) {
+	.hero-glow {
+		--horizon: 72%;
+	}
+	.hero-copy {
+		padding-top: 112px;
+	}
+	.hero h1 {
+		font-size: clamp(48px, 14vw, 76px);
+	}
+	body:has(.home) {
+		--blur-height: 94px;
 	}
 }
+
+.glow-brand {
+	background: radial-gradient(
+		ellipse 85% 95% at 50% 120%,
+		#e9ddff,
+		#7845ed 40%,
+		#301567 66%,
+		transparent
+	);
+}
+
 /* Cards: a faint lit glass panel on black, like the hero's bezel. */
 .surface {
 	background: linear-gradient(

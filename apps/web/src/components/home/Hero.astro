@@ -1,44 +1,38 @@
 ---
-import Img from "@/components/utils/Img.astro";
 import Icon from "@/components/Icon.astro";
 import OsIcon from "@/components/OsIcon.astro";
 import { downloads } from "@/lib/data/siteData";
 import brands from "@/lib/data/brands.json";
 import { getLatestStable } from "@/lib/releases";
-import hero from "@/assets/screenshots/hero.webp";
 
 const latest = await getLatestStable();
 ---
 
-<section class="relative isolate flex h-[calc(100svh+10rem)] max-h-[1150px] min-h-[910px] flex-col overflow-hidden">
+<section class="hero relative flex flex-col overflow-clip">
 	<div class="hero-glow pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
 
-	<div class="mx-auto flex flex-col items-center px-6 pt-32 text-center md:pt-36" data-reveal-group>
-		{latest && (
-			<a
-				href="/whats-new"
-				data-reveal
-				class="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] p-1 pr-3 text-xs text-white/75 shadow-[inset_0_1px_0_0] shadow-white/10 backdrop-blur transition-colors hover:text-white"
-			>
-				<span class="rounded-full bg-gradient-to-b from-[#ff9a52] to-[#e8590c] px-2.5 py-0.5 text-[11px] font-medium text-white shadow-[inset_0_1px_0_0] shadow-white/30">
-					New
-				</span>
-				{latest.name} is out
-				<Icon name="arrowr" className="size-3.5" />
-			</a>
-		)}
-		<h1
+	<div class="hero-copy mx-auto flex flex-col items-center px-4 text-center" data-reveal-group>
+		<a
+			href="/whats-new"
 			data-reveal
-			class="mt-5 text-[3.25rem] leading-[1.02] font-normal tracking-[-0.045em] text-balance sm:text-7xl md:text-[4.5rem]"
+			class="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] p-1 pr-3 text-xs text-white/75 shadow-[inset_0_1px_0_0] shadow-white/10 backdrop-blur transition-colors hover:text-white"
 		>
-			Streams in. Clips out.
+			<span class="rounded-full bg-gradient-to-b from-violet-300/55 to-violet-400/15 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-[inset_0_1px_0_0] shadow-white/30">
+				{latest ? "New" : "Free"}
+			</span>
+			{latest ? latest.name + " is out" : "See what’s new in Cutsy"}
+			<Icon name="arrowr" className="size-3.5" />
+		</a>
+
+		<h1 data-reveal class="mt-5 leading-[1.02] tracking-[-0.025em] text-balance">
+			Streams in. <span class="whitespace-nowrap">Clips out.</span>
 		</h1>
 		<p
 			data-reveal
-			class="mt-5 max-w-[40rem] text-[15px] leading-relaxed text-balance text-white/70"
+			class="mt-5 max-w-[39rem] text-[15px] leading-relaxed text-balance text-white/85 md:text-base"
 		>
-			Cutsy finds the best moments in your VODs and live streams, then cuts them into captioned
-			vertical clips. Everything runs on your own computer.
+			Cutsy turns the best moments from your VODs and live streams into captioned vertical clips,
+			right on your computer.
 		</p>
 		<div data-reveal class="mt-7 flex flex-wrap justify-center gap-2.5">
 			<a
@@ -46,7 +40,7 @@ const latest = await getLatestStable();
 				data-os-download
 				data-mac={downloads.stable.mac}
 				data-win={downloads.stable.win}
-				class="flex h-9 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black shadow-[0_8px_30px_-6px] shadow-black/40 transition-transform hover:scale-[1.03] active:scale-100"
+				class="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-black shadow-[0_8px_30px_-6px] shadow-black/40 transition-transform hover:scale-[1.03] active:scale-100 sm:px-5"
 			>
 				<span data-os-icon="mac">
 					<OsIcon os="mac" className="size-3.5" />
@@ -58,51 +52,57 @@ const latest = await getLatestStable();
 			</a>
 			<a
 				href="#features"
-				class="flex h-9 items-center rounded-full border border-white/20 bg-white/10 px-4 text-sm font-medium shadow-[inset_0_1px_0_0] shadow-white/15 backdrop-blur-md transition-colors hover:bg-white/15"
+				class="flex h-11 items-center rounded-full border border-white/20 bg-black/15 px-4 text-sm font-medium shadow-[inset_0_1px_0_0] shadow-white/15 backdrop-blur-md transition-colors hover:bg-black/25 sm:px-5"
 			>
 				How it works
 			</a>
 		</div>
 	</div>
 
-	<div
-		class="hero-shot pointer-events-none relative -mt-14 min-h-0 flex-1 px-4 pt-24 md:-mt-12"
-		data-reveal
-	>
-		<div class="hero-frame mx-auto max-w-[720px] rounded-[24px] border border-white/25 bg-white/10 p-2 backdrop-blur-xl">
-			<!-- The capture's sidebar is translucent, like the app's glass: this blur is what shows through, so the image keeps no placeholder behind it. -->
-			<div class="overflow-hidden rounded-[16px] bg-black/10 backdrop-blur-2xl">
-				<Img
-					src={hero}
-					alt="Cutsy's Home screen: paste a YouTube, Twitch or Kick link and press Make clips."
-					width={1020}
-					height={680}
-					useAstroImage
-					loading="eager"
-					skeletonClassName="bg-transparent"
-				/>
+	<div class="relative mt-10 px-2 md:px-4" data-reveal>
+		<div class="hero-frame relative mx-auto max-w-[1120px] rounded-[24px] border border-white/25 bg-white/10 p-2 backdrop-blur-xl">
+			<div class="demo-window relative overflow-clip rounded-[16px]">
+				<iframe
+					src="/demo"
+					title="Interactive Cutsy preview with sample streams"
+					class="absolute top-0 left-0 origin-top-left border-0"
+				></iframe>
 			</div>
 		</div>
 	</div>
 
-	<ul
-		aria-label="Works with"
-		class="absolute inset-x-0 bottom-[11.5rem] mx-auto grid max-w-5xl grid-cols-4 gap-x-3 px-5 md:bottom-[12rem] md:flex md:items-center md:justify-between"
-	>
-		{brands.map((brand) => (
-			<li class="flex items-center justify-center gap-2 text-[13px] font-medium tracking-tight whitespace-nowrap text-white/90 max-md:nth-[n+5]:hidden md:text-[15px]">
-				<svg
-					viewBox="0 0 24 24"
-					aria-hidden="true"
-					class="size-3.5 shrink-0 fill-current md:size-[18px]"
-				>
-					<path d={brand.path} />
-				</svg>
-				{brand.name}
-			</li>
-		))}
-	</ul>
+	<div class="hero-strip pointer-events-none sticky bottom-0 z-20">
+		<ul
+			aria-label="Works with"
+			class="absolute inset-x-0 bottom-5 mx-auto grid max-w-5xl grid-cols-4 gap-x-3 px-5 md:bottom-6 md:flex md:items-center md:justify-between"
+		>
+			{brands.map((brand) => (
+				<li class="flex items-center justify-center gap-1.5 text-xs font-medium tracking-tight whitespace-nowrap text-white/90 max-md:nth-[n+5]:hidden md:text-[15px]">
+					<svg
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						class="size-3.5 shrink-0 fill-current md:size-[18px]"
+					>
+						<path d={brand.path} />
+					</svg>
+					{brand.name}
+				</li>
+			))}
+		</ul>
+	</div>
 </section>
+
+<div class="hero-blur pointer-events-none fixed inset-x-0 bottom-0 z-10" aria-hidden="true">
+	{[2, 5, 12, 24].map((radius, index) => (
+		<div
+			class="absolute inset-0"
+			style={{
+				backdropFilter: `blur(${radius}px)`,
+				maskImage: `linear-gradient(transparent ${index * 16}%, black ${index * 16 + 32}%)`,
+			}}
+		></div>
+	))}
+</div>
 
 <script>
 	// Points the hero button at the visitor's platform. macOS stays the default.

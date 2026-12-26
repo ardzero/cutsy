@@ -60,7 +60,6 @@ const RELEASES = `${REPO}/releases`;
 
 export const navLinks: TLink[] = [
 	{ label: "Features", href: "/#features" },
-	{ label: "Download", href: "/#download" },
 	{ label: "Docs", href: "/docs" },
 	{ label: "What's new", href: "/whats-new" },
 ];
