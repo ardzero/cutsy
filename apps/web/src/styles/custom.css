@@ -114,10 +114,6 @@ body:has(.home) {
 	height: calc(var(--blur-height) * 0.45);
 }
 
-.hero-blur[data-at-footer] {
-	height: 0;
-}
-
 @media (prefers-reduced-motion: no-preference) {
 	#features article {
 		transition:
@@ -165,9 +161,10 @@ body:has(.home) {
 	);
 }
 
-/* Wordmark sized to span its container exactly. The box is half a letter tall, so the page edge cuts the word in half. */
+/* Wordmark sized to span its container exactly. The box is shorter than the letters, so the page edge
+   cuts them a bit below the middle. */
 .footer-wordmark {
-	height: 0.41em;
+	height: 0.54em;
 	font-family: var(--font-bricolage);
 	font-weight: 800;
 	font-size: 32.9cqw;
@@ -185,10 +182,10 @@ body:has(.home) {
 	color: transparent;
 }
 
-/* The word is small on phones, so show most of each letter instead of half. */
+/* The word is small on phones, so show nearly all of each letter above the home page blur. */
 @media (width < 48rem) {
 	.footer-wordmark {
-		height: 0.62em;
+		height: 0.76em;
 	}
 }
 

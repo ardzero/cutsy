@@ -249,3 +249,25 @@ editor.onsubmit = (event) => {
 	preset.dataset.color = String(values.get("color"));
 	make();
 };
+
+/* An iframe keeps its wheel events, so pass on the ones the demo can't use itself. Otherwise the
+   page's smooth scroll (Lenis, in Layout.astro) would stop working while the pointer is over it. */
+const canScroll = (target: EventTarget | null, deltaY: number) => {
+	for (let node = target instanceof Element ? target : null; node; node = node.parentElement) {
+		if (!/auto|scroll/.test(getComputedStyle(node).overflowY)) continue;
+		const room =
+			deltaY < 0 ? node.scrollTop : node.scrollHeight - node.clientHeight - node.scrollTop;
+		if (room > 1) return true;
+	}
+	return false;
+};
+const handleWheel = (event: WheelEvent) => {
+	if (event.ctrlKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+	if (canScroll(event.target, event.deltaY)) return;
+	event.preventDefault();
+	const { deltaX, deltaY, deltaMode, shiftKey } = event;
+	parent.dispatchEvent(
+		new WheelEvent("wheel", { deltaX, deltaY, deltaMode, shiftKey, cancelable: true }),
+	);
+};
+if (parent !== window) addEventListener("wheel", handleWheel, { passive: false });

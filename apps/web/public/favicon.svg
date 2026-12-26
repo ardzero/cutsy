@@ -1,5 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-	<rect x="100" y="100" width="824" height="824" rx="185" fill="#0a0a0a" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824">
+	<defs>
+		<linearGradient id="sky" x1="0.2" y1="0" x2="0.65" y2="1">
+			<stop stop-color="#0c1430" />
+			<stop offset=".54" stop-color="#29235e" />
+			<stop offset="1" stop-color="#6852c9" />
+		</linearGradient>
+		<radialGradient id="glow">
+			<stop stop-color="#796aff" stop-opacity=".55" />
+			<stop offset="1" stop-color="#796aff" stop-opacity="0" />
+		</radialGradient>
+		<linearGradient id="cloud" x2="0" y2="1">
+			<stop stop-color="#ab98ff" />
+			<stop offset="1" stop-color="#7259df" />
+		</linearGradient>
+		<clipPath id="body"><rect x="100" y="100" width="824" height="824" rx="185" /></clipPath>
+	</defs>
+	<g clip-path="url(#body)">
+		<rect x="100" y="100" width="824" height="824" fill="url(#sky)" />
+		<circle cx="801" cy="422" r="435" fill="url(#glow)" />
+		<g fill="#fff">
+			<circle cx="210" cy="282" r="5" />
+			<circle cx="343" cy="189" r="3" opacity=".65" />
+			<circle cx="549" cy="164" r="4" opacity=".85" />
+			<circle cx="850" cy="373" r="4" opacity=".8" />
+			<circle cx="178" cy="495" r="3" opacity=".55" />
+			<circle cx="719" cy="508" r="3" opacity=".6" />
+			<circle cx="831" cy="575" r="5" />
+		</g>
+		<path fill="url(#cloud)" opacity=".5" d="M100 637 Q208 627 256 745 Q336 748 378 823 Q480 809 586 855 Q705 805 804 824 Q834 673 924 660 V924 H100 Z" />
+		<path fill="url(#cloud)" d="M100 737 Q206 690 280 807 Q367 791 430 864 Q516 828 601 875 Q685 812 778 842 Q827 748 924 760 V924 H100 Z" />
+		<path fill="url(#cloud)" d="M100 854 Q219 762 342 877 Q425 856 492 924 H100 Z M620 924 Q713 847 793 873 Q853 813 924 831 V924 Z" />
+	</g>
 	<path fill="#fff" d="
 		M566 251.4 L479.53 269.73 A262 262 0 0 0 534 788 H782 V670 H534
 		A144 144 0 0 1 504.06 385.15 Z

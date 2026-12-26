@@ -7,8 +7,11 @@
  * - ICO 16/32/48: /favicons/favicon.ico, plus /favicon.ico rewrite for scrapers
  * - PNG 32 + 48: Google Search wants a square raster, preferably >48px
  *   (BMP/GIF/ICO/PNG/JPEG; no SVG). 48px PNG is the SEO-safe pick.
- * - apple-touch-icon 180 + android-chrome 192/512: transparent PNGs
- * - 512 maskable PNG: opaque plate, logo in the inner 80% (Android adaptive)
+ * - android-chrome 192/512: rounded icon on transparency
+ * - apple-touch-icon 180: square corners, because iOS rounds them itself
+ * - 512 maskable PNG: square corners, logo in the inner 80% (Android adaptive)
+ *
+ * favicon.svg is apps/desktop/icons/nightly.svg with the viewBox cropped to the icon body.
  *
  * Usage: bun scripts/generate-icons.ts
  */
@@ -21,8 +24,6 @@ const PUBLIC_DIR = join(ROOT, "public");
 const FAVICONS_DIR = join(PUBLIC_DIR, "favicons");
 const SOURCE_SVG = join(PUBLIC_DIR, "favicon.svg");
 
-/** Only used for the maskable plate. White mark needs an opaque dark field. */
-const MASKABLE_BG = "#0a0a0a";
 const SVG_VIEWBOX = 192;
 const MASKABLE_SAFE_RATIO = 0.8;
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
@@ -30,17 +31,17 @@ const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 type PngTarget = {
 	file: string;
 	size: number;
-	maskable?: boolean;
+	shape?: keyof typeof SHAPES;
 };
 
 const PNG_TARGETS: PngTarget[] = [
 	{ file: "favicon-16x16.png", size: 16 },
 	{ file: "favicon-32x32.png", size: 32 },
 	{ file: "favicon-48x48.png", size: 48 },
-	{ file: "apple-touch-icon.png", size: 180 },
+	{ file: "apple-touch-icon.png", size: 180, shape: "square" },
 	{ file: "android-chrome-192x192.png", size: 192 },
 	{ file: "android-chrome-512x512.png", size: 512 },
-	{ file: "android-chrome-512x512-maskable.png", size: 512, maskable: true },
+	{ file: "android-chrome-512x512-maskable.png", size: 512, shape: "maskable" },
 ];
 
 const ICO_SIZES = [16, 32, 48] as const;
@@ -100,36 +101,30 @@ const encodeIco = (images: { size: number; png: Uint8Array }[]): Uint8Array => {
 const toUint8 = (data: Buffer | Uint8Array): Uint8Array =>
 	data instanceof Uint8Array ? data : new Uint8Array(data);
 
-const renderPng = async (svg: Buffer, size: number): Promise<Uint8Array> => {
+const renderPng = async (svg: string, size: number): Promise<Uint8Array> => {
 	const density = (72 * size) / SVG_VIEWBOX;
 	return toUint8(
-		await sharp(svg, { density })
+		await sharp(Buffer.from(svg), { density })
 			.resize(size, size, { fit: "contain", background: TRANSPARENT })
 			.png({ compressionLevel: 9 })
 			.toBuffer(),
 	);
 };
 
-const renderMaskablePng = async (svg: Buffer, size: number): Promise<Uint8Array> => {
-	const inner = Math.round(size * MASKABLE_SAFE_RATIO);
-	const offset = Math.round((size - inner) / 2);
-	const mark = await renderPng(svg, inner);
+/** Launchers and iOS cut their own shape, so give them square corners instead of see-through ones. */
+const squareCorners = (svg: string) => svg.replace(' rx="185"', "");
 
-	return toUint8(
-		await sharp({
-			create: {
-				width: size,
-				height: size,
-				channels: 4,
-				background: MASKABLE_BG,
-			},
-		})
-			.composite([{ input: Buffer.from(mark), left: offset, top: offset }])
-			.flatten({ background: MASKABLE_BG })
-			.removeAlpha()
-			.png({ compressionLevel: 9 })
-			.toBuffer(),
-	);
+/** Shrinks the white mark (the last path) into Android's safe zone. The sky still fills the icon. */
+const insetMark = (svg: string) => {
+	const inset = (1024 * (1 - MASKABLE_SAFE_RATIO)) / 2;
+	const mark = svg.lastIndexOf("<path");
+	return `${svg.slice(0, mark)}<path transform="translate(${inset} ${inset}) scale(${MASKABLE_SAFE_RATIO})"${svg.slice(mark + 5)}`;
+};
+
+const SHAPES = {
+	rounded: (svg: string) => svg,
+	square: squareCorners,
+	maskable: (svg: string) => insetMark(squareCorners(svg)),
 };
 
 const formatBytes = (bytes: number): string => {
@@ -143,7 +138,7 @@ const main = async () => {
 		throw new Error(`Missing source SVG at ${SOURCE_SVG}`);
 	}
 
-	const svg = Buffer.from(await source.arrayBuffer());
+	const svg = await source.text();
 	await mkdir(FAVICONS_DIR, { recursive: true });
 
 	console.log(`Source: ${SOURCE_SVG}\n`);
@@ -151,14 +146,13 @@ const main = async () => {
 	const written: { file: string; bytes: number }[] = [];
 
 	for (const target of PNG_TARGETS) {
-		const png = target.maskable
-			? await renderMaskablePng(svg, target.size)
-			: await renderPng(svg, target.size);
+		const shape = target.shape ?? "rounded";
+		const png = await renderPng(SHAPES[shape](svg), target.size);
 		const dest = join(FAVICONS_DIR, target.file);
 		await Bun.write(dest, png);
 		written.push({ file: target.file, bytes: png.byteLength });
 		console.log(
-			`  ${target.file.padEnd(42)} ${String(target.size).padStart(3)}px  ${target.maskable ? "maskable" : "alpha   "}  ${formatBytes(png.byteLength)}`,
+			`  ${target.file.padEnd(42)} ${String(target.size).padStart(3)}px  ${shape.padEnd(8)}  ${formatBytes(png.byteLength)}`,
 		);
 	}
 
