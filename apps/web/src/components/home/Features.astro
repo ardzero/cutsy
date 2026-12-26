@@ -2,108 +2,85 @@
 import Img from "@/components/utils/Img.astro";
 import Icon from "@/components/Icon.astro";
 import type { TIconName } from "@/types";
-import styles from "@/assets/screenshots/styles.webp";
-import campaigns from "@/assets/screenshots/campaigns.webp";
+import highlights from "@/assets/screenshots/highlights.webp";
+import presets from "@/assets/screenshots/caption-presets.webp";
 
-const small: { icon: TIconName; title: string; text: string }[] = [
+const features = [
 	{
 		icon: "ai",
-		title: "AI picks the moments",
-		text: "It reads the whole transcript, picks the parts worth sharing and writes a hook for each. Use an AI service or a local model.",
+		title: "Skip the rewatch",
+		text: "Set the clip count and length. AI finds highlights in the transcript and writes a hook for each clip.",
+		image: highlights,
+		alt: "A one-hour travel video turned into four vertical clips lasting 22 to 43 seconds.",
+	},
+	{
+		icon: "styles",
+		title: "Make the captions yours",
+		text: "Trim your clips, style the captions and save your favorite animation and layout for next time.",
+		image: presets,
+		alt: "Classic pop, Big word and Subtitle captions on the same arcade clip.",
+	},
+] as const;
+
+const extras: { icon: TIconName; title: string; text: string }[] = [
+	{
+		icon: "radio",
+		title: "Record live streams",
+		text: "Enable auto-record for a streamer. Cutsy records their next broadcast while the app is open.",
 	},
 	{
 		icon: "chat",
-		title: "Speech stays on your computer",
-		text: "Speech recognition runs locally, so your videos never leave your machine to be transcribed.",
+		title: "Transcribe locally",
+		text: "Cutsy transcribes on your computer. Choose a local AI model to keep the transcript there too.",
 	},
 	{
-		icon: "radio",
-		title: "Clip while they're live",
-		text: "Save a streamer and Cutsy records their next broadcast, keeping their channels, settings and clips together.",
-	},
-];
-const steps = [
-	{ title: "Paste a link", text: "A YouTube, Twitch or Kick video, or a file from your computer." },
-	{ title: "Cutsy finds the moments", text: "Choose how long and how many. AI does the watching." },
-	{
-		title: "Download and post",
-		text: "Trim, restyle captions, then post the vertical clips anywhere.",
+		icon: "money",
+		title: "Find paid campaigns",
+		text: "Find brands that pay per 1,000 views. Add their logo and hashtags once per campaign.",
 	},
 ];
 ---
 
-<section id="features" class="mx-auto max-w-6xl scroll-mt-24 px-6 pt-24 pb-28">
-	<div class="mx-auto max-w-4xl text-center" data-reveal>
+<section id="features" class="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-6 md:py-28">
+	<header class="mx-auto max-w-4xl text-center" data-reveal>
 		<h2 class="text-4xl tracking-[-0.04em] text-balance md:text-6xl">
-			From a six-hour stream to a 30-second short
+			One stream, <span class="text-brand">multiple shorts</span>
 		</h2>
-	</div>
+		<p class="mx-auto mt-4 max-w-xl text-balance text-muted-foreground md:text-lg">
+			Paste a YouTube, Twitch or Kick link or open a local video. Cutsy turns the highlights into
+			captioned vertical clips ready to post.
+		</p>
+	</header>
 
-	<div class="mt-16 grid gap-4 md:grid-cols-5" data-reveal-group>
-		<article
-			data-reveal
-			class="grid-lines surface relative overflow-hidden rounded-3xl border border-white/10 p-8 md:col-span-3"
-		>
-			<Icon name="styles" className="size-6 text-brand" />
-			<h3 class="mt-4 text-2xl tracking-tight">Captions that pop</h3>
-			<p class="mt-2 max-w-md text-muted-foreground">
-				Pick a caption preset and animation, add a heading and a layout, and every clip keeps the
-				look.
-			</p>
-			<div class="fade-bottom mt-8 -mb-8 overflow-hidden rounded-t-xl border border-b-0 border-white/10">
-				<Img
-					src={styles}
-					alt="Cutsy's caption style editor with presets like Classic pop, Big word and Karaoke."
-					width={690}
-					height={590}
-					useAstroImage
-				/>
-			</div>
-		</article>
-
-		<div class="grid gap-4 md:col-span-2">
-			{small.map((card) => (
-				<article data-reveal class="surface rounded-3xl border border-white/10 p-7">
-					<Icon name={card.icon} className="size-6 text-brand" />
-					<h3 class="mt-4 text-lg tracking-tight">{card.title}</h3>
-					<p class="mt-1.5 text-sm text-muted-foreground">{card.text}</p>
-				</article>
-			))}
-		</div>
-
-		<article
-			data-reveal
-			class="surface relative overflow-hidden rounded-3xl border border-white/10 p-8 md:col-span-5"
-		>
-			<div class="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<Icon name="money" className="size-6 text-brand" />
-					<h3 class="mt-4 text-2xl tracking-tight">Get paid for your clips</h3>
-					<p class="mt-2 max-w-xl text-muted-foreground">
-						Browse campaigns where brands pay for every 1,000 views your clips get. Cutsy adds their
-						logo and hashtags for you.
-					</p>
+	<div class="mt-10 grid gap-5 md:mt-14 md:grid-cols-2" data-reveal-group>
+		{features.map(({ icon, title, text, image, alt }) => (
+			<article
+				data-reveal
+				class="surface flex flex-col overflow-hidden rounded-3xl border border-white/10"
+			>
+				<div class="flex-1 p-6 lg:p-8">
+					<Icon name={icon} className="size-7 text-brand" />
+					<h3 class="mt-4 text-2xl tracking-tight lg:text-3xl">{title}</h3>
+					<p class="mt-2 text-pretty text-muted-foreground">{text}</p>
 				</div>
-			</div>
-			<div class="mt-8 overflow-hidden rounded-xl border border-white/10">
-				<Img
-					src={campaigns}
-					alt="The four campaign steps in Cutsy: pick, set it up, make clips, post."
-					width={1030}
-					height={125}
-					useAstroImage
-				/>
-			</div>
-		</article>
+				<div class="mx-3 mb-3 grid aspect-[1.5] place-items-center rounded-2xl border border-white/10 bg-[#171717] p-3 lg:mx-5 lg:mb-5 lg:p-5">
+					<Img src={image} alt={alt} width={image.width} height={image.height} useAstroImage />
+				</div>
+			</article>
+		))}
 	</div>
 
-	<ol class="mt-24 grid gap-10 md:grid-cols-3" data-reveal-group>
-		{steps.map((step, index) => (
-			<li data-reveal class="border-t border-white/15 pt-6">
-				<span class="font-mono text-sm text-brand">0{index + 1}</span>
-				<h3 class="mt-3 text-xl tracking-tight">{step.title}</h3>
-				<p class="mt-2 text-muted-foreground">{step.text}</p>
-			</li>
+	<div class="mt-10 grid gap-7 md:mt-14 md:grid-cols-3 md:gap-10" data-reveal-group>
+		{extras.map(({ icon, title, text }) => (
+			<article data-reveal class="border-t border-white/15 pt-5">
+				<h3 class="flex items-center gap-2.5 text-xl tracking-tight">
+					<Icon name={icon} className="size-5 text-brand" />
+					{title}
+				</h3>
+				<p class="mt-2 text-sm leading-relaxed text-pretty text-muted-foreground md:text-base">
+					{text}
+				</p>
+			</article>
 		))}
-	</ol>
+	</div>
 </section>

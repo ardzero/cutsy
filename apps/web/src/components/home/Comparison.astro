@@ -1,0 +1,169 @@
+---
+import Icon from "@/components/Icon.astro";
+import Logo from "@/components/Logo.astro";
+
+const products = [
+	{ name: "Cutsy", type: "Desktop", href: "/docs#setup" },
+	{ name: "PeakCut", type: "Self-hosted", href: "https://github.com/haziqahmedqasmi/peakcut" },
+	{ name: "PeakCut Live", type: "Cloud", href: "https://peakcut.haziqqasmi.com/" },
+];
+
+const postingNotes = [
+	"Cutsy exports clips for manual posting. YouTube and TikTok can make automated uploads private until they approve the posting integration.",
+	"Using your own API keys? YouTube and TikTok can limit uploads to private viewing until they approve your posting integration.",
+	"Public posting depends on the connected service. YouTube and TikTok can restrict uploads from unaudited integrations to private viewing.",
+];
+
+const rows = [
+	["Price", "Free", "Free", "Paid after trial"],
+	["Setup", "App installer", "Python + FFmpeg", "Sign in"],
+	["Desktop app", true, false, false],
+	["Local AI", true, true, false],
+	["Auto-posting", false, true, true],
+] as const;
+---
+
+<section id="compare" class="mx-auto max-w-5xl scroll-mt-24 px-3 pb-20 sm:px-6 md:pb-28">
+	<h2 data-reveal class="text-center text-4xl tracking-[-0.04em] md:text-5xl">
+		Cutsy <span class="text-brand">vs.</span> PeakCut
+	</h2>
+	<div
+		data-reveal
+		class="surface relative mt-8 overflow-hidden rounded-2xl border border-white/10 sm:mt-12 sm:rounded-3xl"
+	>
+		<table
+			aria-label="Cutsy and PeakCut comparison"
+			class="w-full table-fixed text-center text-xs sm:text-base [&_tr>:nth-child(2)]:bg-brand/10"
+		>
+			<thead>
+				<tr>
+					<th
+						scope="col"
+						class="w-[28%] px-2 text-left text-xs font-medium text-muted-foreground sm:px-7 sm:text-sm"
+					>
+						Compare
+					</th>
+					{products.map(({ name, type, href }) => (
+						<th scope="col" class="px-1 py-5 align-bottom sm:py-7">
+							<a
+								href={href}
+								class="group inline-flex flex-col items-center gap-1.5 underline-offset-4 hover:underline"
+							>
+								<span class="flex items-center justify-center gap-1 font-bold tracking-tight sm:text-xl">
+									{name === "Cutsy" ? (
+										<Logo className="gap-1 text-brand sm:gap-2" markClassName="size-4 sm:size-6" />
+									) : (
+										name
+									)}
+									<Icon
+										name="upright"
+										className="hidden size-3.5 text-muted-foreground group-hover:text-white sm:block"
+									/>
+								</span>
+								<span class="text-[10px] font-normal text-muted-foreground sm:text-sm">{type}</span>
+							</a>
+						</th>
+					))}
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map(([label, ...values]) => (
+					<tr class="border-t border-white/10">
+						<th scope="row" class="px-2 py-4 text-left font-medium text-white/80 sm:px-7 sm:py-5">
+							{label}
+						</th>
+						{values.map((value, index) => (
+							<td
+								class:list={[
+									"px-1 text-balance sm:relative",
+									label === "Auto-posting" ? "py-1" : "py-3",
+								]}
+							>
+								{label === "Auto-posting" ? (
+									<>
+										<button
+											type="button"
+											data-posting-note
+											aria-label={products[index].name + " auto-posting details"}
+											aria-describedby={"posting-" + index}
+											class="mx-auto grid size-10 cursor-help place-items-center rounded-lg pt-2 text-2xl font-bold text-brand focus-visible:outline-2 focus-visible:outline-brand"
+										>
+											*
+										</button>
+										<span
+											id={"posting-" + index}
+											role="tooltip"
+											hidden
+											class:list={[
+												"absolute bottom-14 z-10 mx-auto w-[calc(100%-1rem)] rounded-xl border border-white/20 bg-[#252231] p-4 text-left text-sm leading-relaxed text-white shadow-xl max-sm:inset-x-0 sm:w-64",
+												index === 2 ? "sm:right-2" : "sm:left-1/2 sm:-translate-x-1/2",
+											]}
+										>
+											{postingNotes[index]}
+										</span>
+									</>
+								) : typeof value === "string" ? (
+									value
+								) : value ? (
+									<span class="mx-auto block w-fit text-brand">
+										<Icon
+											name="check"
+											className="size-6 sm:size-7 [&_path:first-child]:opacity-20"
+										/>
+										<span class="sr-only">Yes</span>
+									</span>
+								) : (
+									<span class="mx-auto block h-0.5 w-3 rounded-full bg-white/45">
+										<span class="sr-only">No</span>
+									</span>
+								)}
+							</td>
+						))}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p data-reveal class="mt-4 text-center text-xs text-balance text-muted-foreground sm:text-sm">
+		Cutsy and self-hosted PeakCut can use a local model or a paid AI provider.
+	</p>
+</section>
+
+<script>
+	document.addEventListener("astro:page-load", () => {
+		let active: HTMLElement | undefined;
+		const buttons = document.querySelectorAll<HTMLButtonElement>("[data-posting-note]");
+		for (const button of buttons) {
+			const note = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+			if (!note) continue;
+			const show = () => {
+				if (active) active.hidden = true;
+				active = note;
+				note.hidden = false;
+			};
+			const hide = () => {
+				note.hidden = true;
+			};
+			button.onpointerenter = (event) => {
+				if (event.pointerType === "mouse") show();
+			};
+			button.onpointerleave = (event) => {
+				if (event.pointerType === "mouse" && !button.matches(":focus-visible")) hide();
+			};
+			button.onfocus = () => {
+				if (button.matches(":focus-visible")) show();
+			};
+			button.onclick = (event) => {
+				if (event.pointerType === "touch" && !note.hidden) return hide();
+				button.focus({ preventScroll: true });
+				show();
+			};
+			button.onblur = hide;
+		}
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key !== "Escape") return;
+		const note = document.querySelector<HTMLElement>('#compare [role="tooltip"]:not([hidden])');
+		if (note) note.hidden = true;
+	});
+</script>
