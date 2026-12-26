@@ -63,7 +63,3 @@ export const getReleases = () => {
 	})();
 	return cached;
 };
-
-/** The newest stable release, for the hero badge. */
-export const getLatestStable = async () =>
-	(await getReleases()).find((release) => !release.nightly);

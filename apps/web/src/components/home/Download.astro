@@ -1,5 +1,4 @@
 ---
-import Eyebrow from "@/components/Eyebrow.astro";
 import Icon from "@/components/Icon.astro";
 import OsIcon from "@/components/OsIcon.astro";
 import { downloads, REPO, SMART_APP_CONTROL_VIDEO } from "@/lib/data/siteData";
@@ -25,83 +24,82 @@ const channels = [
 		cadence: "Frequent",
 	},
 ] as const;
+const tablist =
+	"flex gap-1 rounded-full border border-white/15 bg-white/10 p-1 shadow-[inset_0_1px_0_0] shadow-white/10 backdrop-blur-md";
 const segmented =
-	"rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors aria-selected:bg-white aria-selected:text-black";
+	"rounded-full px-4 py-1.5 text-sm font-medium text-white/70 transition-colors hover:text-white aria-selected:bg-white aria-selected:text-black";
 ---
 
 <section
 	id="download"
-	class="relative scroll-mt-24 border-t border-white/10"
+	class="relative scroll-mt-24"
 	data-download
 	data-os="mac"
 	data-channel="stable"
 >
-	<div class="mx-auto max-w-5xl px-6 py-28">
-		<div class="mx-auto max-w-2xl text-center" data-reveal>
-			<Eyebrow>Download</Eyebrow>
-			<h2 class="mt-5 text-4xl tracking-[-0.04em] md:text-6xl">Get Cutsy</h2>
-			<p class="mt-4 text-muted-foreground">
-				Free, open source, and it updates itself with small patch downloads.
-			</p>
-		</div>
-
-		<div class="mt-12 flex flex-col items-center gap-5" data-reveal>
-			<div class="flex flex-wrap justify-center gap-3">
-				<div
-					role="tablist"
-					aria-label="Platform"
-					class="surface flex gap-1 rounded-full border border-white/10 p-1"
-				>
-					{os.map((item) => (
-						<button
-							type="button"
-							role="tab"
-							data-pick-os={item.id}
-							aria-selected={item.id === "mac" ? "true" : "false"}
-							class={segmented}
-						>
-							{item.label}
-						</button>
-					))}
-				</div>
-				<div
-					role="tablist"
-					aria-label="Release channel"
-					class="surface flex gap-1 rounded-full border border-white/10 p-1"
-				>
-					{channels.map((item) => (
-						<button
-							type="button"
-							role="tab"
-							data-pick-channel={item.id}
-							aria-selected={item.id === "stable" ? "true" : "false"}
-							class={segmented}
-						>
-							{item.label}
-						</button>
-					))}
-				</div>
+	<div class="mx-auto max-w-6xl px-4 pb-24">
+		<div
+			class="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-black px-6 pt-20 pb-28 text-center shadow-[inset_0_1px_0_0] shadow-white/10"
+			data-reveal
+		>
+			<div class="glow-brand pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+			<div class="mx-auto max-w-2xl">
+				<h2 class="text-4xl tracking-[-0.04em] md:text-6xl">Get Cutsy</h2>
+				<p class="mt-4 text-white/70">
+					Free, open source, and it updates itself with small patch downloads.
+				</p>
 			</div>
-			{channels.map((channel) =>
-				os.map((platform) => (
-					<a
-						href={downloads[channel.id][platform.id]}
-						data-show-os={platform.id}
-						data-show-channel={channel.id}
-						class="h-11 items-center gap-2.5 rounded-full bg-white px-6 text-sm font-medium text-black shadow-[0_8px_30px_-6px] shadow-brand/40 transition-transform hover:scale-[1.03] active:scale-100"
-					>
-						<OsIcon os={platform.id} />
-						Download {channel.label} for {platform.label}
-					</a>
-				)),
-			)}
-			<p class="text-xs text-muted-foreground">
-				<span data-show-os="mac">Needs a Mac with Apple Silicon (M1 or newer).</span>
-				<span data-show-os="win">Needs 64-bit Windows 10 or 11 on an x64 PC.</span>
-			</p>
+
+			<div class="mt-10 flex flex-col items-center gap-5">
+				<div class="flex flex-wrap justify-center gap-3">
+					<div role="tablist" aria-label="Platform" class={tablist}>
+						{os.map((item) => (
+							<button
+								type="button"
+								role="tab"
+								data-pick-os={item.id}
+								aria-selected={item.id === "mac" ? "true" : "false"}
+								class={segmented}
+							>
+								{item.label}
+							</button>
+						))}
+					</div>
+					<div role="tablist" aria-label="Release channel" class={tablist}>
+						{channels.map((item) => (
+							<button
+								type="button"
+								role="tab"
+								data-pick-channel={item.id}
+								aria-selected={item.id === "stable" ? "true" : "false"}
+								class={segmented}
+							>
+								{item.label}
+							</button>
+						))}
+					</div>
+				</div>
+				{channels.map((channel) =>
+					os.map((platform) => (
+						<a
+							href={downloads[channel.id][platform.id]}
+							data-show-os={platform.id}
+							data-show-channel={channel.id}
+							class="h-11 items-center gap-2.5 rounded-full bg-white px-6 text-sm font-medium text-black transition-transform hover:scale-[1.03] active:scale-100"
+						>
+							<OsIcon os={platform.id} />
+							Download {channel.label} for {platform.label}
+						</a>
+					)),
+				)}
+				<p class="text-xs text-white/60">
+					<span data-show-os="mac">Needs a Mac with Apple Silicon (M1 or newer).</span>
+					<span data-show-os="win">Needs 64-bit Windows 10 or 11 on an x64 PC.</span>
+				</p>
+			</div>
 		</div>
 
-		<div class="surface mt-16 rounded-3xl border border-white/10 p-8" data-reveal>
+		<div class="surface mt-4 rounded-3xl border border-white/10 p-8" data-reveal>
 			<h3 class="text-xl tracking-tight">Install</h3>
 			<p class="mt-2 text-sm text-muted-foreground">
 				Cutsy isn't code signed yet, so macOS and Windows warn you the first time you open it. The

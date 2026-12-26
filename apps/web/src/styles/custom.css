@@ -107,6 +107,14 @@ body:has(.home) {
 	height: var(--blur-height);
 }
 
+.hero-blur {
+	transition: height 400ms ease;
+}
+
+.hero-blur[data-past-hero] {
+	height: calc(var(--blur-height) * 0.45);
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	#features article {
 		transition:

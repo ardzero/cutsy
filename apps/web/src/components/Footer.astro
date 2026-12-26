@@ -4,7 +4,7 @@ import { footerLinks, siteData } from "@/lib/data/siteData";
 ---
 
 <footer class="border-t border-white/10">
-	<div class="mx-auto grid max-w-5xl gap-10 px-6 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+	<div class="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1fr_auto_auto] md:gap-x-20">
 		<div class="grid content-start gap-3">
 			<Logo className="text-lg" />
 			<p class="max-w-xs text-sm text-muted-foreground">
@@ -12,7 +12,7 @@ import { footerLinks, siteData } from "@/lib/data/siteData";
 			</p>
 		</div>
 		{footerLinks.map((column) => (
-			<div>
+			<div class="md:text-right">
 				<p class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
 					{column.title}
 				</p>
@@ -33,7 +33,7 @@ import { footerLinks, siteData } from "@/lib/data/siteData";
 			</div>
 		))}
 	</div>
-	<div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-6 pb-10 text-xs text-muted-foreground">
+	<div class="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-6 pb-10 text-xs text-muted-foreground">
 		<p>
 			© {new Date().getFullYear()} {siteData.shortName}. Open source under GPL-3.0.
 		</p>

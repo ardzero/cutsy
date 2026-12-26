@@ -1,30 +1,14 @@
 ---
-import Icon from "@/components/Icon.astro";
 import OsIcon from "@/components/OsIcon.astro";
 import { downloads } from "@/lib/data/siteData";
 import brands from "@/lib/data/brands.json";
-import { getLatestStable } from "@/lib/releases";
-
-const latest = await getLatestStable();
 ---
 
 <section class="hero relative flex flex-col overflow-clip">
 	<div class="hero-glow pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
 
 	<div class="hero-copy mx-auto flex flex-col items-center px-4 text-center" data-reveal-group>
-		<a
-			href="/whats-new"
-			data-reveal
-			class="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] p-1 pr-3 text-xs text-white/75 shadow-[inset_0_1px_0_0] shadow-white/10 backdrop-blur transition-colors hover:text-white"
-		>
-			<span class="rounded-full bg-gradient-to-b from-violet-300/55 to-violet-400/15 px-2.5 py-0.5 text-[11px] font-medium text-white shadow-[inset_0_1px_0_0] shadow-white/30">
-				{latest ? "New" : "Free"}
-			</span>
-			{latest ? latest.name + " is out" : "See what’s new in Cutsy"}
-			<Icon name="arrowr" className="size-3.5" />
-		</a>
-
-		<h1 data-reveal class="mt-5 leading-[1.02] tracking-[-0.025em] text-balance">
+		<h1 data-reveal class="leading-[1.02] tracking-[-0.025em] text-balance">
 			Streams in. <span class="whitespace-nowrap">Clips out.</span>
 		</h1>
 		<p
@@ -92,7 +76,11 @@ const latest = await getLatestStable();
 	</div>
 </section>
 
-<div class="hero-blur pointer-events-none fixed inset-x-0 bottom-0 z-10" aria-hidden="true">
+<div
+	class="hero-blur pointer-events-none fixed inset-x-0 bottom-0 z-10"
+	aria-hidden="true"
+	data-hero-blur
+>
 	{[2, 5, 12, 24].map((radius, index) => (
 		<div
 			class="absolute inset-0"
@@ -116,4 +104,21 @@ const latest = await getLatestStable();
 		});
 	};
 	document.addEventListener("astro:page-load", pickPlatform);
+
+	// Shrinks the bottom blur once the hero strip scrolls clear of it, and restores it on the way back.
+	const watchBlur = () => {
+		const strip = document.querySelector<HTMLElement>(".hero-strip");
+		const blur = document.querySelector<HTMLElement>("[data-hero-blur]");
+		if (!strip || !blur) return;
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				const rootBottom = entry.rootBounds?.bottom ?? innerHeight;
+				blur.toggleAttribute("data-past-hero", entry.boundingClientRect.bottom <= rootBottom + 1);
+			},
+			{ rootMargin: `0px 0px -${strip.offsetHeight}px 0px`, threshold: [0, 1] },
+		);
+		observer.observe(strip);
+		document.addEventListener("astro:before-swap", () => observer.disconnect(), { once: true });
+	};
+	document.addEventListener("astro:page-load", watchBlur);
 </script>
