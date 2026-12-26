@@ -26,7 +26,6 @@
 body:has(.home) {
 	isolation: isolate;
 	--blur-height: clamp(104px, 16svh, 164px);
-	padding-bottom: var(--blur-height);
 }
 
 .home {
@@ -115,6 +114,10 @@ body:has(.home) {
 	height: calc(var(--blur-height) * 0.45);
 }
 
+.hero-blur[data-at-footer] {
+	height: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	#features article {
 		transition:
@@ -150,6 +153,62 @@ body:has(.home) {
 		#301567 66%,
 		transparent
 	);
+}
+
+/* A faint brand glow rising from the bottom of the footer. */
+.footer-glow {
+	background: radial-gradient(
+		ellipse 70% 85% at 50% 115%,
+		color-mix(in oklab, #7845ed 45%, transparent),
+		color-mix(in oklab, #301567 35%, transparent) 55%,
+		transparent
+	);
+}
+
+/* Wordmark sized to span its container exactly. The box is half a letter tall, so the page edge cuts the word in half. */
+.footer-wordmark {
+	height: 0.41em;
+	font-family: var(--font-bricolage);
+	font-weight: 800;
+	font-size: 32.9cqw;
+	line-height: 0.8;
+	letter-spacing: 0.04em;
+	/* Cancels the C's side bearing so its edge sits on the container edge. */
+	text-indent: -0.0275em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: linear-gradient(
+		color-mix(in oklab, white 18%, transparent),
+		color-mix(in oklab, white 5%, transparent)
+	);
+	background-clip: text;
+	color: transparent;
+}
+
+/* The word is small on phones, so show most of each letter instead of half. */
+@media (width < 48rem) {
+	.footer-wordmark {
+		height: 0.62em;
+	}
+}
+
+/* Rises with the scroll and settles at the page end. The footer must use overflow: clip, because
+   overflow: hidden would make it the scroller that view() tracks. */
+@supports (animation-timeline: view()) {
+	@media (prefers-reduced-motion: no-preference) {
+		.footer-wordmark {
+			animation: wordmark-rise linear both;
+			animation-timeline: view();
+			animation-range: entry 0% entry 100%;
+		}
+	}
+}
+
+@keyframes wordmark-rise {
+	from {
+		opacity: 0;
+		translate: 0 70%;
+	}
 }
 
 /* Cards: a faint lit glass panel on black, like the hero's bezel. */

@@ -105,7 +105,8 @@ import brands from "@/lib/data/brands.json";
 	};
 	document.addEventListener("astro:page-load", pickPlatform);
 
-	// Shrinks the bottom blur once the hero strip scrolls clear of it, and restores it on the way back.
+	// Shrinks the bottom blur once the hero strip scrolls clear of it, and drops it at the footer
+	// wordmark so the cut-off letters stay crisp. Both undo on the way back up.
 	const watchBlur = () => {
 		const strip = document.querySelector<HTMLElement>(".hero-strip");
 		const blur = document.querySelector<HTMLElement>("[data-hero-blur]");
@@ -118,7 +119,18 @@ import brands from "@/lib/data/brands.json";
 			{ rootMargin: `0px 0px -${strip.offsetHeight}px 0px`, threshold: [0, 1] },
 		);
 		observer.observe(strip);
-		document.addEventListener("astro:before-swap", () => observer.disconnect(), { once: true });
+
+		const footerObserver = new IntersectionObserver(([entry]) =>
+			blur.toggleAttribute("data-at-footer", entry.isIntersecting),
+		);
+		const wordmark = document.querySelector(".footer-wordmark");
+		if (wordmark) footerObserver.observe(wordmark);
+
+		const handleSwap = () => {
+			observer.disconnect();
+			footerObserver.disconnect();
+		};
+		document.addEventListener("astro:before-swap", handleSwap, { once: true });
 	};
 	document.addEventListener("astro:page-load", watchBlur);
 </script>

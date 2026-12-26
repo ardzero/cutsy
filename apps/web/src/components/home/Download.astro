@@ -8,6 +8,10 @@ const os = [
 	{ id: "mac", label: "macOS" },
 	{ id: "win", label: "Windows" },
 ] as const;
+const requirements = {
+	mac: "Needs a Mac with Apple Silicon (M1 or newer).",
+	win: "Needs 64-bit Windows 10 or 11 on an x64 PC.",
+};
 const channels = [
 	{
 		id: "stable",
@@ -93,96 +97,120 @@ const segmented =
 					)),
 				)}
 				<p class="text-xs text-white/60">
-					<span data-show-os="mac">Needs a Mac with Apple Silicon (M1 or newer).</span>
-					<span data-show-os="win">Needs 64-bit Windows 10 or 11 on an x64 PC.</span>
+					<span data-show-os="mac">{requirements.mac}</span>
+					<span data-show-os="win">{requirements.win}</span>
 				</p>
 			</div>
 		</div>
 
-		<div class="surface mt-4 rounded-3xl border border-white/10 p-8" data-reveal>
-			<h3 class="text-xl tracking-tight">Install</h3>
-			<p class="mt-2 text-sm text-muted-foreground">
-				Cutsy isn't code signed yet, so macOS and Windows warn you the first time you open it. The
-				steps show the one extra click it needs.
+		<div class="mt-20 max-w-3xl" data-reveal>
+			<h3 class="text-2xl tracking-tight">Install</h3>
+			<p class="mt-2 text-muted-foreground">
+				<b class="font-bold text-brand">Cutsy isn't code signed yet</b>, so macOS and Windows warn
+				you the first time you open it. The steps below show the one extra click needed.
 			</p>
-			<ol class="mt-6 grid list-decimal gap-3 pl-5 text-sm marker:text-brand" data-show-os="mac">
-				<li>
-					Open the .dmg and drag Cutsy into <b>Applications</b>.
-				</li>
-				<li>
-					Open Cutsy. macOS says it can't verify the app. Click <b>Done</b>.
-				</li>
-				<li>
-					Go to <b>System Settings → Privacy & Security</b>, scroll down, click <b>Open Anyway</b>{" "}
-					next to Cutsy, and confirm.
-				</li>
-			</ol>
-			<div class="mt-6 grid gap-2" data-show-os="mac">
-				<p class="text-sm text-muted-foreground">Prefer the terminal? Skip steps 2 and 3:</p>
-				<div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5 pl-4">
-					<code class="flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap">
-						{QUARANTINE}
-					</code>
-					<button
-						type="button"
-						data-copy={QUARANTINE}
-						aria-label="Copy the command"
-						class="grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-foreground"
-					>
-						<span data-copy-icon="copy">
-							<Icon name="copy" className="size-4" />
-						</span>
-						<span data-copy-icon="check" hidden>
-							<Icon name="check" className="size-4" />
-						</span>
-					</button>
-				</div>
-			</div>
-			<ol class="mt-6 grid list-decimal gap-3 pl-5 text-sm marker:text-brand" data-show-os="win">
-				<li>
-					Right-click the downloaded .zip and choose <b>Extract All</b>. Keep the extracted files
-					together.
-				</li>
-				<li>
-					Run <b>Cutsy-Setup.exe</b> from the extracted folder.
-				</li>
-				<li>
-					If you see <b>Windows protected your PC</b>, click <b>More info → Run anyway</b>.
-				</li>
-			</ol>
-			<details
-				class="group mt-6 rounded-xl border border-white/10 bg-black/30 p-4 text-sm"
-				data-show-os="win"
-			>
-				<summary class="cursor-pointer font-medium">Blocked by "Smart App Control"?</summary>
-				<p class="mt-3 text-muted-foreground">
-					There's no "Run anyway" for apps that aren't signed yet. Turn it off, then run setup
-					again:
-				</p>
-				<ol class="mt-3 grid list-decimal gap-2 pl-5">
+		</div>
+		<div class="mt-6 grid gap-4 md:grid-cols-2" data-reveal-group>
+			<div class="surface min-w-0 rounded-3xl border border-white/10 p-6 md:p-8" data-reveal>
+				<h4 class="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+					<OsIcon os="mac" /> macOS
+				</h4>
+				<ol class="mt-5 grid list-decimal gap-3 pl-5 text-sm marker:text-brand">
 					<li>
-						Open <b>Windows Security</b>
+						Open the{" "}
+						<code class="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[0.9em]">
+							.dmg
+						</code>{" "}
+						and drag Cutsy into <b>Applications</b>.
 					</li>
 					<li>
-						Go to <b>App & browser control → Smart App Control settings</b>
+						Open Cutsy. macOS says it can't verify the app. Click <b>Done</b>.
 					</li>
 					<li>
-						Select <b>Off</b>
+						Go to <b>System Settings → Privacy & Security</b>, scroll down, click <b>Open Anyway</b>{" "}
+						next to Cutsy, and confirm.
 					</li>
 				</ol>
-				<a
-					href={SMART_APP_CONTROL_VIDEO}
-					target="_blank"
-					rel="noreferrer"
-					class="mt-3 inline-flex items-center gap-1 underline underline-offset-4"
-				>
-					Watch the video walkthrough <Icon name="upright" className="size-3.5" />
-				</a>
-				<p class="mt-3 text-muted-foreground">
-					On some Windows versions it can't be turned back on without resetting Windows. Signed
-					builds are coming.
-				</p>
-			</details>
+				<div class="mt-6 grid gap-2">
+					<p class="text-sm text-muted-foreground">Prefer the terminal? Skip steps 2 and 3:</p>
+					<div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5 pl-4">
+						<code class="min-w-0 flex-1 py-1.5 font-mono text-sm break-words">{QUARANTINE}</code>
+						<button
+							type="button"
+							data-copy={QUARANTINE}
+							aria-label="Copy the command"
+							class="grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-foreground"
+						>
+							<span data-copy-icon="copy">
+								<Icon name="copy" className="size-4" />
+							</span>
+							<span data-copy-icon="check" hidden>
+								<Icon name="check" className="size-4" />
+							</span>
+						</button>
+					</div>
+				</div>
+				<p class="mt-5 text-xs text-muted-foreground">{requirements.mac}</p>
+			</div>
+			<div class="surface min-w-0 rounded-3xl border border-white/10 p-6 md:p-8" data-reveal>
+				<h4 class="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+					<OsIcon os="win" /> Windows
+				</h4>
+				<ol class="mt-5 grid list-decimal gap-3 pl-5 text-sm marker:text-brand">
+					<li>
+						Right-click the downloaded{" "}
+						<code class="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[0.9em]">
+							.zip
+						</code>{" "}
+						and choose <b>Extract All</b>. Keep the extracted files together.
+					</li>
+					<li>
+						Run{" "}
+						<code class="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[0.9em]">
+							Cutsy-Setup.exe
+						</code>{" "}
+						from the extracted folder.
+					</li>
+					<li>
+						If you see <b>Windows protected your PC</b>, click <b>More info → Run anyway</b>.
+					</li>
+				</ol>
+				<details class="mt-6 rounded-xl border border-brand/40 bg-brand/10 text-sm transition-colors hover:border-brand/70">
+					<summary class="cursor-pointer p-4 font-bold text-brand">
+						Blocked by "Smart App Control"?
+					</summary>
+					<div class="px-4 pb-4">
+						<p class="text-muted-foreground">
+							There's no "Run anyway" for apps that aren't signed yet. Turn it off, then run setup
+							again:
+						</p>
+						<ol class="mt-3 grid list-decimal gap-2 pl-5">
+							<li>
+								Open <b>Windows Security</b>
+							</li>
+							<li>
+								Go to <b>App & browser control → Smart App Control settings</b>
+							</li>
+							<li>
+								Select <b>Off</b>
+							</li>
+						</ol>
+						<a
+							href={SMART_APP_CONTROL_VIDEO}
+							target="_blank"
+							rel="noreferrer"
+							class="mt-3 inline-flex items-center gap-1 underline underline-offset-4"
+						>
+							Watch the video walkthrough <Icon name="upright" className="size-3.5" />
+						</a>
+						<p class="mt-3 text-muted-foreground">
+							On some Windows versions it can't be turned back on without resetting Windows. Signed
+							builds are coming.
+						</p>
+					</div>
+				</details>
+				<p class="mt-5 text-xs text-muted-foreground">{requirements.win}</p>
+			</div>
 		</div>
 
 		<div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group>

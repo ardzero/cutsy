@@ -3,7 +3,8 @@ import Logo from "@/components/Logo.astro";
 import { footerLinks, siteData } from "@/lib/data/siteData";
 ---
 
-<footer class="border-t border-white/10">
+<footer class="relative isolate overflow-clip border-t border-white/10">
+	<div class="footer-glow pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
 	<div class="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[1fr_auto_auto] md:gap-x-20">
 		<div class="grid content-start gap-3">
 			<Logo className="text-lg" />
@@ -38,5 +39,12 @@ import { footerLinks, siteData } from "@/lib/data/siteData";
 			© {new Date().getFullYear()} {siteData.shortName}. Open source under GPL-3.0.
 		</p>
 		<p>Built with Electrobun and Bun.</p>
+	</div>
+	<div class="mx-auto max-w-6xl px-6">
+		<div class="@container">
+			<p class="footer-wordmark pointer-events-none select-none" aria-hidden="true">
+				{siteData.shortName}
+			</p>
+		</div>
 	</div>
 </footer>
