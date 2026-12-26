@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { StyleGrid } from "./StyleGrid";
+import { useState } from "react";
 import { api } from "../../lib/api";
 import { cn } from "cn";
 import { useLive, invalidateResources } from "../../lib/resource";
@@ -259,15 +260,6 @@ const StyleCard = ({
 	);
 };
 
-const Grid = ({ title, children }: { title: string; children: ReactNode }) => (
-	<section className="grid gap-3">
-		<h2 className="text-[13px] font-semibold text-dim">{title}</h2>
-		<div className="grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-4 gap-y-6">
-			{children}
-		</div>
-	</section>
-);
-
 const StyleList = () => {
 	const catalog = useTemplateCatalog();
 	if (catalog.error && !catalog.data)
@@ -300,7 +292,7 @@ const StyleList = () => {
 					).map(
 						([title, templates]) =>
 							(title !== "Yours" || templates.length > 0) && (
-								<Grid key={title} title={title}>
+								<StyleGrid key={title} title={title}>
 									{templates.map((template) => (
 										<StyleCard
 											key={template.id}
@@ -308,7 +300,7 @@ const StyleList = () => {
 											isDefault={template.id === catalog.data!.default}
 										/>
 									))}
-								</Grid>
+								</StyleGrid>
 							),
 					)}
 				</>
