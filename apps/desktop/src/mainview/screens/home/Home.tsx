@@ -1,3 +1,4 @@
+import { HomeLayout } from "./HomeLayout";
 import type { Snapshot } from "../../../shared/model";
 import { navigate, setShell, useSnapshot } from "../../lib/store";
 import {
@@ -5,7 +6,6 @@ import {
 	Card,
 	Empty,
 	Icon,
-	Page,
 	Pill,
 	SectionHead,
 	LiveDot,
@@ -404,20 +404,9 @@ const Overview = () => {
 };
 
 export const Home = () => (
-	<Page className="grid gap-9">
-		<section className="grid justify-items-center gap-2 pt-6 text-center">
-			<h2 className="text-[30px] font-semibold tracking-tight text-balance">
-				What do you want to clip today?
-			</h2>
-			<p className="text-sm text-dim">
-				Paste a link or drop in videos. You get captioned shorts back.
-			</p>
-			<div className="mt-4 w-full max-w-[820px] text-left">
-				<Composer variant="hero" />
-			</div>
-		</section>
+	<HomeLayout composer={<Composer variant="hero" />}>
 		<HomeLive />
 		<HomeCampaigns />
 		<Overview />
-	</Page>
+	</HomeLayout>
 );

@@ -1,3 +1,4 @@
+import { JobHeading } from "./JobHeading";
 import { useState } from "react";
 import { act, toast, useSnapshot } from "../../lib/store";
 import { cn } from "cn";
@@ -71,27 +72,13 @@ const JobCard = ({
 	return (
 		<section className="grid gap-4 border-b border-line py-6 first:pt-2 last:border-b-0">
 			<div className="flex items-start gap-4">
-				<span className="relative grid h-[54px] w-24 flex-none place-items-center overflow-hidden rounded-xl bg-strong">
-					{thumb ? (
-						<img src={thumb} alt="" loading="lazy" className="size-full object-cover" />
-					) : (
-						<Icon
-							name={job.kind === "url" ? "link" : "film"}
-							className="size-5 text-dim"
-						/>
-					)}
-					{duration > 0 && (
-						<span className="absolute right-1 bottom-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">
-							{formatLength(duration)}
-						</span>
-					)}
-				</span>
-				<div className="min-w-0 flex-1">
-					<h3 className="truncate text-[15px] font-semibold" title={job.title}>
-						{job.title}
-					</h3>
-					<p className="mt-0.5 truncate text-xs text-dim">{meta || job.stage}</p>
-				</div>
+				<JobHeading
+					title={job.title}
+					thumb={thumb}
+					duration={duration}
+					meta={meta || job.stage}
+					url={job.kind === "url"}
+				/>
 				{!busy && (
 					<div className="flex items-center gap-0.5">
 						{visible.some((clip) => clip.file) && (

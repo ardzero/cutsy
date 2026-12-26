@@ -16,7 +16,8 @@ A Bun workspace with two apps:
 ```bash
 bun install          # once, at the root
 
-bun run dev          # desktop app (see apps/desktop for HMR and builds via hutch)
+bun run dev          # desktop app window with hot reload (needs hutch)
+bun run dev:browser  # desktop UI in the browser at http://localhost:5173
 bun run dev:web      # marketing site at http://localhost:4321
 bun run verify       # typecheck, lint, format and tests for both apps
 ```

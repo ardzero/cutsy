@@ -1,14 +1,20 @@
 ---
-import Eyebrow from "@/components/Eyebrow.astro";
+import { Image } from "astro:assets";
+import nightlyIcon from "@/assets/icons/nightly.png";
+import stableIcon from "@/assets/icons/stable.png";
 import Icon from "@/components/Icon.astro";
 import OsIcon from "@/components/OsIcon.astro";
 import { downloads, REPO, SMART_APP_CONTROL_VIDEO } from "@/lib/data/siteData";
 
 const QUARANTINE = "xattr -dr com.apple.quarantine /Applications/Cutsy*.app";
 const os = [
-	{ id: "mac", label: "macOS" },
-	{ id: "win", label: "Windows" },
+	{ id: "mac", label: "macOS", arch: "Apple Silicon", file: ".dmg" },
+	{ id: "win", label: "Windows", arch: "x64", file: ".zip" },
 ] as const;
+const requirements = {
+	mac: "Needs a Mac with Apple Silicon (M1 or newer).",
+	win: "Needs 64-bit Windows 10 or 11 on an x64 PC.",
+};
 const channels = [
 	{
 		id: "stable",
@@ -25,171 +31,237 @@ const channels = [
 		cadence: "Frequent",
 	},
 ] as const;
-const segmented =
-	"rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors aria-selected:bg-white aria-selected:text-black";
+const appIcons = { stable: stableIcon, nightly: nightlyIcon };
 ---
 
 <section
 	id="download"
-	class="relative scroll-mt-24 border-t border-white/10"
+	class="relative scroll-mt-24"
 	data-download
 	data-os="mac"
 	data-channel="stable"
 >
-	<div class="mx-auto max-w-5xl px-6 py-28">
-		<div class="mx-auto max-w-2xl text-center" data-reveal>
-			<Eyebrow>Download</Eyebrow>
-			<h2 class="mt-5 text-4xl font-normal tracking-[-0.04em] md:text-6xl">Get Cutsy</h2>
-			<p class="mt-4 text-muted-foreground">
-				Free, open source, and it updates itself with small patch downloads.
-			</p>
-		</div>
-
-		<div class="mt-12 flex flex-col items-center gap-5" data-reveal>
-			<div class="flex flex-wrap justify-center gap-3">
-				<div
-					role="tablist"
-					aria-label="Platform"
-					class="surface flex gap-1 rounded-full border border-white/10 p-1"
-				>
-					{os.map((item) => (
-						<button
-							type="button"
-							role="tab"
-							data-pick-os={item.id}
-							aria-selected={item.id === "mac" ? "true" : "false"}
-							class={segmented}
-						>
-							{item.label}
-						</button>
-					))}
+	<div class="mx-auto max-w-6xl px-4 pb-24">
+		<div
+			class="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-black p-[clamp(1.75rem,10vw,4rem)] shadow-[inset_0_1px_0_0] shadow-white/10 md:px-6 md:py-24"
+			data-reveal
+		>
+			<div class="glow-brand pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+			<div class="mx-auto grid max-w-[40rem] gap-2">
+				<div class="mb-2 flex items-center gap-3">
+					<div class="stack size-14 flex-none sm:size-20">
+						{channels.map((channel) => (
+							<Image
+								src={appIcons[channel.id]}
+								alt=""
+								width={160}
+								height={160}
+								class="size-14 sm:size-20"
+								data-show-channel={channel.id}
+							/>
+						))}
+					</div>
+					<div>
+						<h2 class="text-[clamp(1rem,5.6vw,1.875rem)] tracking-[-0.04em] whitespace-nowrap md:text-4xl">
+							Get Cutsy{" "}
+							<span
+								data-show-channel="nightly"
+								class="transition-[opacity,visibility] duration-250"
+							>
+								Nightly
+							</span>
+						</h2>
+						<p class="mt-1 text-sm text-white/70">
+							Free, open source, and it updates itself with small patch downloads.
+						</p>
+					</div>
 				</div>
-				<div
-					role="tablist"
-					aria-label="Release channel"
-					class="surface flex gap-1 rounded-full border border-white/10 p-1"
-				>
-					{channels.map((item) => (
-						<button
-							type="button"
-							role="tab"
-							data-pick-channel={item.id}
-							aria-selected={item.id === "stable" ? "true" : "false"}
-							class={segmented}
+				<div class="download-bar relative isolate grid w-full gap-2 overflow-hidden rounded-3xl border border-white/15 p-2 text-left md:grid-cols-[1fr_auto]">
+					<div class="flex items-center rounded-2xl bg-white/10 p-1.5">
+						<div
+							role="group"
+							aria-label="Platform"
+							class="os-switch relative grid flex-1 grid-cols-2"
 						>
-							{item.label}
-						</button>
-					))}
+							{os.map((item) => (
+								<button
+									type="button"
+									data-pick-os={item.id}
+									aria-pressed={item.id === "mac" ? "true" : "false"}
+									class="relative flex h-12 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold text-white/70 transition-colors duration-300 hover:text-white aria-pressed:text-black"
+								>
+									<OsIcon os={item.id} />
+									{item.label}
+								</button>
+							))}
+						</div>
+						<div class="stack ml-1.5 hidden border-l border-white/15 px-3 text-center text-xs text-white/70 md:grid">
+							{os.map((item) => (
+								<span data-show-os={item.id}>{item.arch}</span>
+							))}
+						</div>
+					</div>
+					<div class="stack">
+						{channels.map((channel) =>
+							os.map((platform) => (
+								<a
+									href={downloads[channel.id][platform.id]}
+									data-show-os={platform.id}
+									data-show-channel={channel.id}
+									class="group flex items-center gap-3 rounded-2xl pr-4 transition-colors hover:bg-white/10"
+								>
+									<span class="grid size-15 flex-none place-items-center rounded-2xl bg-white/10 transition-colors group-hover:bg-white/20">
+										<Icon name="down" className="size-6" />
+									</span>
+									<span class="grid whitespace-nowrap">
+										<b class="font-bold">Download</b>
+										<span class="text-xs text-white/70">
+											{channel.label} · {platform.label} {platform.file}
+										</span>
+									</span>
+								</a>
+							)),
+						)}
+					</div>
 				</div>
-			</div>
-			{channels.map((channel) =>
-				os.map((platform) => (
-					<a
-						href={downloads[channel.id][platform.id]}
-						data-show-os={platform.id}
-						data-show-channel={channel.id}
-						class="h-11 items-center gap-2.5 rounded-full bg-white px-6 text-sm font-medium text-black shadow-[0_8px_30px_-6px] shadow-brand/40 transition-transform hover:scale-[1.03] active:scale-100"
-					>
-						<OsIcon os={platform.id} />
-						Download {channel.label} for {platform.label}
-					</a>
-				)),
-			)}
-			<p class="text-xs text-muted-foreground">
-				<span data-show-os="mac">Needs a Mac with Apple Silicon (M1 or newer).</span>
-				<span data-show-os="win">Needs 64-bit Windows 10 or 11 on an x64 PC.</span>
-			</p>
-		</div>
-
-		<div class="surface mt-16 rounded-3xl border border-white/10 p-8" data-reveal>
-			<h3 class="text-xl font-medium tracking-tight">Install</h3>
-			<p class="mt-2 text-sm text-muted-foreground">
-				Cutsy isn't code signed yet, so macOS and Windows warn you the first time you open it. The
-				steps show the one extra click it needs.
-			</p>
-			<ol class="mt-6 grid list-decimal gap-3 pl-5 text-sm marker:text-brand" data-show-os="mac">
-				<li>
-					Open the .dmg and drag Cutsy into <b>Applications</b>.
-				</li>
-				<li>
-					Open Cutsy. macOS says it can't verify the app. Click <b>Done</b>.
-				</li>
-				<li>
-					Go to <b>System Settings → Privacy & Security</b>, scroll down, click <b>Open Anyway</b>{" "}
-					next to Cutsy, and confirm.
-				</li>
-			</ol>
-			<div class="mt-6 grid gap-2" data-show-os="mac">
-				<p class="text-sm text-muted-foreground">Prefer the terminal? Skip steps 2 and 3:</p>
-				<div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5 pl-4">
-					<code class="flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap">
-						{QUARANTINE}
-					</code>
+				<div class="flex items-center justify-between gap-4 border-x border-transparent px-2">
 					<button
 						type="button"
-						data-copy={QUARANTINE}
-						aria-label="Copy the command"
-						class="grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-foreground"
+						data-toggle-channel
+						class="stack h-6.5 flex-none items-center rounded-full bg-white px-2.5 text-[11px] font-medium text-black transition-transform hover:scale-[1.03] active:scale-100"
 					>
-						<span data-copy-icon="copy">
-							<Icon name="copy" className="size-4" />
-						</span>
-						<span data-copy-icon="check" hidden>
-							<Icon name="check" className="size-4" />
-						</span>
+						{channels.map((channel) => {
+							const nightly = channel.id === "nightly";
+							return (
+								<span data-show-channel={channel.id} class="flex items-center justify-center gap-1">
+									<Icon name={nightly ? "sun" : "moon"} className="size-3" />
+									{nightly ? "Get Stable" : "Get Nightly"}
+								</span>
+							);
+						})}
 					</button>
+					<p class="stack text-right text-xs text-balance text-white/70">
+						{os.map((item) => (
+							<span data-show-os={item.id}>{requirements[item.id]}</span>
+						))}
+					</p>
 				</div>
 			</div>
-			<ol class="mt-6 grid list-decimal gap-3 pl-5 text-sm marker:text-brand" data-show-os="win">
-				<li>
-					Right-click the downloaded .zip and choose <b>Extract All</b>. Keep the extracted files
-					together.
-				</li>
-				<li>
-					Run <b>Cutsy-Setup.exe</b> from the extracted folder.
-				</li>
-				<li>
-					If you see <b>Windows protected your PC</b>, click <b>More info → Run anyway</b>.
-				</li>
-			</ol>
-			<details
-				class="group mt-6 rounded-xl border border-white/10 bg-black/30 p-4 text-sm"
-				data-show-os="win"
-			>
-				<summary class="cursor-pointer font-medium">Blocked by "Smart App Control"?</summary>
-				<p class="mt-3 text-muted-foreground">
-					There's no "Run anyway" for apps that aren't signed yet. Turn it off, then run setup
-					again:
-				</p>
-				<ol class="mt-3 grid list-decimal gap-2 pl-5">
+		</div>
+
+		<div class="mt-20 max-w-3xl" data-reveal>
+			<h3 class="text-2xl tracking-tight">Caution</h3>
+			<p class="mt-2 text-muted-foreground">
+				<b class="font-bold text-brand">Cutsy isn't code signed yet</b>, so macOS and Windows warn
+				you the first time you open it. The steps below show the one extra click needed.
+			</p>
+		</div>
+		<div class="mt-6 grid gap-4 md:grid-cols-2" data-reveal-group>
+			<div class="surface min-w-0 rounded-3xl border border-white/10 p-6 md:p-8" data-reveal>
+				<h4 class="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+					<OsIcon os="mac" /> macOS
+				</h4>
+				<ol class="mt-5 grid list-decimal gap-3 pl-5 text-sm marker:text-brand">
 					<li>
-						Open <b>Windows Security</b>
+						Open the{" "}
+						<code class="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[0.9em]">
+							.dmg
+						</code>{" "}
+						and drag Cutsy into <b>Applications</b>.
 					</li>
 					<li>
-						Go to <b>App & browser control → Smart App Control settings</b>
+						Open Cutsy. macOS says it can't verify the app. Click <b>Done</b>.
 					</li>
 					<li>
-						Select <b>Off</b>
+						Go to <b>System Settings → Privacy & Security</b>, scroll down, click <b>Open Anyway</b>{" "}
+						next to Cutsy, and confirm.
 					</li>
 				</ol>
-				<a
-					href={SMART_APP_CONTROL_VIDEO}
-					target="_blank"
-					rel="noreferrer"
-					class="mt-3 inline-flex items-center gap-1 underline underline-offset-4"
-				>
-					Watch the video walkthrough <Icon name="upright" className="size-3.5" />
-				</a>
-				<p class="mt-3 text-muted-foreground">
-					On some Windows versions it can't be turned back on without resetting Windows. Signed
-					builds are coming.
-				</p>
-			</details>
+				<div class="mt-6 grid gap-2">
+					<p class="text-sm text-muted-foreground">Prefer the terminal? Skip steps 2 and 3:</p>
+					<div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5 pl-4">
+						<code class="min-w-0 flex-1 py-1.5 font-mono text-sm break-words">{QUARANTINE}</code>
+						<button
+							type="button"
+							data-copy={QUARANTINE}
+							aria-label="Copy the command"
+							class="grid size-9 flex-none place-items-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-foreground"
+						>
+							<span data-copy-icon="copy">
+								<Icon name="copy" className="size-4" />
+							</span>
+							<span data-copy-icon="check" hidden>
+								<Icon name="check" className="size-4" />
+							</span>
+						</button>
+					</div>
+				</div>
+				<p class="mt-5 text-xs text-muted-foreground">{requirements.mac}</p>
+			</div>
+			<div class="surface min-w-0 rounded-3xl border border-white/10 p-6 md:p-8" data-reveal>
+				<h4 class="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+					<OsIcon os="win" /> Windows
+				</h4>
+				<ol class="mt-5 grid list-decimal gap-3 pl-5 text-sm marker:text-brand">
+					<li>
+						Right-click the downloaded{" "}
+						<code class="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[0.9em]">
+							.zip
+						</code>{" "}
+						and choose <b>Extract All</b>. Keep the extracted files together.
+					</li>
+					<li>
+						Run{" "}
+						<code class="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[0.9em]">
+							Cutsy-Setup.exe
+						</code>{" "}
+						from the extracted folder.
+					</li>
+					<li>
+						If you see <b>Windows protected your PC</b>, click <b>More info → Run anyway</b>.
+					</li>
+				</ol>
+				<details class="mt-6 rounded-xl border border-brand/40 bg-brand/10 text-sm transition-colors hover:border-brand/70">
+					<summary class="cursor-pointer p-4 font-bold text-brand">
+						Blocked by "Smart App Control"?
+					</summary>
+					<div class="px-4 pb-4">
+						<p class="text-muted-foreground">
+							There's no "Run anyway" for apps that aren't signed yet. Turn it off, then run setup
+							again:
+						</p>
+						<ol class="mt-3 grid list-decimal gap-2 pl-5">
+							<li>
+								Open <b>Windows Security</b>
+							</li>
+							<li>
+								Go to <b>App & browser control → Smart App Control settings</b>
+							</li>
+							<li>
+								Select <b>Off</b>
+							</li>
+						</ol>
+						<a
+							href={SMART_APP_CONTROL_VIDEO}
+							target="_blank"
+							rel="noreferrer"
+							class="mt-3 inline-flex items-center gap-1 underline underline-offset-4"
+						>
+							Watch the video walkthrough <Icon name="upright" className="size-3.5" />
+						</a>
+						<p class="mt-3 text-muted-foreground">
+							On some Windows versions it can't be turned back on without resetting Windows. Signed
+							builds are coming.
+						</p>
+					</div>
+				</details>
+				<p class="mt-5 text-xs text-muted-foreground">{requirements.win}</p>
+			</div>
 		</div>
 
 		<div class="mt-4 grid gap-4 md:grid-cols-2" data-reveal-group>
 			<div class="surface rounded-3xl border border-white/10 p-8" data-reveal>
-				<h3 class="text-xl font-medium tracking-tight">Channels</h3>
+				<h3 class="text-xl tracking-tight">Channels</h3>
 				<table class="mt-5 w-full text-left text-sm">
 					<thead class="text-xs text-muted-foreground">
 						<tr>
@@ -214,7 +286,7 @@ const segmented =
 				</p>
 			</div>
 			<div class="surface rounded-3xl border border-white/10 p-8" data-reveal>
-				<h3 class="text-xl font-medium tracking-tight">All downloads</h3>
+				<h3 class="text-xl tracking-tight">All downloads</h3>
 				<table class="mt-5 w-full text-left text-sm">
 					<thead class="text-xs text-muted-foreground">
 						<tr>
@@ -271,15 +343,67 @@ const segmented =
 </section>
 
 <style>
-	/* Shows only the parts for the picked platform and channel. */
-	[data-download][data-os="mac"] [data-show-os="win"],
-	[data-download][data-os="win"] [data-show-os="mac"],
-	[data-download][data-channel="stable"] [data-show-channel="nightly"],
-	[data-download][data-channel="nightly"] [data-show-channel="stable"] {
-		display: none;
+	/* Every variant shares one grid cell, so the box always fits the widest and never shifts. */
+	.stack {
+		display: grid;
 	}
-	a[data-show-os] {
-		display: flex;
+	.stack > * {
+		grid-area: 1 / 1;
+		transition:
+			opacity 250ms ease,
+			visibility 250ms,
+			background-color 150ms;
+	}
+	/* Shows only the parts for the picked platform and channel. */
+	[data-os="mac"] [data-show-os="win"],
+	[data-os="win"] [data-show-os="mac"],
+	[data-channel="stable"] [data-show-channel="nightly"],
+	[data-channel="nightly"] [data-show-channel="stable"] {
+		visibility: hidden;
+		opacity: 0;
+	}
+
+	.download-bar {
+		background: #17131f;
+	}
+	/* The nightly sky fades in over the stable background, because gradients can't transition. */
+	.download-bar::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(100deg, #15173a, #2a2160 55%, #4a38a0);
+		opacity: 0;
+		transition: opacity 400ms ease;
+	}
+	[data-channel="nightly"] .download-bar::before {
+		opacity: 1;
+	}
+
+	/* The white pill that slides under the picked platform. */
+	.os-switch::before {
+		content: "";
+		position: absolute;
+		inset: 0 50% 0 0;
+		border-radius: 0.75rem;
+		background: white;
+		transition: translate 300ms cubic-bezier(0.3, 0.9, 0.3, 1);
+	}
+	[data-os="win"] .os-switch::before {
+		translate: 100%;
+	}
+
+	@media (width < 48rem) {
+		.stack.hidden {
+			display: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.stack > *,
+		.download-bar::before,
+		.os-switch::before {
+			transition: none;
+		}
 	}
 </style>
 
@@ -287,26 +411,25 @@ const segmented =
 	const setUp = () => {
 		const section = document.querySelector<HTMLElement>("[data-download]");
 		if (!section) return;
-		const select = (attribute: "os" | "channel", value: string) => {
-			section.dataset[attribute] = value;
-			section
-				.querySelectorAll<HTMLElement>(`[data-pick-${attribute}]`)
-				.forEach((tab) =>
-					tab.setAttribute(
-						"aria-selected",
-						String(tab.dataset[attribute === "os" ? "pickOs" : "pickChannel"] === value),
-					),
-				);
-		};
-		if (/Windows/i.test(navigator.userAgent)) select("os", "win");
-		section
-			.querySelectorAll<HTMLElement>("[data-pick-os]")
-			.forEach((tab) => tab.addEventListener("click", () => select("os", tab.dataset.pickOs!)));
-		section
-			.querySelectorAll<HTMLElement>("[data-pick-channel]")
-			.forEach((tab) =>
-				tab.addEventListener("click", () => select("channel", tab.dataset.pickChannel!)),
+		const platforms = section.querySelectorAll<HTMLElement>("[data-pick-os]");
+		const selectOs = (os: string) => {
+			section.dataset.os = os;
+			platforms.forEach((button) =>
+				button.setAttribute("aria-pressed", String(button.dataset.pickOs === os)),
 			);
+		};
+		const visitorOs = /Windows/i.test(navigator.userAgent) ? "win" : "mac";
+		selectOs(visitorOs);
+		// The hero button names the visitor's platform, so it overrides an earlier pick here.
+		document
+			.querySelector("[data-os-download]")
+			?.addEventListener("click", () => selectOs(visitorOs));
+		platforms.forEach((button) =>
+			button.addEventListener("click", () => selectOs(button.dataset.pickOs!)),
+		);
+		section.querySelector("[data-toggle-channel]")?.addEventListener("click", () => {
+			section.dataset.channel = section.dataset.channel === "nightly" ? "stable" : "nightly";
+		});
 		section.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
 			const handleCopy = async () => {
 				await navigator.clipboard.writeText(button.dataset.copy!);

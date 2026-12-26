@@ -1,0 +1,158 @@
+@layer ui-sdk, components;
+@import "tailwindcss" source(none);
+@import "../../../desktop/src/mainview/styles/custom.css";
+@source "../components/home/Demo.tsx";
+@source "../../../desktop/src/mainview/ui/kit.tsx";
+@source "../../../desktop/src/mainview/screens/home/HomeLayout.tsx";
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation: none !important;
+	}
+}
+
+astro-dev-toolbar {
+	display: none;
+}
+
+[data-preset="Pop"] {
+	color: #ffdf35;
+	text-transform: uppercase;
+}
+
+@source "../../../desktop/src/mainview/app/SidebarParts.tsx";
+@source "../../../desktop/src/mainview/screens/campaigns/CampaignSteps.tsx";
+@source "../../../desktop/src/mainview/screens/campaigns/CampaignTile.tsx";
+@source "../../../desktop/src/mainview/screens/jobs/JobHeading.tsx";
+@source "../../../desktop/src/mainview/screens/styles/StyleGrid.tsx";
+
+aside {
+	transition: width 0.25s ease;
+}
+aside[data-collapsed] {
+	width: 4rem;
+}
+aside[data-collapsed] > :first-child > :not(#collapse),
+aside[data-collapsed] > strong,
+aside[data-collapsed] nav button span,
+aside[data-collapsed] > div:has(#search),
+aside[data-collapsed] .demo-footer > :first-child {
+	display: none;
+}
+aside[data-collapsed] .demo-footer > div:last-child,
+aside[data-collapsed] .demo-footer > div:last-child > div {
+	flex-direction: column;
+	align-items: center;
+}
+nav button:not([aria-current]) {
+	color: var(--dim);
+}
+nav button:hover {
+	background: var(--muted);
+	color: var(--text);
+}
+@media (width < 1024px) {
+	nav button span {
+		display: none;
+	}
+	nav button {
+		justify-content: center;
+		height: 48px;
+	}
+	nav > span {
+		height: 48px;
+	}
+}
+[popover] {
+	@apply glass shadow-2xl;
+	inset: auto auto 56px 10px;
+	width: 230px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	padding: 16px;
+	background: transparent;
+	color: var(--text);
+}
+@supports not (backdrop-filter: blur(1px)) {
+	[popover] {
+		background: var(--bg-base);
+	}
+}
+[popover]:popover-open {
+	display: grid;
+	gap: 12px;
+}
+[popover] a {
+	text-decoration: underline;
+}
+[data-tab] {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	border-top: 2px solid transparent;
+	color: var(--dim);
+	padding: 0 12px;
+	font-size: 13px;
+	font-weight: 500;
+}
+[data-tab][aria-pressed="true"] {
+	color: var(--text);
+	border-color: currentColor;
+}
+[data-kind] {
+	padding: 6px 12px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	font-size: 12px;
+}
+[data-kind][aria-pressed="true"] {
+	background: var(--text);
+	color: var(--bg-base);
+}
+#videos #composer > div > div:first-child {
+	height: 52px;
+}
+#offers article {
+	height: 100%;
+}
+[data-default][aria-pressed="true"] {
+	color: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+	[data-screen]:not([hidden]) {
+		animation: switch-page 240ms ease-out;
+	}
+	@keyframes switch-page {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+}
+
+.still * {
+	animation: none !important;
+	transition: none !important;
+}
+
+#style-editor {
+	inset: 0;
+	margin: auto;
+	width: 320px;
+}
+#home > div {
+	padding-bottom: 1rem;
+}
+#stage-grid:has(#rail[hidden]) {
+	grid-template-columns: 1fr;
+}
+#caption {
+	width: fit-content;
+	margin: auto;
+	max-width: 90%;
+	bottom: auto;
+	translate: 0 -50%;
+	padding-inline: 0.25em;
+}

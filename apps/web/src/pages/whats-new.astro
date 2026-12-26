@@ -1,5 +1,4 @@
 ---
-import Eyebrow from "@/components/Eyebrow.astro";
 import Layout from "@/layouts/Layout.astro";
 import Icon from "@/components/Icon.astro";
 import { REPO } from "@/lib/data/siteData";
@@ -15,8 +14,7 @@ const formatDate = (iso: string) =>
 <Layout title="What's new" description="Release notes for every Cutsy version.">
 	<div class="mx-auto max-w-3xl px-6 pt-36 pb-24">
 		<div data-reveal>
-			<Eyebrow>Changelog</Eyebrow>
-			<h1 class="mt-5 text-4xl font-normal tracking-[-0.04em] md:text-5xl">What's new</h1>
+			<h1 class="text-4xl font-normal tracking-[-0.04em] md:text-5xl">What's new</h1>
 			<p class="mt-4 text-muted-foreground">
 				New features and fixes in each Cutsy release. Nightly builds get them first.
 			</p>

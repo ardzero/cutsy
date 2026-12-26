@@ -9,7 +9,13 @@ export const siteData: TSiteData = {
 	baseUrl: import.meta.env.SITE, // make sure to change the link in astro.config.mjs (may show type err until dev server is running)
 	description:
 		"Cutsy turns VODs and live streams from YouTube, Twitch and Kick into captioned vertical clips. AI picks the moments, and everything runs on your computer.",
-	ogImage: { src: "/ogImage.webp", alt: "Cutsy", width: 1200, height: 630 },
+	// regenerate with `bun run generate:og`
+	ogImage: {
+		src: "/ogImage.webp",
+		alt: "Streams in. Clips out. The Cutsy app, ready to turn a stream into clips.",
+		width: 2400,
+		height: 1260,
+	},
 	metadata_color: {
 		light: "#0a0a0a",
 		dark: "#0a0a0a",
@@ -60,7 +66,6 @@ const RELEASES = `${REPO}/releases`;
 
 export const navLinks: TLink[] = [
 	{ label: "Features", href: "/#features" },
-	{ label: "Download", href: "/#download" },
 	{ label: "Docs", href: "/docs" },
 	{ label: "What's new", href: "/whats-new" },
 ];

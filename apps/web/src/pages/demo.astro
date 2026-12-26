@@ -1,0 +1,21 @@
+---
+import "@/styles/demo.css";
+import { getImage } from "astro:assets";
+import { renderDemo, streams } from "@/components/home/Demo";
+const images = await Promise.all(
+	streams.map(({ image }) => getImage({ src: image, width: 900, height: 506, format: "webp" })),
+);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex" />
+		<title>Cutsy interactive preview</title>
+	</head>
+	<body>
+		<Fragment set:html={renderDemo(images.map((image) => image.src))} />
+		<script src="../components/home/demo-controls.ts"></script>
+	</body>
+</html>
